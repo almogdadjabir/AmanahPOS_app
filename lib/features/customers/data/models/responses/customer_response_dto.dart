@@ -22,9 +22,10 @@ class CustomerResponseDto {
       currentPage: json['current_page'] as int?,
       next: json['next']?.toString(),
       previous: json['previous']?.toString(),
-      results: (json['results'] as List<dynamic>?)
-          ?.map((e) => CustomerData.fromJson(e as Map<String, dynamic>))
-          .toList() ??
+      results:
+          (json['results'] as List<dynamic>?)
+              ?.map((e) => CustomerData.fromJson(e as Map<String, dynamic>))
+              .toList() ??
           [],
     );
   }

@@ -39,11 +39,13 @@ Dio createAssetDio() {
 Future<Map<String, String>> Function() assetBeHeaders({
   required Future<String?> Function() readAccessToken,
   required Future<String?> Function() readTenantId,
+  Future<Map<String, String>> Function()? contractHeaders,
 }) {
   return () async {
     final token = await readAccessToken();
     final tenant = await readTenantId();
     return {
+      ...?(await contractHeaders?.call()),
       if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
       if (tenant != null && tenant.isNotEmpty) 'X-Tenant-ID': tenant,
     };
@@ -58,6 +60,7 @@ AssetSync buildAssetSync({
   required String baseUrl,
   required Future<String?> Function() readAccessToken,
   required Future<String?> Function() readTenantId,
+  Future<Map<String, String>> Function()? contractHeaders,
   Dio? dio,
 }) {
   final dir = syncedAssetsDir(appSupportPath);
@@ -71,6 +74,7 @@ AssetSync buildAssetSync({
     beHeaders: assetBeHeaders(
       readAccessToken: readAccessToken,
       readTenantId: readTenantId,
+      contractHeaders: contractHeaders,
     ),
   );
 }

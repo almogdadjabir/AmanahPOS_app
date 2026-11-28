@@ -59,7 +59,9 @@ class _AppSwipeActionsState extends State<AppSwipeActions>
   }
 
   void _end(DragEndDetails d, bool rtl) {
-    final v = (rtl ? d.velocity.pixelsPerSecond.dx : -d.velocity.pixelsPerSecond.dx);
+    final v = (rtl
+        ? d.velocity.pixelsPerSecond.dx
+        : -d.velocity.pixelsPerSecond.dx);
     final open = v.abs() > 400 ? v > 0 : _ctrl.value > 0.5;
     _settle(open);
   }

@@ -79,3 +79,9 @@ class OnSetCustomerActive extends CustomersEvent {
 class OnAcknowledgeCustomerSubmit extends CustomersEvent {
   const OnAcknowledgeCustomerSubmit();
 }
+
+/// The customers table changed underneath (sync pull or push): re-read the
+/// rows on screen without a skeleton.
+class OnCustomersChangedSilently extends CustomersEvent {
+  const OnCustomersChangedSilently();
+}

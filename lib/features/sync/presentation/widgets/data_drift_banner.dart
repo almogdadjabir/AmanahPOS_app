@@ -93,17 +93,31 @@ class _DataDriftBannerState extends State<DataDriftBanner> {
     } catch (_) {}
   }
 
+  // Only the newest read may touch the screen: sync_state changes fire
+  // constantly during a sync and an older, slower read must not win.
+  int _gen = 0;
+
   Future<void> _load() async {
+    final gen = ++_gen;
+    AuditState? next;
     try {
       final scope = SyncScope.current;
-      final s = scope == null
+      next = scope == null
           ? null
           : await getIt<SyncStateStore>().forScope(scope).auditState();
-      if (mounted) setState(() => _state = s);
     } catch (_) {
       // Never keep another scope's drift on screen.
-      if (mounted) setState(() => _state = null);
+      next = null;
     }
+    if (!mounted || gen != _gen) return;
+    // Rebuild only when what the banner shows changed.
+    final same =
+        (next == null && _state == null) ||
+        (next != null &&
+            _state != null &&
+            next.status == _state!.status &&
+            next.at == _state!.at);
+    if (!same) setState(() => _state = next);
   }
 
   @override
@@ -117,7 +131,10 @@ class _DataDriftBannerState extends State<DataDriftBanner> {
     // No AuthBloc above (a bare test tree) = not an owner = nothing shown.
     var isOwner = false;
     try {
-      isOwner = context.watch<AuthBloc>().state.permissions.isOwner;
+      // select: rebuild only when ownership flips, not on every auth state.
+      isOwner = context.select<AuthBloc, bool>(
+        (b) => b.state.permissions.isOwner,
+      );
     } catch (_) {}
     return DataDriftBannerView(isOwner: isOwner, state: _state);
   }

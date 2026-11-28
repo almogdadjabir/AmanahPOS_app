@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:amana_pos/core/sync/db_change_notifier.dart';
 import 'package:amana_pos/features/sales_history/domain/cancel_sale_service.dart';
+import 'package:amana_pos/features/sales_history/domain/usecases/sales_history_usecase.dart';
 import 'package:amana_pos/features/sales_history/presentation/cancel_sale_sheet.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.dart';
@@ -20,12 +24,24 @@ import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 
 /// One sale: amount first, who and when, items, totals, returns made.
 class SaleDetailScreen extends StatefulWidget {
   final SaleHistoryItem item;
 
-  const SaleDetailScreen({super.key, required this.item});
+  /// `DbChangeNotifier.changes` and a local re-read of one sale. Both default
+  /// to the app's own, so the screen follows sync results (pending -> synced,
+  /// rejected, a refund confirmed) while it is open.
+  final Stream<Set<String>>? changes;
+  final Future<SaleHistoryItem?> Function(String saleId)? reload;
+
+  const SaleDetailScreen({
+    super.key,
+    required this.item,
+    this.changes,
+    this.reload,
+  });
 
   /// Pushes the detail screen. When the caller has a [SalesHistoryBloc] it
   /// is handed on so a return can update the list behind.
@@ -52,6 +68,55 @@ class SaleDetailScreen extends StatefulWidget {
 
 class _SaleDetailScreenState extends State<SaleDetailScreen> {
   late SaleHistoryItem _sale = widget.item;
+
+  static const _watched = {'sales', 'sale_items', 'sale_refunds'};
+  StreamSubscription<Set<String>>? _sub;
+  Timer? _timer;
+  int _gen = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final stream =
+        widget.changes ??
+        (GetIt.I.isRegistered<DbChangeNotifier>()
+            ? GetIt.I<DbChangeNotifier>().changes
+            : null);
+    _sub = stream?.listen((tables) {
+      if (tables.intersection(_watched).isEmpty) return;
+      _timer?.cancel();
+      _timer = Timer(const Duration(milliseconds: 250), _reload);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<SaleHistoryItem?> _read(String id) async {
+    final custom = widget.reload;
+    if (custom != null) return custom(id);
+    final r = await getIt<SalesHistoryUseCase>().getSaleById(id);
+    return r.fold((_) => null, (sale) => sale);
+  }
+
+  /// Quiet re-read: a failure or a missing row keeps what is on screen.
+  Future<void> _reload() async {
+    final id = _sale.id;
+    if (id == null) return;
+    final gen = ++_gen;
+    SaleHistoryItem? fresh;
+    try {
+      fresh = await _read(id);
+    } catch (_) {
+      return;
+    }
+    if (!mounted || gen != _gen || fresh == null) return;
+    setState(() => _sale = fresh!);
+  }
 
   Future<void> _copyRef() async {
     HapticFeedback.selectionClick();

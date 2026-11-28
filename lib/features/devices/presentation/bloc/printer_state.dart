@@ -51,8 +51,9 @@ class PrinterState extends Equatable {
   }) {
     return PrinterState(
       status: status ?? this.status,
-      savedPrinter:
-          clearSavedPrinter ? null : (savedPrinter ?? this.savedPrinter),
+      savedPrinter: clearSavedPrinter
+          ? null
+          : (savedPrinter ?? this.savedPrinter),
       availableDevices: availableDevices ?? this.availableDevices,
       isScanning: isScanning ?? this.isScanning,
       error: clearError ? null : (error ?? this.error),
@@ -60,6 +61,11 @@ class PrinterState extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [status, savedPrinter, availableDevices, isScanning, error];
+  List<Object?> get props => [
+    status,
+    savedPrinter,
+    availableDevices,
+    isScanning,
+    error,
+  ];
 }

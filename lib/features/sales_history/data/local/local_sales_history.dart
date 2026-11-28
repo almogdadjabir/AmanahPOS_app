@@ -129,11 +129,7 @@ class LocalSalesHistory {
     return SalesHistoryPage(
       items: [
         for (final r in pageRows)
-          _item(
-            r,
-            lines[r['id']] ?? const [],
-            refunds[r['id']] ?? const [],
-          ),
+          _item(r, lines[r['id']] ?? const [], refunds[r['id']] ?? const []),
       ],
       hasMore: hasMore,
       totalCount: total,
@@ -256,7 +252,7 @@ class LocalSalesHistory {
       createdAt: DateTime.parse(r['occurred_at'] as String).toUtc(),
       isOfflinePending: syncState != 'synced',
       offlineErrorMessage: syncState == 'rejected'
-          ? (r['error_message'] as String? ?? r['error_code'] as String?)
+          ? readableReason(r['error_message'] as String?)
           : null,
       items: [
         for (final l in lines)
@@ -291,8 +287,7 @@ class LocalSalesHistory {
                 DateTime.tryParse('${f['occurred_at']}')?.toUtc() ??
                 DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
             syncState: (f['sync_state'] as String?) ?? 'synced',
-            errorMessage: (f['error_message'] as String?) ??
-                (f['error_code'] as String?),
+            errorMessage: readableReason(f['error_message'] as String?),
             method: (f['method'] as String?) ?? '',
           ),
       ],
@@ -301,4 +296,15 @@ class LocalSalesHistory {
 
   /// Display-only conversion of a stored decimal string.
   static double _d(Object? v) => double.tryParse('${v ?? ''}') ?? 0;
+}
+
+/// The part of a stored server rejection that is fit for a person: a trailing
+/// `(some_code)` is dropped, and a bare code (`limit_exceeded`) becomes null
+/// so the screen shows its localized "no reason" line instead.
+String? readableReason(String? raw) {
+  var text = raw?.trim() ?? '';
+  text = text.replaceFirst(RegExp(r'\s*\([A-Za-z0-9_.\-]+\)\s*$'), '').trim();
+  if (text.isEmpty) return null;
+  if (RegExp(r'^[A-Za-z0-9_.\-]+$').hasMatch(text)) return null;
+  return text;
 }

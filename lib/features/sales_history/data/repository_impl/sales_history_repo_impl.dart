@@ -55,8 +55,9 @@ class SalesHistoryRepoImpl extends SalesHistoryRepository {
           timezone: await _businessTimezone?.call(),
         ),
       );
-    } catch (e) {
-      return Left(e.toString());
+    } catch (_) {
+      // Never leak exception text: the screen shows its localized failure.
+      return const Left(null);
     }
   }
 
@@ -87,8 +88,9 @@ class SalesHistoryRepoImpl extends SalesHistoryRepository {
       });
 
       return result.map((dto) => dto.toDomain());
-    } catch (e) {
-      return Left(e.toString());
+    } catch (_) {
+      // Never leak exception text: the screen shows its localized failure.
+      return const Left(null);
     }
   }
 
@@ -96,9 +98,10 @@ class SalesHistoryRepoImpl extends SalesHistoryRepository {
   Future<Either<String?, SaleHistoryItem>> getSaleById(String saleId) async {
     try {
       final sale = await _localHistory.byId(saleId);
-      return sale == null ? const Left('Sale not found') : Right(sale);
-    } catch (e) {
-      return Left(e.toString());
+      return sale == null ? const Left(null) : Right(sale);
+    } catch (_) {
+      // Never leak exception text: the screen shows its localized failure.
+      return const Left(null);
     }
   }
 

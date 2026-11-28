@@ -1,6 +1,7 @@
 import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/features/customers/domain/customer_service.dart';
 import 'package:amana_pos/features/debts/data/debt_reader.dart';
+import 'package:amana_pos/features/debts/domain/debt.dart';
 import 'package:amana_pos/features/debts/domain/debt_service.dart';
 import 'package:amana_pos/features/debts/presentation/customer_picker_sheet.dart';
 import 'package:amana_pos/features/debts/presentation/debt_action_sheet.dart';
@@ -22,21 +23,45 @@ void main() {
   late SaleFixture f;
   late DebtService service;
   late DebtReader reader;
-  DebtActor actor = const DebtActor(id: kCashier, name: 'Sara', canManage: true);
+  DebtActor actor = const DebtActor(
+    id: kCashier,
+    name: 'Sara',
+    canManage: true,
+  );
 
   Future<void> seed(WidgetTester t) async {
     await t.runAsync(() async {
       f = await SaleFixture.on(await openTestDb());
-      await f.db.insert('customers', {'id': 'c1', 'name': 'Sara Ali', 'phone': '0912', 'json': '{}'});
-      await f.db.insert('customers', {'id': 'c2', 'name': 'Omer', 'phone': '0999', 'json': '{}'});
+      await f.db.insert('customers', {
+        'id': 'c1',
+        'name': 'Sara Ali',
+        'phone': '0912',
+        'json': '{}',
+      });
+      await f.db.insert('customers', {
+        'id': 'c2',
+        'name': 'Omer',
+        'phone': '0999',
+        'json': '{}',
+      });
       await f.db.insert('sales', {
-        'id': 's1', 'shop_id': kShop, 'customer_id': 'c1', 'status': 'completed',
-        'payment_method': 'credit', 'subtotal': '1500', 'discount': '0',
-        'tax_amount': '0', 'net_amount': '1500',
-        'occurred_at': '2020-01-01T10:00:00.000Z', 'sync_state': 'synced',
+        'id': 's1',
+        'shop_id': kShop,
+        'customer_id': 'c1',
+        'status': 'completed',
+        'payment_method': 'credit',
+        'subtotal': '1500',
+        'discount': '0',
+        'tax_amount': '0',
+        'net_amount': '1500',
+        'occurred_at': '2020-01-01T10:00:00.000Z',
+        'sync_state': 'synced',
       });
       await f.db.insert('sale_payments', {
-        'sale_id': 's1', 'position': 0, 'method': 'credit', 'amount': '1500',
+        'sale_id': 's1',
+        'position': 0,
+        'method': 'credit',
+        'amount': '1500',
       });
       service = DebtService(
         writer: f.writer,
@@ -68,7 +93,9 @@ void main() {
 
   Future<void> settle(WidgetTester t) async {
     for (var i = 0; i < 8; i++) {
-      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
       await t.pump(const Duration(milliseconds: 100));
     }
   }
@@ -79,29 +106,45 @@ void main() {
     addTearDown(t.view.reset);
   }
 
-  Future<void> openSheet(WidgetTester t, DebtSheetMode mode, {BigInt? balance}) async {
-    await t.pumpWidget(app(Builder(
-      builder: (ctx) => TextButton(
-        onPressed: () => showDebtActionSheet(ctx,
-            service: service, mode: mode, customerId: 'c1', balance: balance ?? c('1500')),
-        child: const Text('go'),
+  Future<void> openSheet(
+    WidgetTester t,
+    DebtSheetMode mode, {
+    BigInt? balance,
+  }) async {
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () => showDebtActionSheet(
+              ctx,
+              service: service,
+              mode: mode,
+              customerId: 'c1',
+              balance: balance ?? c('1500'),
+            ),
+            child: const Text('go'),
+          ),
+        ),
       ),
-    )));
+    );
     await t.tap(find.text('go'));
     await t.pumpAndSettle();
   }
 
-  testWidgets('receive: starts at the whole debt, half chip, button names the amount', (t) async {
-    bigScreen(t);
-    await seed(t);
-    await openSheet(t, DebtSheetMode.receive);
-    expect(find.text('Nothing will be left to pay.'), findsOneWidget);
-    expect(find.text('Receive 1,500.00'), findsOneWidget);
-    await t.tap(find.textContaining('Half'));
-    await t.pump();
-    expect(find.text('Receive 750.00'), findsOneWidget);
-    expect(find.text('750.00 will still be owed.'), findsOneWidget);
-  });
+  testWidgets(
+    'receive: starts at the whole debt, half chip, button names the amount',
+    (t) async {
+      bigScreen(t);
+      await seed(t);
+      await openSheet(t, DebtSheetMode.receive);
+      expect(find.text('Nothing will be left to pay.'), findsOneWidget);
+      expect(find.text('Receive 1,500.00'), findsOneWidget);
+      await t.tap(find.textContaining('Half'));
+      await t.pump();
+      expect(find.text('Receive 750.00'), findsOneWidget);
+      expect(find.text('750.00 will still be owed.'), findsOneWidget);
+    },
+  );
 
   testWidgets('receive: above the balance turns the button off', (t) async {
     bigScreen(t);
@@ -166,17 +209,26 @@ void main() {
     expect(find.text('الديون'), findsWidgets);
   });
 
-  testWidgets('picker shows owing amount, searches, and returns the pick', (t) async {
+  testWidgets('picker shows owing amount, searches, and returns the pick', (
+    t,
+  ) async {
     bigScreen(t);
     await seed(t);
     PickCustomer? picked;
-    await t.pumpWidget(app(Builder(
-      builder: (ctx) => TextButton(
-        onPressed: () async => picked = await showCustomerPicker(ctx,
-            reader: reader, customers: () => CustomerService(writer: f.writer)),
-        child: const Text('go'),
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () async => picked = await showCustomerPicker(
+              ctx,
+              reader: reader,
+              customers: () => CustomerService(writer: f.writer),
+            ),
+            child: const Text('go'),
+          ),
+        ),
       ),
-    )));
+    );
     await t.tap(find.text('go'));
     await settle(t);
     expect(find.text('Sara Ali'), findsOneWidget);
@@ -194,13 +246,20 @@ void main() {
     bigScreen(t);
     await seed(t);
     PickCustomer? picked;
-    await t.pumpWidget(app(Builder(
-      builder: (ctx) => TextButton(
-        onPressed: () async => picked = await showCustomerPicker(ctx,
-            reader: reader, customers: () => CustomerService(writer: f.writer)),
-        child: const Text('go'),
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () async => picked = await showCustomerPicker(
+              ctx,
+              reader: reader,
+              customers: () => CustomerService(writer: f.writer),
+            ),
+            child: const Text('go'),
+          ),
+        ),
       ),
-    )));
+    );
     await t.tap(find.text('go'));
     await settle(t);
     await t.tap(find.text('New customer'));
@@ -210,7 +269,60 @@ void main() {
     await t.tap(find.byType(AppButton));
     await settle(t);
     expect(picked!.name, 'Nada');
-    final rows = await t.runAsync(() => f.db.query('customers', where: "name='Nada'"));
+    final rows = await t.runAsync(
+      () => f.db.query('customers', where: "name='Nada'"),
+    );
     expect(rows, hasLength(1));
   });
+
+  testWidgets('debts screen keeps one subscription across rebuilds', (t) async {
+    bigScreen(t);
+    await seed(t);
+    final counting = _CountingReader(f);
+    await t.pumpWidget(app(DebtsScreen(reader: counting)));
+    await settle(t);
+    // A parent rebuild (new widget, same state) must not re-run the query.
+    await t.pumpWidget(app(DebtsScreen(reader: counting)));
+    await t.pump();
+    expect(counting.opened, 1);
+    expect(find.text('Sara Ali'), findsOneWidget);
+  });
+
+  testWidgets('picker leaves the skeleton when the read fails', (t) async {
+    bigScreen(t);
+    await seed(t);
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () => showCustomerPicker(ctx, reader: _FailingReader(f)),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('go'));
+    await settle(t);
+    expect(find.text('No customers found.'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+}
+
+class _CountingReader extends DebtReader {
+  _CountingReader(SaleFixture f) : super(db: f.odb, notifier: f.notifier);
+  int opened = 0;
+
+  @override
+  Stream<List<Debtor>> watchDebtors() {
+    opened++;
+    return super.watchDebtors();
+  }
+}
+
+class _FailingReader extends DebtReader {
+  _FailingReader(SaleFixture f) : super(db: f.odb, notifier: f.notifier);
+
+  @override
+  Future<List<PickCustomer>> customers(String query) async =>
+      throw StateError('db is locked');
 }

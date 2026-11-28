@@ -222,4 +222,15 @@ void main() {
     expect(s.submitStatus, CategorySubmitStatus.failure);
     expect(await f.db.query('outbox'), isEmpty);
   });
+
+  test('a double tap on Save writes the category once', () async {
+    final done = submitted();
+    bloc
+      ..add(const OnAddCategory(name: 'Snacks'))
+      ..add(const OnAddCategory(name: 'Snacks'));
+    await done;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final rows = await f.db.query('categories', where: "name = 'Snacks'");
+    expect(rows, hasLength(1));
+  });
 }

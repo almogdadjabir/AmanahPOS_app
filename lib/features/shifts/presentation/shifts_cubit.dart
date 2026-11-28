@@ -130,9 +130,7 @@ class ShiftsCubit extends Cubit<ShiftsState> {
       final db = await _db.database;
       if (!features.shiftsEnabled || shop == null || shop.isEmpty) {
         if (gen != _gen || isClosed) return;
-        emit(
-          ShiftsState(loading: false, features: features),
-        );
+        emit(ShiftsState(loading: false, features: features));
         return;
       }
       final open = await _store.open(db, shop);
@@ -142,7 +140,12 @@ class ShiftsCubit extends Cubit<ShiftsState> {
       final movements = open == null
           ? const <CashMovementInfo>[]
           : await _store.movements(db, open.id);
-      final all = await _store.list(db, shop, limit: _pageSize + 1);
+      // Keep the depth the user scrolled to: a sync change must not cut the
+      // history back to the first page.
+      final depth = state.history.length > _pageSize
+          ? state.history.length
+          : _pageSize;
+      final all = await _store.list(db, shop, limit: depth + 1);
       final closed = [
         for (final s in all)
           if (!s.isOpen) s,
@@ -156,10 +159,8 @@ class ShiftsCubit extends Cubit<ShiftsState> {
           open: open,
           figures: figures,
           movements: movements,
-          history: closed.length > _pageSize
-              ? closed.sublist(0, _pageSize)
-              : closed,
-          hasMore: all.length > _pageSize,
+          history: closed.length > depth ? closed.sublist(0, depth) : closed,
+          hasMore: all.length > depth,
           needsCount: needs,
         ),
       );
@@ -173,13 +174,20 @@ class ShiftsCubit extends Cubit<ShiftsState> {
   Future<void> loadMore() async {
     final shop = _shopId();
     if (shop == null || state.history.isEmpty || !state.hasMore) return;
-    final db = await _db.database;
-    final more = await _store.list(
-      db,
-      shop,
-      limit: _pageSize + 1,
-      beforeOpenedAt: state.history.last.openedAt,
-    );
+    final List<ShiftInfo> more;
+    try {
+      final db = await _db.database;
+      more = await _store.list(
+        db,
+        shop,
+        limit: _pageSize + 1,
+        beforeOpenedAt: state.history.last.openedAt,
+      );
+    } catch (e, st) {
+      // Keep the pages already shown; scrolling again retries.
+      debugPrint('Shifts loadMore failed: $e\n$st');
+      return;
+    }
     if (isClosed) return;
     final closed = [
       for (final s in more)

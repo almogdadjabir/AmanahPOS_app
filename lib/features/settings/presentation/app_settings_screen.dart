@@ -69,16 +69,20 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     final service = getIt<BiometricUnlockService>();
     final reason = context.tr.pinBiometricReason;
     _busy = true;
-    if (on) {
-      final ok = await service.enable(id, reason);
-      if (!mounted) return;
-      setState(() => _bioEnabled = ok);
-    } else {
-      await service.disable();
-      if (!mounted) return;
-      setState(() => _bioEnabled = false);
+    try {
+      if (on) {
+        final ok = await service.enable(id, reason);
+        if (!mounted) return;
+        setState(() => _bioEnabled = ok);
+      } else {
+        await service.disable();
+        if (!mounted) return;
+        setState(() => _bioEnabled = false);
+      }
+    } finally {
+      // A failed prompt must not leave the switch dead.
+      _busy = false;
     }
-    _busy = false;
   }
 
   Future<void> _turnOffPin() async {

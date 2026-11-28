@@ -140,6 +140,7 @@ class FeatureBlocProviders {
           create: (_) => InventoryBloc(
             useCase: getIt<InventoryUseCase>(),
             offlineLocalCache: getIt<OfflineLocalCache>(),
+            changes: getIt<DbChangeNotifier>().changes,
             isOnline: () => getIt<OfflineStatusBloc>().isDeviceOnline,
             expiryAddSynced: () async =>
                 (await getIt<SyncStateStore>().capabilities()).contains(

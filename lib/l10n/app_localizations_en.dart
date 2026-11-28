@@ -532,6 +532,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'You are not assigned to this shop. Contact your manager.';
 
   @override
+  String get posAccountNeedsCustomer => 'A sale on account needs a customer.';
+
+  @override
+  String get posSplitMismatch =>
+      'The split no longer matches the total. Edit it.';
+
+  @override
+  String posStockLimit(String count, String name) {
+    return 'Only $count available for $name.';
+  }
+
+  @override
+  String get posSavedOfflineNote =>
+      'Sale saved offline. It will sync when you are back online.';
+
+  @override
+  String posAddedToCart(String name) {
+    return '$name added to cart';
+  }
+
+  @override
   String posItemsUnavailable(String names) {
     return 'No longer available, removed from the cart: $names. It was merged, discarded or deleted. Review the cart and try again.';
   }
@@ -5560,4 +5581,198 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cnGone => 'This sale can no longer be cancelled.';
+
+  @override
+  String get loginEnterPassword => 'Please enter your password.';
+
+  @override
+  String get loginInvalidCredentials => 'Invalid phone number or password.';
+
+  @override
+  String get otpInvalidCode => 'Invalid code. Please try again.';
+
+  @override
+  String get otpResendFailed => 'Could not resend the code. Please try again.';
+
+  @override
+  String get errorGenericTryAgain => 'Something went wrong. Please try again.';
+
+  @override
+  String get registrationTitle => 'Registration';
+
+  @override
+  String get ibxReceiptHistory => 'Receipt history';
+
+  @override
+  String get ibxReceiptHistorySub => 'Review recent inbound stock receipts';
+
+  @override
+  String get ibxReceiveFailed =>
+      'Could not receive the stock. Please try again.';
+
+  @override
+  String get ibxTitle => 'Inbound receiving';
+
+  @override
+  String get ibxSubtitle => 'Receive stock and review receipt history';
+
+  @override
+  String get ibxTabReceive => 'Receive stock';
+
+  @override
+  String get ibxTabHistory => 'History';
+
+  @override
+  String get ibxVendorLabel => 'Vendor *';
+
+  @override
+  String get ibxVendorRequired => 'Vendor is required';
+
+  @override
+  String get ibxReferenceLabel => 'Reference *';
+
+  @override
+  String get ibxReferenceRequired => 'Reference is required';
+
+  @override
+  String get ibxNotesOptional => 'Notes (optional)';
+
+  @override
+  String get ibxProducts => 'Products';
+
+  @override
+  String get ibxSubmitting => 'Submitting...';
+
+  @override
+  String ibxItemN(String n) {
+    return 'Item $n';
+  }
+
+  @override
+  String get ibxSelectProduct => 'Select product...';
+
+  @override
+  String get ibxQtyLabel => 'Qty *';
+
+  @override
+  String get ibxRequired => 'Required';
+
+  @override
+  String get ibxCostLabel => 'Cost';
+
+  @override
+  String get ibxExpiryLabel => 'Expiry';
+
+  @override
+  String get ibxBatchLabel => 'Batch #';
+
+  @override
+  String get ibxPickerTitle => 'Select product';
+
+  @override
+  String ibxShowingN(String count) {
+    return 'Showing $count products';
+  }
+
+  @override
+  String ibxResultsN(String count) {
+    return '$count results';
+  }
+
+  @override
+  String get ibxSearchMore => 'Search to find more';
+
+  @override
+  String get ibxNoProductsFound => 'No products found';
+
+  @override
+  String get ibxUnnamed => 'Unnamed product';
+
+  @override
+  String ibxSku(String sku) {
+    return 'SKU: $sku';
+  }
+
+  @override
+  String ibxBarcode(String code) {
+    return 'Barcode: $code';
+  }
+
+  @override
+  String get ibxNoHistory => 'No inbound transactions yet';
+
+  @override
+  String ibxItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ibxQty(String qty) {
+    return 'Qty: $qty';
+  }
+
+  @override
+  String get erxTitle => 'Expiry report';
+
+  @override
+  String get erxEmpty => 'No items found';
+
+  @override
+  String erxBatch(String batch) {
+    return 'Batch: $batch';
+  }
+
+  @override
+  String erxQtyExpiry(String qty, String date) {
+    return 'Qty: $qty · $date';
+  }
+
+  @override
+  String get erxExpired => 'Expired';
+
+  @override
+  String erxDaysLeft(String count) {
+    return '${count}d left';
+  }
+
+  @override
+  String get erxSoon => 'Expiring soon';
+
+  @override
+  String get erxAll => 'All';
+
+  @override
+  String get errNoInternet =>
+      'No internet connection. Please check your network and try again.';
+
+  @override
+  String get errTimeout => 'The connection timed out. Please try again.';
+
+  @override
+  String get errForbidden => 'You don\'t have permission to do this.';
+
+  @override
+  String get errSessionExpired =>
+      'Your session has expired. Please sign in again.';
+
+  @override
+  String get errNotFound => 'We couldn\'t find what you were looking for.';
+
+  @override
+  String get errConflict =>
+      'That action conflicts with existing data. Please refresh and try again.';
+
+  @override
+  String get errTooMany =>
+      'Too many attempts. Please wait a moment and try again.';
+
+  @override
+  String get errServerTrouble =>
+      'The server is having trouble right now. Please try again shortly.';
 }

@@ -68,4 +68,35 @@ void main() {
       ),
     ],
   );
+
+  blocTest<SplashBloc, SplashState>(
+    'a failing read routes on without keeping exception text',
+    build: () {
+      when(
+        () => cache.getValue(Constants.authToken),
+      ).thenThrow(StateError('disk exploded'));
+      when(() => vault.hasAnyEnrolled()).thenAnswer((_) async => false);
+      return SplashBloc(cacheStorage: cache, vault: vault);
+    },
+    act: (b) => b.add(const SplashStarted()),
+    wait: const Duration(milliseconds: 100),
+    verify: (b) {
+      expect(b.state.status, SplashStatus.failure);
+      expect(b.state.errorMessage, isNull);
+    },
+  );
+
+  test('the session is read while the minimum splash time runs', () async {
+    when(
+      () => cache.getValue(Constants.authToken),
+    ).thenAnswer((_) async => null);
+    when(() => vault.hasAnyEnrolled()).thenAnswer((_) async => false);
+    final bloc = SplashBloc(cacheStorage: cache, vault: vault);
+    bloc.add(const SplashStarted());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    // Long before 1.8s both reads already happened (not queued behind it).
+    verify(() => cache.getValue(Constants.authToken)).called(1);
+    verify(() => vault.hasAnyEnrolled()).called(1);
+    await bloc.close();
+  });
 }

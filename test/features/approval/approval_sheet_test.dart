@@ -44,7 +44,9 @@ OwnerApprovalService _service() {
       'users': [owner.toJson()],
     },
   );
-  when(() => cache.saveObject('pin_vault', any())).thenAnswer((_) async => true);
+  when(
+    () => cache.saveObject('pin_vault', any()),
+  ).thenAnswer((_) async => true);
   return OwnerApprovalService(PinVaultService(cache));
 }
 
@@ -71,8 +73,9 @@ Widget _app(AppUserRole role, OwnerApprovalService svc, ValueSetter<bool> got) {
       home: Builder(
         builder: (c) => Scaffold(
           body: TextButton(
-            onPressed: () async =>
-                got(await ensureOwnerApproval(c, what: 'to test', service: svc)),
+            onPressed: () async => got(
+              await ensureOwnerApproval(c, what: 'to test', service: svc),
+            ),
             child: const Text('go'),
           ),
         ),
@@ -91,6 +94,9 @@ Future<void> _type(WidgetTester t, String pin) async {
 }
 
 void main() {
+  // Fake-clock tests: hash inline instead of on a real isolate.
+  PinHasher.useIsolate = false;
+
   testWidgets('owner passes straight through, no sheet', (t) async {
     bool? got;
     await t.pumpWidget(_app(AppUserRole.owner, _service(), (v) => got = v));

@@ -88,7 +88,8 @@ String sniffImageMime(List<int> b) {
   if (at(0, 'GIF87a'.codeUnits) || at(0, 'GIF89a'.codeUnits)) {
     return 'image/gif';
   }
-  if (at(4, 'ftypheic'.codeUnits) || at(4, 'ftypheix'.codeUnits) ||
+  if (at(4, 'ftypheic'.codeUnits) ||
+      at(4, 'ftypheix'.codeUnits) ||
       at(4, 'ftypmif1'.codeUnits)) {
     return 'image/heic';
   }

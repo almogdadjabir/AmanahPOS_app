@@ -37,11 +37,14 @@ class NotificationRepoImpl extends NotificationRepository {
   }
 
   @override
-  Future<Either<String?, NotificationsUnreadCountResponseDto>> getUnreadCount() {
+  Future<Either<String?, NotificationsUnreadCountResponseDto>>
+  getUnreadCount() {
     return _requestHandler.handleGetRequest(
       'api/v1/notifications/unread-count/',
-          (json) => NotificationsUnreadCountResponseDto.fromJson(json as Map<String, dynamic>),
-
+      (json) => NotificationsUnreadCountResponseDto.fromJson(
+        json as Map<String, dynamic>,
+      ),
+      silent: true,
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
@@ -68,7 +69,16 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
 
   Future<void> _load() async {
     final gen = ++_gen;
-    final r = await widget.reader.customers(_query.text);
+    final List<PickCustomer> r;
+    try {
+      r = await widget.reader.customers(_query.text);
+    } catch (_) {
+      if (!mounted || gen != _gen) return;
+      // Leave the skeleton: say so and keep whatever was listed.
+      setState(() => _loaded = true);
+      GlobalSnackBar.showError(message: context.tr.somethingWentWrong);
+      return;
+    }
     if (!mounted || gen != _gen) return;
     setState(() {
       _rows = r;
@@ -95,7 +105,9 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
         ),
       );
     } catch (_) {
-      if (mounted) setState(() => _saving = false);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      GlobalSnackBar.showError(message: context.tr.somethingWentWrong);
     }
   }
 
@@ -196,9 +208,7 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                 child: Text(
                   tr.dtNoCustomers,
                   textAlign: TextAlign.center,
-                  style: text.bodyMedium!.copyWith(
-                    color: colors.textSecondary,
-                  ),
+                  style: text.bodyMedium!.copyWith(color: colors.textSecondary),
                 ),
               ),
             ConstrainedBox(
@@ -211,9 +221,7 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                   return Pressable(
                     onTap: () => Navigator.of(context).pop(c),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppDims.s3,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: AppDims.s3),
                       child: Row(
                         children: [
                           Expanded(

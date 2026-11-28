@@ -13,7 +13,9 @@ Widget _app(BusinessData b, String? shopId) => MaterialApp(
     AppLocalizations.delegate,
     ...GlobalMaterialLocalizations.delegates,
   ],
-  home: Scaffold(body: LocationChip(business: b, selectedShopId: shopId)),
+  home: Scaffold(
+    body: LocationChip(business: b, selectedShopId: shopId),
+  ),
 );
 
 BusinessData _biz(List<String> shops) => BusinessData(

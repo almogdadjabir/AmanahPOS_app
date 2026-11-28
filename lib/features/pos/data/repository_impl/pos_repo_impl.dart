@@ -30,8 +30,10 @@ class PosRepoImpl extends PosRepository {
       items: items,
     );
 
+    // Developer wording stays out of the UI: the screen shows its own
+    // localized "failed to complete sale".
     if (validationError != null) {
-      return Left(validationError);
+      return const Left(null);
     }
 
     return _saveLocalSale(
@@ -79,10 +81,10 @@ class PosRepoImpl extends PosRepository {
       );
     } on SaleProductUnavailableException {
       rethrow; // PosBloc drops those lines and tells the cashier
-    } on SaleValidationException catch (e) {
-      return Left(e.message);
+    } on SaleValidationException {
+      return const Left(null);
     } catch (_) {
-      return const Left('Failed to save sale. Please try again.');
+      return const Left(null); // the screen words it (posFailedSale)
     }
   }
 

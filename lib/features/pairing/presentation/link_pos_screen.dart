@@ -104,6 +104,8 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
   }
 
   Future<void> _make() async {
+    // A second tap while a code is being made must not create another.
+    if (_phase == _Phase.loading) return;
     _stopTimers();
     setState(() => _phase = _Phase.loading);
     try {
@@ -126,6 +128,9 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
           PairingFailure.other => _Phase.failed,
         },
       );
+    } catch (_) {
+      // Never leave the spinner up on an unexpected failure.
+      if (mounted) setState(() => _phase = _Phase.failed);
     }
   }
 
@@ -224,7 +229,10 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
       ),
       child: Text(
         msg,
-        style: text.bodyMedium!.copyWith(color: fg, fontWeight: FontWeight.w600),
+        style: text.bodyMedium!.copyWith(
+          color: fg,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
 
@@ -370,7 +378,10 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                children: [AppLargeTitle(title: tr.plTitle), ...body],
+                children: [
+                  AppLargeTitle(title: tr.plTitle),
+                  ...body,
+                ],
               ),
             ),
           ],

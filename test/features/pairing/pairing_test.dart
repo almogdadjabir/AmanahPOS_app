@@ -135,30 +135,34 @@ void main() {
     expect(find.text('Try again'), findsOneWidget);
   });
 
-  testWidgets('a wrong QR is refused and scanning goes on; a desktop QR works', (
-    t,
-  ) async {
-    GlobalSnackBar.enableTestMode();
-    final f = _Fake();
-    final answers = <String?>['12345', 'https://app.amanapos.com/en/link-device'];
-    var asked = 0;
-    await t.pumpWidget(
-      _app(
-        LinkPosScreen(
-          service: f,
-          pollEvery: const Duration(hours: 1),
-          scan: (_) async => answers[asked++],
+  testWidgets(
+    'a wrong QR is refused and scanning goes on; a desktop QR works',
+    (t) async {
+      GlobalSnackBar.enableTestMode();
+      final f = _Fake();
+      final answers = <String?>[
+        '12345',
+        'https://app.amanapos.com/en/link-device',
+      ];
+      var asked = 0;
+      await t.pumpWidget(
+        _app(
+          LinkPosScreen(
+            service: f,
+            pollEvery: const Duration(hours: 1),
+            scan: (_) async => answers[asked++],
+          ),
         ),
-      ),
-    );
-    await t.tap(find.text('Scan the desktop QR'));
-    await t.pump();
-    await t.pump();
-    await t.pump();
-    expect(asked, 2);
-    expect(f.made, 1);
-    expect(find.textContaining('Expires in'), findsOneWidget);
-  });
+      );
+      await t.tap(find.text('Scan the desktop QR'));
+      await t.pump();
+      await t.pump();
+      await t.pump();
+      expect(asked, 2);
+      expect(f.made, 1);
+      expect(find.textContaining('Expires in'), findsOneWidget);
+    },
+  );
 
   testWidgets('Arabic code screen shows digits and Arabic text', (t) async {
     final f = _Fake();

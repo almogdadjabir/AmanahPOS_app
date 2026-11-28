@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
-import 'package:amana_pos/core/sync/catalog_sync_marks.dart';
 import 'package:amana_pos/features/inventory/presentation/update_stock_screen.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
@@ -237,14 +236,14 @@ class _ProductsScreenState extends State<ProductsScreen> {
       // Catalog writes are owner/manager only (BE `forbidden` otherwise).
       if (canEditCatalog)
         AppSwipeAction(
-        label: tr.delete,
-        icon: PhosphorIconsRegular.trash,
-        color: colors.danger,
-        onTap: () async {
-          final deleted = await confirmDeleteProduct(context, product);
-          if (deleted && mounted && _queryActive) _dispatchQuery();
-        },
-      ),
+          label: tr.delete,
+          icon: PhosphorIconsRegular.trash,
+          color: colors.danger,
+          onTap: () async {
+            final deleted = await confirmDeleteProduct(context, product);
+            if (deleted && mounted && _queryActive) _dispatchQuery();
+          },
+        ),
     ];
   }
 
@@ -335,7 +334,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
     final loadingMore =
         state.productStatus == ProductStatus.loadingMore || state.loadingAll;
 
-    final Widget content;
+    // Box states (skeleton / error / empty) or, for the data, a lazy sliver
+    // (thousands of rows must not all be built).
+    Widget? content;
+    Widget? sliverContent;
     if (initialLoading || queryLoading) {
       content = ProductsSkeleton(grid: state.isGrid);
     } else if (failed) {
@@ -381,13 +383,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
         ),
       );
     } else if (state.isGrid) {
-      content = _Grid(
+      sliverContent = SliverProductGrid(
         products: visible,
         isRestaurant: isRestaurant,
         syncMarks: state.syncMarks,
       );
     } else {
-      content = ProductListGroup(
+      sliverContent = SliverProductListGroup(
         products: visible,
         isRestaurant: isRestaurant,
         syncMarks: state.syncMarks,
@@ -458,25 +460,26 @@ class _ProductsScreenState extends State<ProductsScreen> {
             AppDims.s4,
             showControls ? 2 : AppDims.s2,
             AppDims.s4,
-            bottomInset,
+            loadingMore ? 0 : bottomInset,
           ),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              children: [
-                content,
-                if (loadingMore)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: AppDims.s5),
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
+          sliver: sliverContent ?? SliverToBoxAdapter(child: content),
+        ),
+        if (loadingMore)
+          SliverPadding(
+            padding: EdgeInsets.only(bottom: bottomInset),
+            sliver: const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: AppDims.s5),
+                child: Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-              ],
+                ),
+              ),
             ),
           ),
-        ),
       ],
     );
   }
@@ -552,45 +555,6 @@ class _NavBar extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Grid extends StatelessWidget {
-  final List<ProductData> products;
-  final bool isRestaurant;
-  final CatalogSyncMarks syncMarks;
-
-  const _Grid({
-    required this.products,
-    required this.isRestaurant,
-    required this.syncMarks,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width - AppDims.s4 * 2;
-    final tile = (width - AppDims.s3) / 2;
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    final extent = (tile - 20) / 1.25 + 116 * scale;
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: AppDims.s3,
-        mainAxisSpacing: AppDims.s3,
-        mainAxisExtent: extent,
-      ),
-      itemCount: products.length,
-      itemBuilder: (_, i) => ProductGridTile(
-        key: ValueKey(products[i].id ?? i),
-        product: products[i],
-        isRestaurant: isRestaurant,
-        syncMark: syncMarks.markOf(products[i].id),
       ),
     );
   }

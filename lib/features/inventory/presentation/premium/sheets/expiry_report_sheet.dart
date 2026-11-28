@@ -1,3 +1,4 @@
+import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/expiry_report_bloc.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
@@ -48,7 +49,7 @@ class _ExpiryReportSheet extends StatelessWidget {
                 child: Row(
                   children: [
                     Text(
-                      'Expiry Report',
+                      context.tr.erxTitle,
                       style: AppTextStyles.bs400(context).copyWith(
                         fontWeight: FontWeight.w900,
                         color: colors.textPrimary,
@@ -76,94 +77,131 @@ class _ExpiryReportSheet extends StatelessWidget {
                     }
                     if (state.status == ExpiryReportStatus.failure) {
                       return Center(
-                        child: Text(
-                          state.responseError ?? 'Failed to load',
-                          style: TextStyle(color: colors.textSecondary),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppDims.s4),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                state.responseError ?? context.tr.exLoadFailed,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: colors.textSecondary),
+                              ),
+                              TextButton(
+                                key: const ValueKey('expiry-report-retry'),
+                                onPressed: () => context
+                                    .read<ExpiryReportBloc>()
+                                    .add(const OnExpiryReportStarted()),
+                                child: Text(context.tr.retry),
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     }
                     if (state.items.isEmpty) {
                       return Center(
                         child: Text(
-                          'No items found',
+                          context.tr.erxEmpty,
                           style: TextStyle(color: colors.textSecondary),
                         ),
                       );
                     }
-                    return ListView.separated(
-                      controller: scrollController,
-                      padding: const EdgeInsets.all(AppDims.s4),
-                      itemCount: state.items.length,
-                      separatorBuilder: (_, i) => const Divider(height: 1),
-                      itemBuilder: (context, i) {
-                        final item = state.items[i];
-                        final chipColor = _chipColor(
-                          item.daysRemaining,
-                          item.isExpired,
-                        );
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: AppDims.s2,
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.productName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTextStyles.bs300(context)
-                                          .copyWith(
-                                            fontWeight: FontWeight.w700,
-                                            color: colors.textPrimary,
-                                          ),
-                                    ),
-                                    if (item.batchNumber != null)
+                    return NotificationListener<ScrollNotification>(
+                      onNotification: (n) {
+                        if (n is ScrollEndNotification &&
+                            n.metrics.extentAfter < 200 &&
+                            state.hasMorePages) {
+                          context.read<ExpiryReportBloc>().add(
+                            const OnExpiryReportLoadMore(),
+                          );
+                        }
+                        return false;
+                      },
+                      child: ListView.separated(
+                        controller: scrollController,
+                        padding: const EdgeInsets.all(AppDims.s4),
+                        itemCount: state.items.length,
+                        separatorBuilder: (_, i) => const Divider(height: 1),
+                        itemBuilder: (context, i) {
+                          final item = state.items[i];
+                          final chipColor = _chipColor(
+                            item.daysRemaining,
+                            item.isExpired,
+                          );
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppDims.s2,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
                                       Text(
-                                        'Batch: ${item.batchNumber}',
+                                        item.productName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppTextStyles.bs300(context)
+                                            .copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: colors.textPrimary,
+                                            ),
+                                      ),
+                                      if (item.batchNumber != null)
+                                        Text(
+                                          context.tr.erxBatch(
+                                            item.batchNumber!,
+                                          ),
+                                          style: AppTextStyles.bs200(context)
+                                              .copyWith(
+                                                color: colors.textSecondary,
+                                              ),
+                                        ),
+                                      Text(
+                                        context.tr.erxQtyExpiry(
+                                          item.quantity,
+                                          item.expiryDate,
+                                        ),
                                         style: AppTextStyles.bs200(
                                           context,
                                         ).copyWith(color: colors.textSecondary),
                                       ),
-                                    Text(
-                                      'Qty: ${item.quantity} · ${item.expiryDate}',
-                                      style: AppTextStyles.bs200(
-                                        context,
-                                      ).copyWith(color: colors.textSecondary),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: chipColor.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: chipColor.withValues(alpha: 0.25),
                                     ),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: chipColor.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: chipColor.withValues(alpha: 0.25),
+                                  ),
+                                  child: Text(
+                                    item.isExpired
+                                        ? context.tr.erxExpired
+                                        : context.tr.erxDaysLeft(
+                                            '${item.daysRemaining}',
+                                          ),
+                                    style: TextStyle(
+                                      color: chipColor,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                 ),
-                                child: Text(
-                                  item.isExpired
-                                      ? 'Expired'
-                                      : '${item.daysRemaining}d left',
-                                  style: TextStyle(
-                                    color: chipColor,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     );
                   },
                 ),
@@ -191,9 +229,9 @@ class _FilterRow extends StatelessWidget {
           child: Row(
             children: ExpiryReportFilter.values.map((f) {
               final label = switch (f) {
-                ExpiryReportFilter.expiringSoon => 'Expiring Soon',
-                ExpiryReportFilter.expired => 'Expired',
-                ExpiryReportFilter.all => 'All',
+                ExpiryReportFilter.expiringSoon => context.tr.erxSoon,
+                ExpiryReportFilter.expired => context.tr.erxExpired,
+                ExpiryReportFilter.all => context.tr.erxAll,
               };
               final isSelected = state.filter == f;
               return Padding(

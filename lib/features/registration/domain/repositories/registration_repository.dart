@@ -3,5 +3,7 @@ import 'package:amana_pos/features/registration/data/models/responses/init_regis
 import 'package:fpdart/fpdart.dart';
 
 abstract class RegistrationRepository {
-  Future<Either<String?, InitRegistrationResponseDTO>> intRegistration(InitRegistrationRequestDTO request);
+  Future<Either<String?, InitRegistrationResponseDTO>> intRegistration(
+    InitRegistrationRequestDTO request,
+  );
 }

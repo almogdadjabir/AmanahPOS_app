@@ -158,7 +158,7 @@ class _PosProductRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _productName(product),
+                          _productName(context, product),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: text.bodyLarge!.copyWith(
@@ -220,9 +220,9 @@ class _PosProductRow extends StatelessWidget {
     );
   }
 
-  String _productName(ProductData product) {
+  String _productName(BuildContext context, ProductData product) {
     final name = product.name?.trim();
-    if (name == null || name.isEmpty) return 'Product';
+    if (name == null || name.isEmpty) return context.tr.product;
     return name;
   }
 

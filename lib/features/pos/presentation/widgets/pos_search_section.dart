@@ -134,6 +134,8 @@ class PosSearchSection extends StatelessWidget {
 
     context.read<PosBloc>().add(PosAddProduct(product));
 
-    GlobalSnackBar.show(message: '${product.name ?? 'Product'} added to cart');
+    GlobalSnackBar.show(
+      message: context.tr.posAddedToCart(product.name ?? context.tr.product),
+    );
   }
 }

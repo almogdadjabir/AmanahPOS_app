@@ -19,8 +19,9 @@ class SyncPill extends StatelessWidget {
     final colors = context.appColors;
 
     return Pressable(
-      onTap: state.pendingSalesCount > 0
-          ? () => Navigator.of(context).pushNamed(RouteStrings.pendingSyncScreen)
+      onTap: (state.pendingSalesCount > 0 || state.hasFailure)
+          ? () =>
+                Navigator.of(context).pushNamed(RouteStrings.pendingSyncScreen)
           : null,
       child: AnimatedContainer(
         duration: Motion.duration(AppDims.medium),
@@ -50,7 +51,10 @@ class SyncPill extends StatelessWidget {
                   borderRadius: AppDims.borderPill,
                 ),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                  constraints: const BoxConstraints(
+                    minWidth: 18,
+                    minHeight: 18,
+                  ),
                   child: Center(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 5),

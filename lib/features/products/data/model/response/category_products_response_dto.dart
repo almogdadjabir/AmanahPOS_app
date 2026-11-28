@@ -11,9 +11,16 @@ class CategoryProductsResponseDto {
   final List<ProductData>? products;
 
   const CategoryProductsResponseDto({
-    this.id, this.name, this.description, this.isActive,
-    this.count, this.totalPages, this.currentPage,
-    this.next, this.previous, this.products,
+    this.id,
+    this.name,
+    this.description,
+    this.isActive,
+    this.count,
+    this.totalPages,
+    this.currentPage,
+    this.next,
+    this.previous,
+    this.products,
   });
 
   factory CategoryProductsResponseDto.fromJson(Map<String, dynamic> json) {
@@ -55,11 +62,24 @@ class ProductData {
   final String? thumbnailUrl;
 
   const ProductData({
-    this.id, this.category, this.categoryName, this.name,
-    this.description, this.sku, this.barcode, this.price,
-    this.costPrice, this.image, this.unit, this.isActive,
-    this.trackInventory, this.minStockLevel, this.stockLevel,
-    this.expiryAlertDays, this.createdAt, this.thumbnailUrl,
+    this.id,
+    this.category,
+    this.categoryName,
+    this.name,
+    this.description,
+    this.sku,
+    this.barcode,
+    this.price,
+    this.costPrice,
+    this.image,
+    this.unit,
+    this.isActive,
+    this.trackInventory,
+    this.minStockLevel,
+    this.stockLevel,
+    this.expiryAlertDays,
+    this.createdAt,
+    this.thumbnailUrl,
   });
 
   factory ProductData.fromJson(Map<String, dynamic> json) {
@@ -84,7 +104,6 @@ class ProductData {
       thumbnailUrl: json['thumbnail_url']?.toString(),
     );
   }
-
 
   ProductData copyWith({
     double? stockLevel,
@@ -114,5 +133,6 @@ class ProductData {
     );
   }
 
-  String get productString => 'ProductData(id: $id, category: $category, categoryName: $categoryName, name: $name, description: $description, sku: $sku, barcode: $barcode, price: $price, costPrice: $costPrice, image: $image, unit: $unit, isActive: $isActive, trackInventory: $trackInventory, minStockLevel: $minStockLevel, stockLevel: $stockLevel, expiryAlertDays: $expiryAlertDays, createdAt: $createdAt, thumbnailUrl: $thumbnailUrl)';
+  String get productString =>
+      'ProductData(id: $id, category: $category, categoryName: $categoryName, name: $name, description: $description, sku: $sku, barcode: $barcode, price: $price, costPrice: $costPrice, image: $image, unit: $unit, isActive: $isActive, trackInventory: $trackInventory, minStockLevel: $minStockLevel, stockLevel: $stockLevel, expiryAlertDays: $expiryAlertDays, createdAt: $createdAt, thumbnailUrl: $thumbnailUrl)';
 }

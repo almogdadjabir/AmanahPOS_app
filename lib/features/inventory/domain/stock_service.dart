@@ -215,7 +215,10 @@ class StockService {
         lines.map((l) => l.productId).toSet().length != lines.length) {
       throw const StockValidationException('The count is not valid');
     }
-    final changing = [for (final l in lines) if (l.counted != l.expected) l];
+    final changing = [
+      for (final l in lines)
+        if (l.counted != l.expected) l,
+    ];
     if (changing.isEmpty) {
       throw const StockValidationException('Nothing to apply');
     }

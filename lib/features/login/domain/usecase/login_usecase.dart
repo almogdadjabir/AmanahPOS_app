@@ -14,19 +14,25 @@ class LoginUseCase {
   final LoginRepository repository;
   final CacheStorage cacheStorage;
 
-  LoginUseCase({
-    required this.repository,
-    required this.cacheStorage,
-  });
+  LoginUseCase({required this.repository, required this.cacheStorage});
 
-  Future<Either<String?, LoginResponse>> userLogin(LoginRequest request) => repository.userLogin(request);
-  Future<Either<String?, OtpVerifyResponse>> passwordLogin(PasswordLoginRequest request) => repository.passwordLogin(request);
-  Future<Either<String?, OtpVerifyResponse>> otpVerify(OtpVerifyRequest request) => repository.otpVerify(request);
-  Future<Either<String?, OtpResendResponse>> otpResend() => repository.otpResend();
+  Future<Either<String?, LoginResponse>> userLogin(LoginRequest request) =>
+      repository.userLogin(request);
+  Future<Either<String?, OtpVerifyResponse>> passwordLogin(
+    PasswordLoginRequest request,
+  ) => repository.passwordLogin(request);
+  Future<Either<String?, OtpVerifyResponse>> otpVerify(
+    OtpVerifyRequest request,
+  ) => repository.otpVerify(request);
+  Future<Either<String?, OtpResendResponse>> otpResend() =>
+      repository.otpResend();
 
-  Future<Either<String?, UserProfileDto>> getProfile() => repository.getProfile();
+  Future<Either<String?, UserProfileDto>> getProfile() =>
+      repository.getProfile();
 
-  Future<Either<String?, UserProfileDto>> updateProfile(UpdateProfileRequestDto request) => repository.updateProfile(request);
-  Future<Either<String?, User>> logout(dynamic request) => repository.logout(request);
-
+  Future<Either<String?, UserProfileDto>> updateProfile(
+    UpdateProfileRequestDto request,
+  ) => repository.updateProfile(request);
+  Future<Either<String?, User>> logout(dynamic request) =>
+      repository.logout(request);
 }

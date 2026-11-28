@@ -7,6 +7,7 @@ import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.da
 import 'package:amana_pos/features/inventory/presentation/inventory_screen.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
+import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
@@ -49,6 +50,7 @@ void main() {
     required AppBusinessType type,
     required AppUserRole role,
     Locale locale = const Locale('en'),
+    List<StockData>? stock,
   }) async {
     t.view.physicalSize = const Size(800, 2400);
     t.view.devicePixelRatio = 1;
@@ -71,24 +73,26 @@ void main() {
 
     final inv = _Inv();
     when(() => inv.state).thenReturn(
-      const InventoryState(
+      InventoryState(
         status: InventoryStatus.success,
-        stockList: [
-          StockData(
-            id: 's1',
-            product: 'p1',
-            productName: 'Tea',
-            quantity: '2',
-            isLowStock: true,
-          ),
-          StockData(
-            id: 's2',
-            product: 'p2',
-            productName: 'Sugar',
-            quantity: '0',
-            isOutOfStock: true,
-          ),
-        ],
+        stockList:
+            stock ??
+            const [
+              StockData(
+                id: 's1',
+                product: 'p1',
+                productName: 'Tea',
+                quantity: '2',
+                isLowStock: true,
+              ),
+              StockData(
+                id: 's2',
+                product: 'p2',
+                productName: 'Sugar',
+                quantity: '0',
+                isOutOfStock: true,
+              ),
+            ],
       ),
     );
     final exp = _Exp();
@@ -153,5 +157,29 @@ void main() {
     );
     expect(find.text('الموردون'), findsNothing);
     expect(find.text('تقرير الصلاحية'), findsOneWidget);
+  });
+
+  testWidgets('3000 low-stock rows: only the rows near the viewport are '
+      'built (lazy attention list)', (t) async {
+    await pump(
+      t,
+      type: AppBusinessType.shop,
+      role: AppUserRole.owner,
+      stock: [
+        for (var i = 0; i < 3000; i++)
+          StockData(
+            id: 's$i',
+            product: 'p$i',
+            productName: 'Item $i',
+            quantity: '1',
+            isLowStock: true,
+          ),
+      ],
+    );
+    final built = find.byType(GroupedCardEdge).evaluate().length;
+    expect(built, greaterThan(0));
+    expect(built, lessThan(40));
+    expect(find.text('Item 0'), findsWidgets);
+    expect(find.text('Item 2999'), findsNothing);
   });
 }

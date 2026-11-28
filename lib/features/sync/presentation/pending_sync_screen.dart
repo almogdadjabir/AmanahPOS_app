@@ -165,6 +165,7 @@ class _PendingSyncScreenState extends State<PendingSyncScreen> {
         PendingSyncOutboxView(
           rows: state.rows,
           failedUploads: state.failedUploads,
+          busy: state.busy,
         ),
       ],
     );

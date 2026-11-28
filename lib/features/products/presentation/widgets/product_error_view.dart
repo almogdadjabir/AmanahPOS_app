@@ -11,8 +11,7 @@ class ProductErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppErrorView(
       message: message,
-      onRetry: () =>
-          context.read<ProductBloc>().add(const OnProductInitial()),
+      onRetry: () => context.read<ProductBloc>().add(const OnProductInitial()),
     );
   }
 }

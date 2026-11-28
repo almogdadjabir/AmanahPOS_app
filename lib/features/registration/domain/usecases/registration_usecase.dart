@@ -8,6 +8,7 @@ class RegistrationUseCase {
 
   RegistrationUseCase({required this.repository});
 
-  Future<Either<String?, InitRegistrationResponseDTO>> intRegistration(InitRegistrationRequestDTO request) => repository.intRegistration(request);
-
+  Future<Either<String?, InitRegistrationResponseDTO>> intRegistration(
+    InitRegistrationRequestDTO request,
+  ) => repository.intRegistration(request);
 }

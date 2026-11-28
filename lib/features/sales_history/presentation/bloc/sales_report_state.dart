@@ -30,15 +30,20 @@ class SalesReportState extends Equatable {
     bool clearReport = false,
     bool clearError = false,
     bool clearCustomRange = false,
-  }) =>
-      SalesReportState(
-        status: status ?? this.status,
-        preset: preset ?? this.preset,
-        customRange: clearCustomRange ? null : (customRange ?? this.customRange),
-        report: clearReport ? null : (report ?? this.report),
-        errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      );
+  }) => SalesReportState(
+    status: status ?? this.status,
+    preset: preset ?? this.preset,
+    customRange: clearCustomRange ? null : (customRange ?? this.customRange),
+    report: clearReport ? null : (report ?? this.report),
+    errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+  );
 
   @override
-  List<Object?> get props => [status, preset, customRange, report, errorMessage];
+  List<Object?> get props => [
+    status,
+    preset,
+    customRange,
+    report,
+    errorMessage,
+  ];
 }

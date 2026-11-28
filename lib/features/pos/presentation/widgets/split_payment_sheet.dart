@@ -71,7 +71,9 @@ class _SplitPaymentSheetState extends State<SplitPaymentSheet> {
     }
 
     _cash = TextEditingController(text: of('cash'));
-    _bankak = TextEditingController(text: widget.bankakReady ? of('bankak') : '');
+    _bankak = TextEditingController(
+      text: widget.bankakReady ? of('bankak') : '',
+    );
     _account = TextEditingController(
       text: widget.accountCustomer != null ? of('credit') : '',
     );

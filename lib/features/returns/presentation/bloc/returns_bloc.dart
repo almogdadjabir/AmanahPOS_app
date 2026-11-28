@@ -12,8 +12,8 @@ class ReturnsBloc extends Bloc<ReturnsEvent, ReturnsState> {
   final ReturnsUseCase _useCase;
 
   ReturnsBloc({required ReturnsUseCase useCase})
-      : _useCase = useCase,
-        super(ReturnsState.initial()) {
+    : _useCase = useCase,
+      super(ReturnsState.initial()) {
     on<ReturnsStarted>(_onStarted);
     on<ReturnsLineToggled>(_onLineToggled);
     on<ReturnsQuantityChanged>(_onQuantityChanged);
@@ -61,9 +61,13 @@ class ReturnsBloc extends Bloc<ReturnsEvent, ReturnsState> {
       emit(state.copyWith(selected: {}));
       return;
     }
-    emit(state.copyWith(selected: {
-      for (final l in state.returnableLines) l.lineId: l.returnableQuantity,
-    }));
+    emit(
+      state.copyWith(
+        selected: {
+          for (final l in state.returnableLines) l.lineId: l.returnableQuantity,
+        },
+      ),
+    );
   }
 
   Future<void> _onSubmitted(
@@ -91,23 +95,32 @@ class ReturnsBloc extends Bloc<ReturnsEvent, ReturnsState> {
     );
 
     result.fold(
-      (error) => emit(state.copyWith(
-        submitStatus: ReturnsSubmitStatus.failure,
-        errorMessage: error ?? 'Refund failed',
-      )),
-      (response) => emit(state.copyWith(
-        submitStatus: ReturnsSubmitStatus.success,
-        refundResult: response,
-      )),
+      (error) => emit(
+        state.copyWith(
+          submitStatus: ReturnsSubmitStatus.failure,
+          errorMessage: error,
+        ),
+      ),
+      (response) => emit(
+        state.copyWith(
+          submitStatus: ReturnsSubmitStatus.success,
+          refundResult: response,
+        ),
+      ),
     );
   }
 
   /// The sale's own method when it was a single one, else cash.
   static String _methodFor(String paymentMethod) =>
-      const {'cash', 'bankak', 'card', 'bank_transfer', 'mobile_wallet'}
-              .contains(paymentMethod)
-          ? paymentMethod
-          : 'cash';
+      const {
+        'cash',
+        'bankak',
+        'card',
+        'bank_transfer',
+        'mobile_wallet',
+      }.contains(paymentMethod)
+      ? paymentMethod
+      : 'cash';
 
   void _onReset(ReturnsReset event, Emitter<ReturnsState> emit) {
     emit(ReturnsState.initial());

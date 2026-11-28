@@ -458,9 +458,9 @@ class ImageUploader {
     String table,
     Map<String, Object?> row,
     ImageUploadResult r,
-    String sha,
-    {required int? newer}
-  ) {
+    String sha, {
+    required int? newer,
+  }) {
     final json = decodeJsonMap(row['json'])
       ..['image'] = r.image
       ..['thumbnail_url'] = r.thumbnailUrl;

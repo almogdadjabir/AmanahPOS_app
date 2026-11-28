@@ -18,25 +18,29 @@ class LoginRepoImpl extends LoginRepository {
   Future<Either<String?, LoginResponse>> userLogin(LoginRequest request) {
     return requestHandler.handlePostRequest(
       'api-public/v1/auth/login/otp/',
-          (data) => LoginResponse.fromJson(data as Map<String, dynamic>),
+      (data) => LoginResponse.fromJson(data as Map<String, dynamic>),
       data: request.toJson(),
     );
   }
 
   @override
-  Future<Either<String?, OtpVerifyResponse>> passwordLogin(PasswordLoginRequest request) {
+  Future<Either<String?, OtpVerifyResponse>> passwordLogin(
+    PasswordLoginRequest request,
+  ) {
     return requestHandler.handlePostRequest(
       'api-public/v1/auth/login/password/',
-          (data) => OtpVerifyResponse.fromJson(data as Map<String, dynamic>),
+      (data) => OtpVerifyResponse.fromJson(data as Map<String, dynamic>),
       data: request.toJson(),
     );
   }
 
   @override
-  Future<Either<String?, OtpVerifyResponse>> otpVerify(OtpVerifyRequest request) {
+  Future<Either<String?, OtpVerifyResponse>> otpVerify(
+    OtpVerifyRequest request,
+  ) {
     return requestHandler.handlePostRequest(
       'api-public/v1/auth/login/otp/verify/',
-          (data) => OtpVerifyResponse.fromJson(data as Map<String, dynamic>),
+      (data) => OtpVerifyResponse.fromJson(data as Map<String, dynamic>),
       data: request.toJson(),
     );
   }
@@ -45,7 +49,7 @@ class LoginRepoImpl extends LoginRepository {
   Future<Either<String?, OtpResendResponse>> otpResend() {
     return requestHandler.handlePostRequest(
       'api-public/v1/auth/resend-otp/',
-          (data) => OtpResendResponse.fromJson(data as Map<String, dynamic>),
+      (data) => OtpResendResponse.fromJson(data as Map<String, dynamic>),
     );
   }
 
@@ -53,7 +57,7 @@ class LoginRepoImpl extends LoginRepository {
   Future<Either<String?, User>> logout(dynamic request) {
     return requestHandler.handlePostRequest(
       'auth/logout/',
-          (data) => User.fromJson(data as Map<String, dynamic>),
+      (data) => User.fromJson(data as Map<String, dynamic>),
     );
   }
 
@@ -61,18 +65,18 @@ class LoginRepoImpl extends LoginRepository {
   Future<Either<String?, UserProfileDto>> getProfile() {
     return requestHandler.handleGetRequest(
       '/api/v1/auth/profile/',
-          (data) => UserProfileDto.fromJson(data as Map<String, dynamic>),
+      (data) => UserProfileDto.fromJson(data as Map<String, dynamic>),
     );
   }
 
   @override
-  Future<Either<String?, UserProfileDto>> updateProfile(UpdateProfileRequestDto request) {
+  Future<Either<String?, UserProfileDto>> updateProfile(
+    UpdateProfileRequestDto request,
+  ) {
     return requestHandler.handlePatchRequest(
       '/api/v1/auth/profile/',
-          (data) => UserProfileDto.fromJson(data as Map<String, dynamic>),
-      data: request.toJson()
+      (data) => UserProfileDto.fromJson(data as Map<String, dynamic>),
+      data: request.toJson(),
     );
   }
-
-
 }

@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
-import 'package:amana_pos/core/errors/friendly_error.dart';
+import 'package:amana_pos/features/login/domain/user_error_text.dart';
 import 'dart:developer';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/services/device/device_info_service.dart';
@@ -60,119 +60,128 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     on<OnOtpTimerTickEvent>(_onOtpTimerTick);
   }
 
-
-  void _onMobileChanged(
-      OnMobileChangedEvent event,
-      Emitter<LoginState> emit,
-      ) {
+  void _onMobileChanged(OnMobileChangedEvent event, Emitter<LoginState> emit) {
     final digits = event.mobile.replaceAll(RegExp(r'\D'), '');
     final expectedLength = phoneMaxLength(digits);
     final isValid = digits.length == expectedLength;
 
-    emit(state.copyWith(
-      phoneNumber: event.mobile,
-      isMobileValid: isValid,
-      isFormValid: isValid,
-      clearMobileError: true,
-    ));
+    emit(
+      state.copyWith(
+        phoneNumber: event.mobile,
+        isMobileValid: isValid,
+        isFormValid: isValid,
+        clearMobileError: true,
+      ),
+    );
   }
 
-
   void _onCountryChanged(
-      OnCountryChangedEvent event,
-      Emitter<LoginState> emit,
-      ) {
+    OnCountryChangedEvent event,
+    Emitter<LoginState> emit,
+  ) {
     emit(state.copyWith(country: event.country));
   }
 
-
   Future<void> _onLoginSubmit(
-      OnLoginSubmitEvent event,
-      Emitter<LoginState> emit,
-      ) async {
+    OnLoginSubmitEvent event,
+    Emitter<LoginState> emit,
+  ) async {
     final digits = (state.phoneNumber ?? '').replaceAll(RegExp(r'\D'), '');
 
     if (digits.length < phoneMaxLength(digits)) {
-      emit(state.copyWith(
-        mobileError: 'Please enter a valid mobile number.',
-        status: PageStatus.failure,
-      ));
+      emit(
+        state.copyWith(
+          mobileError: LoginErrorKey.invalidPhone,
+          status: PageStatus.failure,
+        ),
+      );
       return;
     }
 
-    emit(state.copyWith(
-      isLoading: true,
-      status: PageStatus.loading,
-      clearMobileError: true,
-    ));
+    emit(
+      state.copyWith(
+        isLoading: true,
+        status: PageStatus.loading,
+        clearMobileError: true,
+      ),
+    );
 
     try {
       final response = await useCase.userLogin(
-          LoginRequest(phone: '${state.country.dialCode}$digits'),
+        LoginRequest(phone: '${state.country.dialCode}$digits'),
       );
 
       if (emit.isDone) return;
 
-      final String? error = response.isLeft()
-          ? response.getLeft().toNullable()
-          : null;
-
-      if (error != null) {
-        emit(state.copyWith(
-          isLoading: false,
-          status: PageStatus.failure,
-          responseError: error,
-        ));
+      // A Left may carry a null message (expired session): still a failure.
+      if (response.isLeft()) {
+        emit(
+          state.copyWith(
+            isLoading: false,
+            status: PageStatus.failure,
+            responseError:
+                userErrorText(response.getLeft().toNullable()) ??
+                LoginErrorKey.generic,
+          ),
+        );
         return;
       }
 
       _startResendTimer();
-      emit(state.copyWith(
-        isLoading: false,
-        status: PageStatus.success,
-        loginStatus: LoginStatus.otp,
-        otpResendSeconds: 45,
-      ));
-
+      emit(
+        state.copyWith(
+          isLoading: false,
+          status: PageStatus.success,
+          loginStatus: LoginStatus.otp,
+          otpResendSeconds: 45,
+        ),
+      );
     } catch (e) {
       if (emit.isDone) return;
       log('LoginBloc._onLoginSubmit error: $e');
-      emit(state.copyWith(
-        isLoading: false,
-        status: PageStatus.failure,
-        responseError: friendlyError(e),
-      ));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          status: PageStatus.failure,
+          responseError: LoginErrorKey.generic,
+        ),
+      );
     }
   }
 
-
   Future<void> _onPasswordLogin(
-      OnPasswordLoginEvent event,
-      Emitter<LoginState> emit,
-      ) async {
+    OnPasswordLoginEvent event,
+    Emitter<LoginState> emit,
+  ) async {
     final digits = (state.phoneNumber ?? '').replaceAll(RegExp(r'\D'), '');
 
     if (digits.length < phoneMaxLength(digits)) {
-      emit(state.copyWith(
-        mobileError: 'Please enter a valid mobile number.',
-        status: PageStatus.failure,
-      ));
+      emit(
+        state.copyWith(
+          mobileError: LoginErrorKey.invalidPhone,
+          status: PageStatus.failure,
+        ),
+      );
       return;
     }
 
     if (event.password.isEmpty) {
-      emit(state.copyWith(
-        status: PageStatus.failure,
-        responseError: 'Please enter your password.',
-      ));
+      emit(
+        state.copyWith(
+          status: PageStatus.failure,
+          responseError: LoginErrorKey.enterPassword,
+        ),
+      );
       return;
     }
 
-    emit(state.copyWith(
-      isLoading: true,
-      status: PageStatus.loading,
-      clearMobileError: true,
-    ));
+    emit(
+      state.copyWith(
+        isLoading: true,
+        status: PageStatus.loading,
+        clearMobileError: true,
+      ),
+    );
 
     try {
       final response = await useCase.passwordLogin(
@@ -184,20 +193,20 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
 
       if (emit.isDone) return;
 
-      final String? error = response.isLeft()
-          ? response.getLeft().toNullable()
-          : null;
       final OtpVerifyResponse? loginResponse = response.isRight()
           ? response.getRight().toNullable()
           : null;
 
-      if (error != null) {
-        emit(state.copyWith(
-          isLoading: false,
-          status: PageStatus.failure,
-          responseError:
-              error.isEmpty ? 'Invalid phone number or password.' : error,
-        ));
+      if (response.isLeft()) {
+        emit(
+          state.copyWith(
+            isLoading: false,
+            status: PageStatus.failure,
+            responseError:
+                userErrorText(response.getLeft().toNullable()) ??
+                LoginErrorKey.invalidCredentials,
+          ),
+        );
         return;
       }
 
@@ -210,50 +219,52 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       );
 
       if (emit.isDone) return;
-      emit(state.copyWith(
-        isLoading: false,
-        status: PageStatus.success,
-        loginStatus: LoginStatus.competed,
-        loggedInUser: loginResponse?.loginData?.user,
-      ));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          status: PageStatus.success,
+          loginStatus: LoginStatus.competed,
+          loggedInUser: loginResponse?.loginData?.user,
+        ),
+      );
     } catch (e) {
       if (emit.isDone) return;
       log('LoginBloc._onPasswordLogin error: $e');
-      emit(state.copyWith(
-        isLoading: false,
-        status: PageStatus.failure,
-        responseError: friendlyError(e),
-      ));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          status: PageStatus.failure,
+          responseError: LoginErrorKey.generic,
+        ),
+      );
     }
   }
 
-  void _onChangeOtp(
-      OnChangeOtpEvent event,
-      Emitter<LoginState> emit,
-      ) {
-    emit(state.copyWith(
-      otp: event.otpCode,
-      clearOtpError: true,
-    ));
+  void _onChangeOtp(OnChangeOtpEvent event, Emitter<LoginState> emit) {
+    emit(state.copyWith(otp: event.otpCode, clearOtpError: true));
 
     // Auto-submit when all digits are filled
     if (event.otpCode.length == _otpLength) {
-      add( OnSubmitOtpEvent());
+      add(OnSubmitOtpEvent());
     }
   }
 
   Future<void> _onSubmitOtp(
-      OnSubmitOtpEvent event,
-      Emitter<LoginState> emit,
-      ) async {
+    OnSubmitOtpEvent event,
+    Emitter<LoginState> emit,
+  ) async {
     final code = state.otp ?? '';
-    if (code.length < _otpLength || state.isLoading || state.isPinMatched) return;
+    if (code.length < _otpLength || state.isLoading || state.isPinMatched) {
+      return;
+    }
 
-    emit(state.copyWith(
-      isLoading: true,
-      status: PageStatus.loading,
-      clearOtpError: true,
-    ));
+    emit(
+      state.copyWith(
+        isLoading: true,
+        status: PageStatus.loading,
+        clearOtpError: true,
+      ),
+    );
 
     try {
       final digits = (state.phoneNumber ?? '').replaceAll(RegExp(r'\D'), '');
@@ -262,43 +273,48 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
 
       final response = await useCase.otpVerify(
         OtpVerifyRequest(
-            phone: '${state.country.dialCode}$digits',
-            otp: code,
-            fcmToken: await fcmTokenService.getToken(),
-            platform: (!kIsWeb && Platform.isIOS) ? 'ios' : 'android',
-            deviceId: deviceInfo.deviceId,
-            appVersion: deviceInfo.appVersion
+          phone: '${state.country.dialCode}$digits',
+          otp: code,
+          fcmToken: await fcmTokenService.getToken(),
+          platform: (!kIsWeb && Platform.isIOS) ? 'ios' : 'android',
+          deviceId: deviceInfo.deviceId,
+          appVersion: deviceInfo.appVersion,
         ),
       );
 
       if (emit.isDone) return;
 
-      final String? error = response.isLeft()
-          ? response.getLeft().toNullable()
-          : null;
       final OtpVerifyResponse? loginResponse = response.isRight()
           ? response.getRight().toNullable()
           : null;
 
-      if (error != null) {
-        emit(state.copyWith(
-          isLoading: false,
-          status: PageStatus.failure,
-          otpError: error.isEmpty ? 'Invalid code. Please try again.' : error,
-          otp: '',
-        ));
+      if (response.isLeft()) {
+        // The server message (wrong / expired code, inactive account...) is
+        // already localised; show it as is.
+        emit(
+          state.copyWith(
+            isLoading: false,
+            status: PageStatus.failure,
+            otpError:
+                userErrorText(response.getLeft().toNullable()) ??
+                LoginErrorKey.invalidCode,
+            otp: '',
+          ),
+        );
         return;
       }
 
       final authBloc = getIt<AuthBloc>();
       authBloc.add(OnLoadProfileEvent(user: loginResponse?.loginData?.user));
 
-      emit(state.copyWith(
-        isLoading: false,
-        status: PageStatus.success,
-        isPinMatched: true,
-        loggedInUser: loginResponse?.loginData?.user,
-      ));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          status: PageStatus.success,
+          isPinMatched: true,
+          loggedInUser: loginResponse?.loginData?.user,
+        ),
+      );
 
       await _storeTokens(
         loginResponse?.loginData?.access,
@@ -309,15 +325,16 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       if (emit.isDone) return;
 
       emit(state.copyWith(loginStatus: LoginStatus.competed));
-
     } catch (e) {
       if (emit.isDone) return;
-      emit(state.copyWith(
-        isLoading: false,
-        status: PageStatus.failure,
-        otpError: friendlyError(e),
-        otp: '',
-      ));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          status: PageStatus.failure,
+          otpError: LoginErrorKey.generic,
+          otp: '',
+        ),
+      );
     }
   }
 
@@ -327,9 +344,9 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   }
 
   Future<void> _onResendOtp(
-      OnResendOtpEvent event,
-      Emitter<LoginState> emit,
-      ) async {
+    OnResendOtpEvent event,
+    Emitter<LoginState> emit,
+  ) async {
     if (state.isLoading) return;
 
     emit(state.copyWith(isLoading: true, clearOtpError: true));
@@ -339,35 +356,32 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
 
       if (emit.isDone) return;
 
-      final error = response.isLeft()
-          ? response.getLeft().toNullable()
-          : null;
-
-      if (error != null) {
-        emit(state.copyWith(
-          isLoading: false,
-          otpError: error.isEmpty
-              ? 'Could not resend the code. Please try again.'
-              : error,
-        ));
+      if (response.isLeft()) {
+        emit(
+          state.copyWith(
+            isLoading: false,
+            otpError:
+                userErrorText(response.getLeft().toNullable()) ??
+                LoginErrorKey.resendFailed,
+          ),
+        );
         return;
       }
 
       final resend = response.getRight().toNullable();
 
       _startResendTimer();
-      emit(state.copyWith(
-        isLoading: false,
-        otpResendSeconds: 45,
-        // Keep the latest identifier so a subsequent verify/resend stays valid.
-        otpIdentifierId: resend?.otpIdentifierId ?? state.otpIdentifierId,
-      ));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          otpResendSeconds: 45,
+          // Keep the latest identifier so a subsequent verify/resend stays valid.
+          otpIdentifierId: resend?.otpIdentifierId ?? state.otpIdentifierId,
+        ),
+      );
     } catch (e) {
       if (emit.isDone) return;
-      emit(state.copyWith(
-        isLoading: false,
-        otpError: friendlyError(e),
-      ));
+      emit(state.copyWith(isLoading: false, otpError: LoginErrorKey.generic));
     }
   }
 
@@ -378,10 +392,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     });
   }
 
-  void _onOtpTimerTick(
-      OnOtpTimerTickEvent event,
-      Emitter<LoginState> emit,
-      ) {
+  void _onOtpTimerTick(OnOtpTimerTickEvent event, Emitter<LoginState> emit) {
     if (state.otpResendSeconds <= 0) {
       _resendTimer?.cancel();
       return;
@@ -392,15 +403,17 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   void _onReset(OnResetEvent event, Emitter<LoginState> emit) {
     _resendTimer?.cancel();
     if (event.isPhoneChange == true) {
-      emit(state.copyWith(
-        loginStatus: LoginStatus.form,
-        status: PageStatus.initial,
-        isLoading: false,
-        clearOtpError: true,
-        isPinMatched: false,
-        otp: '',
-        otpResendSeconds: 45,
-      ));
+      emit(
+        state.copyWith(
+          loginStatus: LoginStatus.form,
+          status: PageStatus.initial,
+          isLoading: false,
+          clearOtpError: true,
+          isPinMatched: false,
+          otp: '',
+          otpResendSeconds: 45,
+        ),
+      );
     } else {
       emit(LoginState.initial());
     }

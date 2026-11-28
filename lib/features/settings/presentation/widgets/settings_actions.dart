@@ -6,8 +6,21 @@ import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/widgets/app_confirm_sheet.dart';
 import 'package:flutter/material.dart';
 
-/// Confirms, then signs out through the AuthBloc.
+bool _confirming = false;
+
+/// Confirms, then signs out through the AuthBloc. A second tap while the
+/// first is still checking or asking is ignored.
 Future<void> confirmLogout(BuildContext context) async {
+  if (_confirming) return;
+  _confirming = true;
+  try {
+    await _confirmLogout(context);
+  } finally {
+    _confirming = false;
+  }
+}
+
+Future<void> _confirmLogout(BuildContext context) async {
   final tr = context.tr;
   // Unsynced outbox rows (rejected included) must be resolved first: retry
   // or discard (user-confirmed) on the pending sync screen.

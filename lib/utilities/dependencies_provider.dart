@@ -1,3 +1,10 @@
+import 'package:amana_pos/core/network/contract/api_error.dart';
+import 'package:amana_pos/core/network/contract/catalog_version_interceptor.dart';
+import 'package:amana_pos/common/services/device/device_id_service.dart';
+import 'package:amana_pos/core/network/contract/api_headers_interceptor.dart';
+import 'package:amana_pos/core/network/contract/error_catalog.dart';
+import 'package:amana_pos/core/network/contract/idempotency.dart';
+import 'package:amana_pos/core/network/contract/retry_interceptor.dart';
 import 'package:amana_pos/features/sales_history/domain/cancel_sale_service.dart';
 import 'package:amana_pos/features/approval/domain/owner_approval_service.dart';
 import 'package:amana_pos/features/pairing/domain/pairing_service.dart';
@@ -154,11 +161,60 @@ class DependenciesProvider {
 
     getIt.registerLazySingleton<Dio>(() => Dio());
 
+    // Error contract: headers on every request, then the auth refresh, then
+    // the automatic retry policy (backoff / after).
+    // Baraka's device id flow; adopts the sync store's id on an existing
+    // install so there is only ever one id.
+    getIt.registerLazySingleton<DeviceIdService>(
+      () => DeviceIdService(
+        storage: getIt<CacheStorage>(),
+        seed: () => getIt<SyncStateStore>().deviceId(),
+      ),
+    );
+
+    getIt.registerLazySingleton<ApiHeadersInterceptor>(_buildApiHeaders);
+
     getIt.registerLazySingleton<DioClient>(
       () => DioClient(
         baseUrl,
         dio: getIt<Dio>(),
-        interceptors: [AppInterceptors(getIt<Dio>())],
+        interceptors: [
+          getIt<ApiHeadersInterceptor>(),
+          CatalogVersionInterceptor(
+            (v) => unawaited(getIt<ErrorCatalog>().noteServerVersion(v)),
+          ),
+          AppInterceptors(getIt<Dio>()),
+          ApiRetryInterceptor(
+            getIt<Dio>(),
+            isOnline: () async {
+              try {
+                return await getIt<NetworkMonitor>().isOnline;
+              } catch (_) {
+                return true;
+              }
+            },
+          ),
+        ],
+      ),
+    );
+
+    getIt.registerLazySingleton<IdempotencyKeyStore>(
+      () => IdempotencyKeyStore(
+        read: (k) => getIt<CacheStorage>().getValue(k),
+        write: (k, v) async {
+          await getIt<CacheStorage>().save(k, v);
+        },
+      ),
+    );
+
+    getIt.registerLazySingleton<ErrorCatalog>(
+      () => ErrorCatalog(
+        read: () => getIt<CacheStorage>().getValue(_catalogKey),
+        write: (v) async {
+          await getIt<CacheStorage>().save(_catalogKey, v);
+        },
+        // DioClient owns the baseUrl; resolving it configures the shared Dio.
+        dio: getIt<DioClient>().dio,
       ),
     );
 
@@ -171,7 +227,14 @@ class DependenciesProvider {
     );
 
     getIt.registerLazySingleton<RequestHandler>(
-      () => RequestHandler(getIt<DioClient>()),
+      () => RequestHandler(
+        getIt<DioClient>(),
+        idempotency: getIt<IdempotencyKeyStore>(),
+        offlineMessage: () => getIt<ErrorCatalog>().render(
+          ApiError.networkCode,
+          ApiHeadersInterceptor.lastLanguage,
+        ),
+      ),
     );
 
     getIt.registerLazySingleton<Connectivity>(() => Connectivity());
@@ -195,7 +258,9 @@ class DependenciesProvider {
       () => OfflineLocalCache(getIt<OfflineDb>()),
     );
 
-    getIt.registerLazySingleton<PendingSyncBloc>(
+    // A factory: the route's BlocProvider closes the bloc on pop, so a
+    // singleton would be handed back closed on the next visit (gray screen).
+    getIt.registerFactory<PendingSyncBloc>(
       () => PendingSyncBloc(
         outbox: getIt<OutboxStore>(),
         db: getIt<OfflineDb>(),
@@ -217,9 +282,7 @@ class DependenciesProvider {
     getIt.registerLazySingleton<AppProgressCubit>(() => AppProgressCubit());
 
     getIt.registerLazySingleton<FcmTokenService>(
-      () => FcmTokenService(
-        cacheStorage: getIt<CacheStorage>(),
-      ),
+      () => FcmTokenService(cacheStorage: getIt<CacheStorage>()),
     );
 
     getIt.registerLazySingleton<BarcodePermissionService>(
@@ -466,7 +529,7 @@ class DependenciesProvider {
         getIt<CacheStorage>().getValue(Constants.authToken);
     Future<String?> readTenantId() =>
         getIt<CacheStorage>().getValue(Constants.xTenantID);
-    Future<String?> readDeviceId() => getIt<SyncStateStore>().deviceId();
+    Future<String?> readDeviceId() => getIt<DeviceIdService>().forHeader();
     // Live AuthBloc state, NOT SyncScope.current: the coordinator publishes
     // the scope with a delay, while token/tenant headers change immediately.
     Future<String?> readSessionKey() async =>
@@ -520,7 +583,10 @@ class DependenciesProvider {
     );
 
     getIt.registerLazySingleton<SyncStateStore>(
-      () => SyncStateStore(getIt<OfflineDb>()),
+      () => SyncStateStore(
+        getIt<OfflineDb>(),
+        seedDeviceId: DeviceInfoService.instance.getDeviceId,
+      ),
     );
 
     // Same token / tenant storage as AppInterceptors; headers only (no
@@ -532,6 +598,7 @@ class DependenciesProvider {
         readTenantId: readTenantId,
         readDeviceId: readDeviceId,
         readSessionKey: readSessionKey,
+        apiHeaders: _buildApiHeaders(),
       ),
     );
 
@@ -541,6 +608,7 @@ class DependenciesProvider {
         readAccessToken: readAccessToken,
         readTenantId: readTenantId,
         readDeviceId: readDeviceId,
+        apiHeaders: _buildApiHeaders(),
       ),
       instanceName: syncDioName,
     );
@@ -563,6 +631,7 @@ class DependenciesProvider {
         baseUrl: baseUrl,
         readAccessToken: readAccessToken,
         readTenantId: readTenantId,
+        contractHeaders: getIt<ApiHeadersInterceptor>().headers,
         dio: getIt<Dio>(instanceName: assetDioName),
       );
     });
@@ -692,6 +761,7 @@ class DependenciesProvider {
         storage: getIt<CacheStorage>(),
         mainRefreshInFlight: () => AppInterceptors.refreshInFlight,
         isLoggingOut: () => AppInterceptors.isLoggingOut,
+        apiHeaders: getIt<ApiHeadersInterceptor>(),
       ),
     );
 
@@ -1052,6 +1122,37 @@ class DependenciesProvider {
     final tenantId = s.defaultBusiness?.id;
     if (!s.isLoggedIn || userId == null || tenantId == null) return null;
     return SyncSession(userId: userId, tenantId: tenantId);
+  }
+
+  static const _catalogKey = 'error_catalog_v1';
+
+  static ApiHeadersInterceptor _buildApiHeaders() => ApiHeadersInterceptor(
+    readLanguage: () => getIt<CacheStorage>().getValue(Constants.appLocale),
+    readDeviceId: () => getIt<DeviceIdService>().forHeader(),
+    readAppVersion: _syncAppVersion,
+  );
+
+  /// Loads the cached error catalog, then refreshes it (start / resume).
+  /// Generates and caches the device id (call once at startup, as Baraka's
+  /// startup bloc does).
+  static Future<void> ensureDeviceId() async {
+    try {
+      await getIt<DeviceIdService>().ensure();
+    } catch (_) {}
+  }
+
+  static Future<void> refreshErrorCatalog({bool force = false}) async {
+    final c = getIt<ErrorCatalog>();
+    ApiError.catalogEntry = c.entry;
+    // No server text (offline, timeout, proxy page): the cached catalog
+    // renders the message in the user's language, never Dio's English text.
+    ApiError.fallbackResolver = (e) => c.messageFor(
+      e.canonicalCode ?? 'UNKNOWN_ERROR',
+      ApiHeadersInterceptor.lastLanguage,
+      e.params,
+    );
+    if (!c.isLoaded) await c.load();
+    await c.refresh(force: force);
   }
 
   static Future<String> _syncAppVersion() async {

@@ -1,3 +1,4 @@
+import 'package:amana_pos/config/environment/environment.dart';
 import 'dart:io';
 
 import 'package:amana_pos/common/services/notifications/notification_permission.dart';
@@ -90,11 +91,13 @@ void main() {
       ).readAsStringSync();
       expect(s.contains('requestNotificationPermissionInContext'), isTrue);
     });
-    test('release builds never default to a LAN address', () {
-      final e = File(
-        'lib/config/environment/environment.dart',
-      ).readAsStringSync();
-      expect(e.contains('!kDebugMode) return prodBaseURL'), isTrue);
+    test('no flavor ever defaults to a LAN address', () {
+      for (final f in [null, Flavor.dev, Flavor.prod]) {
+        setEnv(f);
+        expect(baseUrl, prodBaseURL);
+        expect(baseUrl.contains('192.168.'), isFalse);
+      }
+      setEnv(null);
     });
     test('login sends the real platform', () {
       final s = File(

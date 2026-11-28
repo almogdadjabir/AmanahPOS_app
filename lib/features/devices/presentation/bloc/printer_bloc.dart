@@ -33,22 +33,29 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     final saved = await useCase.getSavedPrinter();
     if (saved == null) return;
 
-    emit(state.copyWith(
-      savedPrinter: saved,
-      status: PrinterStatus.connecting,
-      clearError: true,
-    ));
+    emit(
+      state.copyWith(
+        savedPrinter: saved,
+        status: PrinterStatus.connecting,
+        clearError: true,
+      ),
+    );
 
     // Best-effort silent reconnect: a missing/off printer at app start is
     // expected, so failures land on notConnected, not connectionFailed.
     try {
       final connected =
           await useCase.isConnected() || await useCase.connect(saved);
-      emit(state.copyWith(
-        status:
-            connected ? PrinterStatus.connected : PrinterStatus.notConnected,
-      ));
+      emit(
+        state.copyWith(
+          status: connected
+              ? PrinterStatus.connected
+              : PrinterStatus.notConnected,
+        ),
+      );
     } on PrinterException {
+      emit(state.copyWith(status: PrinterStatus.notConnected));
+    } catch (_) {
       emit(state.copyWith(status: PrinterStatus.notConnected));
     }
   }
@@ -63,11 +70,22 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
       final devices = await useCase.scanForDevices();
       emit(state.copyWith(isScanning: false, availableDevices: devices));
     } on PrinterException catch (e) {
-      emit(state.copyWith(
-        isScanning: false,
-        availableDevices: const [],
-        error: e.error,
-      ));
+      emit(
+        state.copyWith(
+          isScanning: false,
+          availableDevices: const [],
+          error: e.error,
+        ),
+      );
+    } catch (_) {
+      // Never leave the scan spinner up on an unexpected failure.
+      emit(
+        state.copyWith(
+          isScanning: false,
+          availableDevices: const [],
+          error: PrinterError.scanFailed,
+        ),
+      );
     }
   }
 
@@ -92,10 +110,7 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     Emitter<PrinterState> emit,
   ) async {
     await useCase.disconnect();
-    emit(state.copyWith(
-      status: PrinterStatus.notConnected,
-      clearError: true,
-    ));
+    emit(state.copyWith(status: PrinterStatus.notConnected, clearError: true));
   }
 
   Future<void> _onForgotten(
@@ -104,11 +119,13 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
   ) async {
     await useCase.disconnect();
     await useCase.removeSavedPrinter();
-    emit(state.copyWith(
-      status: PrinterStatus.notConnected,
-      clearSavedPrinter: true,
-      clearError: true,
-    ));
+    emit(
+      state.copyWith(
+        status: PrinterStatus.notConnected,
+        clearSavedPrinter: true,
+        clearError: true,
+      ),
+    );
   }
 
   Future<void> _onTestPrintRequested(
@@ -134,10 +151,12 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
   Future<void> _connect(Emitter<PrinterState> emit) async {
     final printer = state.savedPrinter;
     if (printer == null) {
-      emit(state.copyWith(
-        status: PrinterStatus.notConnected,
-        error: PrinterError.noPrinterSaved,
-      ));
+      emit(
+        state.copyWith(
+          status: PrinterStatus.notConnected,
+          error: PrinterError.noPrinterSaved,
+        ),
+      );
       return;
     }
 
@@ -148,13 +167,24 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
       if (connected) {
         emit(state.copyWith(status: PrinterStatus.connected));
       } else {
-        emit(state.copyWith(
-          status: PrinterStatus.connectionFailed,
-          error: PrinterError.connectionFailed,
-        ));
+        emit(
+          state.copyWith(
+            status: PrinterStatus.connectionFailed,
+            error: PrinterError.connectionFailed,
+          ),
+        );
       }
     } on PrinterException catch (e) {
-      emit(state.copyWith(status: PrinterStatus.connectionFailed, error: e.error));
+      emit(
+        state.copyWith(status: PrinterStatus.connectionFailed, error: e.error),
+      );
+    } catch (_) {
+      emit(
+        state.copyWith(
+          status: PrinterStatus.connectionFailed,
+          error: PrinterError.connectionFailed,
+        ),
+      );
     }
   }
 
@@ -169,13 +199,24 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
       emit(state.copyWith(status: PrinterStatus.printSuccess));
       emit(state.copyWith(status: PrinterStatus.connected));
     } on PrinterException catch (e) {
-      emit(state.copyWith(status: PrinterStatus.printFailed, error: e.error));
-      final stillConnected = await useCase.isConnected();
-      emit(state.copyWith(
+      await _printFailed(emit, e.error);
+    } catch (_) {
+      await _printFailed(emit, PrinterError.printFailed);
+    }
+  }
+
+  Future<void> _printFailed(
+    Emitter<PrinterState> emit,
+    PrinterError error,
+  ) async {
+    emit(state.copyWith(status: PrinterStatus.printFailed, error: error));
+    final stillConnected = await useCase.isConnected();
+    emit(
+      state.copyWith(
         status: stillConnected
             ? PrinterStatus.connected
             : PrinterStatus.notConnected,
-      ));
-    }
+      ),
+    );
   }
 }

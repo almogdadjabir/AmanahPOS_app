@@ -1,11 +1,6 @@
 part of 'registration_bloc.dart';
 
-enum RegistrationStatus {
-  initial,
-  loading,
-  success,
-  failure,
-}
+enum RegistrationStatus { initial, loading, success, failure }
 
 class RegistrationState extends Equatable {
   final bool isLoading;
@@ -39,9 +34,5 @@ class RegistrationState extends Equatable {
   }
 
   @override
-  List<Object?> get props => [
-    isLoading,
-    responseError,
-    registrationStatus,
-  ];
+  List<Object?> get props => [isLoading, responseError, registrationStatus];
 }

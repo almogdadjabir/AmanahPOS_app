@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 
 class Utils {
   static bool isValidEmail(String input) {
-    const emailRegex = r"""^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+""";
+    const emailRegex =
+        r"""^[a-zA-Z0-9.a-zA-Z0-9.!#$%&'*+-/=?^_`{|}~]+@[a-zA-Z0-9]+\.[a-zA-Z]+""";
     return RegExp(emailRegex).hasMatch(input);
   }
 
@@ -21,6 +22,4 @@ class Utils {
 
   static double getSize(BuildContext context, double size) =>
       ResponsiveSize.getResponsiveSize(context, size);
-
-
 }

@@ -1,6 +1,6 @@
 import 'package:amana_pos/features/business/data/models/requests/add_business_request_dto.dart';
 import 'package:amana_pos/common/app_progress/app_progress_cubit.dart';
-import 'package:amana_pos/core/errors/friendly_error.dart';
+import 'package:amana_pos/features/login/domain/user_error_text.dart';
 import 'package:amana_pos/features/business/data/models/requests/add_shop_request_dto.dart';
 import 'package:amana_pos/features/business/data/models/requests/edit_business_request_dto.dart';
 import 'package:amana_pos/features/business/data/models/requests/edit_shop_request_dto.dart';
@@ -87,7 +87,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         emit(
           state.copyWith(
             isLoading: false,
-            responseError: error,
+            responseError: userErrorText(error),
             businessStatus: BusinessStatus.failure,
           ),
         );
@@ -118,7 +118,6 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
       emit(
         state.copyWith(
           isLoading: false,
-          responseError: friendlyError(e),
           businessStatus: BusinessStatus.failure,
         ),
       );
@@ -136,7 +135,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
     emit(
       state.copyWith(
         submitStatus: BusinessSubmitStatus.loading,
-        submitError: null,
+        clearSubmitError: true,
       ),
     );
 
@@ -153,7 +152,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         (error) => emit(
           state.copyWith(
             submitStatus: BusinessSubmitStatus.failure,
-            submitError: error,
+            submitError: userErrorText(error),
           ),
         ),
         (newBusiness) => emit(
@@ -164,12 +163,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          submitStatus: BusinessSubmitStatus.failure,
-          submitError: friendlyError(e),
-        ),
-      );
+      emit(state.copyWith(submitStatus: BusinessSubmitStatus.failure));
     }
   }
 
@@ -180,7 +174,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
     emit(
       state.copyWith(
         submitStatus: BusinessSubmitStatus.loading,
-        submitError: null,
+        clearSubmitError: true,
       ),
     );
 
@@ -191,7 +185,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         (error) => emit(
           state.copyWith(
             submitStatus: BusinessSubmitStatus.failure,
-            submitError: error,
+            submitError: userErrorText(error),
           ),
         ),
         (_) => emit(
@@ -226,12 +220,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          submitStatus: BusinessSubmitStatus.failure,
-          submitError: friendlyError(e),
-        ),
-      );
+      emit(state.copyWith(submitStatus: BusinessSubmitStatus.failure));
     }
   }
 
@@ -242,7 +231,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
     emit(
       state.copyWith(
         submitStatus: BusinessSubmitStatus.loading,
-        submitError: null,
+        clearSubmitError: true,
       ),
     );
 
@@ -265,7 +254,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         (error) => emit(
           state.copyWith(
             submitStatus: BusinessSubmitStatus.failure,
-            submitError: error,
+            submitError: userErrorText(error),
           ),
         ),
         (_) => emit(
@@ -300,12 +289,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          submitStatus: BusinessSubmitStatus.failure,
-          submitError: friendlyError(e),
-        ),
-      );
+      emit(state.copyWith(submitStatus: BusinessSubmitStatus.failure));
     }
   }
 
@@ -313,7 +297,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
     emit(
       state.copyWith(
         submitStatus: BusinessSubmitStatus.loading,
-        submitError: null,
+        clearSubmitError: true,
       ),
     );
 
@@ -331,7 +315,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         (error) => emit(
           state.copyWith(
             submitStatus: BusinessSubmitStatus.failure,
-            submitError: error,
+            submitError: userErrorText(error),
           ),
         ),
         (newShop) => emit(
@@ -359,12 +343,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          submitStatus: BusinessSubmitStatus.failure,
-          submitError: friendlyError(e),
-        ),
-      );
+      emit(state.copyWith(submitStatus: BusinessSubmitStatus.failure));
     }
   }
 
@@ -380,7 +359,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
     emit(
       state.copyWith(
         submitStatus: BusinessSubmitStatus.loading,
-        submitError: null,
+        clearSubmitError: true,
       ),
     );
 
@@ -400,7 +379,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         (error) => emit(
           state.copyWith(
             submitStatus: BusinessSubmitStatus.failure,
-            submitError: error,
+            submitError: userErrorText(error),
           ),
         ),
         (_) => emit(
@@ -447,12 +426,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         ),
       );
     } catch (e) {
-      emit(
-        state.copyWith(
-          submitStatus: BusinessSubmitStatus.failure,
-          submitError: friendlyError(e),
-        ),
-      );
+      emit(state.copyWith(submitStatus: BusinessSubmitStatus.failure));
     }
   }
 }

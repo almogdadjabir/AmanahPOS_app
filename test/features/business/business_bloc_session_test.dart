@@ -19,21 +19,24 @@ void main() {
     }
   });
 
-  test('expired session (Left(null)) is a FAILURE, never "no businesses"', () async {
-    final uc = _UseCase();
-    final cache = _Cache();
-    when(() => cache.getBusinesses()).thenAnswer((_) async => []);
-    // The request handler returns Left(null) when the session has expired.
-    when(
-      () => uc.getBusinessList(),
-    ).thenAnswer((_) async => const Left<String?, BusinessResponseDTO>(null));
+  test(
+    'expired session (Left(null)) is a FAILURE, never "no businesses"',
+    () async {
+      final uc = _UseCase();
+      final cache = _Cache();
+      when(() => cache.getBusinesses()).thenAnswer((_) async => []);
+      // The request handler returns Left(null) when the session has expired.
+      when(
+        () => uc.getBusinessList(),
+      ).thenAnswer((_) async => const Left<String?, BusinessResponseDTO>(null));
 
-    final bloc = BusinessBloc(useCase: uc, offlineLocalCache: cache);
-    bloc.add(OnBusinessInitial());
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+      final bloc = BusinessBloc(useCase: uc, offlineLocalCache: cache);
+      bloc.add(OnBusinessInitial());
+      await Future<void>.delayed(const Duration(milliseconds: 100));
 
-    expect(bloc.state.businessStatus, BusinessStatus.failure);
-    verifyNever(() => cache.saveBusinessesToCache(any()));
-    await bloc.close();
-  });
+      expect(bloc.state.businessStatus, BusinessStatus.failure);
+      verifyNever(() => cache.saveBusinessesToCache(any()));
+      await bloc.close();
+    },
+  );
 }

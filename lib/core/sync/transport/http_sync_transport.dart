@@ -32,6 +32,7 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
     Future<String?> Function()? readDeviceId,
     Future<String?> Function()? readSessionKey,
     HttpClientAdapter? adapter,
+    Interceptor? apiHeaders,
   }) => HttpSyncTransport(
     createDio(
       baseUrl: baseUrl,
@@ -40,6 +41,7 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
       readDeviceId: readDeviceId,
       readSessionKey: readSessionKey,
       adapter: adapter,
+      apiHeaders: apiHeaders,
     ),
   );
 
@@ -52,6 +54,7 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
     Future<String?> Function()? readDeviceId,
     Future<String?> Function()? readSessionKey,
     HttpClientAdapter? adapter,
+    Interceptor? apiHeaders,
   }) {
     final dio = Dio(
       BaseOptions(baseUrl: baseUrl, receiveDataWhenStatusError: true),
@@ -65,6 +68,7 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
         readSessionKey: readSessionKey,
       ),
     );
+    if (apiHeaders != null) dio.interceptors.add(apiHeaders);
     return dio;
   }
 

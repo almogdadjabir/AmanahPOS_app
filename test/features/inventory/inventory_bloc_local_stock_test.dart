@@ -178,6 +178,7 @@ void main() {
           any(),
           any(),
           data: any(named: 'data'),
+          idempotent: any(named: 'idempotent'),
         ),
       ).thenAnswer((_) async => Right(AddStockResponseDto(success: true)));
       bloc.add(
@@ -195,6 +196,7 @@ void main() {
           'api/v1/inventory/stock/add/',
           any(),
           data: captureAny(named: 'data'),
+          idempotent: any(named: 'idempotent'),
         ),
       ).captured;
       expect((captured.single as Map)['expiry_date'], '2027-01-01');
@@ -209,6 +211,7 @@ void main() {
           any(),
           any(),
           data: any(named: 'data'),
+          idempotent: any(named: 'idempotent'),
         ),
       ).thenAnswer((_) async => const Left('server says no'));
       bloc.add(

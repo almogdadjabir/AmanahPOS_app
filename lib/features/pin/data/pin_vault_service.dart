@@ -40,7 +40,8 @@ class PinVaultService {
 
   Future<bool> isPinTaken(String pin) async {
     for (final u in _users(await _read())) {
-      if (PinHasher.hashPin(pin, u.pinSalt) == u.pinHash) return true;
+      final hash = await PinHasher.hashPinAsync(pin, u.pinSalt);
+      if (hash == u.pinHash) return true;
     }
     return false;
   }
@@ -58,7 +59,7 @@ class PinVaultService {
     final users = _users(vault);
     for (var i = 0; i < users.length; i++) {
       final u = users[i];
-      if (PinHasher.hashPin(pin, u.pinSalt) == u.pinHash) {
+      if (await PinHasher.hashPinAsync(pin, u.pinSalt) == u.pinHash) {
         final updated = u.copyWith(
           lastUnlockAt: DateTime.now().toIso8601String(),
         );
@@ -181,7 +182,8 @@ class PinVaultService {
     // Reject if a DIFFERENT user already uses this PIN.
     for (var i = 0; i < users.length; i++) {
       if (i == index) continue;
-      if (PinHasher.hashPin(newPin, users[i].pinSalt) == users[i].pinHash) {
+      if (await PinHasher.hashPinAsync(newPin, users[i].pinSalt) ==
+          users[i].pinHash) {
         return ChangePinResult.pinTaken;
       }
     }
@@ -196,7 +198,7 @@ class PinVaultService {
       role: old.role,
       phone: old.phone,
       pinSalt: salt,
-      pinHash: PinHasher.hashPin(newPin, salt),
+      pinHash: await PinHasher.hashPinAsync(newPin, salt),
       accessToken: old.accessToken,
       refreshToken: old.refreshToken,
       profileJson: old.profileJson,

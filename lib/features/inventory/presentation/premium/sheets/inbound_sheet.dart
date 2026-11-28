@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
@@ -94,7 +96,7 @@ class _InboundHistorySheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Receipt History',
+                          context.tr.ibxReceiptHistory,
                           style: AppTextStyles.bs400(context).copyWith(
                             fontWeight: FontWeight.w900,
                             color: colors.textPrimary,
@@ -102,7 +104,7 @@ class _InboundHistorySheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Review recent inbound stock receipts',
+                          context.tr.ibxReceiptHistorySub,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyles.bs200(
@@ -117,11 +119,9 @@ class _InboundHistorySheet extends StatelessWidget {
                       PhosphorIconsRegular.arrowsClockwise,
                       color: colors.textSecondary,
                     ),
-                    onPressed: () {
-                      // context.read<InboundBloc>().add(
-                      //   const OnInboundRefreshed(),
-                      // );
-                    },
+                    onPressed: () => context.read<InboundBloc>().add(
+                      const OnInboundStarted(),
+                    ),
                   ),
                   IconButton(
                     icon: Icon(
@@ -184,7 +184,7 @@ class _InboundSheetState extends State<_InboundSheet>
           _tabs.animateTo(1);
         } else if (state.submitStatus == InboundSubmitStatus.failure) {
           GlobalSnackBar.show(
-            message: state.submitError ?? 'Failed to receive stock',
+            message: state.submitError ?? context.tr.ibxReceiveFailed,
             isError: true,
           );
           context.read<InboundBloc>().add(const OnInboundAcknowledge());
@@ -234,7 +234,7 @@ class _InboundSheetState extends State<_InboundSheet>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Inbound Receiving',
+                                context.tr.ibxTitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.bs400(context).copyWith(
@@ -244,7 +244,7 @@ class _InboundSheetState extends State<_InboundSheet>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Receive stock and review receipt history',
+                                context.tr.ibxSubtitle,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextStyles.bs200(
@@ -274,9 +274,9 @@ class _InboundSheetState extends State<_InboundSheet>
                       fontWeight: FontWeight.w800,
                       fontSize: 13,
                     ),
-                    tabs: const [
-                      Tab(text: 'Receive Stock'),
-                      Tab(text: 'History'),
+                    tabs: [
+                      Tab(text: context.tr.ibxTabReceive),
+                      Tab(text: context.tr.ibxTabHistory),
                     ],
                   ),
                   const Divider(height: 1),
@@ -453,19 +453,19 @@ class _ReceiveFormState extends State<_ReceiveForm> {
                           return TextFormField(
                             enabled: false,
                             decoration: InputDecoration(
-                              labelText: 'Vendor *',
+                              labelText: context.tr.ibxVendorLabel,
                               hintText: context.tr.ibNoVendors,
                               prefixIcon: Icon(PhosphorIconsRegular.buildings),
                             ),
-                            validator: (_) => 'Vendor is required',
+                            validator: (_) => context.tr.ibxVendorRequired,
                           );
                         }
 
                         return DropdownButtonFormField<String>(
                           initialValue: _vendorId,
                           isExpanded: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Vendor *',
+                          decoration: InputDecoration(
+                            labelText: context.tr.ibxVendorLabel,
                             prefixIcon: Icon(PhosphorIconsRegular.buildings),
                           ),
                           hint: Text(context.tr.invSelectVendor),
@@ -481,7 +481,7 @@ class _ReceiveFormState extends State<_ReceiveForm> {
                           }).toList(),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
-                              return 'Vendor is required';
+                              return context.tr.ibxVendorRequired;
                             }
                             return null;
                           },
@@ -497,13 +497,13 @@ class _ReceiveFormState extends State<_ReceiveForm> {
                       controller: _refCtrl,
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
-                        labelText: 'Reference *',
+                        labelText: context.tr.ibxReferenceLabel,
                         hintText: context.tr.ibInvoiceHint,
                         prefixIcon: Icon(PhosphorIconsRegular.fileText),
                       ),
                       validator: (v) {
                         return (v == null || v.trim().isEmpty)
-                            ? 'Reference is required'
+                            ? context.tr.ibxReferenceRequired
                             : null;
                       },
                     ),
@@ -512,8 +512,8 @@ class _ReceiveFormState extends State<_ReceiveForm> {
                     TextFormField(
                       controller: _notesCtrl,
                       textInputAction: TextInputAction.newline,
-                      decoration: const InputDecoration(
-                        labelText: 'Notes (optional)',
+                      decoration: InputDecoration(
+                        labelText: context.tr.ibxNotesOptional,
                         prefixIcon: Icon(PhosphorIconsRegular.notepad),
                       ),
                       minLines: 1,
@@ -524,7 +524,7 @@ class _ReceiveFormState extends State<_ReceiveForm> {
                     Row(
                       children: [
                         Text(
-                          'Products',
+                          context.tr.ibxProducts,
                           style: AppTextStyles.bs300(context).copyWith(
                             fontWeight: FontWeight.w900,
                             color: colors.textPrimary,
@@ -619,7 +619,9 @@ class _ReceiveFormState extends State<_ReceiveForm> {
                           )
                         : const Icon(PhosphorIconsRegular.package),
                     label: Text(
-                      isLoading ? 'Submitting...' : 'Receive Stock',
+                      isLoading
+                          ? context.tr.ibxSubmitting
+                          : context.tr.ibxTabReceive,
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 15,
@@ -680,7 +682,7 @@ class _LineItemCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                'Item ${index + 1}',
+                context.tr.ibxItemN('${index + 1}'),
                 style: AppTextStyles.bs200(
                   context,
                 ).copyWith(fontWeight: FontWeight.w700, color: goldDeep),
@@ -721,7 +723,7 @@ class _LineItemCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      item.product?.name ?? 'Select product...',
+                      item.product?.name ?? context.tr.ibxSelectProduct,
                       style: TextStyle(
                         color: item.product != null
                             ? colors.textPrimary
@@ -745,8 +747,8 @@ class _LineItemCard extends StatelessWidget {
               Expanded(
                 child: TextFormField(
                   controller: item.qty,
-                  decoration: const InputDecoration(
-                    labelText: 'Qty *',
+                  decoration: InputDecoration(
+                    labelText: context.tr.ibxQtyLabel,
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -756,16 +758,17 @@ class _LineItemCard extends StatelessWidget {
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? context.tr.ibxRequired
+                      : null,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: TextFormField(
                   controller: item.cost,
-                  decoration: const InputDecoration(
-                    labelText: 'Cost',
+                  decoration: InputDecoration(
+                    labelText: context.tr.ibxCostLabel,
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -788,8 +791,8 @@ class _LineItemCard extends StatelessWidget {
                   child: AbsorbPointer(
                     child: TextFormField(
                       controller: item.expiry,
-                      decoration: const InputDecoration(
-                        labelText: 'Expiry',
+                      decoration: InputDecoration(
+                        labelText: context.tr.ibxExpiryLabel,
                         hintText: 'YYYY-MM-DD',
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: 12,
@@ -808,8 +811,8 @@ class _LineItemCard extends StatelessWidget {
               Expanded(
                 child: TextFormField(
                   controller: item.batch,
-                  decoration: const InputDecoration(
-                    labelText: 'Batch #',
+                  decoration: InputDecoration(
+                    labelText: context.tr.ibxBatchLabel,
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -838,6 +841,7 @@ class _ProductPickerSheet extends StatefulWidget {
 class _ProductPickerSheetState extends State<_ProductPickerSheet> {
   final TextEditingController _searchCtrl = TextEditingController();
   late List<ProductData> _filtered;
+  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -847,6 +851,7 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -856,7 +861,20 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
     return widget.products.take(80).toList();
   }
 
+  /// Typing re-filters after a short pause (a catalog can hold thousands of
+  /// rows); the clear button filters at once.
+  void _onSearchTyped(String value) {
+    setState(() {}); // the clear button follows the text
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(
+      const Duration(milliseconds: 200),
+      () => _onSearchChanged(value),
+    );
+  }
+
   void _onSearchChanged(String value) {
+    if (!mounted) return;
+    _searchDebounce?.cancel();
     final query = value.trim().toLowerCase();
 
     if (query.isEmpty) {
@@ -916,7 +934,7 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Select Product',
+                          context.tr.ibxPickerTitle,
                           style: AppTextStyles.bs400(context).copyWith(
                             color: colors.textPrimary,
                             fontWeight: FontWeight.w900,
@@ -971,7 +989,7 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
                         vertical: 12,
                       ),
                     ),
-                    onChanged: _onSearchChanged,
+                    onChanged: _onSearchTyped,
                   ),
                 ),
 
@@ -986,8 +1004,8 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
                     children: [
                       Text(
                         _searchCtrl.text.trim().isEmpty
-                            ? 'Showing ${_filtered.length} products'
-                            : '${_filtered.length} results',
+                            ? context.tr.ibxShowingN('${_filtered.length}')
+                            : context.tr.ibxResultsN('${_filtered.length}'),
                         style: AppTextStyles.bs100(
                           context,
                         ).copyWith(color: colors.textSecondary),
@@ -995,7 +1013,7 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
                       const Spacer(),
                       if (widget.products.length > 80)
                         Text(
-                          'Search to find more',
+                          context.tr.ibxSearchMore,
                           style: AppTextStyles.bs100(context).copyWith(
                             color: goldDeep,
                             fontWeight: FontWeight.w700,
@@ -1011,7 +1029,7 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
                   child: _filtered.isEmpty
                       ? Center(
                           child: Text(
-                            'No products found',
+                            context.tr.ibxNoProductsFound,
                             style: TextStyle(
                               color: colors.textSecondary,
                               fontSize: 14,
@@ -1070,7 +1088,7 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              p.name ?? 'Unnamed product',
+                                              p.name ?? context.tr.ibxUnnamed,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style:
@@ -1085,10 +1103,12 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
                                             Text(
                                               [
                                                 if ((p.sku ?? '').isNotEmpty)
-                                                  'SKU: ${p.sku}',
+                                                  context.tr.ibxSku(p.sku!),
                                                 if ((p.barcode ?? '')
                                                     .isNotEmpty)
-                                                  'Barcode: ${p.barcode}',
+                                                  context.tr.ibxBarcode(
+                                                    p.barcode!,
+                                                  ),
                                               ].join(' · '),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
@@ -1146,9 +1166,56 @@ class _HistoryTabState extends State<_HistoryTab> {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     return BlocBuilder<InboundBloc, InboundState>(
+      // The list reads only these; a save (submitStatus) must not rebuild it.
+      buildWhen: (p, c) =>
+          p.status != c.status ||
+          p.history != c.history ||
+          p.currentPage != c.currentPage ||
+          p.totalPages != c.totalPages,
       builder: (context, state) {
         if (state.status == InboundStatus.loading && state.history.isEmpty) {
           return const Center(child: CircularProgressIndicator());
+        }
+        if (state.status == InboundStatus.failure && state.history.isEmpty) {
+          return Center(
+            key: const ValueKey('inbound-history-error'),
+            child: Padding(
+              padding: const EdgeInsets.all(AppDims.s4),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    PhosphorIconsRegular.wifiSlash,
+                    size: 48,
+                    color: colors.textSecondary.withValues(alpha: 0.4),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    context.tr.pcErrorTitle,
+                    style: TextStyle(
+                      color: colors.textPrimary,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    context.tr.pcErrorBody,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: colors.textSecondary, fontSize: 14),
+                  ),
+                  TextButton(
+                    key: const ValueKey('inbound-history-retry'),
+                    onPressed: () => context.read<InboundBloc>().add(
+                      const OnInboundStarted(),
+                    ),
+                    style: TextButton.styleFrom(foregroundColor: goldDeep),
+                    child: Text(context.tr.retry),
+                  ),
+                ],
+              ),
+            ),
+          );
         }
         if (state.history.isEmpty) {
           return Center(
@@ -1162,7 +1229,7 @@ class _HistoryTabState extends State<_HistoryTab> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'No inbound transactions yet',
+                  context.tr.ibxNoHistory,
                   style: TextStyle(color: colors.textSecondary, fontSize: 15),
                 ),
               ],
@@ -1240,7 +1307,7 @@ class _HistoryTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
-              '${tx.itemCount} item${tx.itemCount == 1 ? '' : 's'}',
+              context.tr.ibxItems(tx.itemCount),
               style: const TextStyle(
                 color: goldDeep,
                 fontSize: 11,
@@ -1250,7 +1317,7 @@ class _HistoryTile extends StatelessWidget {
           ),
           if (tx.totalQuantity != null)
             Text(
-              'Qty: ${tx.totalQuantity}',
+              context.tr.ibxQty('${tx.totalQuantity}'),
               style: AppTextStyles.bs100(
                 context,
               ).copyWith(color: colors.textSecondary),

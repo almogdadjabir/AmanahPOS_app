@@ -148,6 +148,10 @@ class PendingSyncState extends Equatable {
   final PendingSyncFailure? failure;
   final int failureSeq;
 
+  /// A retry / discard / merge is running: the buttons show a spinner and
+  /// ignore taps until the list has been reloaded.
+  final bool busy;
+
   const PendingSyncState({
     this.status = PendingSyncStatus.initial,
     this.rows = const [],
@@ -155,6 +159,7 @@ class PendingSyncState extends Equatable {
     this.errorMessage,
     this.failure,
     this.failureSeq = 0,
+    this.busy = false,
   });
 
   PendingSyncState withFailure(
@@ -169,6 +174,7 @@ class PendingSyncState extends Equatable {
     errorMessage: message,
     failure: failure,
     failureSeq: failureSeq + 1,
+    busy: false,
   );
 
   bool get isLoading => status == PendingSyncStatus.loading;
@@ -180,6 +186,7 @@ class PendingSyncState extends Equatable {
     List<PendingUploadRow>? failedUploads,
     String? errorMessage,
     bool clearError = false,
+    bool? busy,
   }) {
     return PendingSyncState(
       status: status ?? this.status,
@@ -188,6 +195,7 @@ class PendingSyncState extends Equatable {
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       failure: clearError ? null : failure,
       failureSeq: failureSeq,
+      busy: busy ?? this.busy,
     );
   }
 
@@ -199,5 +207,6 @@ class PendingSyncState extends Equatable {
     errorMessage,
     failure,
     failureSeq,
+    busy,
   ];
 }

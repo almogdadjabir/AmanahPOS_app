@@ -194,6 +194,22 @@
   "posFailedSale": "Failed to complete sale",
   "posBankakRequired": "Please add your Bankak account number in Settings.",
   "posShopMismatch": "You are not assigned to this shop. Contact your manager.",
+  "posAccountNeedsCustomer": "A sale on account needs a customer.",
+  "posSplitMismatch": "The split no longer matches the total. Edit it.",
+  "posStockLimit": "Only {count} available for {name}.",
+  "@posStockLimit": {
+    "placeholders": {
+      "count": { "type": "String" },
+      "name": { "type": "String" }
+    }
+  },
+  "posSavedOfflineNote": "Sale saved offline. It will sync when you are back online.",
+  "posAddedToCart": "{name} added to cart",
+  "@posAddedToCart": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
   "posItemsUnavailable": "No longer available, removed from the cart: {names}. It was merged, discarded or deleted. Review the cart and try again.",
   "@posItemsUnavailable": {
     "placeholders": {
@@ -2793,5 +2809,132 @@
   "cnHasRefund": "This sale has a refund, so it cannot be cancelled.",
   "cnDone": "Sale cancelled",
   "cnErr": "The sale could not be cancelled. Try again.",
-  "cnGone": "This sale can no longer be cancelled."
+  "cnGone": "This sale can no longer be cancelled.",
+  "loginEnterPassword": "Please enter your password.",
+  "loginInvalidCredentials": "Invalid phone number or password.",
+  "otpInvalidCode": "Invalid code. Please try again.",
+  "otpResendFailed": "Could not resend the code. Please try again.",
+  "errorGenericTryAgain": "Something went wrong. Please try again.",
+  "registrationTitle": "Registration",
+  "ibxReceiptHistory": "Receipt history",
+  "ibxReceiptHistorySub": "Review recent inbound stock receipts",
+  "ibxReceiveFailed": "Could not receive the stock. Please try again.",
+  "ibxTitle": "Inbound receiving",
+  "ibxSubtitle": "Receive stock and review receipt history",
+  "ibxTabReceive": "Receive stock",
+  "ibxTabHistory": "History",
+  "ibxVendorLabel": "Vendor *",
+  "ibxVendorRequired": "Vendor is required",
+  "ibxReferenceLabel": "Reference *",
+  "ibxReferenceRequired": "Reference is required",
+  "ibxNotesOptional": "Notes (optional)",
+  "ibxProducts": "Products",
+  "ibxSubmitting": "Submitting...",
+  "ibxItemN": "Item {n}",
+  "@ibxItemN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "ibxSelectProduct": "Select product...",
+  "ibxQtyLabel": "Qty *",
+  "ibxRequired": "Required",
+  "ibxCostLabel": "Cost",
+  "ibxExpiryLabel": "Expiry",
+  "ibxBatchLabel": "Batch #",
+  "ibxPickerTitle": "Select product",
+  "ibxShowingN": "Showing {count} products",
+  "@ibxShowingN": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "ibxResultsN": "{count} results",
+  "@ibxResultsN": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "ibxSearchMore": "Search to find more",
+  "ibxNoProductsFound": "No products found",
+  "ibxUnnamed": "Unnamed product",
+  "ibxSku": "SKU: {sku}",
+  "@ibxSku": {
+    "placeholders": {
+      "sku": {
+        "type": "String"
+      }
+    }
+  },
+  "ibxBarcode": "Barcode: {code}",
+  "@ibxBarcode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "ibxNoHistory": "No inbound transactions yet",
+  "ibxItems": "{count, plural, =1{1 item} other{{count} items}}",
+  "@ibxItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ibxQty": "Qty: {qty}",
+  "@ibxQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "erxTitle": "Expiry report",
+  "erxEmpty": "No items found",
+  "erxBatch": "Batch: {batch}",
+  "@erxBatch": {
+    "placeholders": {
+      "batch": {
+        "type": "String"
+      }
+    }
+  },
+  "erxQtyExpiry": "Qty: {qty} · {date}",
+  "@erxQtyExpiry": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "erxExpired": "Expired",
+  "erxDaysLeft": "{count}d left",
+  "@erxDaysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "erxSoon": "Expiring soon",
+  "erxAll": "All",
+  "errNoInternet": "No internet connection. Please check your network and try again.",
+  "errTimeout": "The connection timed out. Please try again.",
+  "errForbidden": "You don't have permission to do this.",
+  "errSessionExpired": "Your session has expired. Please sign in again.",
+  "errNotFound": "We couldn't find what you were looking for.",
+  "errConflict": "That action conflicts with existing data. Please refresh and try again.",
+  "errTooMany": "Too many attempts. Please wait a moment and try again.",
+  "errServerTrouble": "The server is having trouble right now. Please try again shortly."
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:amana_pos/common/services/local/local_storage.dart';
+import 'package:amana_pos/features/login/domain/user_error_text.dart';
 import 'package:amana_pos/features/notification/data/models/notification_item.dart';
 import 'package:amana_pos/features/notification/domain/usecase/notification_usecases.dart';
 import 'package:equatable/equatable.dart';
@@ -36,20 +37,37 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     OnNotificationInitial event,
     Emitter<NotificationState> emit,
   ) async {
-    if (state.status == NotificationStatus.loading) return;
+    if (state.status == NotificationStatus.loading || state.isRefreshing) {
+      return;
+    }
     if (!event.force &&
         state.status == NotificationStatus.success &&
         state.notifications.isNotEmpty) {
       return;
     }
 
-    emit(state.copyWith(status: NotificationStatus.loading, clearError: true));
+    // With a list already on screen, reload behind it: no skeleton flash.
+    final silent = state.notifications.isNotEmpty;
+    emit(
+      silent
+          ? state.copyWith(isRefreshing: true, clearError: true)
+          : state.copyWith(
+              status: NotificationStatus.loading,
+              clearError: true,
+            ),
+    );
 
     final result = await useCases.getNotifications(page: 1);
+    if (emit.isDone) return;
 
     result.fold(
       (error) => emit(
-        state.copyWith(status: NotificationStatus.failure, error: error),
+        silent
+            ? state.copyWith(isRefreshing: false, error: userErrorText(error))
+            : state.copyWith(
+                status: NotificationStatus.failure,
+                error: userErrorText(error),
+              ),
       ),
       (response) {
         emit(
@@ -59,6 +77,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
             currentPage: 1,
             hasMore: response.hasMore,
             clearError: true,
+            isRefreshing: false,
           ),
         );
         add(const OnLoadUnreadCount());
@@ -78,9 +97,13 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     final nextPage = state.currentPage + 1;
     final result = await useCases.getNotifications(page: nextPage);
 
+    if (emit.isDone) return;
     result.fold(
       (error) => emit(
-        state.copyWith(status: NotificationStatus.success, error: error),
+        state.copyWith(
+          status: NotificationStatus.success,
+          error: userErrorText(error),
+        ),
       ),
       (response) {
         if (!emit.isDone) {
@@ -124,22 +147,53 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
 
     unawaited(_persistCount(newCount));
 
-    await useCases.markRead(event.id);
+    final result = await useCases.markRead(event.id);
+    if (result.isRight() || emit.isDone) return;
+
+    // The server did not take it: put it back, so a refresh does not make
+    // the notification silently unread again.
+    emit(
+      state.copyWith(
+        notifications: [
+          for (final n in state.notifications)
+            n.id == event.id ? n.copyWith(isRead: false) : n,
+        ],
+        unreadCount: state.unreadCount + 1,
+      ),
+    );
+    unawaited(_persistCount(state.unreadCount));
   }
 
   Future<void> _onMarkAllRead(
     OnMarkAllNotificationsRead event,
     Emitter<NotificationState> emit,
   ) async {
-    final updated = state.notifications
-        .map((n) => n.copyWith(isRead: true))
-        .toList();
+    final previous = state.notifications;
+    final previousCount = state.unreadCount;
+    final updated = previous.map((n) => n.copyWith(isRead: true)).toList();
 
     emit(state.copyWith(notifications: updated, unreadCount: 0));
 
     unawaited(_persistCount(0));
 
-    await useCases.markAllRead();
+    final result = await useCases.markAllRead();
+    if (result.isRight() || emit.isDone) return;
+
+    // Not saved on the server: bring back what was unread.
+    final wasUnread = {
+      for (final n in previous)
+        if (!n.isRead) n.id,
+    };
+    emit(
+      state.copyWith(
+        notifications: [
+          for (final n in state.notifications)
+            wasUnread.contains(n.id) ? n.copyWith(isRead: false) : n,
+        ],
+        unreadCount: previousCount,
+      ),
+    );
+    unawaited(_persistCount(previousCount));
   }
 
   Future<void> _onLoadUnreadCount(
@@ -149,8 +203,9 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     if (_isLoadingUnreadCount) return;
     _isLoadingUnreadCount = true;
     try {
-      if (state.unreadCountStatus == NotificationUnreadCountStatus.loading)
+      if (state.unreadCountStatus == NotificationUnreadCountStatus.loading) {
         return;
+      }
       emit(
         state.copyWith(
           unreadCountStatus: NotificationUnreadCountStatus.loading,

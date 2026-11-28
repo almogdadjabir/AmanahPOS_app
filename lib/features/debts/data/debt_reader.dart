@@ -39,10 +39,8 @@ class DebtReader {
   Future<BigInt> balance(String customerId) async =>
       _store.balance(await _db.database, customerId);
 
-  Stream<BigInt> watchBalance(String customerId) => _notifier.watch(
-    tables: _tables,
-    query: () => balance(customerId),
-  );
+  Stream<BigInt> watchBalance(String customerId) =>
+      _notifier.watch(tables: _tables, query: () => balance(customerId));
 
   Stream<List<DebtLedgerEntry>> watchLedger(String customerId) =>
       _notifier.watch(

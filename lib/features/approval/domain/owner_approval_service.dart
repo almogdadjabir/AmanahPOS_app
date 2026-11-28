@@ -56,7 +56,7 @@ class OwnerApprovalService {
     ];
     if (owners.isEmpty) return const NoOwnerPin();
     for (final o in owners) {
-      if (PinHasher.hashPin(pin, o.pinSalt) == o.pinHash) {
+      if (await PinHasher.hashPinAsync(pin, o.pinSalt) == o.pinHash) {
         _wrong = 0;
         return const Approved();
       }

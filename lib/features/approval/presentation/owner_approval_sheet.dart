@@ -62,9 +62,17 @@ class _OwnerApprovalSheetState extends State<OwnerApprovalSheet> {
     _busy = true;
     final tr = context.tr;
     final navigator = Navigator.of(context);
-    final r = await widget.service.check(_pin);
-    if (!mounted) return;
+    final ApprovalResult r;
+    try {
+      r = await widget.service.check(_pin);
+    } catch (_) {
+      // A failed check must not leave the keypad dead: clear and retry.
+      _busy = false;
+      if (mounted) setState(() => _pin = '');
+      return;
+    }
     _busy = false;
+    if (!mounted) return;
     switch (r) {
       case Approved():
         navigator.pop(true);

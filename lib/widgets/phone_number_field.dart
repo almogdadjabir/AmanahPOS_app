@@ -334,7 +334,11 @@ class _CountryMenuItem extends StatelessWidget {
       onPressed: onTap,
       leadingIcon: Text(country.flag, style: const TextStyle(fontSize: 12)),
       trailingIcon: selected
-          ? Icon(PhosphorIconsRegular.checkCircle, size: 12, color: colors.primary)
+          ? Icon(
+              PhosphorIconsRegular.checkCircle,
+              size: 12,
+              color: colors.primary,
+            )
           : const SizedBox(width: 12),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppDims.s2),

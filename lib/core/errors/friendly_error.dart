@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:amana_pos/core/network/contract/api_headers_interceptor.dart';
+import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
 
 String friendlyError(Object? error) {
   if (error is String) {
@@ -40,32 +43,37 @@ String friendlyError(Object? error) {
   return _kGeneric;
 }
 
-const String _kGeneric = 'Something went wrong. Please try again.';
-const String _kNoInternet =
-    'No internet connection. Please check your network and try again.';
-const String _kTimeout = 'The connection timed out. Please try again.';
+/// The user's language (the one sent as Accept-Language), without a
+/// BuildContext: blocs build these messages.
+AppLocalizations get _t => lookupAppLocalizations(
+  Locale(ApiHeadersInterceptor.lastLanguage == 'ar' ? 'ar' : 'en'),
+);
+
+String get _kGeneric => _t.errorGenericTryAgain;
+String get _kNoInternet => _t.errNoInternet;
+String get _kTimeout => _t.errTimeout;
 
 String _statusMessage(int? statusCode) {
   switch (statusCode) {
     case 403:
       // Role check on the backend (e.g. a cashier refunding): not a dead
       // session. The server's own message is preferred upstream.
-      return 'You don\'t have permission to do this.';
+      return _t.errForbidden;
     case 401:
-      return 'Your session has expired. Please sign in again.';
+      return _t.errSessionExpired;
     case 404:
-      return 'We couldn\'t find what you were looking for.';
+      return _t.errNotFound;
     case 408:
       return _kTimeout;
     case 409:
-      return 'That action conflicts with existing data. Please refresh and try again.';
+      return _t.errConflict;
     case 429:
-      return 'Too many attempts. Please wait a moment and try again.';
+      return _t.errTooMany;
     case 500:
     case 502:
     case 503:
     case 504:
-      return 'The server is having trouble right now. Please try again shortly.';
+      return _t.errServerTrouble;
     default:
       return _kGeneric;
   }

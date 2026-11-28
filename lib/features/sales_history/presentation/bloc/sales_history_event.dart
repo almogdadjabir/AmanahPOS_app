@@ -43,3 +43,8 @@ class SalesHistoryItemReplaced extends SalesHistoryEvent {
   @override
   List<Object?> get props => [sale.id, sale.status];
 }
+
+/// A sales table changed underneath (sync push or pull): re-read quietly.
+class SalesHistoryChangedSilently extends SalesHistoryEvent {
+  const SalesHistoryChangedSilently();
+}

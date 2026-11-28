@@ -27,8 +27,9 @@ class UsersRepoImpl extends UsersRepository {
       return Right(
         UserResponseDto(success: true, data: await _store.readAll()),
       );
-    } catch (e) {
-      return Left(e.toString());
+    } catch (_) {
+      // No exception text for the user: the screen shows its own copy.
+      return const Left(null);
     }
   }
 

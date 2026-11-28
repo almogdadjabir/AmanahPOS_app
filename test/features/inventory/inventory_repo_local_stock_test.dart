@@ -135,6 +135,7 @@ void main() {
         any(),
         any(),
         data: any(named: 'data'),
+        idempotent: any(named: 'idempotent'),
       ),
     ).thenAnswer((_) async => r);
 
@@ -156,6 +157,7 @@ void main() {
           'api/v1/inventory/stock/transfer/',
           any(),
           data: any(named: 'data'),
+          idempotent: any(named: 'idempotent'),
         ),
       ).called(1);
       expect((await row(kShop))!['base_quantity'], '6');

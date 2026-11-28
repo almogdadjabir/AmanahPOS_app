@@ -1,8 +1,10 @@
+import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
 import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/login/presentation/bloc/login_bloc.dart';
 import 'package:amana_pos/features/login/presentation/login_code_screen.dart';
+import 'package:amana_pos/features/login/presentation/login_error_text.dart';
 import 'package:amana_pos/features/login/presentation/widgets/login_form.dart';
 import 'package:amana_pos/features/login/presentation/widgets/revoked_pending_notice.dart';
 import 'package:amana_pos/features/pin/data/pin_vault_service.dart';
@@ -72,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
         state.loginStatus != LoginStatus.otp) {
       Utils.hideKeyboard(context);
       GlobalSnackBar.show(
-        message: state.responseError!,
+        message: loginErrorText(context.tr, state.responseError!),
         isError: true,
         isAutoDismiss: false,
       );

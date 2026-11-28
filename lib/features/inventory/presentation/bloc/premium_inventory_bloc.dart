@@ -6,6 +6,7 @@ import 'package:amana_pos/features/inventory/data/models/responses/premium_summa
 import 'package:amana_pos/features/inventory/data/models/responses/stock_response_dto.dart';
 import 'package:amana_pos/features/inventory/data/models/responses/vendor_summary_dto.dart';
 import 'package:amana_pos/features/inventory/domain/usecases/inventory_usecase.dart';
+import 'package:amana_pos/core/errors/friendly_error.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -137,7 +138,7 @@ class PremiumInventoryBloc
         emit(
           state.copyWith(
             status: PremiumInventoryStatus.failure,
-            responseError: e.toString(),
+            responseError: friendlyError(e),
           ),
         );
       }

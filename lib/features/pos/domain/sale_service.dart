@@ -368,9 +368,7 @@ class SaleService {
     }
     if ((method == 'credit' || payments.any((x) => x.method == 'credit')) &&
         (d.customerId == null || d.customerId!.trim().isEmpty)) {
-      throw const SaleValidationException(
-        'A sale on account needs a customer',
-      );
+      throw const SaleValidationException('A sale on account needs a customer');
     }
     if (!paymentMethods.contains(method) ||
         payments.any((x) => !paymentMethods.contains(x.method))) {

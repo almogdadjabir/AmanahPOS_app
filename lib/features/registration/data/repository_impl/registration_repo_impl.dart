@@ -10,14 +10,15 @@ class RegistrationRepoImpl extends RegistrationRepository {
   final RequestHandler requestHandler;
   RegistrationRepoImpl(this.requestHandler);
 
-
   @override
-  Future<Either<String?, InitRegistrationResponseDTO>> intRegistration(InitRegistrationRequestDTO request) {
+  Future<Either<String?, InitRegistrationResponseDTO>> intRegistration(
+    InitRegistrationRequestDTO request,
+  ) {
     return requestHandler.handlePostRequest(
       'api/document/qr-code',
-        data: request.toJson(),
-        (data) => InitRegistrationResponseDTO.fromJson(data as Map<String, dynamic>),
+      data: request.toJson(),
+      (data) =>
+          InitRegistrationResponseDTO.fromJson(data as Map<String, dynamic>),
     );
   }
-
 }

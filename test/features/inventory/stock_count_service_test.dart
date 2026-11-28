@@ -54,18 +54,20 @@ void main() {
     expect(await qty(kP1), 8.0);
   });
 
-  test('uses the stock shown when counted, so a sale made meanwhile stands',
-      () async {
-    // The shelf showed 10 when counted; 7 are really there. One was sold
-    // while counting (stock now 9). The delta is -3, so stock ends at 6.
-    await service.remove(productId: kP1, shopId: kShop, delta: '1');
-    final out = await service.applyCount(
-      shopId: kShop,
-      lines: [CountLine(productId: kP1, counted: u('7'), expected: u('10'))],
-    );
-    expect(out.taken, u('3'));
-    expect(await qty(kP1), 6.0);
-  });
+  test(
+    'uses the stock shown when counted, so a sale made meanwhile stands',
+    () async {
+      // The shelf showed 10 when counted; 7 are really there. One was sold
+      // while counting (stock now 9). The delta is -3, so stock ends at 6.
+      await service.remove(productId: kP1, shopId: kShop, delta: '1');
+      final out = await service.applyCount(
+        shopId: kShop,
+        lines: [CountLine(productId: kP1, counted: u('7'), expected: u('10'))],
+      );
+      expect(out.taken, u('3'));
+      expect(await qty(kP1), 6.0);
+    },
+  );
 
   test('a count that matches everywhere has nothing to apply', () async {
     await expectLater(
@@ -87,10 +89,13 @@ void main() {
       throwsA(isA<StockValidationException>()),
     );
     await expectLater(
-      service.applyCount(shopId: kShop, lines: [
-        CountLine(productId: kP1, counted: u('1'), expected: u('10')),
-        CountLine(productId: kP1, counted: u('2'), expected: u('10')),
-      ]),
+      service.applyCount(
+        shopId: kShop,
+        lines: [
+          CountLine(productId: kP1, counted: u('1'), expected: u('10')),
+          CountLine(productId: kP1, counted: u('2'), expected: u('10')),
+        ],
+      ),
       throwsA(isA<StockValidationException>()),
     );
     expect(await f.count('outbox'), 0);
@@ -98,14 +103,17 @@ void main() {
 
   test('all or none: an unknown product undoes the lines before it', () async {
     await expectLater(
-      service.applyCount(shopId: kShop, lines: [
-        CountLine(productId: kP1, counted: u('12'), expected: u('10')),
-        CountLine(
-          productId: '99999999-9999-4999-8999-999999999999',
-          counted: u('1'),
-          expected: u('0'),
-        ),
-      ]),
+      service.applyCount(
+        shopId: kShop,
+        lines: [
+          CountLine(productId: kP1, counted: u('12'), expected: u('10')),
+          CountLine(
+            productId: '99999999-9999-4999-8999-999999999999',
+            counted: u('1'),
+            expected: u('0'),
+          ),
+        ],
+      ),
       throwsA(isA<StockValidationException>()),
     );
     expect(await f.count('outbox'), 0);

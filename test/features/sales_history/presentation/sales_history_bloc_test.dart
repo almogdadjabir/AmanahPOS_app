@@ -201,4 +201,85 @@ void main() {
     expect(bloc.state.items[1].status, SaleHistoryStatus.partialRefund);
     expect(bloc.state.items[0].status, SaleHistoryStatus.completed);
   });
+
+  group('silent refresh on table changes', () {
+    late StreamController<Set<String>> changes;
+
+    setUp(() async {
+      await bloc.close();
+      changes = StreamController<Set<String>>.broadcast(sync: true);
+      bloc = SalesHistoryBloc(useCase: useCase, changes: changes.stream);
+    });
+
+    tearDown(() => changes.close());
+
+    test('a sales change re-reads the list without a loading state', () async {
+      stub(page([_sale('A1')], total: 1));
+      bloc.add(const SalesHistoryStarted());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final seen = <SalesHistoryBlocStatus>[];
+      final sub = bloc.stream.listen((s) => seen.add(s.status));
+      stub(page([_sale('A1'), _sale('A2')], total: 2));
+      changes.add({'sales'});
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      await sub.cancel();
+
+      expect(bloc.state.items.map((e) => e.receiptNumber), ['A1', 'A2']);
+      expect(bloc.state.totalCount, 2);
+      expect(seen.contains(SalesHistoryBlocStatus.loading), isFalse);
+    });
+
+    test('unrelated tables do not trigger a read', () async {
+      stub(page([_sale('A1')]));
+      bloc.add(const SalesHistoryStarted());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      clearInteractions(useCase);
+      changes.add({'products', 'stock'});
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      verifyNever(
+        () => useCase.getSalesPage(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+          search: any(named: 'search'),
+          shopId: any(named: 'shopId'),
+          status: any(named: 'status'),
+          paymentMethod: any(named: 'paymentMethod'),
+          dateFrom: any(named: 'dateFrom'),
+          dateTo: any(named: 'dateTo'),
+          onlyUnsynced: any(named: 'onlyUnsynced'),
+        ),
+      );
+    });
+
+    test('a failed background read keeps the rows on screen', () async {
+      stub(page([_sale('A1')]));
+      bloc.add(const SalesHistoryStarted());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      stub((_) async => const Left('boom'));
+      changes.add({'sales'});
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(bloc.state.items.single.receiptNumber, 'A1');
+      expect(bloc.state.status, SalesHistoryBlocStatus.loaded);
+    });
+
+    test('an older silent answer never overwrites a newer one', () async {
+      stub(page([_sale('A1')]));
+      bloc.add(const SalesHistoryStarted());
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final slow = Completer<Either<String?, SalesHistoryPage>>();
+      stub((_) => slow.future);
+      changes.add({'sales'});
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      stub(page([_sale('NEW')]));
+      changes.add({'sales'});
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      slow.complete(
+        Right(SalesHistoryPage(items: [_sale('OLD')], hasMore: false)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(bloc.state.items.single.receiptNumber, 'NEW');
+    });
+  });
 }

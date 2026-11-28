@@ -5,6 +5,12 @@ import 'package:dio/io.dart';
 import 'package:amana_pos/config/environment/environment.dart';
 import 'package:flutter/foundation.dart';
 
+import 'contract/api_error.dart';
+import 'contract/api_retry_prompt.dart';
+
+/// [Options.extra] flag: a background call that must never open a dialog.
+const String kSilentFailure = '__silentFailure';
+
 const _defaultConnectTimeout = Duration(seconds: 30);
 const _defaultReceiveTimeout = Duration(seconds: 30);
 
@@ -67,15 +73,18 @@ class DioClient {
     CancelToken? cancelToken,
     ProgressCallback? onReceiveProgress,
   }) async {
-    var response = await dio.get(
-      uri,
-      data: data,
-      queryParameters: queryParameters,
+    return _withUserRetry(
+      () => dio.get(
+        uri,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+        cancelToken: cancelToken,
+        onReceiveProgress: onReceiveProgress,
+      ),
       options: options,
-      cancelToken: cancelToken,
-      onReceiveProgress: onReceiveProgress,
+      data: data,
     );
-    return response;
   }
 
   Future<Response> post(
@@ -87,16 +96,19 @@ class DioClient {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    var response = await dio.post(
-      uri,
-      data: data,
-      queryParameters: queryParameters,
+    return _withUserRetry(
+      () => dio.post(
+        uri,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+        cancelToken: cancelToken,
+        onSendProgress: onSendProgress,
+        onReceiveProgress: onReceiveProgress,
+      ),
       options: options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
+      data: data,
     );
-    return response;
   }
 
   Future<Response> put(
@@ -108,16 +120,19 @@ class DioClient {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    var response = await dio.put(
-      uri,
-      data: data,
-      queryParameters: queryParameters,
+    return _withUserRetry(
+      () => dio.put(
+        uri,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+        cancelToken: cancelToken,
+        onSendProgress: onSendProgress,
+        onReceiveProgress: onReceiveProgress,
+      ),
       options: options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
+      data: data,
     );
-    return response;
   }
 
   Future<Response> patch(
@@ -129,16 +144,19 @@ class DioClient {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
-    var response = await dio.patch(
-      uri,
-      data: data,
-      queryParameters: queryParameters,
+    return _withUserRetry(
+      () => dio.patch(
+        uri,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+        cancelToken: cancelToken,
+        onSendProgress: onSendProgress,
+        onReceiveProgress: onReceiveProgress,
+      ),
       options: options,
-      cancelToken: cancelToken,
-      onSendProgress: onSendProgress,
-      onReceiveProgress: onReceiveProgress,
+      data: data,
     );
-    return response;
   }
 
   Future<Response> delete(
@@ -148,18 +166,49 @@ class DioClient {
     Options? options,
     CancelToken? cancelToken,
   }) async {
-    var response = await dio.delete(
-      uri,
-      data: data,
-      queryParameters: queryParameters,
+    return _withUserRetry(
+      () => dio.delete(
+        uri,
+        data: data,
+        queryParameters: queryParameters,
+        options: options,
+        cancelToken: cancelToken,
+      ),
       options: options,
-      cancelToken: cancelToken,
+      data: data,
     );
-    return response;
   }
 
   Future<Response> fetch(RequestOptions requestOptions) async {
-    var response = await dio.fetch(requestOptions);
-    return response;
+    return _withUserRetry(
+      () => dio.fetch(requestOptions),
+      options: Options(extra: requestOptions.extra),
+      data: requestOptions.data,
+    );
+  }
+
+  /// When a request still fails with a retryable error after the automatic
+  /// retries, ask the user and, on Retry, send the SAME request again (same
+  /// headers, so the same Idempotency-Key). Silent calls and bodies that
+  /// cannot be re-sent (multipart) fail straight through.
+  Future<Response> _withUserRetry(
+    Future<Response> Function() send, {
+    Options? options,
+    Object? data,
+  }) async {
+    while (true) {
+      try {
+        return await send();
+      } on DioException catch (e) {
+        final silent = options?.extra?[kSilentFailure] == true;
+        if (silent || data is FormData || e.type == DioExceptionType.cancel) {
+          rethrow;
+        }
+        final api = ApiError.fromDioException(e);
+        final cls = api.retryClass;
+        if (cls != RetryClass.after && cls != RetryClass.backoff) rethrow;
+        if (!await ApiRetryPrompt.ask(api)) rethrow;
+      }
+    }
   }
 }

@@ -69,11 +69,16 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     return super.close();
   }
 
+  /// Bumped per load; an older read that finishes late is dropped.
+  int _loadGen = 0;
+
   Future<void> _onInitial(OnUserInitial event, Emitter<UserState> emit) async {
     _watch();
+    final gen = ++_loadGen;
     final keep = event.silent && state.userList.isNotEmpty;
     if (!keep) emit(state.copyWith(userStatus: UserStatus.loading));
     final result = await useCase.getUsers();
+    if (gen != _loadGen || emit.isDone) return;
     result.fold(
       (error) => emit(
         keep

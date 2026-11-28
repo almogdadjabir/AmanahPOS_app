@@ -27,7 +27,8 @@ class ExpiryBloc extends Bloc<ExpiryEvent, ExpiryState> {
       (error) => emit(
         state.copyWith(
           status: ExpiryStatus.failure,
-          error: error ?? 'Failed to load expiry alerts',
+          // Null: the screen shows its localised text.
+          error: error,
         ),
       ),
       (response) {

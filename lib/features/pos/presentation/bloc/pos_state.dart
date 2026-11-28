@@ -2,6 +2,25 @@ part of 'pos_bloc.dart';
 
 enum PosSubmitStatus { idle, loading, success, failure }
 
+enum PosIssueKind {
+  accountNeedsCustomer,
+  splitMismatch,
+  stockLimit,
+  savedOffline,
+}
+
+/// A notice the bloc raises without wording it. [name] and [count] fill the
+/// localized text (stock limit: product name and how many are available).
+class PosIssue extends Equatable {
+  const PosIssue(this.kind, {this.name = '', this.count = ''});
+  final PosIssueKind kind;
+  final String name;
+  final String count;
+
+  @override
+  List<Object?> get props => [kind, name, count];
+}
+
 class PosState extends Equatable {
   final List<PosCartItem> items;
   final String searchQuery;
@@ -22,6 +41,10 @@ class PosState extends Equatable {
   final List<SalePaymentPart> lastSplitParts;
   final PosSubmitStatus submitStatus;
   final String? submitError;
+
+  /// Transient like [submitError], for notices the bloc cannot word (it has
+  /// no BuildContext): the screen turns this into localized text.
+  final PosIssue? submitIssue;
 
   /// Fix-wave I2, transient like [submitError]: names of cart lines just
   /// dropped because their product no longer exists locally (merged,
@@ -59,6 +82,7 @@ class PosState extends Equatable {
     this.lastSplitParts = const [],
     this.submitStatus = PosSubmitStatus.idle,
     this.submitError,
+    this.submitIssue,
     this.removedUnavailable = const [],
     this.cartExpanded = false,
     this.lastSoldQuantities = const {},
@@ -84,6 +108,7 @@ class PosState extends Equatable {
   bool get isEmpty => items.isEmpty;
   bool get isNotEmpty => items.isNotEmpty;
   int get itemCount => items.fold(0, (sum, i) => sum + i.quantity);
+
   /// Sum of the lines after their own discounts.
   double get subtotal => items.fold(0, (sum, i) => sum + i.lineTotal);
 
@@ -147,6 +172,7 @@ class PosState extends Equatable {
     List<SalePaymentPart>? lastSplitParts,
     PosSubmitStatus? submitStatus,
     String? submitError,
+    PosIssue? submitIssue,
     List<String>? removedUnavailable,
     bool? cartExpanded,
     Map<String, int>? lastSoldQuantities,
@@ -183,6 +209,7 @@ class PosState extends Equatable {
       lastSplitParts: lastSplitParts ?? this.lastSplitParts,
       submitStatus: submitStatus ?? this.submitStatus,
       submitError: submitError,
+      submitIssue: submitIssue,
       removedUnavailable: removedUnavailable ?? const [],
       cartExpanded: cartExpanded ?? this.cartExpanded,
       lastSoldQuantities: lastSoldQuantities ?? this.lastSoldQuantities,
@@ -221,6 +248,7 @@ class PosState extends Equatable {
     [for (final x in lastSplitParts) '${x.method}:${x.amount}'],
     submitStatus,
     submitError,
+    submitIssue,
     removedUnavailable,
     cartExpanded,
     lastSoldQuantities,

@@ -38,11 +38,15 @@ class StockCountReader {
   /// "Add all products" loads at most this many (same cap as the product grid).
   static const int addAllLimit = 1000;
 
+  /// [onlyTracked]: a product that does not track stock is skipped before
+  /// its quantity is read (the quantity costs two queries per product, which
+  /// adds up for "add all").
   Future<CountProduct?> _build(
     Database db,
     Map<String, Object?> row,
-    String shopId,
-  ) async {
+    String shopId, {
+    bool onlyTracked = false,
+  }) async {
     Map<String, dynamic> j = const {};
     try {
       final d = jsonDecode(row['json'] as String);
@@ -51,13 +55,15 @@ class StockCountReader {
       return null;
     }
     if (j['is_active'] == false) return null;
+    final tracked = j['track_inventory'] == true;
+    if (onlyTracked && !tracked) return null;
     final id = row['id'] as String;
     return CountProduct(
       id: id,
       name: (row['name'] as String?) ?? '',
       barcode: (row['barcode'] as String?) ?? '',
       sku: (row['sku'] as String?) ?? '',
-      tracked: j['track_inventory'] == true,
+      tracked: tracked,
       system: await _stock.currentUnits(db, id, shopId),
     );
   }
@@ -87,7 +93,8 @@ class StockCountReader {
     final q = query.trim();
     if (q.isEmpty) return const [];
     final db = await _db.database;
-    final like = '%${q.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_')}%';
+    final like =
+        '%${q.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_')}%';
     final rows = await db.query(
       'products',
       where:
@@ -98,8 +105,8 @@ class StockCountReader {
     );
     final out = <CountProduct>[];
     for (final r in rows) {
-      final p = await _build(db, r, shopId);
-      if (p != null && p.tracked) out.add(p);
+      final p = await _build(db, r, shopId, onlyTracked: true);
+      if (p != null) out.add(p);
       if (out.length >= limit) break;
     }
     return out;
@@ -114,8 +121,8 @@ class StockCountReader {
     );
     final out = <CountProduct>[];
     for (final r in rows) {
-      final p = await _build(db, r, shopId);
-      if (p != null && p.tracked) out.add(p);
+      final p = await _build(db, r, shopId, onlyTracked: true);
+      if (p != null) out.add(p);
       if (out.length >= addAllLimit) break;
     }
     return out;

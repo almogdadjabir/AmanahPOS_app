@@ -527,6 +527,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get posShopMismatch => 'لست مُعيَّناً لهذا الفرع. تواصل مع مديرك.';
 
   @override
+  String get posAccountNeedsCustomer => 'البيع على الحساب يحتاج إلى عميل.';
+
+  @override
+  String get posSplitMismatch => 'لم يعد التقسيم مطابقاً للإجمالي. عدّله.';
+
+  @override
+  String posStockLimit(String count, String name) {
+    return 'المتوفر $count فقط من $name.';
+  }
+
+  @override
+  String get posSavedOfflineNote =>
+      'تم حفظ البيع دون اتصال. سيُزامَن عند عودة الإنترنت.';
+
+  @override
+  String posAddedToCart(String name) {
+    return 'تمت إضافة $name إلى السلة';
+  }
+
+  @override
   String posItemsUnavailable(String names) {
     return 'لم يعد متوفرًا وأُزيل من السلة: $names. تم دمجه أو تجاهله أو حذفه. راجع السلة وحاول مرة أخرى.';
   }
@@ -5520,4 +5540,196 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cnGone => 'لم يعد ممكناً إلغاء هذا البيع.';
+
+  @override
+  String get loginEnterPassword => 'الرجاء إدخال كلمة المرور.';
+
+  @override
+  String get loginInvalidCredentials => 'رقم الهاتف أو كلمة المرور غير صحيحة.';
+
+  @override
+  String get otpInvalidCode => 'الرمز غير صحيح. حاول مجدداً.';
+
+  @override
+  String get otpResendFailed => 'تعذر إعادة إرسال الرمز. حاول مجدداً.';
+
+  @override
+  String get errorGenericTryAgain => 'حدث خطأ ما. حاول مجدداً.';
+
+  @override
+  String get registrationTitle => 'التسجيل';
+
+  @override
+  String get ibxReceiptHistory => 'سجل الاستلام';
+
+  @override
+  String get ibxReceiptHistorySub => 'راجع إيصالات استلام المخزون الأخيرة';
+
+  @override
+  String get ibxReceiveFailed => 'تعذر استلام المخزون. حاول مجدداً.';
+
+  @override
+  String get ibxTitle => 'استلام المخزون';
+
+  @override
+  String get ibxSubtitle => 'استلم المخزون وراجع سجل الإيصالات';
+
+  @override
+  String get ibxTabReceive => 'استلام المخزون';
+
+  @override
+  String get ibxTabHistory => 'السجل';
+
+  @override
+  String get ibxVendorLabel => 'المورد *';
+
+  @override
+  String get ibxVendorRequired => 'المورد مطلوب';
+
+  @override
+  String get ibxReferenceLabel => 'المرجع *';
+
+  @override
+  String get ibxReferenceRequired => 'المرجع مطلوب';
+
+  @override
+  String get ibxNotesOptional => 'ملاحظات (اختياري)';
+
+  @override
+  String get ibxProducts => 'المنتجات';
+
+  @override
+  String get ibxSubmitting => 'جارٍ الإرسال...';
+
+  @override
+  String ibxItemN(String n) {
+    return 'العنصر $n';
+  }
+
+  @override
+  String get ibxSelectProduct => 'اختر منتجاً...';
+
+  @override
+  String get ibxQtyLabel => 'الكمية *';
+
+  @override
+  String get ibxRequired => 'مطلوب';
+
+  @override
+  String get ibxCostLabel => 'التكلفة';
+
+  @override
+  String get ibxExpiryLabel => 'الانتهاء';
+
+  @override
+  String get ibxBatchLabel => 'رقم الدفعة';
+
+  @override
+  String get ibxPickerTitle => 'اختر منتجاً';
+
+  @override
+  String ibxShowingN(String count) {
+    return 'عرض $count منتج';
+  }
+
+  @override
+  String ibxResultsN(String count) {
+    return '$count نتيجة';
+  }
+
+  @override
+  String get ibxSearchMore => 'ابحث للعثور على المزيد';
+
+  @override
+  String get ibxNoProductsFound => 'لا توجد منتجات';
+
+  @override
+  String get ibxUnnamed => 'منتج بلا اسم';
+
+  @override
+  String ibxSku(String sku) {
+    return 'الرمز: $sku';
+  }
+
+  @override
+  String ibxBarcode(String code) {
+    return 'الباركود: $code';
+  }
+
+  @override
+  String get ibxNoHistory => 'لا توجد عمليات استلام بعد';
+
+  @override
+  String ibxItems(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عنصرًا',
+      few: '$count عناصر',
+      two: 'عنصران',
+      one: 'عنصر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ibxQty(String qty) {
+    return 'الكمية: $qty';
+  }
+
+  @override
+  String get erxTitle => 'تقرير الانتهاء';
+
+  @override
+  String get erxEmpty => 'لا توجد عناصر';
+
+  @override
+  String erxBatch(String batch) {
+    return 'الدفعة: $batch';
+  }
+
+  @override
+  String erxQtyExpiry(String qty, String date) {
+    return 'الكمية: $qty · $date';
+  }
+
+  @override
+  String get erxExpired => 'منتهي';
+
+  @override
+  String erxDaysLeft(String count) {
+    return 'متبقي $count يوم';
+  }
+
+  @override
+  String get erxSoon => 'ينتهي قريباً';
+
+  @override
+  String get erxAll => 'الكل';
+
+  @override
+  String get errNoInternet =>
+      'لا يوجد اتصال بالإنترنت. تحقق من الشبكة وحاول مرة أخرى.';
+
+  @override
+  String get errTimeout => 'انتهت مهلة الاتصال. حاول مرة أخرى.';
+
+  @override
+  String get errForbidden => 'ليست لديك صلاحية لتنفيذ هذا الإجراء.';
+
+  @override
+  String get errSessionExpired => 'انتهت جلستك. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get errNotFound => 'لم نتمكن من العثور على ما تبحث عنه.';
+
+  @override
+  String get errConflict =>
+      'هذا الإجراء يتعارض مع بيانات موجودة. حدّث الصفحة وحاول مرة أخرى.';
+
+  @override
+  String get errTooMany => 'محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.';
+
+  @override
+  String get errServerTrouble => 'الخادم يواجه مشكلة حاليًا. حاول بعد قليل.';
 }

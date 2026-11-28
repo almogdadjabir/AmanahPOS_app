@@ -1,47 +1,49 @@
 import 'package:amana_pos/core/network/app_interceptors.dart';
+import 'package:amana_pos/core/network/contract/api_error.dart';
+import 'package:amana_pos/core/network/contract/idempotency.dart';
 import 'package:amana_pos/core/network/dio_client.dart';
-import 'package:amana_pos/core/network/error_handler.dart';
 import 'package:amana_pos/core/network/multipart_file_extended.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:fpdart/fpdart.dart';
 
 class RequestHandler {
-  RequestHandler(this.dioClient);
+  RequestHandler(this.dioClient, {this.idempotency, this.offlineMessage});
+
+  /// Cached-catalog text for NETWORK_UNAVAILABLE (null = not cached yet).
+  final String? Function()? offlineMessage;
   final DioClient dioClient;
+  final IdempotencyKeyStore? idempotency;
 
   Future<Either<String?, T>> handleGetRequest<T>(
     String path,
     T Function(dynamic) fromJson, {
     dynamic data,
     Map<String, dynamic>? headers,
+    bool silent = false,
+    CancelToken? cancelToken,
   }) async {
     try {
       final response = await dioClient.get(
         path,
         data: data,
-        options: headers != null
-            ? Options(headers: headers)
-            : Options(headers: {'Content-Type': 'application/json'}),
+        cancelToken: cancelToken,
+        options: Options(
+          headers: headers ?? {'Content-Type': 'application/json'},
+          extra: {if (silent) kSilentFailure: true},
+        ),
       );
 
       if (response.statusCode == 200) {
         return Right(fromJson(response.data));
       } else {
-        return Left(response.statusMessage);
+        return Left(_genericMessage());
       }
     } on DioException catch (e) {
-      if (AppInterceptors.isSessionExpiredError(e)) return const Left(null);
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'GET $path',
-      );
-      return Left(errorMessage);
+      if (_isSilent(e)) return const Left(null);
+      return Left(_handleDioError(e, 'GET $path'));
     } catch (e) {
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'GET $path',
-      );
-      return Left(errorMessage);
+      return Left(_unexpected(e, 'GET $path'));
     }
   }
 
@@ -52,16 +54,33 @@ class RequestHandler {
     Map<String, dynamic>? headers,
     ProgressCallback? onSendProgress,
     ResponseType? responseType,
+    bool idempotent = false,
+    bool silent = false,
+    CancelToken? cancelToken,
   }) async {
+    String? intent;
     try {
       final isMultipart = data is FormData;
 
       final options = Options(
-        headers:
-            headers ?? {if (!isMultipart) 'Content-Type': 'application/json'},
+        headers: {
+          ...(headers ??
+              {if (!isMultipart) 'Content-Type': 'application/json'}),
+        },
         contentType: isMultipart ? 'multipart/form-data' : null,
         responseType: responseType ?? ResponseType.json,
+        extra: {if (silent) kSilentFailure: true},
       );
+
+      // One key per user intent, persisted BEFORE the send, reused on every
+      // retry of the same payload (contract section 8).
+      final store = idempotency;
+      if (idempotent && store != null && !isMultipart) {
+        intent = IdempotencyKeyStore.intentFor(path, data);
+        options.headers![IdempotencyKeyStore.header] = await store.keyFor(
+          intent,
+        );
+      }
 
       options.extra ??= {};
 
@@ -73,23 +92,37 @@ class RequestHandler {
         path,
         data: data,
         options: options,
+        cancelToken: cancelToken,
         onSendProgress: onSendProgress,
       );
 
+      if (intent != null &&
+          IdempotencyKeyStore.endsIntent(response: response)) {
+        await _completeIntent(intent);
+      }
       if (response.statusCode == 200 || response.statusCode == 201) {
+        // An `Idempotent-Replayed: true` body is the stored result of the
+        // first attempt: success, handled exactly like a first success.
         return Right(fromJson(response.data));
       } else {
-        return Left(response.statusMessage);
+        return Left(_genericMessage());
       }
     } on DioException catch (e) {
-      if (AppInterceptors.isSessionExpiredError(e)) return const Left(null);
+      if (intent != null && IdempotencyKeyStore.endsIntent(error: e)) {
+        await _completeIntent(intent);
+      }
+      if (_isSilent(e)) return const Left(null);
       return Left(_handleDioError(e, 'POST $path'));
     } catch (e) {
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'POST $path',
-      );
-      return Left(errorMessage);
+      return Left(_unexpected(e, 'POST $path'));
+    }
+  }
+
+  Future<void> _completeIntent(String intent) async {
+    try {
+      await idempotency?.complete(intent);
+    } catch (_) {
+      // A failed cleanup must not turn a finished request into an error.
     }
   }
 
@@ -98,6 +131,7 @@ class RequestHandler {
     T Function(dynamic) fromJson, {
     dynamic data,
     Map<String, dynamic>? headers,
+    CancelToken? cancelToken,
   }) async {
     try {
       final isMultipart = data is FormData;
@@ -114,22 +148,23 @@ class RequestHandler {
         options.extra!['__formDataBackup'] = await _extractFormData(data);
       }
 
-      final response = await dioClient.put(path, data: data, options: options);
+      final response = await dioClient.put(
+        path,
+        data: data,
+        options: options,
+        cancelToken: cancelToken,
+      );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         return Right(fromJson(response.data));
       } else {
-        return Left(response.statusMessage);
+        return Left(_genericMessage());
       }
     } on DioException catch (e) {
-      if (AppInterceptors.isSessionExpiredError(e)) return const Left(null);
+      if (_isSilent(e)) return const Left(null);
       return Left(_handleDioError(e, 'PUT $path'));
     } catch (e) {
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'PUT $path',
-      );
-      return Left(errorMessage);
+      return Left(_unexpected(e, 'PUT $path'));
     }
   }
 
@@ -138,6 +173,7 @@ class RequestHandler {
     T Function(dynamic) fromJson, {
     dynamic data,
     Map<String, dynamic>? headers,
+    CancelToken? cancelToken,
   }) async {
     try {
       final isMultipart = data is FormData;
@@ -157,31 +193,29 @@ class RequestHandler {
         path,
         data: data,
         options: options,
+        cancelToken: cancelToken,
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         return Right(fromJson(response.data));
       } else {
-        return Left(response.statusMessage);
+        return Left(_genericMessage());
       }
     } on DioException catch (e) {
-      if (AppInterceptors.isSessionExpiredError(e)) return const Left(null);
-      return Left(_handleDioError(e, 'PUT $path'));
+      if (_isSilent(e)) return const Left(null);
+      return Left(_handleDioError(e, 'PATCH $path'));
     } catch (e) {
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'PUT $path',
-      );
-      return Left(errorMessage);
+      return Left(_unexpected(e, 'PATCH $path'));
     }
   }
 
   Future<Either<String?, List<T>>> handleGetRequestList<T>(
     String path,
-    T Function(dynamic) fromJson,
-  ) async {
+    T Function(dynamic) fromJson, {
+    CancelToken? cancelToken,
+  }) async {
     try {
-      final response = await dioClient.get(path);
+      final response = await dioClient.get(path, cancelToken: cancelToken);
 
       if (response.statusCode == 200) {
         List<T> data = (response.data as List)
@@ -189,21 +223,13 @@ class RequestHandler {
             .toList();
         return Right(data);
       } else {
-        return Left(response.statusMessage);
+        return Left(_genericMessage());
       }
     } on DioException catch (e) {
-      if (AppInterceptors.isSessionExpiredError(e)) return const Left(null);
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'GET $path',
-      );
-      return Left(errorMessage);
+      if (_isSilent(e)) return const Left(null);
+      return Left(_handleDioError(e, 'GET $path'));
     } catch (e) {
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'GET $path',
-      );
-      return Left(errorMessage);
+      return Left(_unexpected(e, 'GET $path'));
     }
   }
 
@@ -212,11 +238,13 @@ class RequestHandler {
     T Function(dynamic) fromJson, {
     dynamic data,
     Map<String, dynamic>? headers,
+    CancelToken? cancelToken,
   }) async {
     try {
       final response = await dioClient.delete(
         path,
         data: data,
+        cancelToken: cancelToken,
         options: headers != null
             ? Options(headers: headers)
             : Options(headers: {'Content-Type': 'application/json'}),
@@ -225,30 +253,23 @@ class RequestHandler {
       if (response.statusCode == 200) {
         return Right(fromJson(response.data));
       } else {
-        return Left(response.statusMessage);
+        return Left(_genericMessage());
       }
     } on DioException catch (e) {
-      if (AppInterceptors.isSessionExpiredError(e)) return const Left(null);
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'DELETE $path',
-      );
-      return Left(errorMessage);
+      if (_isSilent(e)) return const Left(null);
+      return Left(_handleDioError(e, 'DELETE $path'));
     } catch (e) {
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'DELETE $path',
-      );
-      return Left(errorMessage);
+      return Left(_unexpected(e, 'DELETE $path'));
     }
   }
 
   Future<Either<String?, List<T>>> fetchDataList<T>(
     String path,
-    T Function(Map<String, dynamic>) fromJson,
-  ) async {
+    T Function(Map<String, dynamic>) fromJson, {
+    CancelToken? cancelToken,
+  }) async {
     try {
-      final response = await dioClient.get(path);
+      final response = await dioClient.get(path, cancelToken: cancelToken);
 
       if (response.statusCode == 200) {
         List<T> data = (response.data as List)
@@ -256,70 +277,50 @@ class RequestHandler {
             .toList();
         return Right(data);
       } else {
-        return Left(response.statusMessage);
+        return Left(_genericMessage());
       }
     } on DioException catch (e) {
-      if (AppInterceptors.isSessionExpiredError(e)) return const Left(null);
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'GET $path',
-      );
-      return Left(errorMessage);
+      if (_isSilent(e)) return const Left(null);
+      return Left(_handleDioError(e, 'GET $path'));
     } catch (e) {
-      final errorMessage = ErrorHandler.handleException(
-        e,
-        context: 'GET $path',
-      );
-      return Left(errorMessage);
+      return Left(_unexpected(e, 'GET $path'));
     }
   }
 
+  /// A screen left (CancelToken) or a dead session: nothing to tell the user.
+  bool _isSilent(DioException e) =>
+      AppInterceptors.isSessionExpiredError(e) ||
+      e.type == DioExceptionType.cancel;
+
+  /// Localised generic line (cached catalog, else English default).
+  String _genericMessage() => const ApiError().userMessage;
+
+  /// A non-Dio failure (a parse error in `fromJson`, a bad cast): never show
+  /// the exception text.
+  String _unexpected(Object e, String context) {
+    if (kDebugMode) debugPrint('[RequestHandler] $context: $e');
+    return _genericMessage();
+  }
+
+  /// The user-facing text of a failed call, with NO code, status or request
+  /// id appended: the server's localised message wins online, the cached
+  /// catalog renders offline. The support line stays in [ApiErrorTrace].
   String _handleDioError(DioException e, String context) {
-    final data = e.response?.data;
-    final code = _extractErrorCode(data);
+    final api = ApiError.fromDioException(e);
+    ApiErrorTrace.record(api);
 
-    // Special codes - return as-is for UI to handle
-    if (code == '78052') return '78052'; //RestrictedRegion
-    if (code == '80005') return '80005'; //IdentityClaim
-    if (code == '71340') return '71340'; // IdentityClaim
-    if (code == '93007') return '93007'; // invalid username/password
-    if (code == '90008') return '90008'; // Card not found/user don't have card
-    if (code == '909090') return '909090'; //IdentityClaim
-    if (code == '92011') return '92011'; //phoneReclaim
+    final shown = api.displayMessage;
+    if (shown != null && shown.isNotEmpty) return shown;
 
-    // Try catalog lookup first
-    if (code != null) {
-      // final catalogMessage = ErrorCatalogService.instance.getErrorMessage(code, params);
-      // if (catalogMessage != null) {
-      //   return catalogMessage;
-      // }
+    // Legacy flat bodies ({detail}, {readable_message}).
+    final readable = _extractReadableMessage(e.response?.data);
+    if (readable != null) return readable;
+
+    if (api.isNetwork) {
+      final offline = offlineMessage?.call();
+      if (offline != null && offline.isNotEmpty) return offline;
     }
-
-    // Fallback to readable_message/detail from response
-    final readableMessage = _extractReadableMessage(data);
-    if (readableMessage != null) {
-      return readableMessage;
-    }
-
-    // Final fallback
-    return e.message ?? ErrorHandler.handleException(e, context: context);
-  }
-
-  String? _extractErrorCode(dynamic data) {
-    if (data is! Map) return null;
-
-    // ── New format: { "error": { "code": "..." } } ──
-    final errorObj = data['error'];
-    if (errorObj is Map) {
-      final code = errorObj['code']?.toString().trim();
-      if (code != null && code.isNotEmpty) return code;
-    }
-
-    // ── Legacy flat format ──
-    final code = data['errorCode'] ?? data['error_code'] ?? data['code'];
-    if (code == null) return null;
-    final str = code.toString().trim();
-    return str.isEmpty ? null : str;
+    return api.userMessage;
   }
 
   String? _extractReadableMessage(dynamic data) {

@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// PBKDF2-HMAC-SHA256 PIN hashing. dkLen = 32 (== SHA-256 output) so exactly
 /// one PBKDF2 block is required.
@@ -18,6 +20,17 @@ class PinHasher {
     }
     return base64Encode(bytes);
   }
+
+  /// [hashPin] on a background isolate. 100k HMAC rounds take long enough on
+  /// a phone to drop frames when run on the UI isolate.
+  static Future<String> hashPinAsync(String pin, String saltBase64) {
+    if (!useIsolate) return Future.value(hashPin(pin, saltBase64));
+    return Isolate.run(() => hashPin(pin, saltBase64));
+  }
+
+  /// Tests with fake clocks switch this off so the hash runs inline.
+  @visibleForTesting
+  static bool useIsolate = true;
 
   static String hashPin(String pin, String saltBase64) {
     final salt = base64Decode(saltBase64);

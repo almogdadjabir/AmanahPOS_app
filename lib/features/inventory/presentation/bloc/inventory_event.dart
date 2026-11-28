@@ -10,6 +10,13 @@ class OnInventoryInitial extends InventoryEvent {
   List<Object?> get props => [];
 }
 
+/// The stock / product tables changed (sync pull, local write): re-read.
+class OnInventoryChanged extends InventoryEvent {
+  const OnInventoryChanged();
+  @override
+  List<Object?> get props => [];
+}
+
 class OnLoadMoreStock extends InventoryEvent {
   const OnLoadMoreStock();
   @override

@@ -112,9 +112,15 @@ class _MoreScreenState extends State<_MoreScreen> {
     setState(() => _pinEnrolled = enrolled);
   }
 
+  bool _locking = false;
+
   Future<void> _lock() async {
+    if (_locking) return;
     final navigator = Navigator.of(context, rootNavigator: true);
-    if (!await getIt<PinVaultService>().hasAnyEnrolled()) return;
+    _locking = true;
+    final enrolled = await getIt<PinVaultService>().hasAnyEnrolled();
+    _locking = false;
+    if (!enrolled || !mounted) return;
     navigator.pushNamedAndRemoveUntil(
       RouteStrings.pinUnlockScreen,
       (route) => false,
@@ -189,6 +195,16 @@ class _MoreScreenState extends State<_MoreScreen> {
           title: tr.mrTeam,
           onTap: () => nav.pushNamed(RouteStrings.cashiersScreen),
         ),
+      if (perms.isOwner || perms.isManager)
+        SettingsRow(
+          tile: SettingsTile.teal,
+          icon: PhosphorIconsRegular.link,
+          title: tr.plTitle,
+          onTap: () => nav.pushNamed(
+            RouteStrings.linkPosScreen,
+            arguments: context.read<AuthBloc>().state.defaultBusiness?.id,
+          ),
+        ),
     ];
 
     return Scaffold(
@@ -216,30 +232,14 @@ class _MoreScreenState extends State<_MoreScreen> {
                   ),
                   if (manage.isNotEmpty)
                     SettingsGroup(header: tr.mrManage, children: manage),
-                  if (perms.isOwner || perms.isManager) ...[
-                    SettingsGroup(
-                      children: [
-                        SettingsRow(
-                          tile: SettingsTile.teal,
-                          icon: PhosphorIconsRegular.link,
-                          title: tr.plTitle,
-                          onTap: () => nav.pushNamed(
-                            RouteStrings.linkPosScreen,
-                            arguments: context
-                                .read<AuthBloc>()
-                                .state
-                                .defaultBusiness
-                                ?.id,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                  ],
                   SettingsGroup(
                     header: tr.mrThisDevice,
                     children: [
                       BlocBuilder<PrinterBloc, PrinterState>(
+                        // Scanning and print progress must not rebuild the row.
+                        buildWhen: (p, c) =>
+                            p.savedPrinter != c.savedPrinter ||
+                            p.status.isConnected != c.status.isConnected,
                         builder: (context, state) {
                           final saved = state.hasSavedPrinter;
                           final connected = saved && state.status.isConnected;

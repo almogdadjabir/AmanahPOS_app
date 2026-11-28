@@ -20,8 +20,7 @@ class ReturnsRepoImpl extends ReturnsRepository {
       final reference = await _refunds.refund(
         saleId: saleId,
         quantitiesByLineId: {
-          for (final i in request.items)
-            i.itemId: _qty(i.quantity),
+          for (final i in request.items) i.itemId: _qty(i.quantity),
         },
         method: request.method,
         reason: request.notes,
@@ -45,10 +44,11 @@ class ReturnsRepoImpl extends ReturnsRepository {
           sale: Sale(status: r.fullRefund ? 'refunded' : 'partial_refund'),
         ),
       );
-    } on RefundValidationException catch (e) {
-      return Left(e.message);
-    } catch (e) {
-      return Left(e.toString());
+    } on RefundValidationException {
+      return const Left(null);
+    } catch (_) {
+      // Never leak exception text: the screen shows its localized failure.
+      return const Left(null);
     }
   }
 

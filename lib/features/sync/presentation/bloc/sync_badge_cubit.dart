@@ -11,10 +11,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class SyncBadgeState extends Equatable {
   final int unsynced;
   final SyncStatus status;
-  const SyncBadgeState({required this.unsynced, required this.status});
+
+  /// False until the first count is read: until then the badge renders
+  /// nothing instead of a false "All synced".
+  final bool loaded;
+  const SyncBadgeState({
+    required this.unsynced,
+    required this.status,
+    this.loaded = true,
+  });
 
   @override
   List<Object?> get props => [
+    loaded,
     unsynced,
     status.phase,
     status.block,
@@ -30,7 +39,7 @@ class SyncBadgeCubit extends Cubit<SyncBadgeState> {
     required Future<int> Function() unsyncedCount,
     Stream<Set<String>>? tableChanges,
   }) : _unsynced = unsyncedCount,
-       super(SyncBadgeState(unsynced: 0, status: initial)) {
+       super(SyncBadgeState(unsynced: 0, status: initial, loaded: false)) {
     _sub = status.listen(_onStatus);
     // Local outbox writes (a sale, a discard / retry on the pending screen)
     // change the count without any engine status change (review M3).
@@ -44,12 +53,33 @@ class SyncBadgeCubit extends Cubit<SyncBadgeState> {
   late final StreamSubscription<SyncStatus> _sub;
   StreamSubscription<Set<String>>? _tablesSub;
 
+  // Status + table changes arrive in bursts while the engine runs. One count
+  // query at a time; a change that lands meanwhile re-runs it once, and a
+  // slow older query can never overwrite a newer result.
+  bool _reading = false;
+  bool _dirty = false;
+  SyncStatus? _latest;
+
   Future<void> _onStatus(SyncStatus s) async {
+    _latest = s;
+    if (_reading) {
+      _dirty = true;
+      return;
+    }
+    _reading = true;
     try {
-      final n = await _unsynced();
-      if (!isClosed) emit(SyncBadgeState(unsynced: n, status: s));
-    } catch (_) {
-      // Badge is best-effort.
+      do {
+        _dirty = false;
+        final status = _latest!;
+        try {
+          final n = await _unsynced();
+          if (!isClosed) emit(SyncBadgeState(unsynced: n, status: status));
+        } catch (_) {
+          // Badge is best-effort; keep the last good count.
+        }
+      } while (_dirty && !isClosed);
+    } finally {
+      _reading = false;
     }
   }
 

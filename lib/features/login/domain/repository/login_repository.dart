@@ -10,10 +10,16 @@ import 'package:fpdart/fpdart.dart';
 
 abstract class LoginRepository {
   Future<Either<String?, LoginResponse>> userLogin(LoginRequest request);
-  Future<Either<String?, OtpVerifyResponse>> passwordLogin(PasswordLoginRequest request);
-  Future<Either<String?, OtpVerifyResponse>> otpVerify(OtpVerifyRequest request);
+  Future<Either<String?, OtpVerifyResponse>> passwordLogin(
+    PasswordLoginRequest request,
+  );
+  Future<Either<String?, OtpVerifyResponse>> otpVerify(
+    OtpVerifyRequest request,
+  );
   Future<Either<String?, OtpResendResponse>> otpResend();
   Future<Either<String?, UserProfileDto>> getProfile();
   Future<Either<String?, User>> logout(dynamic request);
-  Future<Either<String?, UserProfileDto>> updateProfile(UpdateProfileRequestDto request);
+  Future<Either<String?, UserProfileDto>> updateProfile(
+    UpdateProfileRequestDto request,
+  );
 }

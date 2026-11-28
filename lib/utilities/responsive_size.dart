@@ -39,9 +39,9 @@ class ResponsiveSize {
   }
 
   static double getResponsiveFontSize(
-      BuildContext context,
-      double baseFontSize,
-      ) {
+    BuildContext context,
+    double baseFontSize,
+  ) {
     final double screenWidth = MediaQuery.sizeOf(context).width;
     final double baseWidth = _getBaseDimension(context, false);
 

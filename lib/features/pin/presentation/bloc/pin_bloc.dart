@@ -184,7 +184,7 @@ class PinBloc extends Bloc<PinEvent, PinState> {
         role: u.role ?? '',
         phone: u.phone ?? '',
         pinSalt: salt,
-        pinHash: PinHasher.hashPin(pin, salt),
+        pinHash: await PinHasher.hashPinAsync(pin, salt),
         accessToken: t.access,
         refreshToken: t.refresh,
         profileJson: u.toJson(),

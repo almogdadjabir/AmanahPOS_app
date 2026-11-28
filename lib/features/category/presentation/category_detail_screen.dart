@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/core/sync/catalog_sync_marks.dart';
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/category/presentation/bloc/category_bloc.dart';
 import 'package:amana_pos/features/category/presentation/category_form_screen.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_states.dart';
-import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/features/products/presentation/product_form_screen.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
@@ -196,8 +194,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                           AppDims.s4,
                           MediaQuery.viewPaddingOf(context).bottom + 24,
                         ),
-                        sliver: SliverToBoxAdapter(
-                          child: _content(
+                        sliver: SliverMainAxisGroup(
+                          slivers: _content(
                             context,
                             state,
                             category,
@@ -217,7 +215,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     );
   }
 
-  Widget _content(
+  /// Slivers (not one Column): the product rows are built lazily.
+  List<Widget> _content(
     BuildContext context,
     CategoryState state,
     CategoryData category,
@@ -251,7 +250,9 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         state.productsStatus == CategoryProductsStatus.initial ||
         state.productsStatus == CategoryProductsStatus.loading;
 
-    final Widget body;
+    Widget? body;
+    Widget? cacheNote;
+    Widget? dataSliver;
     if (loading) {
       body = const CategorySkeleton(rows: 5);
     } else if (state.productsStatus == CategoryProductsStatus.failure &&
@@ -274,101 +275,62 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         onAction: canEdit ? () => _addProduct(category) : null,
       );
     } else {
-      body = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (state.productsFromCache)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-              child: Row(
-                children: [
-                  Icon(
-                    PhosphorIconsRegular.wifiSlash,
-                    size: 16,
-                    color: colors.warning,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    tr.pcShowingSaved,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: colors.warning,
-                    ),
-                  ),
-                ],
+      if (state.productsFromCache) {
+        cacheNote = Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+          child: Row(
+            children: [
+              Icon(
+                PhosphorIconsRegular.wifiSlash,
+                size: 16,
+                color: colors.warning,
               ),
-            ),
-          if (_isGrid)
-            _Grid(
+              const SizedBox(width: 8),
+              Text(
+                tr.pcShowingSaved,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: colors.warning,
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+      dataSliver = _isGrid
+          ? SliverProductGrid(
               products: state.products,
               isRestaurant: isRestaurant,
               syncMarks: state.productSyncMarks,
             )
-          else
-            ProductListGroup(
+          : SliverProductListGroup(
               products: state.products,
               isRestaurant: isRestaurant,
               showCategory: false,
               syncMarks: state.productSyncMarks,
-            ),
-          if (state.productsStatus == CategoryProductsStatus.loadingMore)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppDims.s5),
-              child: Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            ),
-        ],
-      );
+            );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [title, body],
-    );
-  }
-}
-
-class _Grid extends StatelessWidget {
-  final List<ProductData> products;
-  final bool isRestaurant;
-  final CatalogSyncMarks syncMarks;
-
-  const _Grid({
-    required this.products,
-    required this.isRestaurant,
-    required this.syncMarks,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width - AppDims.s4 * 2;
-    final tile = (width - AppDims.s3) / 2;
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    final extent = (tile - 20) / 1.25 + 116 * scale;
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: AppDims.s3,
-        mainAxisSpacing: AppDims.s3,
-        mainAxisExtent: extent,
-      ),
-      itemCount: products.length,
-      itemBuilder: (context, i) => ProductGridTile(
-        product: products[i],
-        isRestaurant: isRestaurant,
-        syncMark: syncMarks.markOf(products[i].id),
-      ),
-    );
+    return [
+      SliverToBoxAdapter(child: title),
+      if (cacheNote != null) SliverToBoxAdapter(child: cacheNote),
+      ?dataSliver,
+      if (body != null) SliverToBoxAdapter(child: body),
+      if (state.productsStatus == CategoryProductsStatus.loadingMore)
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: AppDims.s5),
+            child: Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          ),
+        ),
+    ];
   }
 }
 

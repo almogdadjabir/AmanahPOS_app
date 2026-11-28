@@ -1100,6 +1100,36 @@ abstract class AppLocalizations {
   /// **'You are not assigned to this shop. Contact your manager.'**
   String get posShopMismatch;
 
+  /// No description provided for @posAccountNeedsCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'A sale on account needs a customer.'**
+  String get posAccountNeedsCustomer;
+
+  /// No description provided for @posSplitMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The split no longer matches the total. Edit it.'**
+  String get posSplitMismatch;
+
+  /// No description provided for @posStockLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count} available for {name}.'**
+  String posStockLimit(String count, String name);
+
+  /// No description provided for @posSavedOfflineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale saved offline. It will sync when you are back online.'**
+  String get posSavedOfflineNote;
+
+  /// No description provided for @posAddedToCart.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added to cart'**
+  String posAddedToCart(String name);
+
   /// No description provided for @posItemsUnavailable.
   ///
   /// In en, this message translates to:
@@ -9985,6 +10015,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This sale can no longer be cancelled.'**
   String get cnGone;
+
+  /// No description provided for @loginEnterPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your password.'**
+  String get loginEnterPassword;
+
+  /// No description provided for @loginInvalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid phone number or password.'**
+  String get loginInvalidCredentials;
+
+  /// No description provided for @otpInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid code. Please try again.'**
+  String get otpInvalidCode;
+
+  /// No description provided for @otpResendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not resend the code. Please try again.'**
+  String get otpResendFailed;
+
+  /// No description provided for @errorGenericTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errorGenericTryAgain;
+
+  /// No description provided for @registrationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration'**
+  String get registrationTitle;
+
+  /// No description provided for @ibxReceiptHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt history'**
+  String get ibxReceiptHistory;
+
+  /// No description provided for @ibxReceiptHistorySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Review recent inbound stock receipts'**
+  String get ibxReceiptHistorySub;
+
+  /// No description provided for @ibxReceiveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not receive the stock. Please try again.'**
+  String get ibxReceiveFailed;
+
+  /// No description provided for @ibxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbound receiving'**
+  String get ibxTitle;
+
+  /// No description provided for @ibxSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive stock and review receipt history'**
+  String get ibxSubtitle;
+
+  /// No description provided for @ibxTabReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive stock'**
+  String get ibxTabReceive;
+
+  /// No description provided for @ibxTabHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get ibxTabHistory;
+
+  /// No description provided for @ibxVendorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor *'**
+  String get ibxVendorLabel;
+
+  /// No description provided for @ibxVendorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor is required'**
+  String get ibxVendorRequired;
+
+  /// No description provided for @ibxReferenceLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference *'**
+  String get ibxReferenceLabel;
+
+  /// No description provided for @ibxReferenceRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference is required'**
+  String get ibxReferenceRequired;
+
+  /// No description provided for @ibxNotesOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get ibxNotesOptional;
+
+  /// No description provided for @ibxProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get ibxProducts;
+
+  /// No description provided for @ibxSubmitting.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting...'**
+  String get ibxSubmitting;
+
+  /// No description provided for @ibxItemN.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {n}'**
+  String ibxItemN(String n);
+
+  /// No description provided for @ibxSelectProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Select product...'**
+  String get ibxSelectProduct;
+
+  /// No description provided for @ibxQtyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty *'**
+  String get ibxQtyLabel;
+
+  /// No description provided for @ibxRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get ibxRequired;
+
+  /// No description provided for @ibxCostLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get ibxCostLabel;
+
+  /// No description provided for @ibxExpiryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry'**
+  String get ibxExpiryLabel;
+
+  /// No description provided for @ibxBatchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch #'**
+  String get ibxBatchLabel;
+
+  /// No description provided for @ibxPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select product'**
+  String get ibxPickerTitle;
+
+  /// No description provided for @ibxShowingN.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {count} products'**
+  String ibxShowingN(String count);
+
+  /// No description provided for @ibxResultsN.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} results'**
+  String ibxResultsN(String count);
+
+  /// No description provided for @ibxSearchMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Search to find more'**
+  String get ibxSearchMore;
+
+  /// No description provided for @ibxNoProductsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No products found'**
+  String get ibxNoProductsFound;
+
+  /// No description provided for @ibxUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unnamed product'**
+  String get ibxUnnamed;
+
+  /// No description provided for @ibxSku.
+  ///
+  /// In en, this message translates to:
+  /// **'SKU: {sku}'**
+  String ibxSku(String sku);
+
+  /// No description provided for @ibxBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Barcode: {code}'**
+  String ibxBarcode(String code);
+
+  /// No description provided for @ibxNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No inbound transactions yet'**
+  String get ibxNoHistory;
+
+  /// No description provided for @ibxItems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String ibxItems(int count);
+
+  /// No description provided for @ibxQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty: {qty}'**
+  String ibxQty(String qty);
+
+  /// No description provided for @erxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry report'**
+  String get erxTitle;
+
+  /// No description provided for @erxEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No items found'**
+  String get erxEmpty;
+
+  /// No description provided for @erxBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch: {batch}'**
+  String erxBatch(String batch);
+
+  /// No description provided for @erxQtyExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty: {qty} · {date}'**
+  String erxQtyExpiry(String qty, String date);
+
+  /// No description provided for @erxExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get erxExpired;
+
+  /// No description provided for @erxDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d left'**
+  String erxDaysLeft(String count);
+
+  /// No description provided for @erxSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring soon'**
+  String get erxSoon;
+
+  /// No description provided for @erxAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get erxAll;
+
+  /// No description provided for @errNoInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Please check your network and try again.'**
+  String get errNoInternet;
+
+  /// No description provided for @errTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection timed out. Please try again.'**
+  String get errTimeout;
+
+  /// No description provided for @errForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to do this.'**
+  String get errForbidden;
+
+  /// No description provided for @errSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has expired. Please sign in again.'**
+  String get errSessionExpired;
+
+  /// No description provided for @errNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t find what you were looking for.'**
+  String get errNotFound;
+
+  /// No description provided for @errConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'That action conflicts with existing data. Please refresh and try again.'**
+  String get errConflict;
+
+  /// No description provided for @errTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a moment and try again.'**
+  String get errTooMany;
+
+  /// No description provided for @errServerTrouble.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is having trouble right now. Please try again shortly.'**
+  String get errServerTrouble;
 }
 
 class _AppLocalizationsDelegate

@@ -1,12 +1,14 @@
 import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:amana_pos/core/errors/friendly_error.dart';
+import 'package:amana_pos/core/sync/db_change_notifier.dart';
 import 'package:amana_pos/features/customers/data/models/requests/customer_request_dto.dart';
 import 'package:amana_pos/features/customers/data/models/responses/customer_response_dto.dart';
 import 'package:amana_pos/features/customers/domain/repositories/customer_repository.dart';
 import 'package:amana_pos/features/customers/domain/usecases/customer_usecase.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 
 part 'customers_event.dart';
 part 'customers_state.dart';
@@ -21,10 +23,30 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
   /// response for an older query never overwrites a newer one.
   int _seq = 0;
 
+  StreamSubscription<Set<String>>? _changesSub;
+  Timer? _changeTimer;
+
+  /// [changes]: `DbChangeNotifier.changes` (defaults to the app notifier
+  /// when registered). A pull or push that touched customers re-reads the
+  /// rows on screen quietly.
   CustomersBloc({
     required this.useCase,
     this.searchDebounce = const Duration(milliseconds: 300),
+    Stream<Set<String>>? changes,
   }) : super(CustomersState.initial()) {
+    final stream =
+        changes ??
+        (GetIt.I.isRegistered<DbChangeNotifier>()
+            ? GetIt.I<DbChangeNotifier>().changes
+            : null);
+    _changesSub = stream?.listen((tables) {
+      if (!tables.contains('customers')) return;
+      _changeTimer?.cancel();
+      _changeTimer = Timer(const Duration(milliseconds: 250), () {
+        if (!isClosed) add(const OnCustomersChangedSilently());
+      });
+    });
+    on<OnCustomersChangedSilently>(_changedSilently);
     on<OnCustomersInitial>(_initial);
     on<OnLoadMoreCustomers>(_loadMore);
     on<OnCustomerSearchChanged>(_searchChanged);
@@ -33,6 +55,49 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
     on<OnUpdateCustomer>(_updateCustomer);
     on<OnSetCustomerActive>(_setActive);
     on<OnAcknowledgeCustomerSubmit>(_acknowledgeSubmit);
+  }
+
+  @override
+  Future<void> close() {
+    _changeTimer?.cancel();
+    _changesSub?.cancel();
+    return super.close();
+  }
+
+  /// Re-reads the rows already loaded (same search, filter and depth) with no
+  /// skeleton. Skipped while the user is loading or saving; a failure keeps
+  /// the rows. [_seq] drops it if a newer load or keystroke took over.
+  Future<void> _changedSilently(
+    OnCustomersChangedSilently event,
+    Emitter<CustomersState> emit,
+  ) async {
+    if (state.status != CustomersStatus.success) return;
+    if (state.submitStatus == CustomerSubmitStatus.loading) return;
+    final seq = ++_seq;
+    final pages = state.currentPage < 1 ? 1 : state.currentPage;
+    try {
+      final response = await useCase.getCustomers(
+        page: 1,
+        pageSize: pageSize * pages,
+        search: state.searchQuery,
+        isActive: state.filter,
+      );
+      if (seq != _seq || emit.isDone) return;
+      final result = response.getRight().toNullable();
+      if (result == null) return;
+      final rows = result.results;
+      final total = result.count ?? rows.length;
+      emit(
+        state.copyWith(
+          customers: rows,
+          totalCount: total,
+          totalPages: math.max(1, (total / pageSize).ceil()),
+          currentPage: pages,
+        ),
+      );
+    } catch (_) {
+      // Keep what is on screen; the next change or a pull retries.
+    }
   }
 
   Future<void> _initial(
@@ -79,7 +144,7 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
       final error = response.getLeft().toNullable();
       final result = response.getRight().toNullable();
 
-      if (error != null) {
+      if (response.isLeft()) {
         emit(
           state.copyWith(
             status: silent && hasRows
@@ -102,13 +167,10 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
           responseError: null,
         ),
       );
-    } catch (e) {
+    } catch (_) {
       if (seq != _seq) return;
       emit(
-        state.copyWith(
-          status: CustomersStatus.failure,
-          responseError: friendlyError(e),
-        ),
+        state.copyWith(status: CustomersStatus.failure, responseError: null),
       );
     }
   }
@@ -138,7 +200,7 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
       final error = response.getLeft().toNullable();
       final result = response.getRight().toNullable();
 
-      if (error != null) {
+      if (response.isLeft()) {
         emit(
           state.copyWith(status: CustomersStatus.success, responseError: error),
         );
@@ -205,7 +267,7 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
       final response = await useCase.createCustomer(request: event.dto);
       final error = response.getLeft().toNullable();
 
-      if (error != null) {
+      if (response.isLeft()) {
         emit(
           state.copyWith(
             submitStatus: CustomerSubmitStatus.failure,
@@ -223,11 +285,11 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
       );
 
       add(const OnCustomersInitial(silent: true));
-    } catch (e) {
+    } catch (_) {
       emit(
         state.copyWith(
           submitStatus: CustomerSubmitStatus.failure,
-          submitError: friendlyError(e),
+          submitError: null, // the screen shows its localized line
         ),
       );
     }
@@ -251,7 +313,7 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
       );
       final error = response.getLeft().toNullable();
 
-      if (error != null) {
+      if (response.isLeft()) {
         emit(
           state.copyWith(
             submitStatus: CustomerSubmitStatus.failure,
@@ -271,11 +333,11 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
           submitError: null,
         ),
       );
-    } catch (e) {
+    } catch (_) {
       emit(
         state.copyWith(
           submitStatus: CustomerSubmitStatus.failure,
-          submitError: friendlyError(e),
+          submitError: null, // the screen shows its localized line
         ),
       );
     }
@@ -299,7 +361,7 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
       );
       final error = response.getLeft().toNullable();
 
-      if (error != null) {
+      if (response.isLeft()) {
         emit(
           state.copyWith(
             submitStatus: CustomerSubmitStatus.failure,
@@ -333,11 +395,11 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
           submitError: null,
         ),
       );
-    } catch (e) {
+    } catch (_) {
       emit(
         state.copyWith(
           submitStatus: CustomerSubmitStatus.failure,
-          submitError: friendlyError(e),
+          submitError: null, // the screen shows its localized line
         ),
       );
     }

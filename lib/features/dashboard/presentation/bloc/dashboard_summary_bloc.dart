@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:amana_pos/core/errors/friendly_error.dart';
 import 'package:amana_pos/features/dashboard/domain/entities/dashboard_summary.dart';
 import 'package:amana_pos/features/dashboard/domain/usecases/get_dashboard_summary_usecase.dart';
 import 'package:equatable/equatable.dart';
@@ -90,8 +91,9 @@ class DashboardSummaryBloc
           topSellersLimit: topSellersLimit,
         ),
       ),
-      onError: (Object e) =>
-          add(_DashboardLocalSummaryFailed(message: e.toString(), key: subKey)),
+      onError: (Object e) => add(
+        _DashboardLocalSummaryFailed(message: friendlyError(e), key: subKey),
+      ),
     );
     return true;
   }
@@ -396,7 +398,7 @@ class DashboardSummaryBloc
       emit(
         state.copyWith(
           status: DashboardSummaryStatus.failure,
-          errorMessage: e.toString(),
+          errorMessage: friendlyError(e),
         ),
       );
     }

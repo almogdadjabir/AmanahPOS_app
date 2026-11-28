@@ -40,6 +40,7 @@ class _Adapter implements HttpClientAdapter {
   int refreshCalls = 0;
   int dataCalls = 0;
   late Future<ResponseBody> Function() refreshReply;
+  ResponseBody Function()? dataReply;
 
   ResponseBody _json(int status, Object body) => ResponseBody.fromString(
     jsonEncode(body),
@@ -60,6 +61,7 @@ class _Adapter implements HttpClientAdapter {
       return refreshReply();
     }
     dataCalls++;
+    if (dataReply != null) return dataReply!();
     final auth = options.headers['Authorization'];
     if (auth == 'Bearer new-access') return _json(200, {'ok': true});
     return _json(401, {'detail': 'expired'});
@@ -211,6 +213,48 @@ void main() {
     expect(AppInterceptors.isSessionExpiredError(r as DioException), isTrue);
     expect(storage.resetCalls, 1);
   });
+
+  Map<String, dynamic> authErr(String code) => {
+    'success': false,
+    'error': {'code': code, 'message': 'm', 'details': null},
+  };
+
+  for (final code in [
+    'TOKEN_INVALID',
+    'token_invalid',
+    'ACCOUNT_INACTIVE',
+    'account_disabled',
+  ]) {
+    test('$code: sign out, never refresh', () async {
+      adapter.dataReply = () => adapter._json(401, authErr(code));
+      final r = await call();
+      expect(AppInterceptors.isSessionExpiredError(r as DioException), isTrue);
+      expect(adapter.refreshCalls, 0);
+      expect(storage.resetCalls, 1);
+    });
+  }
+
+  test('device_revoked: no refresh, no sign-out here', () async {
+    adapter.dataReply = () => adapter._json(401, authErr('device_revoked'));
+    final r = await call();
+    expect(r, isA<DioException>());
+    expect(adapter.refreshCalls, 0);
+    expect(storage.resetCalls, 0);
+  });
+
+  test(
+    'TOKEN_EXPIRED: refresh once, replay once; second 401 is final',
+    () async {
+      adapter.dataReply = () => adapter._json(401, authErr('TOKEN_EXPIRED'));
+      adapter.refreshReply = () async =>
+          adapter._json(200, {'access': 'new-access', 'refresh': 'r2'});
+      final r = await call();
+      expect(r, isA<DioException>());
+      expect(adapter.refreshCalls, 1);
+      expect(adapter.dataCalls, 2); // original + one replay
+      expect(storage.resetCalls, 0);
+    },
+  );
 
   test('refresh 400 token_not_valid: logout', () async {
     adapter.refreshReply = () async =>

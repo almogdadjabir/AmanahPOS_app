@@ -2,7 +2,8 @@ part of 'settings_bloc.dart';
 
 abstract class SettingsEvent extends Equatable {
   const SettingsEvent();
-  @override List<Object?> get props => [];
+  @override
+  List<Object?> get props => [];
 }
 
 // OnSettingsInitial intentionally removed.
@@ -11,5 +12,6 @@ abstract class SettingsEvent extends Equatable {
 class OnUpdateProfile extends SettingsEvent {
   final UpdateProfileRequestDto dto;
   const OnUpdateProfile({required this.dto});
-  @override List<Object?> get props => [dto];
+  @override
+  List<Object?> get props => [dto];
 }

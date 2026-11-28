@@ -10,7 +10,8 @@ import '../domain/debt.dart';
 class DebtStore {
   const DebtStore();
 
-  static const _liveSale = "s.status != 'cancelled' AND s.sync_state != 'rejected'";
+  static const _liveSale =
+      "s.status != 'cancelled' AND s.sync_state != 'rejected'";
 
   static BigInt _c(Object? v) => Cents.parse('$v') ?? BigInt.zero;
 

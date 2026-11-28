@@ -166,6 +166,8 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     Emitter<CategoryState> emit,
     Future<String?> Function() write,
   ) async {
+    // A second tap while the first write runs must not save twice.
+    if (state.submitStatus == CategorySubmitStatus.loading) return;
     emit(
       state.copyWith(
         submitStatus: CategorySubmitStatus.loading,

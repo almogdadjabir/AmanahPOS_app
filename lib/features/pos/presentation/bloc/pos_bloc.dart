@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:amana_pos/features/pos/data/model/pos_cart_item.dart';
 import 'package:amana_pos/common/app_progress/app_progress_cubit.dart';
-import 'package:amana_pos/core/errors/friendly_error.dart';
 import 'package:amana_pos/features/pos/domain/cart_discount.dart';
 import 'package:amana_pos/features/pos/domain/sale.dart';
 import 'package:amana_pos/features/pos/domain/split_payment.dart';
@@ -205,7 +204,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
       quantity: nextQty,
       ignoreStockLimit: event.ignoreStockLimit,
     )) {
-      emit(state.copyWith(submitError: _stockLimitMessage(event.product)));
+      emit(state.copyWith(submitIssue: _stockLimitIssue(event.product)));
       return;
     }
 
@@ -243,7 +242,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
         quantity: nextQty,
         ignoreStockLimit: event.ignoreStockLimit,
       )) {
-        emit(state.copyWith(submitError: _stockLimitMessage(item.product)));
+        emit(state.copyWith(submitIssue: _stockLimitIssue(item.product)));
         return;
       }
       updated.add(item.copyWith(quantity: nextQty));
@@ -300,7 +299,25 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     emit(state.copyWith(items: [], clearShop: true, clearSaleDiscount: true));
   }
 
+  /// True from the first tap until the sale is saved or refused. The
+  /// `loading` state only appears after the catalog check below, so a quick
+  /// second tap would otherwise start a second sale.
+  bool _checkingOut = false;
+
   Future<void> _onCheckoutSubmitted(
+    PosCheckoutSubmitted event,
+    Emitter<PosState> emit,
+  ) async {
+    if (_checkingOut || state.submitStatus == PosSubmitStatus.loading) return;
+    _checkingOut = true;
+    try {
+      await _checkout(event, emit);
+    } finally {
+      _checkingOut = false;
+    }
+  }
+
+  Future<void> _checkout(
     PosCheckoutSubmitted event,
     Emitter<PosState> emit,
   ) async {
@@ -333,7 +350,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
       emit(
         state.copyWith(
           submitStatus: PosSubmitStatus.failure,
-          submitError: 'A sale on account needs a customer.',
+          submitIssue: const PosIssue(PosIssueKind.accountNeedsCustomer),
         ),
       );
       return;
@@ -341,12 +358,14 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     if (salePaymentMethod == 'split') {
       final parts = state.splitParts;
       final cents = Cents.parse(state.total.toStringAsFixed(2));
-      if (parts.isEmpty || cents == null || !SplitPayment.matches(parts, cents)) {
+      if (parts.isEmpty ||
+          cents == null ||
+          !SplitPayment.matches(parts, cents)) {
         // The cart changed after the split was confirmed.
         emit(
           state.copyWith(
             submitStatus: PosSubmitStatus.failure,
-            submitError: 'The split no longer matches the total. Edit it.',
+            submitIssue: const PosIssue(PosIssueKind.splitMismatch),
           ),
         );
         return;
@@ -378,7 +397,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
           emit(
             state.copyWith(
               submitStatus: PosSubmitStatus.failure,
-              submitError: error ?? 'Failed to submit sale',
+              submitError: error,
             ),
           );
         },
@@ -429,8 +448,8 @@ class PosBloc extends Bloc<PosEvent, PosState> {
               splitParts: const [],
               clearCustomer: true,
               lastSaleWasOffline: result.queued,
-              submitError: result.queued
-                  ? 'Sale saved offline. Will sync when internet is restored.'
+              submitIssue: result.queued
+                  ? const PosIssue(PosIssueKind.savedOffline)
                   : null,
             ),
           );
@@ -442,7 +461,9 @@ class PosBloc extends Bloc<PosEvent, PosState> {
       emit(
         state.copyWith(
           submitStatus: PosSubmitStatus.failure,
-          submitError: friendlyError(e),
+          // The raw exception text stays out of the UI: the screen shows the
+          // localized "failed to complete sale" line.
+          submitError: null,
         ),
       );
     }
@@ -485,12 +506,16 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     return quantity <= stock;
   }
 
-  String _stockLimitMessage(ProductData product) {
+  PosIssue _stockLimitIssue(ProductData product) {
     final stock = product.stockLevel ?? 0;
-    final name = product.name ?? 'Product';
     final formattedStock = stock % 1 == 0
         ? stock.toInt().toString()
         : stock.toStringAsFixed(1);
-    return 'Only $formattedStock item(s) available for $name.';
+    // An empty name is worded by the screen ("Product").
+    return PosIssue(
+      PosIssueKind.stockLimit,
+      name: product.name ?? '',
+      count: formattedStock,
+    );
   }
 }

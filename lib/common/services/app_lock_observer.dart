@@ -42,6 +42,7 @@ class _AppLockObserverState extends State<AppLockObserver>
     } else if (state == AppLifecycleState.resumed) {
       // Refresh an expired/expiring session token before the first request.
       AppInterceptors.refreshIfExpiring().catchError((_) {});
+      DependenciesProvider.refreshErrorCatalog().catchError((_) {});
       _maybeLock();
     }
   }

@@ -1,3 +1,4 @@
+import 'package:amana_pos/core/errors/friendly_error.dart';
 import 'package:fpdart/fpdart.dart';
 
 import 'catalog_support.dart';
@@ -11,6 +12,6 @@ Future<Either<String, T>> catalogResult<T>(Future<T> Function() write) async {
   } on CatalogValidationException catch (e) {
     return Left(e.message);
   } catch (_) {
-    return const Left('Failed to save the change. Please try again.');
+    return Left(friendlyError(null));
   }
 }

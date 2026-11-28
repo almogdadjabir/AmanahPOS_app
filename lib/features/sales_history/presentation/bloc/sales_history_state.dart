@@ -63,19 +63,24 @@ class SalesHistoryFilters extends Equatable {
     String? status,
     bool clearStatus = false,
     bool? onlyUnsynced,
-  }) =>
-      SalesHistoryFilters(
-        date: date ?? this.date,
-        customFrom: customFrom ?? this.customFrom,
-        customTo: customTo ?? this.customTo,
-        payment: clearPayment ? null : (payment ?? this.payment),
-        status: clearStatus ? null : (status ?? this.status),
-        onlyUnsynced: onlyUnsynced ?? this.onlyUnsynced,
-      );
+  }) => SalesHistoryFilters(
+    date: date ?? this.date,
+    customFrom: customFrom ?? this.customFrom,
+    customTo: customTo ?? this.customTo,
+    payment: clearPayment ? null : (payment ?? this.payment),
+    status: clearStatus ? null : (status ?? this.status),
+    onlyUnsynced: onlyUnsynced ?? this.onlyUnsynced,
+  );
 
   @override
-  List<Object?> get props =>
-      [date, customFrom, customTo, payment, status, onlyUnsynced];
+  List<Object?> get props => [
+    date,
+    customFrom,
+    customTo,
+    payment,
+    status,
+    onlyUnsynced,
+  ];
 }
 
 class SalesHistoryState extends Equatable {
@@ -109,17 +114,16 @@ class SalesHistoryState extends Equatable {
     searchQuery: '',
   );
 
-
   bool get isLoading =>
       status == SalesHistoryBlocStatus.loading ||
-          status == SalesHistoryBlocStatus.loadingMore;
+      status == SalesHistoryBlocStatus.loadingMore;
 
   bool get isLoadingMore => status == SalesHistoryBlocStatus.loadingMore;
   bool get isFailure => status == SalesHistoryBlocStatus.failure;
   bool get isLoaded => status == SalesHistoryBlocStatus.loaded;
 
   SalesHistoryState copyWith({
-    List<SaleHistoryItem>?  items,
+    List<SaleHistoryItem>? items,
     SalesHistoryBlocStatus? status,
     int? currentPage,
     bool? hasMore,
@@ -129,19 +133,26 @@ class SalesHistoryState extends Equatable {
     SalesHistoryFilters? filters,
     int? totalCount,
     bool clearTotal = false,
-  }) =>
-      SalesHistoryState(
-        items: items ?? this.items,
-        status: status ?? this.status,
-        currentPage:  currentPage ?? this.currentPage,
-        hasMore: hasMore ?? this.hasMore,
-        searchQuery: searchQuery ?? this.searchQuery,
-        errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-        filters: filters ?? this.filters,
-        totalCount: clearTotal ? null : (totalCount ?? this.totalCount),
-      );
+  }) => SalesHistoryState(
+    items: items ?? this.items,
+    status: status ?? this.status,
+    currentPage: currentPage ?? this.currentPage,
+    hasMore: hasMore ?? this.hasMore,
+    searchQuery: searchQuery ?? this.searchQuery,
+    errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+    filters: filters ?? this.filters,
+    totalCount: clearTotal ? null : (totalCount ?? this.totalCount),
+  );
 
   @override
-  List<Object?> get props =>
-      [items, status, currentPage, hasMore, searchQuery, errorMessage, filters, totalCount];
+  List<Object?> get props => [
+    items,
+    status,
+    currentPage,
+    hasMore,
+    searchQuery,
+    errorMessage,
+    filters,
+    totalCount,
+  ];
 }

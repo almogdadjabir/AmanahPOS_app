@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:amana_pos/core/network/contract/api_error.dart';
 import 'package:amana_pos/core/network/multipart_file_extended.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
 import 'package:amana_pos/config/constants.dart';
@@ -19,6 +20,7 @@ class AppInterceptors extends Interceptor {
   static Future<bool>? _refreshTokenFuture;
   static bool isLoggingOut = false;
   static const String _sessionExpiredSentinel = '__session_expired__';
+  static const String _replayedKey = '__reauthReplayed';
   static const String _refreshPath = 'api-public/v1/auth/token/refresh/';
   static bool _lastRefreshRejected = false;
   static DioException? _lastRefreshError;
@@ -75,6 +77,31 @@ class AppInterceptors extends Interceptor {
     // rejection signal for _refreshMainToken, never a trigger to refresh
     // again (that would await its own in-flight future forever).
     if (err.requestOptions.path.contains('auth/token/refresh')) {
+      handler.next(err);
+      return;
+    }
+
+    final api = ApiError.fromDioException(err);
+    ApiErrorTrace.record(api);
+
+    // Contract section 4: a dead session (TOKEN_INVALID / ACCOUNT_INACTIVE,
+    // or the legacy token_invalid / account_disabled) is never refreshed.
+    if (api.isSessionDead &&
+        (err.requestOptions.path.startsWith('api/') ||
+            err.requestOptions.path.startsWith('/api/'))) {
+      await _triggerForcedLogout();
+      handler.reject(_makeExpiredError(err.requestOptions));
+      return;
+    }
+
+    // A revoked device must stop, not refresh.
+    if (api.isDeviceRevoked) {
+      handler.next(err);
+      return;
+    }
+
+    // Refresh once, replay once: a 401 on the replay is final.
+    if (err.requestOptions.extra[_replayedKey] == true) {
       handler.next(err);
       return;
     }
@@ -153,6 +180,7 @@ class AppInterceptors extends Interceptor {
     final opts = err.requestOptions;
     final freshToken = await _cacheStorage.getValue(Constants.authToken);
     opts.headers['Authorization'] = 'Bearer $freshToken';
+    opts.extra[_replayedKey] = true;
 
     // Restore FormData from backup if needed (multipart retry).
     final backup = opts.extra['__formDataBackup'];
@@ -165,10 +193,14 @@ class AppInterceptors extends Interceptor {
         opts.path,
         data: opts.data,
         queryParameters: opts.queryParameters,
+        // A screen that left while the refresh ran must still cancel the
+        // replay.
+        cancelToken: opts.cancelToken,
         options: Options(
           method: opts.method,
           headers: opts.headers,
           responseType: opts.responseType,
+          extra: opts.extra,
         ),
       );
       handler.resolve(response);
@@ -193,7 +225,14 @@ class AppInterceptors extends Interceptor {
         final response = await _dio.post<dynamic>(
           _refreshPath,
           data: {'refresh': refreshToken},
-          options: Options(headers: {'Accept': 'application/json'}),
+          // Every request waits behind a refresh: bound it well below the
+          // 30s default so a dead network cannot stall the app for minutes
+          // (4 attempts).
+          options: Options(
+            headers: {'Accept': 'application/json'},
+            receiveTimeout: const Duration(seconds: 12),
+            sendTimeout: const Duration(seconds: 12),
+          ),
         );
 
         final data = response.data;
@@ -353,8 +392,9 @@ class AppInterceptors extends Interceptor {
 
       await _navigateToLoginSafely();
     } catch (e) {
-      if (kDebugMode)
+      if (kDebugMode) {
         debugPrint('[AppInterceptors] _triggerForcedLogout error: $e');
+      }
     } finally {
       Future.delayed(const Duration(seconds: 4), () {
         if (epoch == _logoutEpoch) isLoggingOut = false;
@@ -379,10 +419,11 @@ class AppInterceptors extends Interceptor {
           }
           return;
         } catch (e) {
-          if (kDebugMode)
+          if (kDebugMode) {
             debugPrint(
               '[AppInterceptors] navigation attempt ${attempt + 1} threw: $e',
             );
+          }
         }
       }
 
@@ -395,10 +436,11 @@ class AppInterceptors extends Interceptor {
       await Future.delayed(Duration(milliseconds: 100 * (1 << attempt)));
     }
 
-    if (kDebugMode)
+    if (kDebugMode) {
       debugPrint(
         '[AppInterceptors] all navigation attempts failed — app restart needed',
       );
+    }
   }
 
   static bool isSessionExpiredError(DioException e) =>

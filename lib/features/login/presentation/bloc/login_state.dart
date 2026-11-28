@@ -74,7 +74,6 @@ class LoginState extends Equatable {
 
   static const int maxPasswordAttempts = 3;
 
-
   LoginState copyWith({
     PageStatus? status,
     LoginStatus? loginStatus,
@@ -84,7 +83,7 @@ class LoginState extends Equatable {
     String? pinfl,
     String? phoneNumber,
     String? mobileError,
-    bool clearMobileError = false,   // ← NEW: explicit clear flag
+    bool clearMobileError = false, // ← NEW: explicit clear flag
     String? passwordError,
     String? pinflError,
     bool? isFormValid,
@@ -105,8 +104,8 @@ class LoginState extends Equatable {
     int? usernameResetCount,
     int? passwordResetCount,
     String? otpError,
-    bool clearOtpError = false,      // ← NEW: explicit clear flag
-    int? otpResendSeconds,           // ← NEW
+    bool clearOtpError = false, // ← NEW: explicit clear flag
+    int? otpResendSeconds, // ← NEW
   }) {
     return LoginState(
       status: status ?? this.status,

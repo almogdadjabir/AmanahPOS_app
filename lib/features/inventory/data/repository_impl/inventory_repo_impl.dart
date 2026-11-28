@@ -49,7 +49,8 @@ class InventoryRepoImpl extends InventoryRepository {
     } on StockValidationException catch (e) {
       return Left(e.message);
     } catch (_) {
-      return const Left('Failed to save the stock change. Please try again.');
+      // Null: the screen shows its localised "something went wrong".
+      return const Left(null);
     }
   }
 
@@ -111,6 +112,7 @@ class InventoryRepoImpl extends InventoryRepository {
     'api/v1/inventory/stock/add/',
     (data) => AddStockResponseDto.fromJson(data as Map<String, dynamic>),
     data: request.toJson(),
+    idempotent: true,
   );
 
   /// Fallback for a server WITHOUT capability `stock_add_expiry` (its
@@ -185,6 +187,7 @@ class InventoryRepoImpl extends InventoryRepository {
       'api/v1/inventory/stock/transfer/',
       (data) => true,
       data: request.toJson(),
+      idempotent: true,
     );
     if (result.isLeft()) return result;
     // REST only (not a Phase 1 sync op): mirror it on the local base so the

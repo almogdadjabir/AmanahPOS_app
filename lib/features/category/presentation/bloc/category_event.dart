@@ -7,19 +7,22 @@ abstract class CategoryEvent extends Equatable {
 class OnCategoryInitial extends CategoryEvent {
   final bool force;
   const OnCategoryInitial({this.force = false});
-  @override List<Object?> get props => [];
+  @override
+  List<Object?> get props => [];
 }
 
 /// A local write or a pull touched [CategoryBloc.watchedTables]: re-read.
 class OnCategoriesChanged extends CategoryEvent {
   const OnCategoriesChanged();
-  @override List<Object?> get props => [];
+  @override
+  List<Object?> get props => [];
 }
 
 /// Pull to refresh: ask the server for changes (see `requestCatalogSync`).
 class OnCategoriesSyncRequested extends CategoryEvent {
   const OnCategoriesSyncRequested();
-  @override List<Object?> get props => [];
+  @override
+  List<Object?> get props => [];
 }
 
 class OnAddCategory extends CategoryEvent {
@@ -37,7 +40,8 @@ class OnAddCategory extends CategoryEvent {
     this.image,
   });
 
-  @override List<Object?> get props => [name, description, parentId, image];
+  @override
+  List<Object?> get props => [name, description, parentId, image];
 }
 
 class OnEditCategory extends CategoryEvent {
@@ -55,7 +59,8 @@ class OnEditCategory extends CategoryEvent {
     this.image,
   });
 
-  @override List<Object?> get props => [categoryId, name, description, image];
+  @override
+  List<Object?> get props => [categoryId, name, description, image];
 }
 
 class OnToggleCategoryActive extends CategoryEvent {
@@ -67,7 +72,8 @@ class OnToggleCategoryActive extends CategoryEvent {
     required this.isActive,
   });
 
-  @override List<Object?> get props => [categoryId, isActive];
+  @override
+  List<Object?> get props => [categoryId, isActive];
 }
 
 class OnLoadCategoryProducts extends CategoryEvent {
@@ -76,23 +82,27 @@ class OnLoadCategoryProducts extends CategoryEvent {
 
   const OnLoadCategoryProducts({required this.categoryId, this.page = 1});
 
-  @override List<Object?> get props => [categoryId, page];
+  @override
+  List<Object?> get props => [categoryId, page];
 }
 
 class OnLoadMoreCategoryProducts extends CategoryEvent {
   final String categoryId;
   const OnLoadMoreCategoryProducts({required this.categoryId});
-  @override List<Object?> get props => [categoryId];
+  @override
+  List<Object?> get props => [categoryId];
 }
 
 class OnDeleteCategory extends CategoryEvent {
   final String categoryId;
   const OnDeleteCategory({required this.categoryId});
-  @override List<Object?> get props => [categoryId];
+  @override
+  List<Object?> get props => [categoryId];
 }
 
 class OnCategoryReset extends CategoryEvent {
   const OnCategoryReset();
 
-  @override List<Object?> get props => throw UnimplementedError();
+  @override
+  List<Object?> get props => throw UnimplementedError();
 }

@@ -37,23 +37,41 @@ void main() {
       await f.db.insert('synced_entities', {
         'entity': 'business',
         'id': 'b1',
-        'json': '{"on_account_enabled":$onAccount,"split_payments_enabled":true}',
+        'json':
+            '{"on_account_enabled":$onAccount,"split_payments_enabled":true}',
       });
-      await f.db.insert('customers', {'id': 'c1', 'name': 'Sara Ali', 'phone': '0912', 'json': '{}'});
+      await f.db.insert('customers', {
+        'id': 'c1',
+        'name': 'Sara Ali',
+        'phone': '0912',
+        'json': '{}',
+      });
       await f.db.insert('sales', {
-        'id': 's1', 'shop_id': kShop, 'customer_id': 'c1', 'status': 'completed',
-        'payment_method': 'credit', 'subtotal': '1200', 'discount': '0',
-        'tax_amount': '0', 'net_amount': '1200',
-        'occurred_at': '2020-01-01T10:00:00.000Z', 'sync_state': 'synced',
+        'id': 's1',
+        'shop_id': kShop,
+        'customer_id': 'c1',
+        'status': 'completed',
+        'payment_method': 'credit',
+        'subtotal': '1200',
+        'discount': '0',
+        'tax_amount': '0',
+        'net_amount': '1200',
+        'occurred_at': '2020-01-01T10:00:00.000Z',
+        'sync_state': 'synced',
       });
       await f.db.insert('sale_payments', {
-        'sale_id': 's1', 'position': 0, 'method': 'credit', 'amount': '1200',
+        'sale_id': 's1',
+        'position': 0,
+        'method': 'credit',
+        'amount': '1200',
       });
       final features = BusinessFeaturesService(db: f.odb, notifier: f.notifier);
       await features.load();
       await getIt.reset();
       getIt.registerSingleton<BusinessFeaturesService>(features);
-      getIt.registerSingleton<DebtReader>(DebtReader(db: f.odb, notifier: f.notifier));
+      getIt.registerSingleton<DebtReader>(
+        DebtReader(db: f.odb, notifier: f.notifier),
+      );
       getIt.registerSingleton<AppProgressCubit>(AppProgressCubit());
     });
     addTearDown(() async {
@@ -67,12 +85,17 @@ void main() {
     when(() => auth.state).thenReturn(const AuthState());
     pos = PosBloc(useCase: _UseCase());
     addTearDown(pos.close);
-    pos.add(PosAddProduct(
-      ProductData.fromJson(const {
-        'id': 'p1', 'name': 'W', 'price': '100.00', 'track_inventory': false,
-      }),
-      ignoreStockLimit: true,
-    ));
+    pos.add(
+      PosAddProduct(
+        ProductData.fromJson(const {
+          'id': 'p1',
+          'name': 'W',
+          'price': '100.00',
+          'track_inventory': false,
+        }),
+        ignoreStockLimit: true,
+      ),
+    );
     await t.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -99,7 +122,9 @@ void main() {
     await settle(t);
   }
 
-  testWidgets('On account on: Account option and an optional customer row', (t) async {
+  testWidgets('On account on: Account option and an optional customer row', (
+    t,
+  ) async {
     await boot(t, onAccount: true);
     expect(find.text('Account'), findsOneWidget);
     expect(find.text('Split'), findsOneWidget);
@@ -113,18 +138,21 @@ void main() {
     expect(find.text('Split'), findsOneWidget);
   });
 
-  testWidgets('Account with no customer opens the picker; picking selects On account and shows what is owed', (t) async {
-    await boot(t, onAccount: true);
-    await t.tap(find.text('Account'));
-    await settle(t);
-    expect(find.text('Sara Ali'), findsOneWidget);
-    await t.tap(find.text('Sara Ali'));
-    await settle(t);
-    expect(pos.state.paymentMethod, 'credit');
-    expect(pos.state.customerId, 'c1');
-    expect(find.textContaining('Owes 1,200.00 now'), findsOneWidget);
-    expect(find.textContaining('After this sale: 1,300.00'), findsOneWidget);
-  });
+  testWidgets(
+    'Account with no customer opens the picker; picking selects On account and shows what is owed',
+    (t) async {
+      await boot(t, onAccount: true);
+      await t.tap(find.text('Account'));
+      await settle(t);
+      expect(find.text('Sara Ali'), findsOneWidget);
+      await t.tap(find.text('Sara Ali'));
+      await settle(t);
+      expect(pos.state.paymentMethod, 'credit');
+      expect(pos.state.customerId, 'c1');
+      expect(find.textContaining('Owes 1,200.00 now'), findsOneWidget);
+      expect(find.textContaining('After this sale: 1,300.00'), findsOneWidget);
+    },
+  );
 
   testWidgets('removing the customer puts Cash back', (t) async {
     await boot(t, onAccount: true);
@@ -140,7 +168,9 @@ void main() {
 
 Future<void> settle(WidgetTester t) async {
   for (var i = 0; i < 8; i++) {
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
     await t.pump(const Duration(milliseconds: 100));
   }
 }

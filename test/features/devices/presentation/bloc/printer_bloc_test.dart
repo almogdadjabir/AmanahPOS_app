@@ -229,4 +229,50 @@ void main() {
       ],
     );
   });
+
+  group('unexpected (non-printer) failures', () {
+    blocTest<PrinterBloc, PrinterState>(
+      'a scan that throws something else still stops the spinner',
+      build: build,
+      setUp: () => when(
+        () => useCase.scanForDevices(),
+      ).thenThrow(StateError('platform exploded')),
+      act: (bloc) => bloc.add(const PrinterScanRequested()),
+      verify: (bloc) {
+        expect(bloc.state.isScanning, isFalse);
+        expect(bloc.state.error, PrinterError.scanFailed);
+      },
+    );
+
+    blocTest<PrinterBloc, PrinterState>(
+      'a connect that throws something else ends as connectionFailed',
+      build: build,
+      seed: () => const PrinterState(savedPrinter: printer),
+      setUp: () => when(
+        () => useCase.connect(printer),
+      ).thenThrow(StateError('platform exploded')),
+      act: (bloc) => bloc.add(const PrinterConnectRequested()),
+      verify: (bloc) {
+        expect(bloc.state.status, PrinterStatus.connectionFailed);
+        expect(bloc.state.error, PrinterError.connectionFailed);
+      },
+    );
+
+    blocTest<PrinterBloc, PrinterState>(
+      'a print that throws something else is printFailed, then settles',
+      build: build,
+      seed: () => const PrinterState(savedPrinter: printer),
+      setUp: () {
+        when(
+          () => useCase.printReceipt(receipt),
+        ).thenThrow(StateError('encoder exploded'));
+        when(() => useCase.isConnected()).thenAnswer((_) async => true);
+      },
+      act: (bloc) => bloc.add(const PrinterReceiptPrintRequested(receipt)),
+      verify: (bloc) {
+        expect(bloc.state.status, PrinterStatus.connected);
+        expect(bloc.state.error, PrinterError.printFailed);
+      },
+    );
+  });
 }

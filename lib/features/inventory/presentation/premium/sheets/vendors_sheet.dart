@@ -151,6 +151,56 @@ class _VendorsSheet extends StatelessWidget {
                       if (state.status == VendorsStatus.loading) {
                         return const Center(child: CircularProgressIndicator());
                       }
+                      if (state.status == VendorsStatus.failure &&
+                          state.vendors.isEmpty) {
+                        return Center(
+                          key: const ValueKey('vendors-error'),
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppDims.s4),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  PhosphorIconsRegular.wifiSlash,
+                                  size: 48,
+                                  color: colors.textSecondary.withValues(
+                                    alpha: 0.4,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  context.tr.pcErrorTitle,
+                                  style: TextStyle(
+                                    color: colors.textPrimary,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  context.tr.pcErrorBody,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: colors.textSecondary,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextButton(
+                                  key: const ValueKey('vendors-retry'),
+                                  onPressed: () => context
+                                      .read<VendorsBloc>()
+                                      .add(const OnVendorsStarted()),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: goldDeep,
+                                  ),
+                                  child: Text(context.tr.retry),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }
                       if (state.vendors.isEmpty) {
                         return Center(
                           child: Column(

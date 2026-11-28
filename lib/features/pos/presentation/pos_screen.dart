@@ -183,6 +183,7 @@ class _PosScreenState extends State<PosScreen> {
           listenWhen: (prev, curr) =>
               prev.submitStatus != curr.submitStatus ||
               prev.submitError != curr.submitError ||
+              prev.submitIssue != curr.submitIssue ||
               prev.removedUnavailable != curr.removedUnavailable,
           listener: (context, state) {
             if (state.removedUnavailable.isNotEmpty) {
@@ -198,9 +199,15 @@ class _PosScreenState extends State<PosScreen> {
               context.read<PosBloc>().add(const PosAcknowledgeSubmit());
               return;
             }
+            final issue = state.submitIssue;
             if (state.submitStatus == PosSubmitStatus.idle &&
-                state.submitError?.isNotEmpty == true) {
-              GlobalSnackBar.show(message: state.submitError!, isError: true);
+                (issue != null || state.submitError?.isNotEmpty == true)) {
+              GlobalSnackBar.show(
+                message: issue != null
+                    ? _issueText(context, issue)
+                    : state.submitError!,
+                isError: true,
+              );
               context.read<PosBloc>().add(const PosAcknowledgeSubmit());
               return;
             }
@@ -210,8 +217,8 @@ class _PosScreenState extends State<PosScreen> {
                 OnProductsSoldLocally(soldQuantities: state.lastSoldQuantities),
               );
 
-              final message = state.submitError?.isNotEmpty == true
-                  ? state.submitError!
+              final message = issue != null
+                  ? _issueText(context, issue)
                   : context.tr.posSaleCompleted;
               GlobalSnackBar.show(message: message, isInfo: true);
               context.read<PosBloc>().add(const PosAcknowledgeSubmit());
@@ -229,7 +236,11 @@ class _PosScreenState extends State<PosScreen> {
             }
 
             if (state.submitStatus == PosSubmitStatus.failure) {
-              final raw = state.submitError ?? context.tr.posFailedSale;
+              final raw = issue != null
+                  ? _issueText(context, issue)
+                  : (state.submitError?.isNotEmpty == true
+                        ? state.submitError!
+                        : context.tr.posFailedSale);
               final message = raw.contains('BANKAK_ACCOUNT_REQUIRED')
                   ? context.tr.posBankakRequired
                   : raw.contains('SHOP_MISMATCH')
@@ -361,6 +372,7 @@ class _PosScreenState extends State<PosScreen> {
                         await Future<void>.delayed(
                           const Duration(milliseconds: 450),
                         );
+                        if (!mounted || !context.mounted) return;
 
                         final shopId =
                             _autoSelectShop() ??
@@ -440,6 +452,20 @@ class _SellHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Localized wording for a notice the bloc raised without text.
+String _issueText(BuildContext context, PosIssue issue) {
+  final tr = context.tr;
+  return switch (issue.kind) {
+    PosIssueKind.accountNeedsCustomer => tr.posAccountNeedsCustomer,
+    PosIssueKind.splitMismatch => tr.posSplitMismatch,
+    PosIssueKind.stockLimit => tr.posStockLimit(
+      issue.count,
+      issue.name.isEmpty ? tr.product : issue.name,
+    ),
+    PosIssueKind.savedOffline => tr.posSavedOfflineNote,
+  };
 }
 
 String money(double value) {

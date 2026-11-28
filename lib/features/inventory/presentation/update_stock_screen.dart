@@ -290,6 +290,9 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
   }
 
   Future<void> _submit() async {
+    // Locked from the first tap: the owner-approval sheet below is awaited
+    // before the bloc is busy, so a second tap would open another one.
+    if (_submitting) return;
     final state = context.read<InventoryBloc>().state;
     final eval = _evaluate(state);
     final q = _qty;
@@ -299,11 +302,18 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
       return;
     }
 
-    if ((_mode == UpdateStockMode.remove || _mode == UpdateStockMode.count) &&
-        !await ensureOwnerApproval(context, what: context.tr.oaWhatStock)) {
-      return;
+    if (_mode == UpdateStockMode.remove || _mode == UpdateStockMode.count) {
+      setState(() => _submitting = true);
+      final approved = await ensureOwnerApproval(
+        context,
+        what: context.tr.oaWhatStock,
+      );
+      if (!mounted) return;
+      if (!approved) {
+        setState(() => _submitting = false);
+        return;
+      }
     }
-    if (!mounted) return;
     HapticFeedback.mediumImpact();
     final bloc = context.read<InventoryBloc>();
     final note = _noteCtrl.text.trim();
@@ -435,6 +445,7 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
                       UpdateStockMode.move => tr.usSaveMove(qtyText),
                     };
                     final loading =
+                        _submitting ||
                         state.submitStatus == InventorySubmitStatus.loading;
 
                     return Container(

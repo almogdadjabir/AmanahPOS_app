@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/sync/decimal3.dart';
 import 'package:amana_pos/features/inventory/domain/stock_service.dart';
 import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
+import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
@@ -73,6 +76,12 @@ class _StockCountScreenState extends State<StockCountScreen> {
   final _rows = <_Row>[];
   List<CountProduct> _matches = const [];
   bool _saving = false;
+
+  /// Locked from the first Apply tap (the confirm and approval sheets are
+  /// awaited before [_saving] shows), so Apply cannot run twice.
+  bool _applying = false;
+  bool _loadingAll = false;
+  Timer? _searchDebounce;
   String? _message;
 
   StockCountReader get _reader => widget.reader ?? getIt<StockCountReader>();
@@ -80,6 +89,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _search.dispose();
     for (final r in _rows) {
       r.ctrl.dispose();
@@ -110,40 +120,75 @@ class _StockCountScreenState extends State<StockCountScreen> {
     });
   }
 
+  /// Typing searches after a short pause, one query per burst.
+  void _onTyped(String q) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(
+      const Duration(milliseconds: 200),
+      () => _onQuery(q),
+    );
+  }
+
   Future<void> _onQuery(String q) async {
-    final found = await _reader.search(q, widget.shopId);
-    if (!mounted || q != _search.text) return;
-    setState(() => _matches = found);
+    try {
+      final found = await _reader.search(q, widget.shopId);
+      if (!mounted || q != _search.text) return;
+      setState(() => _matches = found);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _message = context.tr.somethingWentWrong);
+    }
   }
 
   Future<void> _onSubmit(String q) async {
     final tr = context.tr;
     final code = q.trim();
     if (code.isEmpty) return;
-    final byCode = await _reader.byCode(code, widget.shopId);
-    if (!mounted) return;
-    if (byCode != null) {
-      if (!byCode.tracked) {
-        setState(() => _message = tr.scNotTracked);
+    _searchDebounce?.cancel();
+    try {
+      final byCode = await _reader.byCode(code, widget.shopId);
+      if (!mounted) return;
+      if (byCode != null) {
+        if (!byCode.tracked) {
+          setState(() => _message = tr.scNotTracked);
+          return;
+        }
+        _addOne(byCode);
         return;
       }
-      _addOne(byCode);
-      return;
+      final found = await _reader.search(code, widget.shopId, limit: 2);
+      if (!mounted) return;
+      if (found.length == 1) _addOne(found.single);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _message = tr.somethingWentWrong);
     }
-    final found = await _reader.search(code, widget.shopId, limit: 2);
-    if (!mounted) return;
-    if (found.length == 1) _addOne(found.single);
   }
 
   Future<void> _addAll() async {
-    final all = await _reader.all(widget.shopId);
-    if (!mounted) return;
+    if (_loadingAll) return;
+    final tr = context.tr;
     setState(() {
-      final have = {for (final r in _rows) r.product.id};
-      for (final p in all) {
-        if (!have.contains(p.id)) _rows.add(_Row(p, ''));
-      }
+      _loadingAll = true;
+      _message = null;
     });
+    try {
+      final all = await _reader.all(widget.shopId);
+      if (!mounted) return;
+      setState(() {
+        _loadingAll = false;
+        final have = {for (final r in _rows) r.product.id};
+        for (final p in all) {
+          if (!have.contains(p.id)) _rows.add(_Row(p, ''));
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadingAll = false;
+        _message = tr.somethingWentWrong;
+      });
+    }
   }
 
   Future<bool> _confirmLeave() async {
@@ -158,9 +203,25 @@ class _StockCountScreenState extends State<StockCountScreen> {
   }
 
   Future<void> _apply() async {
+    if (_applying) return;
     final tr = context.tr;
     final changing = _differing;
     if (changing.isEmpty || _anyInvalid) return;
+    setState(() => _applying = true);
+    var done = false;
+    try {
+      done = await _confirmAndApply(tr, changing);
+    } finally {
+      // Stays locked after a successful apply: the screen is closing.
+      if (!done && mounted) setState(() => _applying = false);
+    }
+  }
+
+  /// True when the count was applied.
+  Future<bool> _confirmAndApply(
+    AppLocalizations tr,
+    List<_Row> changing,
+  ) async {
     var added = BigInt.zero;
     var taken = BigInt.zero;
     for (final r in changing) {
@@ -183,9 +244,9 @@ class _StockCountScreenState extends State<StockCountScreen> {
           ? tr.scApplyOne
           : tr.scApply('${changing.length}'),
     );
-    if (!ok || !mounted) return;
+    if (!ok || !mounted) return false;
     if (!await ensureOwnerApproval(context, what: tr.oaWhatCount) || !mounted) {
-      return;
+      return false;
     }
     setState(() {
       _saving = true;
@@ -204,25 +265,27 @@ class _StockCountScreenState extends State<StockCountScreen> {
               ),
         ],
       );
-      if (!mounted) return;
+      if (!mounted) return true;
       GlobalSnackBar.showSuccess(
         message:
             '${tr.scDoneTitle}. ${tr.scDoneBody('${out.changed}', '${out.matched}')}',
       );
       Navigator.of(context).pop(true);
+      return true;
     } on StockValidationException {
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() {
         _saving = false;
         _message = tr.scErrSave;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() {
         _saving = false;
         _message = tr.scErrSave;
       });
     }
+    return false;
   }
 
   @override
@@ -254,106 +317,141 @@ class _StockCountScreenState extends State<StockCountScreen> {
                 },
               ),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                  children: [
-                    AppLargeTitle(title: tr.scTitle),
-                    AppFormGroup(
-                      children: [
-                        AppFormRow(
-                          label: tr.scSearch,
-                          child: AppRowTextField(
-                            controller: _search,
-                            hint: '…',
-                            onChanged: _onQuery,
-                            onSubmitted: _onSubmit,
+                child: CustomScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppDims.s4,
+                      ),
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate([
+                          AppLargeTitle(title: tr.scTitle),
+                          AppFormGroup(
+                            children: [
+                              AppFormRow(
+                                label: tr.scSearch,
+                                child: AppRowTextField(
+                                  controller: _search,
+                                  hint: '…',
+                                  onChanged: _onTyped,
+                                  onSubmitted: _onSubmit,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                          if (_matches.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: AppDims.s2),
+                              child: AppGroup(
+                                children: [
+                                  for (final p in _matches)
+                                    AppGroupRow(
+                                      title: p.name,
+                                      value: p.systemText,
+                                      onTap: () => _addOne(p),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          if (_message != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: AppDims.s2),
+                              child: Text(
+                                _message!,
+                                style: text.bodyMedium!.copyWith(
+                                  color: colors.danger,
+                                ),
+                              ),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: AppDims.s3,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _rows.isEmpty
+                                        ? ''
+                                        : '${tr.scCounted('$counted')} · ${tr.scDiffs('$changing')}',
+                                    style: text.bodySmall!.copyWith(
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                                if (_loadingAll)
+                                  const SizedBox(
+                                    key: ValueKey('count-add-all-loading'),
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                else
+                                  Pressable(
+                                    onTap: _addAll,
+                                    child: Text(
+                                      tr.scAddAll,
+                                      style: text.labelLarge!.copyWith(
+                                        color: colors.primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (_rows.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(AppDims.s6),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    tr.scEmptyTitle,
+                                    style: text.titleMedium!.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppDims.s1),
+                                  Text(
+                                    tr.scEmptySub,
+                                    textAlign: TextAlign.center,
+                                    style: text.bodyMedium!.copyWith(
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ]),
+                      ),
                     ),
-                    if (_matches.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppDims.s2),
-                        child: AppGroup(
-                          children: [
-                            for (final p in _matches)
-                              AppGroupRow(
-                                title: p.name,
-                                value: p.systemText,
-                                onTap: () => _addOne(p),
-                              ),
-                          ],
-                        ),
+                    // Lazy: "add all" can list a thousand products.
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppDims.s4,
                       ),
-                    if (_message != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: AppDims.s2),
-                        child: Text(
-                          _message!,
-                          style: text.bodyMedium!.copyWith(
-                            color: colors.danger,
-                          ),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppDims.s3),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _rows.isEmpty
-                                  ? ''
-                                  : '${tr.scCounted('$counted')} · ${tr.scDiffs('$changing')}',
-                              style: text.bodySmall!.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          Pressable(
-                            onTap: _addAll,
-                            child: Text(
-                              tr.scAddAll,
-                              style: text.labelLarge!.copyWith(
-                                color: colors.primary,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
+                      sliver: SliverList.builder(
+                        itemCount: _rows.length,
+                        itemBuilder: (_, i) {
+                          final r = _rows[i];
+                          return _CountRow(
+                            key: ObjectKey(r),
+                            row: r,
+                            onChanged: () => setState(() {
+                              r.parse();
+                              _message = null;
+                            }),
+                          );
+                        },
                       ),
                     ),
-                    if (_rows.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(AppDims.s6),
-                        child: Column(
-                          children: [
-                            Text(
-                              tr.scEmptyTitle,
-                              style: text.titleMedium!.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: AppDims.s1),
-                            Text(
-                              tr.scEmptySub,
-                              textAlign: TextAlign.center,
-                              style: text.bodyMedium!.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      for (final r in _rows)
-                        _CountRow(
-                          row: r,
-                          onChanged: () => setState(() {
-                            r.parse();
-                            _message = null;
-                          }),
-                        ),
-                    const SizedBox(height: AppDims.s4),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppDims.s4),
+                    ),
                   ],
                 ),
               ),
@@ -370,8 +468,9 @@ class _StockCountScreenState extends State<StockCountScreen> {
                       : changing == 1
                       ? tr.scApplyOne
                       : tr.scApply('$changing'),
-                  isLoading: _saving,
-                  onPressed: changing > 0 && !_anyInvalid && !_saving
+                  isLoading: _saving || _applying,
+                  onPressed:
+                      changing > 0 && !_anyInvalid && !_saving && !_applying
                       ? _apply
                       : null,
                 ),
@@ -385,7 +484,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
 }
 
 class _CountRow extends StatelessWidget {
-  const _CountRow({required this.row, required this.onChanged});
+  const _CountRow({super.key, required this.row, required this.onChanged});
 
   final _Row row;
   final VoidCallback onChanged;
@@ -419,9 +518,7 @@ class _CountRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppDims.s3),
-        border: Border.all(
-          color: row.invalid ? colors.danger : colors.border,
-        ),
+        border: Border.all(color: row.invalid ? colors.danger : colors.border),
       ),
       child: Row(
         children: [

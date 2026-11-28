@@ -1,5 +1,6 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/login/presentation/bloc/login_bloc.dart';
+import 'package:amana_pos/features/login/presentation/login_error_text.dart';
 import 'package:amana_pos/features/login/presentation/widgets/login_phone_row.dart';
 import 'package:amana_pos/features/login/presentation/widgets/otp_input_square.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
@@ -58,7 +59,7 @@ class LoginCodeScreen extends StatelessWidget {
               final Widget status;
               if (hasError) {
                 status = Text(
-                  state.otpError!,
+                  loginErrorText(tr, state.otpError!),
                   key: const ValueKey('err'),
                   textAlign: TextAlign.center,
                   style: text.bodyMedium!.copyWith(

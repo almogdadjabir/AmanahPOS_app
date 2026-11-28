@@ -159,7 +159,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
       add(OnLoadBusinessEvent());
     } catch (e) {
-      if (state.profile == null) _emitFailure(emit, e.toString());
+      // Never surface the exception text (stack/type names) to the user.
+      if (state.profile == null) _emitFailure(emit, _tr().somethingWentWrong);
     }
   }
 

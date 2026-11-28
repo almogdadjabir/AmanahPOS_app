@@ -10,6 +10,12 @@ class OnPendingSyncLoad extends PendingSyncEvent {
   const OnPendingSyncLoad();
 }
 
+/// Reload the list in the background (no skeleton): the sync engine or
+/// another screen changed the outbox while this one is open.
+class OnPendingSyncRefresh extends PendingSyncEvent {
+  const OnPendingSyncRefresh();
+}
+
 class OnPendingSyncRetryAll extends PendingSyncEvent {
   const OnPendingSyncRetryAll();
 }

@@ -17,6 +17,9 @@ class PendingSyncOutboxView extends StatelessWidget {
   final List<PendingSyncRow> rows;
   final List<PendingUploadRow> failedUploads;
 
+  /// An action is running: buttons show a spinner and ignore taps.
+  final bool busy;
+
   /// Opens an entity's edit form ("Edit and retry"); tests inject one.
   final CatalogEditorOpener editor;
 
@@ -24,6 +27,7 @@ class PendingSyncOutboxView extends StatelessWidget {
     super.key,
     required this.rows,
     this.failedUploads = const [],
+    this.busy = false,
     this.editor = openCatalogEditor,
   });
 
@@ -47,14 +51,16 @@ class PendingSyncOutboxView extends StatelessWidget {
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
               key: const ValueKey('pending-sync-retry-all'),
-              onPressed: () => context.read<PendingSyncBloc>().add(
-                const OnPendingSyncRetryAll(),
-              ),
-              child: Text(tr.syOxRetryAll),
+              onPressed: busy
+                  ? null
+                  : () => context.read<PendingSyncBloc>().add(
+                      const OnPendingSyncRetryAll(),
+                    ),
+              child: _BusyLabel(label: tr.syOxRetryAll, busy: busy),
             ),
           ),
-        for (final r in rows) _OutboxRow(row: r, editor: editor),
-        for (final u in failedUploads) _UploadRow(upload: u),
+        for (final r in rows) _OutboxRow(row: r, editor: editor, busy: busy),
+        for (final u in failedUploads) _UploadRow(upload: u, busy: busy),
         for (final scope in otherScopes)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -84,10 +90,39 @@ class PendingSyncOutboxView extends StatelessWidget {
   }
 }
 
+/// A button label that shows a small spinner while an action runs.
+class _BusyLabel extends StatelessWidget {
+  final String label;
+  final bool busy;
+  const _BusyLabel({required this.label, required this.busy});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!busy) return Text(label);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(
+          width: 14,
+          height: 14,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+        const SizedBox(width: 8),
+        Text(label),
+      ],
+    );
+  }
+}
+
 class _OutboxRow extends StatelessWidget {
   final PendingSyncRow row;
   final CatalogEditorOpener editor;
-  const _OutboxRow({required this.row, required this.editor});
+  final bool busy;
+  const _OutboxRow({
+    required this.row,
+    required this.editor,
+    this.busy = false,
+  });
 
   String _entity(BuildContext c) {
     final tr = c.tr;
@@ -276,7 +311,9 @@ class _OutboxRow extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    e.errorCode == null ? error : '$error (${e.errorCode})',
+                    // The server's localised sentence only: the code is for
+                    // support, not for the person reading the screen.
+                    error,
                     style: text.bodySmall!.copyWith(color: colors.danger),
                   ),
                 ),
@@ -319,18 +356,18 @@ class _OutboxRow extends StatelessWidget {
                     if (row.canEditRetry)
                       TextButton(
                         key: ValueKey('pending-sync-edit-${e.mutationId}'),
-                        onPressed: editRetry,
+                        onPressed: busy ? null : editRetry,
                         child: Text(tr.syOxEditRetry),
                       )
                     else if (rejected && !row.otherScope)
                       TextButton(
-                        onPressed: retry,
-                        child: Text(tr.syOxRetry),
+                        onPressed: busy ? null : retry,
+                        child: _BusyLabel(label: tr.syOxRetry, busy: busy),
                       ),
                     if (row.canMerge)
                       TextButton(
                         key: ValueKey('pending-sync-merge-${e.mutationId}'),
-                        onPressed: merge,
+                        onPressed: busy ? null : merge,
                         child: Text(tr.syOxMerge),
                       ),
                     // Another account's rows: "Discard other account's
@@ -338,7 +375,7 @@ class _OutboxRow extends StatelessWidget {
                     // create others wait on: merge or edit instead (I3).
                     if (row.canDiscard)
                       TextButton(
-                        onPressed: discard,
+                        onPressed: busy ? null : discard,
                         child: Text(tr.syOxDiscard),
                       ),
                   ],
@@ -354,7 +391,8 @@ class _OutboxRow extends StatelessWidget {
 /// A parked image upload (403 / 404 / 413 / unreadable file) with retry.
 class _UploadRow extends StatelessWidget {
   final PendingUploadRow upload;
-  const _UploadRow({required this.upload});
+  final bool busy;
+  const _UploadRow({required this.upload, this.busy = false});
 
   @override
   Widget build(BuildContext context) {
@@ -408,10 +446,15 @@ class _UploadRow extends StatelessWidget {
                   key: ValueKey(
                     'pending-sync-upload-retry-${upload.entity}-${upload.entityId}',
                   ),
-                  onPressed: () => context.read<PendingSyncBloc>().add(
-                    OnPendingSyncRetryUpload(upload.entity, upload.entityId),
-                  ),
-                  child: Text(tr.syOxRetry),
+                  onPressed: busy
+                      ? null
+                      : () => context.read<PendingSyncBloc>().add(
+                          OnPendingSyncRetryUpload(
+                            upload.entity,
+                            upload.entityId,
+                          ),
+                        ),
+                  child: _BusyLabel(label: tr.syOxRetry, busy: busy),
                 ),
               ),
             ],

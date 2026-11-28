@@ -10,9 +10,6 @@ class AddCategoryRequestDto {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      if (description != null) 'description': description,
-    };
+    return {'name': name, if (description != null) 'description': description};
   }
 }

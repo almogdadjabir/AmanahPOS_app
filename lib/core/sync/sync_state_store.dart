@@ -165,9 +165,15 @@ class SyncStateStore {
     DateTime Function()? now,
     Uuid? uuid,
     String? scope,
+    Future<String?> Function()? seedDeviceId,
   }) : _now = now ?? DateTime.now,
        _uuid = uuid ?? const Uuid(),
-       _scope = scope;
+       _scope = scope,
+       _seedDeviceId = seedDeviceId;
+
+  /// Id to adopt on a fresh install instead of a random UUID (the native
+  /// device id, as Baraka). An existing stored id always wins.
+  final Future<String?> Function()? _seedDeviceId;
 
   final OfflineDb _db;
   final String? _scope;
@@ -175,8 +181,13 @@ class SyncStateStore {
   /// A view of the same table whose cursor, deferred pull and repair flag
   /// live under [scope] (`userId|tenantId`). `device_id` and `sync_lock`
   /// stay global.
-  SyncStateStore forScope(String scope) =>
-      SyncStateStore(_db, now: _now, uuid: _uuid, scope: scope);
+  SyncStateStore forScope(String scope) => SyncStateStore(
+    _db,
+    now: _now,
+    uuid: _uuid,
+    scope: scope,
+    seedDeviceId: _seedDeviceId,
+  );
 
   /// Scoped key. An unscoped store must never touch per-session progress.
   String _k(String base) {
@@ -231,10 +242,15 @@ class SyncStateStore {
 
   Future<String> deviceId() async {
     final db = await _db.database;
+    // Resolved before the transaction: a platform call must not hold it open.
+    String? seed;
+    try {
+      seed = await _seedDeviceId?.call();
+    } catch (_) {}
     return db.transaction((txn) async {
       final existing = await _get(txn, _kDeviceId);
       if (existing != null && existing.isNotEmpty) return existing;
-      final id = _uuid.v4();
+      final id = (seed != null && seed.isNotEmpty) ? seed : _uuid.v4();
       await _put(txn, _kDeviceId, id);
       return id;
     });

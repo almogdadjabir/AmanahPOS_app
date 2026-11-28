@@ -52,28 +52,34 @@ PinVaultService _vault(List<PinUserRecord> users) {
 const _sale = '55555555-5555-4555-8555-555555555555';
 
 void main() {
+  // Fake-clock tests: hash inline instead of on a real isolate.
+  PinHasher.useIsolate = false;
+
   group('owner approval', () {
-    test('owner PIN approves, cashier PIN does not, 5 wrong lock for 30s', () async {
-      var now = DateTime(2026, 1, 1, 9);
-      final s = OwnerApprovalService(
-        _vault([_user('o', 'owner', '1234'), _user('c', 'cashier', '9999')]),
-        now: () => now,
-      );
-      expect(await s.check('1234'), isA<Approved>());
-      // a cashier's own PIN is not an approval
-      final w = await s.check('9999');
-      expect(w, isA<WrongPin>());
-      expect((w as WrongPin).triesLeft, 4);
-      await s.check('0000');
-      await s.check('0000');
-      await s.check('0000');
-      final l = await s.check('0000');
-      expect(l, isA<Locked>());
-      // right PIN is refused while locked
-      expect(await s.check('1234'), isA<Locked>());
-      now = now.add(const Duration(seconds: 31));
-      expect(await s.check('1234'), isA<Approved>());
-    });
+    test(
+      'owner PIN approves, cashier PIN does not, 5 wrong lock for 30s',
+      () async {
+        var now = DateTime(2026, 1, 1, 9);
+        final s = OwnerApprovalService(
+          _vault([_user('o', 'owner', '1234'), _user('c', 'cashier', '9999')]),
+          now: () => now,
+        );
+        expect(await s.check('1234'), isA<Approved>());
+        // a cashier's own PIN is not an approval
+        final w = await s.check('9999');
+        expect(w, isA<WrongPin>());
+        expect((w as WrongPin).triesLeft, 4);
+        await s.check('0000');
+        await s.check('0000');
+        await s.check('0000');
+        final l = await s.check('0000');
+        expect(l, isA<Locked>());
+        // right PIN is refused while locked
+        expect(await s.check('1234'), isA<Locked>());
+        now = now.add(const Duration(seconds: 31));
+        expect(await s.check('1234'), isA<Approved>());
+      },
+    );
 
     test('no owner PIN saved on the phone', () async {
       final s = OwnerApprovalService(_vault([_user('c', 'cashier', '1111')]));
@@ -112,15 +118,21 @@ void main() {
 
     test('server value is read, unknown means off', () {
       expect(
-        BusinessFeatures.fromJson({'cashier_discount_mode': 'approval'})
-            .cashierDiscount,
+        BusinessFeatures.fromJson({
+          'cashier_discount_mode': 'approval',
+        }).cashierDiscount,
         CashierDiscountMode.approval,
       );
       expect(
-        BusinessFeatures.fromJson({'cashier_discount_mode': 'x'}).cashierDiscount,
+        BusinessFeatures.fromJson({
+          'cashier_discount_mode': 'x',
+        }).cashierDiscount,
         CashierDiscountMode.off,
       );
-      expect(BusinessFeatures.fromJson({}).cashierDiscount, CashierDiscountMode.off);
+      expect(
+        BusinessFeatures.fromJson({}).cashierDiscount,
+        CashierDiscountMode.off,
+      );
     });
   });
 
@@ -151,26 +163,32 @@ void main() {
     });
 
     Future<String> status() async =>
-        (await f.db.query('sales', where: 'id = ?', whereArgs: [_sale]))
-                .single['status']
+        (await f.db.query(
+              'sales',
+              where: 'id = ?',
+              whereArgs: [_sale],
+            )).single['status']
             as String;
 
-    test('cancels once: status, one sale.cancel outbox row with the reason', () async {
-      expect(
-        await svc.cancel(saleId: _sale, reason: '  changed mind  '),
-        CancelOutcome.done,
-      );
-      expect(await status(), 'cancelled');
-      final rows = await f.db.query('outbox');
-      expect(rows, hasLength(1));
-      final e = OutboxEntry.fromRow(rows.single);
-      expect(e.entity, 'sale');
-      expect(e.op, 'cancel');
-      expect(e.payload['reason'], 'changed mind');
-      // second time: refused, nothing more queued
-      expect(await svc.cancel(saleId: _sale), CancelOutcome.notAllowed);
-      expect(await f.db.query('outbox'), hasLength(1));
-    });
+    test(
+      'cancels once: status, one sale.cancel outbox row with the reason',
+      () async {
+        expect(
+          await svc.cancel(saleId: _sale, reason: '  changed mind  '),
+          CancelOutcome.done,
+        );
+        expect(await status(), 'cancelled');
+        final rows = await f.db.query('outbox');
+        expect(rows, hasLength(1));
+        final e = OutboxEntry.fromRow(rows.single);
+        expect(e.entity, 'sale');
+        expect(e.op, 'cancel');
+        expect(e.payload['reason'], 'changed mind');
+        // second time: refused, nothing more queued
+        expect(await svc.cancel(saleId: _sale), CancelOutcome.notAllowed);
+        expect(await f.db.query('outbox'), hasLength(1));
+      },
+    );
 
     test('a sale with a refund cannot be cancelled', () async {
       await f.db.insert('sale_refunds', {

@@ -9,20 +9,33 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Unsynced count + engine phase. Renders nothing with the sync engine off.
 /// "Server unreachable" comes from the engine's server ping, not device Wi-Fi.
-class SyncBadge extends StatelessWidget {
+class SyncBadge extends StatefulWidget {
   const SyncBadge({super.key});
 
   @override
+  State<SyncBadge> createState() => _SyncBadgeState();
+}
+
+class _SyncBadgeState extends State<SyncBadge> {
+  // Resolved once: a future created in build() restarts on every parent
+  // rebuild.
+  late final Future<SyncBadgeCubit>? _cubit = kSyncEngineEnabled
+      ? getIt.getAsync<SyncBadgeCubit>()
+      : null;
+
+  @override
   Widget build(BuildContext context) {
-    if (!kSyncEngineEnabled) return const SizedBox.shrink();
+    final cubit = _cubit;
+    if (cubit == null) return const SizedBox.shrink();
     return FutureBuilder<SyncBadgeCubit>(
-      future: getIt.getAsync<SyncBadgeCubit>(),
+      future: cubit,
       builder: (context, snap) {
-        final cubit = snap.data;
-        if (cubit == null) return const SizedBox.shrink();
+        final bloc = snap.data;
+        if (bloc == null) return const SizedBox.shrink();
         return BlocBuilder<SyncBadgeCubit, SyncBadgeState>(
-          bloc: cubit,
-          builder: (context, s) => _Badge(state: s),
+          bloc: bloc,
+          builder: (context, s) =>
+              s.loaded ? _Badge(state: s) : const SizedBox.shrink(),
         );
       },
     );
@@ -67,6 +80,8 @@ class _Badge extends StatelessWidget {
             state.unsynced > 0 && label != tr.syOxUnsynced(state.unsynced)
                 ? '$label · ${tr.syOxUnsynced(state.unsynced)}'
                 : label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: text.labelMedium!.copyWith(
               fontSize: 13,
               fontWeight: FontWeight.w600,

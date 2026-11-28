@@ -38,6 +38,7 @@ class SyncTokenRefresher {
     bool Function()? isLoggingOut,
     HttpClientAdapter? adapter,
     Duration timeout = const Duration(seconds: 15),
+    Interceptor? apiHeaders,
   }) : _storage = storage,
        _mainRefreshInFlight = mainRefreshInFlight,
        _isLoggingOut = isLoggingOut,
@@ -53,6 +54,7 @@ class SyncTokenRefresher {
          ),
        ) {
     if (adapter != null) _dio.httpClientAdapter = adapter;
+    if (apiHeaders != null) _dio.interceptors.add(apiHeaders);
   }
 
   static const String refreshPath = 'api-public/v1/auth/token/refresh/';

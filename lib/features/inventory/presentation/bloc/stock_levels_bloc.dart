@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:amana_pos/features/inventory/data/models/responses/stock_response_dto.dart';
 import 'package:amana_pos/features/inventory/domain/usecases/inventory_usecase.dart';
+import 'package:amana_pos/core/errors/friendly_error.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -61,7 +62,7 @@ class StockLevelsBloc extends Bloc<StockLevelsEvent, StockLevelsState> {
       emit(
         state.copyWith(
           status: StockLevelsStatus.failure,
-          responseError: e.toString(),
+          responseError: friendlyError(e),
         ),
       );
     }

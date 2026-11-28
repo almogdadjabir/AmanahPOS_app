@@ -7,7 +7,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
+import '../../../common/services/device/device_id_service.dart';
 import '../../../common/services/device/device_info_service.dart';
+import '../../network/contract/api_headers_interceptor.dart';
 import '../../../common/services/local/local_storage.dart';
 import '../../../config/constants.dart';
 import '../../../config/environment/environment.dart';
@@ -194,13 +196,25 @@ Future<BackgroundSyncReport> runBackgroundSync({
       );
 
   final odb = OfflineDb.instance;
-  final state = SyncStateStore(odb);
+  // One id everywhere: the sync DB owns it (adopting the native id on a
+  // fresh install) and the cache mirrors it, as in the foreground.
+  final state = SyncStateStore(
+    odb,
+    seedDeviceId: DeviceInfoService.instance.getDeviceId,
+  );
+  final deviceIds = DeviceIdService(storage: storage, seed: state.deviceId);
+  final apiHeaders = ApiHeadersInterceptor(
+    readLanguage: () => storage.getValue(Constants.appLocale),
+    readDeviceId: deviceIds.forHeader,
+    readAppVersion: _appVersion,
+  );
   final transport = HttpSyncTransport.create(
     baseUrl: baseUrl,
     readAccessToken: readAccessToken,
     readTenantId: readTenantId,
-    readDeviceId: state.deviceId,
+    readDeviceId: deviceIds.forHeader,
     readSessionKey: readSessionKey,
+    apiHeaders: apiHeaders,
   );
   final reachability = ServerReachability(transport);
 
@@ -226,6 +240,7 @@ Future<BackgroundSyncReport> runBackgroundSync({
         baseUrl: baseUrl,
         readAccessToken: readAccessToken,
         readTenantId: readTenantId,
+        contractHeaders: apiHeaders.headers,
       ),
       engineFactory: (scope) async {
         final engine = SyncEngine(
@@ -242,6 +257,7 @@ Future<BackgroundSyncReport> runBackgroundSync({
           refreshToken: SyncTokenRefresher(
             baseUrl: baseUrl,
             storage: storage,
+            apiHeaders: apiHeaders,
           ).refresh,
         );
         _activeEngine = engine;

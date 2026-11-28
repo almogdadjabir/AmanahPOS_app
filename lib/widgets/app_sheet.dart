@@ -1,4 +1,5 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/core/network/contract/api_error.dart';
 import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
@@ -245,7 +246,11 @@ class _CloseButton extends StatelessWidget {
           color: colors.surfaceSoft,
           shape: BoxShape.circle,
         ),
-        child: Icon(PhosphorIconsRegular.x, size: 18, color: colors.textSecondary),
+        child: Icon(
+          PhosphorIconsRegular.x,
+          size: 18,
+          color: colors.textSecondary,
+        ),
       ),
     );
   }
@@ -276,8 +281,11 @@ class _SheetIcon extends StatelessWidget {
           ? Image.asset(
               logoAsset!,
               fit: BoxFit.contain,
-              errorBuilder: (_, _, _) =>
-                  Icon(icon ?? PhosphorIconsRegular.image, color: colors.primary, size: 22),
+              errorBuilder: (_, _, _) => Icon(
+                icon ?? PhosphorIconsRegular.image,
+                color: colors.primary,
+                size: 22,
+              ),
             )
           : Icon(icon, color: colors.primary, size: 22),
     );
@@ -300,6 +308,12 @@ Future<T?> showAppSheet<T>(
 
 /// Shared destructive / yes-no confirmation. Resolves to `true` only when
 /// the user confirms.
+///
+/// Pass [onConfirm] when confirming starts async work: the confirm button then
+/// shows a spinner, further taps are ignored, and the sheet closes only when
+/// it returns null (success). A returned message (or a thrown error) stays in
+/// the sheet, under the text, so the user can retry or cancel. Without it the
+/// sheet closes at once (existing behaviour).
 Future<bool> showAppConfirmSheet(
   BuildContext context, {
   required String title,
@@ -307,46 +321,145 @@ Future<bool> showAppConfirmSheet(
   required String confirmLabel,
   String? cancelLabel,
   bool destructive = true,
+  Future<String?> Function()? onConfirm,
 }) async {
   final result = await showAppSheet<bool>(
     context,
-    builder: (ctx) {
-      final colors = ctx.appColors;
-      final text = Theme.of(ctx).textTheme;
+    builder: (ctx) => _ConfirmBody(
+      title: title,
+      message: message,
+      confirmLabel: confirmLabel,
+      cancelLabel: cancelLabel,
+      destructive: destructive,
+      onConfirm: onConfirm,
+    ),
+  );
 
-      return AppSheet(
-        title: title,
+  return result ?? false;
+}
+
+class _ConfirmBody extends StatefulWidget {
+  final String title;
+  final String? message;
+  final String confirmLabel;
+  final String? cancelLabel;
+  final bool destructive;
+  final Future<String?> Function()? onConfirm;
+
+  const _ConfirmBody({
+    required this.title,
+    required this.message,
+    required this.confirmLabel,
+    required this.cancelLabel,
+    required this.destructive,
+    required this.onConfirm,
+  });
+
+  @override
+  State<_ConfirmBody> createState() => _ConfirmBodyState();
+}
+
+class _ConfirmBodyState extends State<_ConfirmBody> {
+  bool _busy = false;
+  bool _closing = false;
+  String? _error;
+
+  void _cancel() {
+    if (_busy || _closing) return;
+    _closing = true;
+    Navigator.of(context).pop(false);
+  }
+
+  Future<void> _confirm() async {
+    // One tap only: a second tap during the close animation must not pop
+    // the screen underneath.
+    if (_busy || _closing) return;
+    final run = widget.onConfirm;
+    if (run == null) {
+      _closing = true;
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    String? failure;
+    try {
+      failure = await run();
+    } catch (_) {
+      failure = const ApiError().userMessage;
+    }
+    if (!mounted) return;
+    if (failure == null) {
+      _closing = true;
+      Navigator.of(context).pop(true);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = failure;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final text = Theme.of(context).textTheme;
+    final message = widget.message;
+
+    return PopScope(
+      canPop: !_busy,
+      child: AppSheet(
+        title: widget.title,
         keyboardSafe: false,
         footer: Row(
           children: [
             Expanded(
               child: AppButton(
-                label: cancelLabel ?? ctx.tr.cancel,
+                label: widget.cancelLabel ?? context.tr.cancel,
                 variant: AppButtonVariant.secondary,
-                onPressed: () => Navigator.of(ctx).pop(false),
+                onPressed: _busy ? null : _cancel,
               ),
             ),
             const SizedBox(width: AppDims.s3),
             Expanded(
               child: AppButton(
-                label: confirmLabel,
-                variant: destructive
+                label: widget.confirmLabel,
+                variant: widget.destructive
                     ? AppButtonVariant.danger
                     : AppButtonVariant.primary,
-                onPressed: () => Navigator.of(ctx).pop(true),
+                isLoading: _busy,
+                onPressed: _confirm,
               ),
             ),
           ],
         ),
-        child: message == null
-            ? const SizedBox.shrink()
-            : Text(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (message != null)
+              Text(
                 message,
                 style: text.bodyMedium!.copyWith(color: colors.textSecondary),
               ),
-      );
-    },
-  );
-
-  return result ?? false;
+            if (_error != null) ...[
+              const SizedBox(height: AppDims.s3),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  key: const ValueKey('confirm-sheet-error'),
+                  style: text.bodyMedium!.copyWith(
+                    color: colors.danger,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }

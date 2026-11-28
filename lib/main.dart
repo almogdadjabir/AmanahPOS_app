@@ -61,12 +61,15 @@ Future<void> main() async {
     await NotificationService.instance.init();
   }
 
+  await DependenciesProvider.ensureDeviceId();
+
   runApp(const App());
 
   // Offline-first sync core (ON by default; kill switch:
   // --dart-define=SYNC_ENGINE=false keeps local saves but stops syncing).
   // Triggers start once AuthBloc reports a signed-in session with a business.
   unawaited(DependenciesProvider.startSyncIfEnabled());
+  unawaited(DependenciesProvider.refreshErrorCatalog());
   if (kSyncEngineEnabled) {
     // OS background worker (periodic + one-off after backgrounded writes).
     unawaited(BackgroundSync.initialize());

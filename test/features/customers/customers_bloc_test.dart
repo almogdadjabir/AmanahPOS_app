@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:amana_pos/features/customers/data/models/requests/customer_request_dto.dart';
 import 'package:amana_pos/features/customers/data/models/responses/add_customer_response_dto.dart';
 import 'package:amana_pos/features/customers/data/models/responses/customer_response_dto.dart';
@@ -21,6 +23,7 @@ CustomerResponseDto _page(List<CustomerData> rows, {int? count}) =>
 
 const _amira = CustomerData(id: 'c1', name: 'Amira', isActive: true);
 const _ahmed = CustomerData(id: 'c2', name: 'Ahmed', isActive: true);
+const _sara = CustomerData(id: 'c3', name: 'Sara', isActive: true);
 
 void main() {
   late _MockUseCase useCase;
@@ -272,5 +275,137 @@ void main() {
     expect(json['is_active'], false);
     expect(json.containsKey('loyalty_points'), isFalse);
     expect(json.containsKey('phone'), isFalse);
+  });
+
+  group('follows the customers table', () {
+    late StreamController<Set<String>> changes;
+    late CustomersBloc bloc;
+
+    setUp(() {
+      changes = StreamController<Set<String>>.broadcast(sync: true);
+      bloc = CustomersBloc(
+        useCase: useCase,
+        searchDebounce: Duration.zero,
+        changes: changes.stream,
+      );
+    });
+
+    tearDown(() async {
+      await bloc.close();
+      await changes.close();
+    });
+
+    Future<void> settle() =>
+        Future<void>.delayed(const Duration(milliseconds: 400));
+
+    test('a sync change re-reads the rows without a skeleton', () async {
+      bloc.add(const OnCustomersInitial());
+      await settle();
+      expect(bloc.state.customers.length, 2);
+
+      when(
+        () => useCase.getCustomers(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+          search: any(named: 'search'),
+          isActive: any(named: 'isActive'),
+        ),
+      ).thenAnswer(
+        (_) async => Right(_page(const [_amira, _ahmed, _sara], count: 3)),
+      );
+      final seen = <CustomersStatus>[];
+      final sub = bloc.stream.listen((s) => seen.add(s.status));
+      changes.add({'customers', 'outbox'});
+      await settle();
+      await sub.cancel();
+
+      expect(bloc.state.customers.length, 3);
+      expect(bloc.state.totalCount, 3);
+      expect(seen.contains(CustomersStatus.loading), isFalse);
+    });
+
+    test('other tables are ignored', () async {
+      bloc.add(const OnCustomersInitial());
+      await settle();
+      clearInteractions(useCase);
+      changes.add({'products', 'stock'});
+      await settle();
+      verifyNever(
+        () => useCase.getCustomers(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+          search: any(named: 'search'),
+          isActive: any(named: 'isActive'),
+        ),
+      );
+    });
+
+    test('a failed background read keeps the rows', () async {
+      bloc.add(const OnCustomersInitial());
+      await settle();
+      when(
+        () => useCase.getCustomers(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+          search: any(named: 'search'),
+          isActive: any(named: 'isActive'),
+        ),
+      ).thenAnswer((_) async => const Left('boom'));
+      changes.add({'customers'});
+      await settle();
+      expect(bloc.state.customers.length, 2);
+      expect(bloc.state.status, CustomersStatus.success);
+      expect(bloc.state.responseError, isNull);
+    });
+  });
+
+  group('a failure without a message is still a failure', () {
+    test(
+      'load: Left(null) fails the list instead of looking like success',
+      () async {
+        when(
+          () => useCase.getCustomers(
+            page: any(named: 'page'),
+            pageSize: any(named: 'pageSize'),
+            search: any(named: 'search'),
+            isActive: any(named: 'isActive'),
+          ),
+        ).thenAnswer((_) async => const Left(null));
+        final bloc = CustomersBloc(
+          useCase: useCase,
+          changes: const Stream.empty(),
+        );
+        bloc.add(const OnCustomersInitial());
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(bloc.state.status, CustomersStatus.failure);
+        await bloc.close();
+      },
+    );
+
+    test(
+      'create: Left(null) and a thrown error never carry raw text',
+      () async {
+        when(
+          () => useCase.createCustomer(request: any(named: 'request')),
+        ).thenAnswer((_) async => const Left(null));
+        final bloc = CustomersBloc(
+          useCase: useCase,
+          changes: const Stream.empty(),
+        );
+        bloc.add(const OnCreateCustomer(dto: CustomerRequestDto(name: 'x')));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(bloc.state.submitStatus, CustomerSubmitStatus.failure);
+        expect(bloc.state.submitError, isNull);
+
+        when(
+          () => useCase.createCustomer(request: any(named: 'request')),
+        ).thenThrow(StateError('SQLITE_BUSY secret'));
+        bloc.add(const OnCreateCustomer(dto: CustomerRequestDto(name: 'x')));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(bloc.state.submitStatus, CustomerSubmitStatus.failure);
+        expect(bloc.state.submitError, isNull);
+        await bloc.close();
+      },
+    );
   });
 }

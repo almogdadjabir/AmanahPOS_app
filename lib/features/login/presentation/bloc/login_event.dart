@@ -9,13 +9,11 @@ class LoginEvent extends Equatable {
   }
 }
 
-
 class OnMobileChangedEvent extends LoginEvent {
   final String mobile;
 
   const OnMobileChangedEvent({required this.mobile});
 }
-
 
 class OnLoginSubmitEvent extends LoginEvent {}
 

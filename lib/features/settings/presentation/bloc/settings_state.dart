@@ -6,10 +6,10 @@ enum SettingsSubmitStatus { idle, loading, success, failure }
 class SettingsState extends Equatable {
   // Mutation state only — profile lives in AuthBloc
   final SettingsSubmitStatus submitStatus;
-  final String?              submitError;
+  final String? submitError;
 
   const SettingsState({
-    this.submitStatus   = SettingsSubmitStatus.idle,
+    this.submitStatus = SettingsSubmitStatus.idle,
     this.submitError,
   });
 
@@ -17,16 +17,14 @@ class SettingsState extends Equatable {
 
   SettingsState copyWith({
     SettingsSubmitStatus? submitStatus,
-    String?              submitError,
+    String? submitError,
   }) {
     return SettingsState(
-      submitStatus:   submitStatus   ?? this.submitStatus,
-      submitError:    submitError,   // null clears the error
+      submitStatus: submitStatus ?? this.submitStatus,
+      submitError: submitError, // null clears the error
     );
   }
 
   @override
-  List<Object?> get props => [
-    submitStatus, submitError,
-  ];
+  List<Object?> get props => [submitStatus, submitError];
 }

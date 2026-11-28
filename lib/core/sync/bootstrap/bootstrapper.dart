@@ -221,6 +221,7 @@ class Bootstrapper {
       }
     }
   }
+
   final String _holder;
 
   /// Synchronous so the run's last event is delivered before [run]

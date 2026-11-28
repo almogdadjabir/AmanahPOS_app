@@ -96,8 +96,7 @@ class User extends Equatable {
     defaultShopId: json['default_shop_id'] as String?,
     defaultShopName: json['default_shop_name'] as String?,
     bankakAccount: json['bankak_account'] != null
-        ? BankakAccount.fromJson(
-        json['bankak_account'] as Map<String, dynamic>)
+        ? BankakAccount.fromJson(json['bankak_account'] as Map<String, dynamic>)
         : null,
     createdAt: json['created_at'] as String?,
     lastLoginAt: json['last_login_at'] as String?,
@@ -132,9 +131,21 @@ class User extends Equatable {
 
   @override
   List<Object?> get props => [
-    id, phone, email, fullName, role, isStaff, isVerified,
-    hasPassword, businessId, defaultShopId, defaultShopName,
-    bankakAccount, createdAt, lastLoginAt, enabledFeatures,
+    id,
+    phone,
+    email,
+    fullName,
+    role,
+    isStaff,
+    isVerified,
+    hasPassword,
+    businessId,
+    defaultShopId,
+    defaultShopName,
+    bankakAccount,
+    createdAt,
+    lastLoginAt,
+    enabledFeatures,
   ];
 }
 
@@ -149,10 +160,7 @@ class BankakAccount extends Equatable {
     accountNumber: json['account_number'] as String?,
   );
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'account_number': accountNumber,
-  };
+  Map<String, dynamic> toJson() => {'id': id, 'account_number': accountNumber};
 
   @override
   List<Object?> get props => [id, accountNumber];

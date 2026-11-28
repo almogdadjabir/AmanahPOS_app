@@ -284,4 +284,53 @@ void main() {
       expect(s.rows.single.entry.mutationId, f.mutationId);
     },
   );
+
+  group('live list and busy state', () {
+    test(
+      'retry-all is busy until the list is reloaded, then sends now',
+      () async {
+        final a = await enq('stock', 'st1');
+        await reject(a);
+        await load();
+        final seen = <PendingSyncState>[];
+        final sub = bloc.stream.listen(seen.add);
+        bloc.add(const OnPendingSyncRetryAll());
+        await bloc.stream.firstWhere(
+          (s) => !s.busy && s.rows.single.entry.status == OutboxStatus.pending,
+        );
+        await sub.cancel();
+        expect(seen.first.busy, isTrue);
+        expect(seen.last.busy, isFalse);
+        expect(syncNowCalls, 1);
+      },
+    );
+
+    test('follows the engine: an outbox change refreshes the open list '
+        'without a skeleton', () async {
+      final a = await enq('stock', 'st1');
+      await load();
+      final statuses = <PendingSyncStatus>[];
+      final sub = bloc.stream.listen((s) => statuses.add(s.status));
+      // What the engine does after a push: the row is rejected.
+      await reject(a);
+      notifier.notify({'outbox'});
+      final s = await bloc.stream.firstWhere(
+        (s) => s.rows.single.entry.status == OutboxStatus.rejected,
+      );
+      await sub.cancel();
+      expect(s.rows.single.entry.errorMessage, 'nope');
+      expect(statuses, isNot(contains(PendingSyncStatus.loading)));
+    });
+
+    test('unrelated table changes do not reload the list', () async {
+      await enq('stock', 'st1');
+      await load();
+      var emitted = 0;
+      final sub = bloc.stream.listen((_) => emitted++);
+      notifier.notify({'products'});
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      await sub.cancel();
+      expect(emitted, 0);
+    });
+  });
 }

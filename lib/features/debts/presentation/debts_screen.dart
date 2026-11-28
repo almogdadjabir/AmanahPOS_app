@@ -16,17 +16,26 @@ import '../domain/debt.dart';
 
 /// Customers who owe money, biggest first, with the total. Reached from More
 /// while On account is switched on.
-class DebtsScreen extends StatelessWidget {
+class DebtsScreen extends StatefulWidget {
   const DebtsScreen({super.key, this.reader});
 
   final DebtReader? reader;
+
+  @override
+  State<DebtsScreen> createState() => _DebtsScreenState();
+}
+
+class _DebtsScreenState extends State<DebtsScreen> {
+  // One subscription for the screen's life: a stream made in build() was
+  // replaced (and the query re-run) on every rebuild.
+  late final Stream<List<Debtor>> _debtors =
+      (widget.reader ?? getIt<DebtReader>()).watchDebtors();
 
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
     final colors = context.appColors;
     final text = Theme.of(context).textTheme;
-    final r = reader ?? getIt<DebtReader>();
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -37,7 +46,7 @@ class DebtsScreen extends StatelessWidget {
             SettingsNavBar(backLabel: tr.back),
             Expanded(
               child: StreamBuilder<List<Debtor>>(
-                stream: r.watchDebtors(),
+                stream: _debtors,
                 builder: (context, snap) {
                   final list = snap.data ?? const <Debtor>[];
                   final total = list.fold<BigInt>(
@@ -53,7 +62,29 @@ class DebtsScreen extends StatelessWidget {
                     ),
                     children: [
                       AppLargeTitle(title: tr.dtDebtsTitle),
-                      if (snap.hasData && list.isEmpty)
+                      if (snap.hasError && !snap.hasData)
+                        Padding(
+                          padding: const EdgeInsets.all(AppDims.s6),
+                          child: Text(
+                            tr.somethingWentWrong,
+                            textAlign: TextAlign.center,
+                            style: text.bodyMedium!.copyWith(
+                              color: colors.danger,
+                            ),
+                          ),
+                        )
+                      else if (!snap.hasData)
+                        const Padding(
+                          padding: EdgeInsets.all(AppDims.s6),
+                          child: Center(
+                            child: SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        )
+                      else if (snap.hasData && list.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(AppDims.s6),
                           child: Text(
@@ -112,14 +143,15 @@ class DebtsScreen extends StatelessWidget {
                                 value: shiftMoney(d.balance),
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
-                                    builder: (_) => FeatureBlocProviders.customers(
-                                      child: CustomerDetailScreen(
-                                        customer: CustomerData(
-                                          id: d.customerId,
-                                          name: d.name,
+                                    builder: (_) =>
+                                        FeatureBlocProviders.customers(
+                                          child: CustomerDetailScreen(
+                                            customer: CustomerData(
+                                              id: d.customerId,
+                                              name: d.name,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
                                   ),
                                 ),
                               ),

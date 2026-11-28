@@ -1,8 +1,15 @@
 import 'package:equatable/equatable.dart';
 
 const kNotificationTypes = {
-  'info', 'success', 'warning', 'error',
-  'sale', 'stock', 'subscription', 'security', 'system',
+  'info',
+  'success',
+  'warning',
+  'error',
+  'sale',
+  'stock',
+  'subscription',
+  'security',
+  'system',
 };
 
 class NotificationItem extends Equatable {
@@ -52,7 +59,6 @@ class NotificationItem extends Equatable {
   @override
   List<Object?> get props => [id, title, body, type, isRead, createdAt];
 }
-
 
 class NotificationListResponse {
   final int count;

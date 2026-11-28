@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:amana_pos/core/offline/data/offline_local_cache.dart';
 import 'package:amana_pos/common/app_progress/app_progress_cubit.dart';
 import 'package:amana_pos/core/errors/friendly_error.dart';
@@ -27,6 +29,17 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
 
   static Future<bool> _never() async => false;
 
+  /// `DbChangeNotifier.changes`: the stock list re-reads (silently, no
+  /// skeleton) when a sync pull or a local write touches [watchedTables].
+  final Stream<Set<String>>? changes;
+
+  /// Rows behind the list: stock levels and the product fallback.
+  static const Set<String> watchedTables = {'stock', 'products'};
+
+  StreamSubscription<Set<String>>? _changesSub;
+  Timer? _debounce;
+  int _loadToken = 0;
+
   // Add / remove / adjust / inbound are written locally by `StockService`
   // (through the repository), which already updated local stock; transfer
   // (REST) mirrors itself on the local base in the repository too. The bloc
@@ -37,8 +50,10 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     required this.offlineLocalCache,
     required this.isOnline,
     this.expiryAddSynced = _never,
+    this.changes,
   }) : super(InventoryState.initial()) {
     on<OnInventoryInitial>(_init);
+    on<OnInventoryChanged>(_changed);
     on<OnLoadMoreStock>(_loadMore);
     on<OnInventoryFilterChanged>(_onFilterChanged);
     on<OnAddStock>(_addStock);
@@ -54,10 +69,63 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     emit(InventoryState.initial());
   }
 
+  void _watch() {
+    if (_changesSub != null || changes == null) return;
+    _changesSub = changes!.listen((tables) {
+      if (tables.intersection(watchedTables).isEmpty) return;
+      _debounce?.cancel();
+      _debounce = Timer(const Duration(milliseconds: 16), () {
+        if (!isClosed) add(const OnInventoryChanged());
+      });
+    });
+  }
+
+  /// Silent re-read after the stock changed underneath (a pull). An older
+  /// read finishing after a newer one is dropped; failures keep the list.
+  Future<void> _changed(
+    OnInventoryChanged event,
+    Emitter<InventoryState> emit,
+  ) async {
+    if (!kSyncEngineEnabled) return;
+    // Nothing on screen yet: OnInventoryInitial loads.
+    if (state.status == InventoryStatus.initial ||
+        state.status == InventoryStatus.loading) {
+      return;
+    }
+    final token = ++_loadToken;
+    try {
+      var local = await offlineLocalCache.getStock();
+      if (local.isEmpty) {
+        local = await offlineLocalCache.getStockFallbackFromProducts();
+      }
+      if (token != _loadToken || emit.isDone) return;
+      emit(
+        state.copyWith(
+          status: InventoryStatus.success,
+          stockList: local,
+          currentPage: 1,
+          totalPages: 1,
+          isFromCache: true,
+          clearResponseError: true,
+        ),
+      );
+    } catch (_) {
+      // The list on screen stays; the next change re-reads.
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    _debounce?.cancel();
+    await _changesSub?.cancel();
+    return super.close();
+  }
+
   Future<void> _init(
     OnInventoryInitial event,
     Emitter<InventoryState> emit,
   ) async {
+    _watch();
     if (state.status == InventoryStatus.loading) return;
 
     var emittedCachedData = false;
@@ -259,6 +327,8 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
   }
 
   Future<void> _addStock(OnAddStock event, Emitter<InventoryState> emit) async {
+    // A second tap while the first write runs must not write twice.
+    if (state.submitStatus == InventorySubmitStatus.loading) return;
     emit(
       state.copyWith(
         submitStatus: InventorySubmitStatus.loading,
@@ -297,7 +367,8 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
       final response = await useCase.addStock(payload);
       final error = response.getLeft().toNullable();
 
-      if (error != null) {
+      // Left(null): a failure with no text (the screen shows its own).
+      if (response.isLeft()) {
         emit(
           state.copyWith(
             submitStatus: InventorySubmitStatus.failure,
@@ -324,6 +395,8 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     OnAdjustStock event,
     Emitter<InventoryState> emit,
   ) async {
+    // A second tap while the first write runs must not write twice.
+    if (state.submitStatus == InventorySubmitStatus.loading) return;
     emit(
       state.copyWith(
         submitStatus: InventorySubmitStatus.loading,
@@ -342,7 +415,8 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
       final response = await useCase.adjustStock(payload);
       final error = response.getLeft().toNullable();
 
-      if (error != null) {
+      // Left(null): a failure with no text (the screen shows its own).
+      if (response.isLeft()) {
         emit(
           state.copyWith(
             submitStatus: InventorySubmitStatus.failure,
@@ -369,6 +443,8 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     OnTransferStock event,
     Emitter<InventoryState> emit,
   ) async {
+    // A second tap while the first write runs must not write twice.
+    if (state.submitStatus == InventorySubmitStatus.loading) return;
     emit(
       state.copyWith(
         submitStatus: InventorySubmitStatus.loading,
@@ -387,7 +463,8 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
       final response = await useCase.transferStock(payload);
       final error = response.getLeft().toNullable();
 
-      if (error != null) {
+      // Left(null): a failure with no text (the screen shows its own).
+      if (response.isLeft()) {
         emit(
           state.copyWith(
             submitStatus: InventorySubmitStatus.failure,
@@ -457,6 +534,8 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     OnCreateInboundTransaction event,
     Emitter<InventoryState> emit,
   ) async {
+    // A second tap while the first write runs must not write twice.
+    if (state.submitStatus == InventorySubmitStatus.loading) return;
     if (state.submitStatus == InventorySubmitStatus.loading) return;
 
     emit(
@@ -471,7 +550,8 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
       final response = await useCase.createInboundTransaction(event.request);
       final error = response.getLeft().toNullable();
 
-      if (error != null) {
+      // Left(null): a failure with no text (the screen shows its own).
+      if (response.isLeft()) {
         emit(
           state.copyWith(
             submitStatus: InventorySubmitStatus.failure,
@@ -504,6 +584,8 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
     OnRemoveStock event,
     Emitter<InventoryState> emit,
   ) async {
+    // A second tap while the first write runs must not write twice.
+    if (state.submitStatus == InventorySubmitStatus.loading) return;
     emit(
       state.copyWith(
         submitStatus: InventorySubmitStatus.loading,
@@ -518,7 +600,8 @@ class InventoryBloc extends Bloc<InventoryEvent, InventoryState> {
         reason: event.reason,
       );
       final error = response.getLeft().toNullable();
-      if (error != null) {
+      // Left(null): a failure with no text (the screen shows its own).
+      if (response.isLeft()) {
         if (!emit.isDone) {
           emit(
             state.copyWith(

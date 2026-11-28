@@ -47,6 +47,13 @@ class _AppSkeletonState extends State<AppSkeleton>
     duration: const Duration(milliseconds: 1100),
   );
 
+  // Built once: creating these in build() leaked a CurvedAnimation listener
+  // on every rebuild.
+  late final Animation<double> _opacity = Tween<double>(
+    begin: 0.55,
+    end: 1,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
   @override
   void initState() {
     super.initState();
@@ -63,12 +70,7 @@ class _AppSkeletonState extends State<AppSkeleton>
   Widget build(BuildContext context) {
     return Semantics(
       excludeSemantics: true,
-      child: FadeTransition(
-        opacity: Tween<double>(begin: 0.55, end: 1).animate(
-          CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-        ),
-        child: widget.child,
-      ),
+      child: FadeTransition(opacity: _opacity, child: widget.child),
     );
   }
 }

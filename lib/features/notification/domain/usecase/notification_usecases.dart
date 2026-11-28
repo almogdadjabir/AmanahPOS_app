@@ -10,15 +10,12 @@ class NotificationUseCases {
   Future<Either<String?, NotificationListResponse>> getNotifications({
     required int page,
     int pageSize = 20,
-  }) =>
-      repository.getNotifications(page: page, pageSize: pageSize);
+  }) => repository.getNotifications(page: page, pageSize: pageSize);
 
-  Future<Either<String?, bool>> markRead(String id) =>
-      repository.markRead(id);
+  Future<Either<String?, bool>> markRead(String id) => repository.markRead(id);
 
-  Future<Either<String?, bool>> markAllRead() =>
-      repository.markAllRead();
+  Future<Either<String?, bool>> markAllRead() => repository.markAllRead();
 
-  Future<Either<String?, NotificationsUnreadCountResponseDto>> getUnreadCount() =>
-      repository.getUnreadCount();
+  Future<Either<String?, NotificationsUnreadCountResponseDto>>
+  getUnreadCount() => repository.getUnreadCount();
 }

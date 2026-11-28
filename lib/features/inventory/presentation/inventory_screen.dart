@@ -138,13 +138,28 @@ class _InventoryScreenState extends State<InventoryScreen> {
     await openUpdateStock(context, product: picked);
   }
 
-  ProductData _productFor(StockData row) {
-    final id = row.product;
-    for (final p in context.read<ProductBloc>().state.products) {
-      if (p.id == id) return p;
+  List<ProductData>? _indexedFrom;
+  Map<String, ProductData> _index = const {};
+
+  /// Products by id, rebuilt only when the product list itself changed (the
+  /// attention rows look one up each; a linear scan per row is O(n*m)).
+  Map<String, ProductData> get _productIndex {
+    final list = context.read<ProductBloc>().state.products;
+    if (!identical(list, _indexedFrom)) {
+      _indexedFrom = list;
+      _index = {
+        for (final p in list)
+          if (p.id != null) p.id!: p,
+      };
     }
+    return _index;
+  }
+
+  ProductData _productFor(StockData row) {
+    final known = _knownProduct(row);
+    if (known != null) return known;
     return ProductData(
-      id: id,
+      id: row.product,
       name: row.productName,
       sku: row.productSku,
       stockLevel: row.qty,
@@ -153,10 +168,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 
   ProductData? _knownProduct(StockData row) {
-    for (final p in context.read<ProductBloc>().state.products) {
-      if (p.id == row.product) return p;
-    }
-    return null;
+    final id = row.product;
+    return id == null ? null : _productIndex[id];
   }
 
   @override
@@ -217,23 +230,29 @@ class _InventoryScreenState extends State<InventoryScreen> {
                         AppDims.s4,
                         bottomInset,
                       ),
-                      sliver: SliverList(
-                        delegate: SliverChildListDelegate([
-                          AppLargeTitle(title: tr.navInventory),
-                          _QuickActions(
-                            premium: premium,
-                            onAdd: () => _receive(premium),
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          SliverList(
+                            delegate: SliverChildListDelegate([
+                              AppLargeTitle(title: tr.navInventory),
+                              _QuickActions(
+                                premium: premium,
+                                onAdd: () => _receive(premium),
+                              ),
+                              const SizedBox(height: 14),
+                              const _Tiles(),
+                            ]),
                           ),
-                          const SizedBox(height: 14),
-                          const _Tiles(),
+                          // Lazy: thousands of products can be low on stock.
                           _AttentionSection(
                             productFor: _productFor,
                             knownProduct: _knownProduct,
                           ),
                           // Vendors / Receipts: disabled until pharmacy support
                           // ships (AppPermissions.fullInventoryEnabled).
-                          if (premium) const _MoreGroup(),
-                        ]),
+                          if (premium)
+                            const SliverToBoxAdapter(child: _MoreGroup()),
+                        ],
                       ),
                     ),
                   ],
@@ -360,7 +379,8 @@ class _AttentionSection extends StatelessWidget {
             .where((s) => (s.isLowStock ?? false) || (s.isOutOfStock ?? false))
             .toList(growable: false);
 
-        final Widget body;
+        Widget? body;
+        Widget? rowsSliver;
         if (loading) {
           body = const _AttentionSkeleton();
         } else if (state.status == InventoryStatus.failure &&
@@ -383,55 +403,59 @@ class _AttentionSection extends StatelessWidget {
                   body: tr.stAllGoodBody,
                 );
         } else {
-          body = DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: AppDims.borderLg,
-              border: Border.all(color: colors.border),
-            ),
-            child: ClipRRect(
-              borderRadius: AppDims.borderLg,
+          rowsSliver = SliverList.builder(
+            itemCount: rows.length,
+            itemBuilder: (context, i) => GroupedCardEdge(
+              key: ValueKey('${rows[i].product}|${rows[i].shop}'),
+              first: i == 0,
+              last: i == rows.length - 1,
+              color: colors.border,
               child: Column(
                 children: [
-                  for (var i = 0; i < rows.length; i++) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 0.5,
-                        thickness: 0.5,
-                        indent: AppDims.s4 + 44 + AppDims.s3,
-                        color: colors.border,
-                      ),
-                    _AttentionRow(
-                      row: rows[i],
-                      product: productFor(rows[i]),
-                      showPrice: knownProduct(rows[i]) != null,
+                  if (i > 0)
+                    Divider(
+                      height: 0.5,
+                      thickness: 0.5,
+                      indent: AppDims.s4 + 44 + AppDims.s3,
+                      color: colors.border,
                     ),
-                  ],
+                  _AttentionRow(
+                    row: rows[i],
+                    product: productFor(rows[i]),
+                    showPrice: knownProduct(rows[i]) != null,
+                  ),
                 ],
               ),
             ),
           );
         }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 7),
-              child: Text(
-                tr.stAttention,
-                style: TextStyle(fontSize: 13, color: colors.textHint),
+        return SliverMainAxisGroup(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 7),
+                child: Text(
+                  tr.stAttention,
+                  style: TextStyle(fontSize: 13, color: colors.textHint),
+                ),
               ),
             ),
-            SizedBox(width: double.infinity, child: body),
+            if (body != null)
+              SliverToBoxAdapter(
+                child: SizedBox(width: double.infinity, child: body),
+              ),
+            ?rowsSliver,
             if (state.status == InventoryStatus.loadingMore)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppDims.s4),
-                child: Center(
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: AppDims.s4),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   ),
                 ),
               ),

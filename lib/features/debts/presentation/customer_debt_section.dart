@@ -39,29 +39,56 @@ class CustomerDebtSection extends StatelessWidget {
   }
 }
 
-class _Body extends StatelessWidget {
+class _Body extends StatefulWidget {
   const _Body({required this.customerId, required this.canWriteOff});
 
   final String customerId;
   final bool canWriteOff;
 
   @override
-  Widget build(BuildContext context) {
+  State<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends State<_Body> {
+  // Created once (and again only for another customer). Building them in
+  // build() re-subscribed and re-ran both queries on every parent rebuild.
+  late Stream<List<DebtLedgerEntry>> _ledger;
+  late Stream<BigInt> _balance;
+
+  @override
+  void initState() {
+    super.initState();
+    _open();
+  }
+
+  @override
+  void didUpdateWidget(_Body old) {
+    super.didUpdateWidget(old);
+    if (old.customerId != widget.customerId) _open();
+  }
+
+  void _open() {
     final reader = getIt<DebtReader>();
+    _ledger = reader.watchLedger(widget.customerId);
+    _balance = reader.watchBalance(widget.customerId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return StreamBuilder<List<DebtLedgerEntry>>(
-      stream: reader.watchLedger(customerId),
+      stream: _ledger,
       builder: (context, ledgerSnap) {
         final ledger = ledgerSnap.data ?? const <DebtLedgerEntry>[];
         return StreamBuilder<BigInt>(
-          stream: reader.watchBalance(customerId),
+          stream: _balance,
           builder: (context, balSnap) {
             final balance = balSnap.data ?? BigInt.zero;
             if (ledger.isEmpty && balance == BigInt.zero) {
               return const SizedBox.shrink();
             }
             return _Content(
-              customerId: customerId,
-              canWriteOff: canWriteOff,
+              customerId: widget.customerId,
+              canWriteOff: widget.canWriteOff,
               balance: balance,
               ledger: ledger,
             );
@@ -119,9 +146,7 @@ class _Content extends StatelessWidget {
               children: [
                 Text(
                   tr.dtOwesNow,
-                  style: text.labelLarge!.copyWith(
-                    color: colors.textSecondary,
-                  ),
+                  style: text.labelLarge!.copyWith(color: colors.textSecondary),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -196,9 +221,7 @@ class _Content extends StatelessWidget {
                 children: [
                   for (final e in ledger)
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppDims.s3,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: AppDims.s3),
                       child: Row(
                         children: [
                           Expanded(

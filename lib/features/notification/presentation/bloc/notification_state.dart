@@ -19,6 +19,9 @@ class NotificationState extends Equatable {
   final bool hasMore;
   final String? error;
 
+  /// A silent reload is running behind the list that is already on screen.
+  final bool isRefreshing;
+
   const NotificationState({
     this.status = NotificationStatus.initial,
     this.unreadCountStatus = NotificationUnreadCountStatus.initial,
@@ -27,6 +30,7 @@ class NotificationState extends Equatable {
     this.currentPage = 0,
     this.hasMore = false,
     this.error,
+    this.isRefreshing = false,
   });
 
   factory NotificationState.initial() => const NotificationState();
@@ -41,6 +45,7 @@ class NotificationState extends Equatable {
     String? error,
     bool clearError = false,
     bool clearNotifications = false,
+    bool? isRefreshing,
   }) {
     return NotificationState(
       status: status ?? this.status,
@@ -50,6 +55,7 @@ class NotificationState extends Equatable {
       hasMore: hasMore ?? this.hasMore,
       error: clearError ? null : error ?? this.error,
       unreadCountStatus: unreadCountStatus ?? this.unreadCountStatus,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
     );
   }
 
@@ -62,5 +68,6 @@ class NotificationState extends Equatable {
     hasMore,
     error,
     unreadCountStatus,
+    isRefreshing,
   ];
 }

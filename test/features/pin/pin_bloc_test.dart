@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:amana_pos/features/pin/data/pin_hasher.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
@@ -16,6 +17,9 @@ class _MockCache extends Mock implements CacheStorage {}
 class _MockAuthBloc extends Mock implements AuthBloc {}
 
 void main() {
+  // Fake-clock tests: hash inline instead of on a real isolate.
+  PinHasher.useIsolate = false;
+
   late _MockVault vault;
   late _MockCache cache;
   late _MockAuthBloc authBloc;

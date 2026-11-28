@@ -108,6 +108,24 @@ void main() {
     await t.tap(find.text('Apply mine again'));
     await t.pump();
     verify(() => users.add(const OnApplyUserConflict('m9'))).called(1);
+
+    // While the first change runs the banner shows progress and ignores
+    // another tap (no double submit).
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await t.tap(find.text('Dismiss'));
+    await t.pump();
+    verifyNever(() => users.add(const OnDismissUserConflict('m9')));
+
+    ctrl.add(
+      UserState.initial().copyWith(submitStatus: UserSubmitStatus.loading),
+    );
+    ctrl.add(
+      UserState.initial().copyWith(submitStatus: UserSubmitStatus.success),
+    );
+    await t.pump();
+    await t.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
     await t.tap(find.text('Dismiss'));
     await t.pump();
     verify(() => users.add(const OnDismissUserConflict('m9'))).called(1);
@@ -118,6 +136,21 @@ void main() {
       UserState.initial().copyWith(submitStatus: UserSubmitStatus.success),
     );
     await t.pump();
+  });
+
+  testWidgets('a refusal with no message never shows the raw code', (t) async {
+    final u = base.withMarks(
+      UserSyncMark.failed,
+      const UserConflict(
+        mutationId: 'm1',
+        op: 'update',
+        code: 'forbidden_internal_code',
+        payload: {},
+      ),
+    );
+    await t.pumpWidget(wrap(UserConflictBanner(user: u)));
+    expect(find.textContaining('forbidden_internal_code'), findsNothing);
+    expect(find.text('Something went wrong'), findsOneWidget);
   });
 
   testWidgets('canEdit guard: owner row and self are not editable', (t) async {

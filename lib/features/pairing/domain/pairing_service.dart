@@ -60,7 +60,10 @@ class PairingService {
     try {
       r = await _dio.post<dynamic>(
         path,
-        data: {if (businessId != null && businessId.isNotEmpty) 'business_id': businessId},
+        data: {
+          if (businessId != null && businessId.isNotEmpty)
+            'business_id': businessId,
+        },
       );
     } on DioException catch (e) {
       throw _map(e);

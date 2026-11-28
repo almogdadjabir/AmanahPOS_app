@@ -76,8 +76,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await bloc.stream
           .firstWhere(
             (s) =>
-                s.status == NotificationStatus.success ||
-                s.status == NotificationStatus.failure,
+                !s.isRefreshing &&
+                (s.status == NotificationStatus.success ||
+                    s.status == NotificationStatus.failure),
           )
           .timeout(const Duration(seconds: 10));
     } catch (_) {

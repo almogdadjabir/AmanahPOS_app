@@ -6,13 +6,14 @@ class OtpVerifyRequest {
   String? deviceId;
   String? appVersion;
 
-  OtpVerifyRequest(
-      {this.phone,
-        this.otp,
-        this.fcmToken,
-        this.platform,
-        this.deviceId,
-        this.appVersion});
+  OtpVerifyRequest({
+    this.phone,
+    this.otp,
+    this.fcmToken,
+    this.platform,
+    this.deviceId,
+    this.appVersion,
+  });
 
   OtpVerifyRequest.fromJson(Map<String, dynamic> json) {
     phone = json['phone'];
@@ -30,5 +31,4 @@ class OtpVerifyRequest {
     if (deviceId != null) 'device_id': deviceId,
     if (appVersion != null) 'app_version': appVersion,
   };
-
 }

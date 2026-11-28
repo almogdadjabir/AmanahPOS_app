@@ -116,10 +116,7 @@ class _PriceField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FieldLabel(
-          label: label,
-          required: isRequired,
-        ),
+        FieldLabel(label: label, required: isRequired),
         const SizedBox(height: AppDims.s1),
         AppFormField(
           controller: controller,

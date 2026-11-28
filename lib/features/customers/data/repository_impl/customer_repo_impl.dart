@@ -76,8 +76,9 @@ class CustomerRepoImpl extends CustomerRepository {
           results: slice,
         ),
       );
-    } catch (e) {
-      return Left(e.toString());
+    } catch (_) {
+      // Never leak exception text: the screens show localized wording.
+      return const Left(null);
     }
   }
 
@@ -94,7 +95,11 @@ class CustomerRepoImpl extends CustomerRepository {
         notes: request.notes,
       ),
     );
-    return r.fold(Left.new, (id) => _reload(id));
+    return r.fold(
+      // Local refusals are developer wording: the screen words the failure.
+      (_) => const Left<String?, AddCustomerResponseDto>(null),
+      (id) => _reload(id),
+    );
   }
 
   @override
@@ -116,7 +121,11 @@ class CustomerRepoImpl extends CustomerRepository {
       }
       return customerId;
     });
-    return r.fold(Left.new, (id) => _reload(id));
+    return r.fold(
+      // Local refusals are developer wording: the screen words the failure.
+      (_) => const Left<String?, AddCustomerResponseDto>(null),
+      (id) => _reload(id),
+    );
   }
 
   @override
@@ -128,7 +137,11 @@ class CustomerRepoImpl extends CustomerRepository {
       await _service().setActive(customerId, isActive);
       return customerId;
     });
-    return r.fold(Left.new, (id) => _reload(id));
+    return r.fold(
+      // Local refusals are developer wording: the screen words the failure.
+      (_) => const Left<String?, AddCustomerResponseDto>(null),
+      (id) => _reload(id),
+    );
   }
 
   Future<Either<String?, AddCustomerResponseDto>> _reload(String id) async {
@@ -148,8 +161,9 @@ class CustomerRepoImpl extends CustomerRepository {
         return rows.isEmpty ? null : _data(rows.first, marks);
       });
       return Right(AddCustomerResponseDto(success: true, data: data));
-    } catch (e) {
-      return Left(e.toString());
+    } catch (_) {
+      // Never leak exception text: the screens show localized wording.
+      return const Left(null);
     }
   }
 

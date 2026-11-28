@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:amana_pos/core/offline/offline_db.dart';
 import 'package:amana_pos/core/sync/appliers/applier_support.dart';
 import 'package:amana_pos/core/sync/catalog_support.dart';
@@ -50,6 +52,7 @@ class PendingSyncBloc extends Bloc<PendingSyncEvent, PendingSyncState> {
        _retryUpload = retryUpload,
        super(const PendingSyncState()) {
     on<OnPendingSyncLoad>(_onLoad);
+    on<OnPendingSyncRefresh>(_onRefresh);
     on<OnPendingSyncRetryAll>(_onRetryAll);
     on<OnPendingSyncRetryRow>(_onRetryRow);
     on<OnPendingSyncDiscardRow>(_onDiscardRow);
@@ -58,6 +61,33 @@ class PendingSyncBloc extends Bloc<PendingSyncEvent, PendingSyncState> {
     on<OnPendingSyncMerge>(_onMerge);
     on<OnPendingSyncEditRetry>(_onEditRetry);
     on<OnPendingSyncRetryUpload>(_onRetryUpload);
+    // The engine sends / rejects rows and the uploader parks files while
+    // this screen is open: follow those changes instead of showing the
+    // state of the last pull-to-refresh.
+    _changes = _notifier?.changes.listen((tables) {
+      if (!tables.contains(SyncTables.outbox) &&
+          !tables.contains(SyncTables.pendingUploads)) {
+        return;
+      }
+      _refreshTimer?.cancel();
+      _refreshTimer = Timer(_refreshDebounce, () {
+        if (!isClosed) add(const OnPendingSyncRefresh());
+      });
+    });
+  }
+
+  static const _refreshDebounce = Duration(milliseconds: 250);
+  StreamSubscription<Set<String>>? _changes;
+  Timer? _refreshTimer;
+
+  /// Only the newest list load may publish (an older, slower one is dropped).
+  int _loadGen = 0;
+
+  @override
+  Future<void> close() async {
+    _refreshTimer?.cancel();
+    await _changes?.cancel();
+    return super.close();
   }
 
   /// Read-only: what merging [row] would change (the confirmation dialog's
@@ -114,6 +144,35 @@ class PendingSyncBloc extends Bloc<PendingSyncEvent, PendingSyncState> {
     }
   }
 
+  /// Background reload: no skeleton, no flicker; a failure keeps the list.
+  Future<void> _onRefresh(
+    OnPendingSyncRefresh event,
+    Emitter<PendingSyncState> emit,
+  ) async {
+    // Not while the first load is running, nor while an action is (that one
+    // reloads when it ends).
+    if (state.status == PendingSyncStatus.initial ||
+        state.status == PendingSyncStatus.loading ||
+        state.busy) {
+      return;
+    }
+    final gen = ++_loadGen;
+    try {
+      final rows = await _loadRows();
+      final uploads = await _loadFailedUploads();
+      if (gen != _loadGen || emit.isDone) return;
+      emit(
+        state.copyWith(
+          status: PendingSyncStatus.loaded,
+          rows: rows,
+          failedUploads: uploads,
+        ),
+      );
+    } catch (_) {
+      // Keep what is on screen; the next change or a pull retries.
+    }
+  }
+
   Future<void> _onRetryAll(
     OnPendingSyncRetryAll event,
     Emitter<PendingSyncState> emit,
@@ -128,6 +187,8 @@ class PendingSyncBloc extends Bloc<PendingSyncEvent, PendingSyncState> {
       if ((await CatalogSupport.goneDependencies(d, e)).isNotEmpty) continue;
       await outbox.retryRejected(e.mutationId);
     }
+    // Send them now instead of waiting for the next trigger.
+    _kickSync();
     return null;
   });
 
@@ -136,6 +197,7 @@ class PendingSyncBloc extends Bloc<PendingSyncEvent, PendingSyncState> {
     Emitter<PendingSyncState> emit,
   ) => _mutate(emit, () async {
     await outbox.retryRejected(event.mutationId);
+    _kickSync();
     return null;
   });
 
@@ -261,16 +323,23 @@ class PendingSyncBloc extends Bloc<PendingSyncEvent, PendingSyncState> {
   ) async {
     PendingSyncFailure? failure;
     String? message;
+    emit(state.copyWith(busy: true));
     try {
       failure = await action();
     } catch (e) {
       failure = PendingSyncFailure.actionFailed;
       message = e.toString();
     }
+    final gen = ++_loadGen;
     _notifier?.notify(changedTables);
     try {
       final rows = await _loadRows();
       final uploads = await _loadFailedUploads();
+      if (gen != _loadGen) {
+        // A newer load took over; just release the buttons.
+        emit(state.copyWith(busy: false));
+        return;
+      }
       emit(
         failure == null
             ? state.copyWith(
@@ -278,6 +347,7 @@ class PendingSyncBloc extends Bloc<PendingSyncEvent, PendingSyncState> {
                 rows: rows,
                 failedUploads: uploads,
                 clearError: true,
+                busy: false,
               )
             : state.withFailure(
                 failure,
@@ -354,8 +424,7 @@ class PendingSyncBloc extends Bloc<PendingSyncEvent, PendingSyncState> {
       limit: 1,
     );
     return r.isNotEmpty &&
-        decodeJsonMap(r.first['json'])[CatalogConflictService.staleKey] ==
-            true;
+        decodeJsonMap(r.first['json'])[CatalogConflictService.staleKey] == true;
   }
 
   Future<List<PendingSyncRow>> _loadRows() async {

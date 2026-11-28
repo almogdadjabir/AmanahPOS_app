@@ -10,7 +10,11 @@ Dio _dio(Response<dynamic> Function(RequestOptions) answer) {
         final r = answer(o);
         if ((r.statusCode ?? 200) >= 400) {
           h.reject(
-            DioException(requestOptions: o, response: r, type: DioExceptionType.badResponse),
+            DioException(
+              requestOptions: o,
+              response: r,
+              type: DioExceptionType.badResponse,
+            ),
           );
         } else {
           h.resolve(r);

@@ -892,16 +892,29 @@ class SyncEngine {
     return (await _outbox.openCreateIds(txn, deps, scope: e.scope)).isEmpty;
   }
 
-  /// Text stored with a rejected row: the server `message`, or (empty
-  /// message) the first message of `errors{field: [msgs]}`.
+  /// Text stored with a rejected row, built only from what the server sent:
+  /// `message`, then every message of `errors{field: [msgs]}`, then the
+  /// English `detail` when it adds something (for a plan limit it carries
+  /// the numbers, "Product limit reached (12/10)"). Nothing is added when
+  /// the server sent nothing, and a line is never repeated.
   static String? rejectionMessage(PushResult r) {
-    final m = r.message;
-    if (m != null && m.trim().isNotEmpty) return m;
-    for (final v in (r.errors ?? const <String, dynamic>{}).values) {
-      final first = v is List ? (v.isEmpty ? null : v.first) : v;
-      if (first != null && '$first'.trim().isNotEmpty) return '$first';
+    final lines = <String>[];
+    void add(Object? v) {
+      final t = v?.toString().trim() ?? '';
+      if (t.isNotEmpty && !lines.contains(t)) lines.add(t);
     }
-    return m;
+
+    add(r.message);
+    for (final v in (r.errors ?? const <String, dynamic>{}).values) {
+      if (v is List) {
+        v.forEach(add);
+      } else {
+        add(v);
+      }
+    }
+    add(r.extra['detail']);
+    if (lines.isEmpty) return r.message;
+    return lines.join('\n');
   }
 
   /// Fallback when the batch transaction failed: each row in its own

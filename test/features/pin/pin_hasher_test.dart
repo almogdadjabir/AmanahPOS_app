@@ -12,6 +12,14 @@ void main() {
       expect(a == b, isFalse);
     });
 
+    test('hashPinAsync (real isolate) equals hashPin', () async {
+      final salt = PinHasher.generateSalt();
+      expect(
+        await PinHasher.hashPinAsync('4321', salt),
+        PinHasher.hashPin('4321', salt),
+      );
+    });
+
     test('hashPin is deterministic for same pin + salt', () {
       final salt = PinHasher.generateSalt();
       expect(PinHasher.hashPin('1234', salt), PinHasher.hashPin('1234', salt));

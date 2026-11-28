@@ -209,6 +209,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     final unsynced = state.items.where((s) => s.isOfflinePending).length;
 
     final Widget content;
+    List<_DayGroup>? groups;
     if (loading) {
       content = const SalesSkeleton();
     } else if (failed) {
@@ -237,29 +238,8 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
         ),
       );
     } else {
-      final groups = _group(context, state.items);
-      content = Column(
-        children: [
-          for (var i = 0; i < groups.length; i++)
-            SalesDayGroup(
-              label: groups[i].label,
-              sales: groups[i].sales,
-              first: i == 0,
-              pickMode: widget.pickMode,
-              onTap: _open,
-              swipeActions: widget.pickMode ? null : _swipeActions,
-            ),
-          if (state.isLoadingMore)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppDims.s5),
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
-        ],
-      );
+      groups = _group(context, state.items);
+      content = const SizedBox.shrink();
     }
 
     final showCount = !loading && !failed;
@@ -314,28 +294,61 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
             ),
           ),
         ),
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(AppDims.s4, 2, AppDims.s4, bottom),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (showCount && !widget.pickMode)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(4, 0, 4, 10),
-                    child: Text(
-                      tr.shCount(empty ? 0 : count),
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                content,
-              ],
+        if (showCount && !widget.pickMode)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppDims.s4 + 4,
+              2,
+              AppDims.s4 + 4,
+              10,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                tr.shCount(empty ? 0 : count),
+                style: TextStyle(fontSize: 15, color: colors.textSecondary),
+              ),
             ),
           ),
-        ),
+        if (groups case final g?) ...[
+          // Day groups build lazily: a long history no longer lays out every
+          // row of every loaded page at once.
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+            sliver: SliverList.builder(
+              itemCount: g.length,
+              itemBuilder: (context, i) => SalesDayGroup(
+                label: g[i].label,
+                sales: g[i].sales,
+                first: i == 0,
+                pickMode: widget.pickMode,
+                onTap: _open,
+                swipeActions: widget.pickMode ? null : _swipeActions,
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: state.isLoadingMore ? AppDims.s5 : 0,
+                bottom: state.isLoadingMore ? AppDims.s5 : 0,
+              ),
+              child: state.isLoadingMore
+                  ? const Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : null,
+            ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: bottom)),
+        ] else
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(AppDims.s4, 2, AppDims.s4, bottom),
+            sliver: SliverToBoxAdapter(child: content),
+          ),
       ],
     );
   }

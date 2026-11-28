@@ -47,21 +47,21 @@ class CategoryData {
 
   factory CategoryData.fromJson(Map<String, dynamic> json) {
     return CategoryData(
-      id:          json['id'],
-      tenant:      json['tenant'],
-      parent:      json['parent'],
-      name:        json['name'],
+      id: json['id'],
+      tenant: json['tenant'],
+      parent: json['parent'],
+      name: json['name'],
       description: json['description'],
       image: json['image']?.toString(),
       thumbnailUrl: json['thumbnail_url']?.toString(),
-      isActive:    json['is_active'],
-      sortOrder:   json['sort_order'],
+      isActive: json['is_active'],
+      sortOrder: json['sort_order'],
       productCount: (json['product_count'] as num?)?.toInt(),
-      children:    (json['children'] as List?)
+      children: (json['children'] as List?)
           ?.map((e) => CategoryData.fromJson(e))
           .toList(),
-      createdAt:   json['created_at'],
-      updatedAt:   json['updated_at'],
+      createdAt: json['created_at'],
+      updatedAt: json['updated_at'],
     );
   }
 
@@ -74,19 +74,19 @@ class CategoryData {
     List<CategoryData>? children,
   }) {
     return CategoryData(
-      id:          id,
-      tenant:      tenant,
-      parent:      parent,
-      name:        name        ?? this.name,
+      id: id,
+      tenant: tenant,
+      parent: parent,
+      name: name ?? this.name,
       description: description ?? this.description,
-      image:       image,
+      image: image,
       thumbnailUrl: thumbnailUrl,
-      isActive:    isActive    ?? this.isActive,
-      sortOrder:   sortOrder   ?? this.sortOrder,
+      isActive: isActive ?? this.isActive,
+      sortOrder: sortOrder ?? this.sortOrder,
       productCount: productCount ?? this.productCount,
-      children:    children    ?? this.children,
-      createdAt:   createdAt,
-      updatedAt:   updatedAt,
+      children: children ?? this.children,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
     );
   }
 }

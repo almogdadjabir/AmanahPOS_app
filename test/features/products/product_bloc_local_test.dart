@@ -414,4 +414,19 @@ void main() {
     expect(bloc.state.categories.map((c) => c.name), contains('Snacks'));
     expect((await outbox()).single['entity'], 'category');
   });
+
+  test('a double tap on Save writes the product once', () async {
+    final done = submitted();
+    bloc
+      ..add(OnAddProduct(dto: dto(name: 'Fanta')))
+      ..add(OnAddProduct(dto: dto(name: 'Fanta')));
+    await done;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final rows = await f.db.query('products', where: "name = 'Fanta'");
+    expect(rows, hasLength(1));
+    expect(
+      (await outbox()).where((r) => r['entity'] == 'product'),
+      hasLength(1),
+    );
+  });
 }

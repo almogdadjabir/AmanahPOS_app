@@ -272,6 +272,8 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     Emitter<ProductState> emit,
     Future<String?> Function() write,
   ) async {
+    // A second tap while the first write runs must not save twice.
+    if (state.submitStatus == ProductSubmitStatus.loading) return;
     emit(
       state.copyWith(
         submitStatus: ProductSubmitStatus.loading,

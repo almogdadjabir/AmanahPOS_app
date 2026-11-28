@@ -3,6 +3,7 @@ import 'package:amana_pos/core/offline/data/offline_local_cache.dart';
 import 'package:amana_pos/features/inventory/data/models/requests/create_inbound_request_dto.dart';
 import 'package:amana_pos/features/inventory/data/models/responses/inbound_response_dto.dart';
 import 'package:amana_pos/features/inventory/domain/usecases/inventory_usecase.dart';
+import 'package:amana_pos/core/errors/friendly_error.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -82,7 +83,7 @@ class InboundBloc extends Bloc<InboundEvent, InboundState> {
         emit(
           state.copyWith(
             status: InboundStatus.failure,
-            responseError: e.toString(),
+            responseError: friendlyError(e),
           ),
         );
       }
@@ -159,7 +160,7 @@ class InboundBloc extends Bloc<InboundEvent, InboundState> {
       emit(
         state.copyWith(
           submitStatus: InboundSubmitStatus.failure,
-          submitError: e.toString(),
+          submitError: friendlyError(e),
         ),
       );
     }

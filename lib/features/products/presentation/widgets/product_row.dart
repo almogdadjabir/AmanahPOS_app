@@ -298,6 +298,184 @@ class ProductListGroup extends StatelessWidget {
   }
 }
 
+/// Lazy [ProductListGroup]: only the rows near the viewport are built, so a
+/// catalog of thousands of products scrolls and rebuilds in constant time.
+/// Looks the same: one rounded, bordered card with inset hairlines.
+class SliverProductListGroup extends StatelessWidget {
+  final List<ProductData> products;
+  final bool isRestaurant;
+  final bool showCategory;
+  final List<AppSwipeAction> Function(ProductData product)? swipeActions;
+  final CatalogSyncMarks syncMarks;
+
+  const SliverProductListGroup({
+    super.key,
+    required this.products,
+    required this.isRestaurant,
+    this.showCategory = true,
+    this.swipeActions,
+    this.syncMarks = CatalogSyncMarks.none,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final last = products.length - 1;
+
+    return SliverList.builder(
+      itemCount: products.length,
+      itemBuilder: (context, i) {
+        final product = products[i];
+        Widget row = ProductRow(
+          key: ValueKey(product.id ?? i),
+          product: product,
+          isRestaurant: isRestaurant,
+          showCategory: showCategory,
+          syncMark: syncMarks.markOf(product.id),
+        );
+        final actions = swipeActions?.call(product);
+        if (actions != null && actions.isNotEmpty) {
+          row = AppSwipeActions(actions: actions, child: row);
+        }
+        return GroupedCardEdge(
+          first: i == 0,
+          last: i == last,
+          color: colors.border,
+          child: Column(
+            children: [
+              if (i > 0)
+                Divider(
+                  height: 0.5,
+                  thickness: 0.5,
+                  indent: AppDims.s4 + 44 + AppDims.s3,
+                  color: colors.border,
+                ),
+              row,
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// One slice of a rounded, bordered card (a row of a lazy grouped list):
+/// clips the corners of the first and
+/// last slice and strokes the card outline across the slices.
+class GroupedCardEdge extends StatelessWidget {
+  final bool first;
+  final bool last;
+  final Color color;
+  final Widget child;
+
+  const GroupedCardEdge({
+    super.key,
+    required this.first,
+    required this.last,
+    required this.color,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = AppDims.borderLg.topLeft;
+    final borderRadius = BorderRadius.vertical(
+      top: first ? radius : Radius.zero,
+      bottom: last ? radius : Radius.zero,
+    );
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: CustomPaint(
+        foregroundPainter: _CardEdgePainter(
+          color: color,
+          radius: borderRadius,
+          first: first,
+          last: last,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _CardEdgePainter extends CustomPainter {
+  final Color color;
+  final BorderRadius radius;
+  final bool first;
+  final bool last;
+
+  const _CardEdgePainter({
+    required this.color,
+    required this.radius,
+    required this.first,
+    required this.last,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The open top / bottom edge of a middle slice is pushed out of the
+    // canvas, so only the card's outline is visible.
+    final rect = Rect.fromLTRB(
+      0.5,
+      first ? 0.5 : -2,
+      size.width - 0.5,
+      last ? size.height - 0.5 : size.height + 2,
+    );
+    canvas.drawRRect(
+      radius.toRRect(rect),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CardEdgePainter old) =>
+      old.color != color ||
+      old.first != first ||
+      old.last != last ||
+      old.radius != radius;
+}
+
+/// Lazy 2-column grid of [ProductGridTile]s (sliver, not shrink-wrapped).
+class SliverProductGrid extends StatelessWidget {
+  final List<ProductData> products;
+  final bool isRestaurant;
+  final CatalogSyncMarks syncMarks;
+
+  const SliverProductGrid({
+    super.key,
+    required this.products,
+    required this.isRestaurant,
+    required this.syncMarks,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width - AppDims.s4 * 2;
+    final tile = (width - AppDims.s3) / 2;
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final extent = (tile - 20) / 1.25 + 116 * scale;
+
+    return SliverGrid.builder(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        crossAxisSpacing: AppDims.s3,
+        mainAxisSpacing: AppDims.s3,
+        mainAxisExtent: extent,
+      ),
+      itemCount: products.length,
+      itemBuilder: (_, i) => ProductGridTile(
+        key: ValueKey(products[i].id ?? i),
+        product: products[i],
+        isRestaurant: isRestaurant,
+        syncMark: syncMarks.markOf(products[i].id),
+      ),
+    );
+  }
+}
+
 /// Grid tile for the grid layout.
 class ProductGridTile extends StatelessWidget {
   final ProductData product;

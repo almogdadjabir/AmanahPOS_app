@@ -25,11 +25,14 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
     emit(state.copyWith(status: SplashStatus.loading));
 
     try {
-      // Keep splash visible for smooth animation.
-      await Future<void>.delayed(const Duration(milliseconds: 1800));
-
-      final token = await cacheStorage.getValue(Constants.authToken);
-      final hasVault = await vault.hasAnyEnrolled();
+      // Keep splash visible for smooth animation, but read the session in
+      // parallel so the wait is max(1.8s, reads), not their sum.
+      final minimum = Future<void>.delayed(const Duration(milliseconds: 1800));
+      final (token, hasVault) = await (
+        cacheStorage.getValue(Constants.authToken),
+        vault.hasAnyEnrolled(),
+      ).wait;
+      await minimum;
 
       final SplashStatus next;
       if (hasVault) {
@@ -41,13 +44,9 @@ class SplashBloc extends Bloc<SplashEvent, SplashState> {
       }
 
       emit(state.copyWith(status: next));
-    } catch (error) {
-      emit(
-        state.copyWith(
-          status: SplashStatus.failure,
-          errorMessage: error.toString(),
-        ),
-      );
+    } catch (_) {
+      // No exception text kept: nothing on this screen shows it.
+      emit(state.copyWith(status: SplashStatus.failure));
     }
   }
 }

@@ -9,7 +9,7 @@ class RegistrationBloc extends Bloc<RegistrationEvent, RegistrationState> {
   RegistrationUseCase useCase;
 
   RegistrationBloc({required this.useCase})
-      : super(RegistrationState.initial()) {
+    : super(RegistrationState.initial()) {
     _registerEventHandlers();
   }
 
@@ -17,9 +17,10 @@ class RegistrationBloc extends Bloc<RegistrationEvent, RegistrationState> {
     on<OnRegistrationInitial>(_init);
   }
 
-  Future<void> _init(OnRegistrationInitial event,
-      Emitter<RegistrationState> emit) async {
+  Future<void> _init(
+    OnRegistrationInitial event,
+    Emitter<RegistrationState> emit,
+  ) async {
     emit(state.copyWith(registrationStatus: RegistrationStatus.initial));
   }
-
 }

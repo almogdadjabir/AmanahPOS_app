@@ -83,7 +83,10 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
   }
 
   BigInt? get _typed {
-    final v = Cents.parse(normalizeAmountInput(_amount.text), allowNegative: false);
+    final v = Cents.parse(
+      normalizeAmountInput(_amount.text),
+      allowNegative: false,
+    );
     return v;
   }
 
@@ -102,7 +105,7 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
   Future<void> _submit() async {
     final tr = context.tr;
     final v = _typed;
-    if (v == null || !_valid) return;
+    if (_saving || v == null || !_valid) return;
     setState(() {
       _saving = true;
       _error = null;
