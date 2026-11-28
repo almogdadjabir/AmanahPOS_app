@@ -6,7 +6,6 @@ import 'package:amana_pos/features/inventory/data/models/requests/add_stock_requ
 import 'package:amana_pos/features/inventory/data/repository_impl/inventory_repo_impl.dart';
 import 'package:amana_pos/features/inventory/domain/usecases/inventory_usecase.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/expiry_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/expiry_report_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inbound_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/stock_levels_bloc.dart';
@@ -58,16 +57,6 @@ void main() {
         (s) => s.status == StockLevelsStatus.failure,
       );
       expect(s.responseError, friendlyError(StateError(secret)));
-      expect(s.responseError, isNot(contains('10.0.0.7')));
-      await bloc.close();
-    });
-
-    test('ExpiryReportBloc', () async {
-      final bloc = ExpiryReportBloc(useCase: useCase)
-        ..add(const OnExpiryReportStarted());
-      final s = await bloc.stream.firstWhere(
-        (s) => s.status == ExpiryReportStatus.failure,
-      );
       expect(s.responseError, isNot(contains('10.0.0.7')));
       await bloc.close();
     });

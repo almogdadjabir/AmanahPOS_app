@@ -23,15 +23,11 @@ extension PrinterStatusL10n on PrinterStatus {
   Color color(BuildContext context) {
     return switch (this) {
       PrinterStatus.notConnected => context.appColors.textHint,
-      PrinterStatus.connecting ||
-      PrinterStatus.printing =>
-        AppColors.warning,
+      PrinterStatus.connecting || PrinterStatus.printing => AppColors.warning,
       PrinterStatus.connected ||
-      PrinterStatus.printSuccess =>
-        AppColors.success,
+      PrinterStatus.printSuccess => AppColors.success,
       PrinterStatus.connectionFailed ||
-      PrinterStatus.printFailed =>
-        AppColors.danger,
+      PrinterStatus.printFailed => AppColors.danger,
     };
   }
 }

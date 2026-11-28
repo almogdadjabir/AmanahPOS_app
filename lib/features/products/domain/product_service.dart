@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../common/services/image/app_image_picker.dart';
+import '../../../core/offline/stock_index_schema.dart';
 import '../../../core/permissions/app_permissions.dart';
 import '../../../core/sync/appliers/applier_support.dart';
 import '../../../core/sync/catalog_support.dart';
@@ -193,6 +194,7 @@ class ProductService {
             'thumbnail_url': null,
             'image_url': null,
             'image_hash': null,
+            ...ProductDerived.columnsOf(json),
             'json': jsonEncode(json),
             'updated_at': iso,
             'version': null,
@@ -367,12 +369,16 @@ class ProductService {
         if (changed.containsKey('price')) 'price': changed['price'],
         if (changed.containsKey('barcode')) 'barcode': json['barcode'],
         'category_id': ?newCategory,
+        ...ProductDerived.columnsOf(json),
         'json': jsonEncode(json),
         'updated_at': iso,
       },
       where: 'id = ?',
       whereArgs: [id],
     );
+    if (changed.containsKey('expiry_alert_days')) {
+      await StockIndexSchema.realignExpiry(txn, id, json);
+    }
     if (newCategory != null && newCategory != oldCategory) {
       await refreshCategoryProductCount(txn, newCategory);
       await refreshCategoryProductCount(txn, oldCategory);
@@ -428,6 +434,7 @@ class ProductService {
         await txn.update(
           'products',
           {
+            'is_active': 0,
             'json': jsonEncode({
               ...row.json,
               'is_active': false,

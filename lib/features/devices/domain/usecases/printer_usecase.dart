@@ -42,8 +42,10 @@ class PrinterUseCase {
   Future<void> printReceipt(ReceiptData data) async {
     final printer = await _ensureConnected();
 
-    final ok =
-        await repository.printBytes(printer, encoder.encodeReceipt(data));
+    final ok = await repository.printBytes(
+      printer,
+      encoder.encodeReceipt(data),
+    );
     if (!ok) {
       throw const PrinterException(PrinterError.printFailed);
     }

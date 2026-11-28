@@ -92,7 +92,11 @@ class ShiftService {
   final DateTime Function() _now;
   final Uuid _uuid;
 
-  static const Set<String> tables = {'shifts', 'cash_movements', SyncTables.outbox};
+  static const Set<String> tables = {
+    'shifts',
+    'cash_movements',
+    SyncTables.outbox,
+  };
 
   String _money(BigInt cents) => Cents.format(cents);
 
@@ -118,7 +122,8 @@ class ShiftService {
     final gate = _gate(manage: true, origin: origin);
     if (gate != null) return ShiftFailed(gate);
     final shop = _shopId();
-    if (shop == null || shop.isEmpty) return const ShiftFailed(ShiftError.noShop);
+    if (shop == null || shop.isEmpty)
+      return const ShiftFailed(ShiftError.noShop);
     if (openingCash != null && openingCash.isNegative) {
       return const ShiftFailed(ShiftError.amountInvalid);
     }
@@ -182,7 +187,8 @@ class ShiftService {
     final gate = _gate(manage: true, origin: origin);
     if (gate != null) return ShiftFailed(gate);
     final shop = _shopId();
-    if (shop == null || shop.isEmpty) return const ShiftFailed(ShiftError.noShop);
+    if (shop == null || shop.isEmpty)
+      return const ShiftFailed(ShiftError.noShop);
     if (counted != null && counted.isNegative) {
       return const ShiftFailed(ShiftError.amountInvalid);
     }
@@ -310,8 +316,10 @@ class ShiftService {
     final actor = _actor();
     if (actor == null) return const ShiftFailed(ShiftError.noSession);
     final shop = _shopId();
-    if (shop == null || shop.isEmpty) return const ShiftFailed(ShiftError.noShop);
-    if (amount <= BigInt.zero) return const ShiftFailed(ShiftError.amountInvalid);
+    if (shop == null || shop.isEmpty)
+      return const ShiftFailed(ShiftError.noShop);
+    if (amount <= BigInt.zero)
+      return const ShiftFailed(ShiftError.amountInvalid);
     final why = reason.trim();
     if (why.isEmpty) return const ShiftFailed(ShiftError.reasonRequired);
     final at = _now().toUtc();
@@ -351,7 +359,8 @@ class ShiftService {
         );
         return ShiftDone(
           expected: isPayIn ? before + amount : before - amount,
-          exceedsDrawer: !isPayIn && CashExpectation.payOutExceeds(before, amount),
+          exceedsDrawer:
+              !isPayIn && CashExpectation.payOutExceeds(before, amount),
         );
       },
     );

@@ -1,5 +1,6 @@
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/features/reports_share/report_share_sheet.dart';
 import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../domain/shift.dart';
 import 'shift_action_sheet.dart';
 import 'shift_format.dart';
+import 'shift_share_doc.dart';
 import 'shifts_cubit.dart';
 
 /// Shifts: the open shift with the cash that should be in the drawer, its
@@ -52,7 +54,8 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
             Expanded(
               child: BlocBuilder<ShiftsCubit, ShiftsState>(
                 builder: (context, s) {
-                  final canOperate = perms || s.features.cashiersMayOperateShifts;
+                  final canOperate =
+                      perms || s.features.cashiersMayOperateShifts;
                   return ListView(
                     padding: EdgeInsets.fromLTRB(
                       AppDims.s4,
@@ -136,7 +139,11 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
     ];
   }
 
-  List<Widget> _openShift(BuildContext context, ShiftsState s, bool canOperate) {
+  List<Widget> _openShift(
+    BuildContext context,
+    ShiftsState s,
+    bool canOperate,
+  ) {
     final tr = context.tr;
     final colors = context.appColors;
     final text = Theme.of(context).textTheme;
@@ -206,11 +213,7 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
             row(tr.sfCashSales, f.parts.cashSales),
             row(tr.sfDebtPayments, f.parts.debtPayments),
             row(tr.sfPayIns, f.parts.payIns),
-            row(
-              tr.sfRefunds,
-              f.parts.refunds + f.parts.cancels,
-              minus: true,
-            ),
+            row(tr.sfRefunds, f.parts.refunds + f.parts.cancels, minus: true),
             row(tr.sfPayOuts, f.parts.payOuts, minus: true),
           ],
         )
@@ -362,6 +365,29 @@ class _ShiftDetailSheet extends StatelessWidget {
 
   final ShiftInfo shift;
 
+  /// Shares this shift's summary (the same rows as the sheet).
+  Future<void> _share(BuildContext context, ShiftFigures f, bool drawer) async {
+    final tr = context.tr;
+    final cubit = context.read<ShiftsCubit>();
+    final offset = cubit.state.offset;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    await shareReport(
+      context,
+      (name) => buildShiftShareDoc(
+        tr: tr,
+        locale: locale,
+        isRtl: rtl,
+        businessName: name,
+        shift: shift,
+        figures: f,
+        drawer: drawer,
+        offset: offset,
+        now: DateTime.now(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
@@ -393,6 +419,17 @@ class _ShiftDetailSheet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                AppGroup(
+                  children: [
+                    AppGroupRow(
+                      title: tr.sfShareSummary,
+                      icon: PhosphorIconsRegular.export,
+                      tint: AppTint.success,
+                      onTap: () => _share(context, f, drawer),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppDims.s3),
                 AppGroup(
                   children: [
                     if (drawer) ...[
@@ -451,7 +488,11 @@ class _StatePill extends StatelessWidget {
         colors.warningContainer,
       ),
       ShiftState.counted => _diff(tr, colors),
-      ShiftState.open => (tr.sfChipOpen(''), colors.success, colors.successContainer),
+      ShiftState.open => (
+        tr.sfChipOpen(''),
+        colors.success,
+        colors.successContainer,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -475,7 +516,11 @@ class _StatePill extends StatelessWidget {
       return (tr.sfDiffEven, colors.success, colors.successContainer);
     }
     return d.isNegative
-        ? (tr.sfDiffShort(shiftMoney(-d)), colors.danger, colors.dangerContainer)
+        ? (
+            tr.sfDiffShort(shiftMoney(-d)),
+            colors.danger,
+            colors.dangerContainer,
+          )
         : (tr.sfDiffOver(shiftMoney(d)), colors.info, colors.infoContainer);
   }
 }
@@ -588,10 +633,7 @@ class _Message extends StatelessWidget {
               style: text.bodyMedium!.copyWith(color: colors.textSecondary),
             ),
           ],
-          if (action != null) ...[
-            const SizedBox(height: AppDims.s4),
-            action!,
-          ],
+          if (action != null) ...[const SizedBox(height: AppDims.s4), action!],
         ],
       ),
     );

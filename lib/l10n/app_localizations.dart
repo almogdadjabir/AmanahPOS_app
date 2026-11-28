@@ -10339,6 +10339,774 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server is having trouble right now. Please try again shortly.'**
   String get errServerTrouble;
+
+  /// No description provided for @skCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get skCount;
+
+  /// No description provided for @skAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get skAll;
+
+  /// No description provided for @skAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get skAdd;
+
+  /// No description provided for @skOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out'**
+  String get skOut;
+
+  /// No description provided for @skLowMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Low · min {n}'**
+  String skLowMin(String n);
+
+  /// No description provided for @skInStock.
+  ///
+  /// In en, this message translates to:
+  /// **'in stock'**
+  String get skInStock;
+
+  /// No description provided for @skExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired {n} days ago'**
+  String skExpired(String n);
+
+  /// No description provided for @skExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {n} days'**
+  String skExpiresIn(String n);
+
+  /// No description provided for @skExpiresToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires today'**
+  String get skExpiresToday;
+
+  /// No description provided for @skUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} units'**
+  String skUnits(String n);
+
+  /// No description provided for @skAllStockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is stocked'**
+  String get skAllStockedTitle;
+
+  /// No description provided for @skAllStockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is low or out right now. Search or open All to see every product.'**
+  String get skAllStockedBody;
+
+  /// No description provided for @skNothingExpiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is close to expiring.'**
+  String get skNothingExpiring;
+
+  /// No description provided for @skOpenExpiryReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Open full expiry report'**
+  String get skOpenExpiryReport;
+
+  /// No description provided for @skNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No product matches your search.'**
+  String get skNoMatch;
+
+  /// No description provided for @skNoProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'No products track stock yet.'**
+  String get skNoProducts;
+
+  /// No description provided for @skRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently added'**
+  String get skRecent;
+
+  /// No description provided for @skLowOrOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Low or out of stock'**
+  String get skLowOrOut;
+
+  /// No description provided for @skAddedVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Added in this visit'**
+  String get skAddedVisit;
+
+  /// No description provided for @skAddedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {n} to {name}'**
+  String skAddedBanner(String n, String name);
+
+  /// No description provided for @skUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get skUndo;
+
+  /// No description provided for @skDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get skDone;
+
+  /// No description provided for @skProductsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} products added'**
+  String skProductsAdded(String n);
+
+  /// No description provided for @skProductAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'1 product added'**
+  String get skProductAdded;
+
+  /// No description provided for @skUnitsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} units in total'**
+  String skUnitsTotal(String n);
+
+  /// No description provided for @skFilterCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted'**
+  String get skFilterCounted;
+
+  /// No description provided for @skFilterNotCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not counted'**
+  String get skFilterNotCounted;
+
+  /// No description provided for @skFilterDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'Different'**
+  String get skFilterDifferent;
+
+  /// No description provided for @skCountNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet.'**
+  String get skCountNone;
+
+  /// No description provided for @xrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry'**
+  String get xrTitle;
+
+  /// No description provided for @xrHeadlineWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in the next 7 days'**
+  String get xrHeadlineWeek;
+
+  /// No description provided for @xrAtCost.
+  ///
+  /// In en, this message translates to:
+  /// **'at cost'**
+  String get xrAtCost;
+
+  /// No description provided for @xrBatchesUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'{b} batches, {u} units.'**
+  String xrBatchesUnits(String b, String u);
+
+  /// No description provided for @xrExpiredSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{b} batches ({u} units) already expired.'**
+  String xrExpiredSummary(String b, String u);
+
+  /// No description provided for @xrNothingWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing expires in the next 7 days.'**
+  String get xrNothingWeek;
+
+  /// No description provided for @xrRange14.
+  ///
+  /// In en, this message translates to:
+  /// **'2 weeks'**
+  String get xrRange14;
+
+  /// No description provided for @xrRange30.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get xrRange30;
+
+  /// No description provided for @xrRange90.
+  ///
+  /// In en, this message translates to:
+  /// **'90 days'**
+  String get xrRange90;
+
+  /// No description provided for @xrExpiringIn.
+  ///
+  /// In en, this message translates to:
+  /// **'expiring in {n} days'**
+  String xrExpiringIn(String n);
+
+  /// No description provided for @xrLegendExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get xrLegendExpired;
+
+  /// No description provided for @xrLegendWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Within 7 days'**
+  String get xrLegendWeek;
+
+  /// No description provided for @xrLegendLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get xrLegendLater;
+
+  /// No description provided for @xrEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get xrEarlier;
+
+  /// No description provided for @xrToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get xrToday;
+
+  /// No description provided for @xrPlusDays.
+  ///
+  /// In en, this message translates to:
+  /// **'+{n} d'**
+  String xrPlusDays(String n);
+
+  /// No description provided for @xrScrubHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag across the chart. The list shows that day.'**
+  String get xrScrubHint;
+
+  /// No description provided for @xrBatchesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} batches'**
+  String xrBatchesCount(String n);
+
+  /// No description provided for @xrNoBatchesBar.
+  ///
+  /// In en, this message translates to:
+  /// **'No batches in this period.'**
+  String get xrNoBatchesBar;
+
+  /// No description provided for @xrChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry chart. {summary}'**
+  String xrChartSemantics(String summary);
+
+  /// No description provided for @xrWhatFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do first'**
+  String get xrWhatFirst;
+
+  /// No description provided for @xrTipRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {n} expired batches'**
+  String xrTipRemove(String n);
+
+  /// No description provided for @xrTipRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'before they are sold by mistake.'**
+  String get xrTipRemoveBody;
+
+  /// No description provided for @xrUnitsCost.
+  ///
+  /// In en, this message translates to:
+  /// **'{u} units, {c}'**
+  String xrUnitsCost(String u, String c);
+
+  /// No description provided for @xrTipWont.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will not sell out in time.'**
+  String xrTipWont(String name);
+
+  /// No description provided for @xrTipWontBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} units, {days} days left, you sell about {rate} a day.'**
+  String xrTipWontBody(String qty, String days, String rate);
+
+  /// No description provided for @xrTipWontNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} units, {days} days left, no sales in the last 30 days.'**
+  String xrTipWontNoSales(String qty, String days);
+
+  /// No description provided for @xrTipWontLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'About {n} units will expire'**
+  String xrTipWontLoss(String n);
+
+  /// No description provided for @xrTipsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs action right now.'**
+  String get xrTipsNone;
+
+  /// No description provided for @xrByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get xrByCategory;
+
+  /// No description provided for @xrCatSubCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of batches expired or expiring in the next {n} days'**
+  String xrCatSubCost(String n);
+
+  /// No description provided for @xrCatSubUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Units of batches expired or expiring in the next {n} days'**
+  String xrCatSubUnits(String n);
+
+  /// No description provided for @xrOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get xrOther;
+
+  /// No description provided for @xrNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get xrNoCategory;
+
+  /// No description provided for @xrForecastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Will it sell in time?'**
+  String get xrForecastTitle;
+
+  /// No description provided for @xrForecastSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock against your sales of the last 30 days'**
+  String get xrForecastSub;
+
+  /// No description provided for @xrForecastRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{qty} units, {days} days left'**
+  String xrForecastRow(String qty, String days);
+
+  /// No description provided for @xrWillSellExpire.
+  ///
+  /// In en, this message translates to:
+  /// **'{s} will sell, {e} will expire'**
+  String xrWillSellExpire(String s, String e);
+
+  /// No description provided for @xrAllWillSell.
+  ///
+  /// In en, this message translates to:
+  /// **'All will sell'**
+  String get xrAllWillSell;
+
+  /// No description provided for @xrNoSalesNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales in the last 30 days'**
+  String get xrNoSalesNote;
+
+  /// No description provided for @xrForecastEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No batches are about to expire.'**
+  String get xrForecastEmpty;
+
+  /// No description provided for @xrSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all batches'**
+  String get xrSeeAll;
+
+  /// No description provided for @xrAllBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'All batches'**
+  String get xrAllBatches;
+
+  /// No description provided for @xrFilterExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get xrFilterExpired;
+
+  /// No description provided for @xrFilterWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get xrFilterWeek;
+
+  /// No description provided for @xrFilterMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get xrFilterMonth;
+
+  /// No description provided for @xrDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get xrDetails;
+
+  /// No description provided for @xrUnitsWord.
+  ///
+  /// In en, this message translates to:
+  /// **'units'**
+  String get xrUnitsWord;
+
+  /// No description provided for @xrBatchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch {date}'**
+  String xrBatchOn(String date);
+
+  /// No description provided for @xrNoBatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No batches match.'**
+  String get xrNoBatches;
+
+  /// No description provided for @rpPeriodToday.
+  ///
+  /// In en, this message translates to:
+  /// **'today'**
+  String get rpPeriodToday;
+
+  /// No description provided for @rpPeriodYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'yesterday'**
+  String get rpPeriodYesterday;
+
+  /// No description provided for @rpPeriodWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'this week'**
+  String get rpPeriodWeek;
+
+  /// No description provided for @rpPeriodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'this month'**
+  String get rpPeriodMonth;
+
+  /// No description provided for @rpPeriodRange.
+  ///
+  /// In en, this message translates to:
+  /// **'in this range'**
+  String get rpPeriodRange;
+
+  /// No description provided for @rpHeadNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Net sales {period}'**
+  String rpHeadNet(String period);
+
+  /// No description provided for @rpHeadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales {period}'**
+  String rpHeadCount(String period);
+
+  /// No description provided for @rpVsYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'vs yesterday'**
+  String get rpVsYesterday;
+
+  /// No description provided for @rpVsDayBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'vs the day before'**
+  String get rpVsDayBefore;
+
+  /// No description provided for @rpVsLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'vs last week'**
+  String get rpVsLastWeek;
+
+  /// No description provided for @rpVsLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'vs last month'**
+  String get rpVsLastMonth;
+
+  /// No description provided for @rpVsPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'vs the previous period'**
+  String get rpVsPrevious;
+
+  /// No description provided for @rpSalesWord.
+  ///
+  /// In en, this message translates to:
+  /// **'sales'**
+  String get rpSalesWord;
+
+  /// No description provided for @rpSalesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 sale} other{{count} sales}}'**
+  String rpSalesOnly(int count);
+
+  /// No description provided for @rpLegendThis.
+  ///
+  /// In en, this message translates to:
+  /// **'This period'**
+  String get rpLegendThis;
+
+  /// No description provided for @rpLegendLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last period'**
+  String get rpLegendLast;
+
+  /// No description provided for @rpChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales chart. {value}'**
+  String rpChartSemantics(String value);
+
+  /// No description provided for @rpStoodOut.
+  ///
+  /// In en, this message translates to:
+  /// **'What stood out'**
+  String get rpStoodOut;
+
+  /// No description provided for @rpInsBestDayLead.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} was your best day'**
+  String rpInsBestDayLead(String day);
+
+  /// No description provided for @rpInsBestDayRest.
+  ///
+  /// In en, this message translates to:
+  /// **', {pct}% above a usual day.'**
+  String rpInsBestDayRest(String pct);
+
+  /// No description provided for @rpInsRefundsUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns rose {pct}%'**
+  String rpInsRefundsUp(String pct);
+
+  /// No description provided for @rpInsRefundsDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns fell {pct}%'**
+  String rpInsRefundsDown(String pct);
+
+  /// No description provided for @rpInsRefundsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns appeared'**
+  String get rpInsRefundsNew;
+
+  /// No description provided for @rpInsRefundsMoney.
+  ///
+  /// In en, this message translates to:
+  /// **': {amount} from {count} returns.'**
+  String rpInsRefundsMoney(String amount, String count);
+
+  /// No description provided for @rpInsRefundsCount.
+  ///
+  /// In en, this message translates to:
+  /// **': {count} returns.'**
+  String rpInsRefundsCount(String count);
+
+  /// No description provided for @rpInsPeakLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest hours: {from} to {to}'**
+  String rpInsPeakLead(String from, String to);
+
+  /// No description provided for @rpInsPeakRest.
+  ///
+  /// In en, this message translates to:
+  /// **'. They brought {pct}% of the sales.'**
+  String rpInsPeakRest(String pct);
+
+  /// No description provided for @rpWhereMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the money came from'**
+  String get rpWhereMoney;
+
+  /// No description provided for @rpWhereSales.
+  ///
+  /// In en, this message translates to:
+  /// **'How the sales were paid'**
+  String get rpWhereSales;
+
+  /// No description provided for @rpPaySub.
+  ///
+  /// In en, this message translates to:
+  /// **'{net} net · {gross} gross'**
+  String rpPaySub(String net, String gross);
+
+  /// No description provided for @rpBestSellers.
+  ///
+  /// In en, this message translates to:
+  /// **'Best sellers'**
+  String get rpBestSellers;
+
+  /// No description provided for @rpBySales.
+  ///
+  /// In en, this message translates to:
+  /// **'By sales value'**
+  String get rpBySales;
+
+  /// No description provided for @rpByQty.
+  ///
+  /// In en, this message translates to:
+  /// **'By quantity'**
+  String get rpByQty;
+
+  /// No description provided for @rpSeeAllProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'See all products'**
+  String get rpSeeAllProducts;
+
+  /// No description provided for @rpAllProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'All products'**
+  String get rpAllProducts;
+
+  /// No description provided for @rpSearchProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get rpSearchProducts;
+
+  /// No description provided for @rpSortValue.
+  ///
+  /// In en, this message translates to:
+  /// **'By value'**
+  String get rpSortValue;
+
+  /// No description provided for @rpSortQty.
+  ///
+  /// In en, this message translates to:
+  /// **'By quantity'**
+  String get rpSortQty;
+
+  /// No description provided for @rpSlowMovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow movers'**
+  String get rpSlowMovers;
+
+  /// No description provided for @rpSlowNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The lowest sellers among the products this report lists. Products that sold nothing are not in the list.'**
+  String get rpSlowNote;
+
+  /// No description provided for @rpNoProductMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No product matches'**
+  String get rpNoProductMatch;
+
+  /// No description provided for @rpPeakSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak: {from} to {to}, {pct}% of sales'**
+  String rpPeakSub(String from, String to, String pct);
+
+  /// No description provided for @rpBusiestDaySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest day: {day}'**
+  String rpBusiestDaySub(String day);
+
+  /// No description provided for @rpUpdatedOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}, offline'**
+  String rpUpdatedOffline(String time);
+
+  /// No description provided for @rsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share report'**
+  String get rsTitle;
+
+  /// No description provided for @rsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare the report. Try again.'**
+  String get rsFailed;
+
+  /// No description provided for @rsCountVariance.
+  ///
+  /// In en, this message translates to:
+  /// **'Count differences'**
+  String get rsCountVariance;
+
+  /// No description provided for @rsMoreLines.
+  ///
+  /// In en, this message translates to:
+  /// **'+{n} more'**
+  String rsMoreLines(String n);
+
+  /// No description provided for @sfShareSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Share summary'**
+  String get sfShareSummary;
 }
 
 class _AppLocalizationsDelegate

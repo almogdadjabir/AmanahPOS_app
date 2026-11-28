@@ -37,18 +37,8 @@ ReceiptDoc _base({
   lines:
       lines ??
       const [
-        ReceiptDocLine(
-          name: 'Sugar 1kg',
-          quantity: 2,
-          unitPrice: 4,
-          total: 8,
-        ),
-        ReceiptDocLine(
-          name: 'Tea',
-          quantity: 1,
-          unitPrice: 5,
-          total: 5,
-        ),
+        ReceiptDocLine(name: 'Sugar 1kg', quantity: 2, unitPrice: 4, total: 8),
+        ReceiptDocLine(name: 'Tea', quantity: 1, unitPrice: 5, total: 5),
       ],
   subtotal: subtotal,
   discount: discount,
@@ -189,8 +179,20 @@ void main() {
     testWidgets('${e.key} en 80', (t) => shoot(t, e.key, e.value, ar: false));
     testWidgets('${e.key} ar 80', (t) => shoot(t, e.key, e.value, ar: true));
   }
-  testWidgets('plain en 58', (t) => shoot(t, 'plain', fixtures['plain']!, ar: false, mm: 58));
-  testWidgets('long en 58', (t) => shoot(t, 'not_synced_long', fixtures['not_synced_long']!, ar: false, mm: 58));
+  testWidgets(
+    'plain en 58',
+    (t) => shoot(t, 'plain', fixtures['plain']!, ar: false, mm: 58),
+  );
+  testWidgets(
+    'long en 58',
+    (t) => shoot(
+      t,
+      'not_synced_long',
+      fixtures['not_synced_long']!,
+      ar: false,
+      mm: 58,
+    ),
+  );
 
   test('widths: 80 mm and 58 mm', () {
     expect(ReceiptPaper.widthFor(80), closeTo(302.36, 0.01));

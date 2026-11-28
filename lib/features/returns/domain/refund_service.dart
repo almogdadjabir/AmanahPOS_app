@@ -75,9 +75,7 @@ class RefundService {
         final s = sale.first;
         final status = s['status'] as String?;
         if (status == 'cancelled' || s['sync_state'] == 'rejected') {
-          throw const RefundValidationException(
-            'This sale cannot be refunded',
-          );
+          throw const RefundValidationException('This sale cannot be refunded');
         }
         final shopId = s['shop_id'] as String;
         final lines = {

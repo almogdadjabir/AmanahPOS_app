@@ -133,6 +133,65 @@ class SalesReport {
   });
 
   bool get isEmpty => summary.salesCount == 0;
+
+  /// The server's own JSON shape, so a cached copy reads back through
+  /// [SalesReportDto.fromJson] (offline "last loaded report").
+  Map<String, dynamic> toJson() => {
+    'range': {'from': rangeFrom, 'to': rangeTo},
+    'currency': currency,
+    'summary': {
+      'gross_sales_amount': summary.grossSalesAmount,
+      'net_sales_amount': summary.netSalesAmount,
+      'sales_count': summary.salesCount,
+      'average_sale_amount': summary.averageSaleAmount,
+      'refund_amount': summary.refundAmount,
+      'refund_count': summary.refundCount,
+      'total_tax_collected': summary.totalTaxCollected,
+    },
+    'trend': {
+      'interval': trend.interval,
+      'points': [
+        for (final p in trend.points)
+          {
+            'label': p.label,
+            'gross_amount': p.grossAmount,
+            'net_amount': p.netAmount,
+            'sales_count': p.salesCount,
+          },
+      ],
+    },
+    'payment_methods': [
+      for (final m in paymentMethods)
+        {'method': m.method, 'amount': m.amount, 'count': m.count},
+    ],
+    'top_products': [
+      for (final p in topProducts)
+        {
+          'product_id': p.productId,
+          'name': p.name,
+          'quantity_sold': p.quantitySold,
+          'gross_amount': p.grossAmount,
+          'thumbnail_url': p.thumbnailUrl,
+        },
+    ],
+    'top_categories': [
+      for (final c in topCategories)
+        {
+          'category_id': c.categoryId,
+          'name': c.name,
+          'quantity_sold': c.quantitySold,
+          'gross_amount': c.grossAmount,
+        },
+    ],
+    'peak_hours': [
+      for (final h in peakHours)
+        {'hour': h.hour, 'sales_count': h.salesCount, 'amount': h.amount},
+    ],
+    'day_of_week': [
+      for (final d in dayOfWeek)
+        {'weekday': d.weekday, 'sales_count': d.salesCount, 'amount': d.amount},
+    ],
+  };
 }
 
 // ─── DTOs ─────────────────────────────────────────────────────────────────────
@@ -174,15 +233,19 @@ class SalesReportDto {
           );
         }).toList(),
       ),
-      paymentMethods: (_json['payment_methods'] as List<dynamic>? ?? const []).map((p) {
-        final m = p as Map<String, dynamic>;
-        return PaymentMethodBreakdown(
-          method: (m['method'] as String?) ?? '',
-          amount: _d(m['amount']),
-          count: m['count'] as int? ?? 0,
-        );
-      }).toList(),
-      topProducts: (_json['top_products'] as List<dynamic>? ?? const []).map((p) {
+      paymentMethods: (_json['payment_methods'] as List<dynamic>? ?? const [])
+          .map((p) {
+            final m = p as Map<String, dynamic>;
+            return PaymentMethodBreakdown(
+              method: (m['method'] as String?) ?? '',
+              amount: _d(m['amount']),
+              count: m['count'] as int? ?? 0,
+            );
+          })
+          .toList(),
+      topProducts: (_json['top_products'] as List<dynamic>? ?? const []).map((
+        p,
+      ) {
         final prod = p as Map<String, dynamic>;
         return SalesTopProduct(
           productId: (prod['product_id'] as String?) ?? '',
@@ -192,15 +255,17 @@ class SalesReportDto {
           thumbnailUrl: prod['thumbnail_url'] as String?,
         );
       }).toList(),
-      topCategories: (_json['top_categories'] as List<dynamic>? ?? const []).map((p) {
-        final cat = p as Map<String, dynamic>;
-        return SalesTopCategory(
-          categoryId: (cat['category_id'] as String?) ?? '',
-          name: (cat['name'] as String?) ?? '',
-          quantitySold: _d(cat['quantity_sold']),
-          grossAmount: _d(cat['gross_amount']),
-        );
-      }).toList(),
+      topCategories: (_json['top_categories'] as List<dynamic>? ?? const [])
+          .map((p) {
+            final cat = p as Map<String, dynamic>;
+            return SalesTopCategory(
+              categoryId: (cat['category_id'] as String?) ?? '',
+              name: (cat['name'] as String?) ?? '',
+              quantitySold: _d(cat['quantity_sold']),
+              grossAmount: _d(cat['gross_amount']),
+            );
+          })
+          .toList(),
       peakHours: (_json['peak_hours'] as List<dynamic>? ?? const []).map((p) {
         final h = p as Map<String, dynamic>;
         return PeakHourStat(

@@ -88,8 +88,12 @@ class _MainBottomAreaState extends State<MainBottomArea> {
       if (posState.paymentMethod == 'bankak' ||
           (posState.paymentMethod == 'split' &&
               posState.splitParts.any((p) => p.method == 'bankak'))) {
-        final bankakAccount =
-        authBloc.state.profile?.bankakAccount?.accountNumber?.trim();
+        final bankakAccount = authBloc
+            .state
+            .profile
+            ?.bankakAccount
+            ?.accountNumber
+            ?.trim();
 
         if (bankakAccount == null || bankakAccount.isEmpty) {
           GlobalSnackBar.show(
@@ -128,15 +132,8 @@ class _MainBottomAreaState extends State<MainBottomArea> {
       }
 
       posBloc
-        ..add(
-          PosShopSelected(
-            shopId: resolvedShopId,
-            shopName: tr.shop,
-          ),
-        )
-        ..add(
-          PosCheckoutSubmitted(shopId: resolvedShopId),
-        );
+        ..add(PosShopSelected(shopId: resolvedShopId, shopName: tr.shop))
+        ..add(PosCheckoutSubmitted(shopId: resolvedShopId));
     } finally {
       _checkoutResolvingShop = false;
     }
@@ -184,10 +181,6 @@ class _CartPeekStateView {
   }
 
   @override
-  int get hashCode => Object.hash(
-    itemsHash,
-    hasItems,
-    submitStatus,
-    paymentMethod,
-  );
+  int get hashCode =>
+      Object.hash(itemsHash, hasItems, submitStatus, paymentMethod);
 }

@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-
 class BarcodeScannerScreen extends StatefulWidget {
   const BarcodeScannerScreen({super.key});
 
@@ -54,10 +53,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       duration: const Duration(milliseconds: 1200),
     )..repeat(reverse: true);
 
-    _scanLineAnimation = Tween<double>(
-      begin: 0,
-      end: 1,
-    ).animate(
+    _scanLineAnimation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(
         parent: _animationController,
         curve: Curves.easeInOutCubic,
@@ -118,9 +114,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
     if (code == null) return;
     if (!_shouldAcceptCode(code)) return;
 
-    context.read<BarcodeScannerBloc>().add(
-      BarcodeScannerCodeDetected(code),
-    );
+    context.read<BarcodeScannerBloc>().add(BarcodeScannerCodeDetected(code));
   }
 
   @override
@@ -136,11 +130,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       builder: (context, state) {
         return Scaffold(
           backgroundColor: Colors.black,
-          body: SafeArea(
-            top: false,
-            bottom: false,
-            child: _buildBody(state),
-          ),
+          body: SafeArea(top: false, bottom: false, child: _buildBody(state)),
         );
       },
     );
@@ -155,7 +145,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       case BarcodeScannerStatus.permissionDenied:
         return PermissionView(
           title: 'Camera permission needed',
-          message: state.errorMessage ??
+          message:
+              state.errorMessage ??
               'Please allow camera permission to scan product barcodes.',
           buttonText: 'Allow Camera',
           secondaryButtonText: 'Close',
@@ -170,7 +161,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       case BarcodeScannerStatus.permissionPermanentlyDenied:
         return PermissionView(
           title: 'Camera permission disabled',
-          message: state.errorMessage ??
+          message:
+              state.errorMessage ??
               'Open settings and enable camera permission for AmanaPOS.',
           buttonText: 'Open Settings',
           secondaryButtonText: 'Close',
@@ -185,7 +177,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       case BarcodeScannerStatus.permissionRestricted:
         return PermissionView(
           title: 'Camera restricted',
-          message: state.errorMessage ??
+          message:
+              state.errorMessage ??
               'Camera access is restricted on this device.',
           buttonText: 'Open Settings',
           secondaryButtonText: 'Close',
@@ -212,8 +205,6 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
   }
 }
 
-
-
 class _LoadingView extends StatelessWidget {
   const _LoadingView();
 
@@ -222,14 +213,11 @@ class _LoadingView extends StatelessWidget {
     return const ColoredBox(
       color: Colors.black,
       child: Center(
-        child: CircularProgressIndicator(
-          color: Colors.greenAccent,
-        ),
+        child: CircularProgressIndicator(color: Colors.greenAccent),
       ),
     );
   }
 }
-
 
 extension _FirstOrNullExtension<T> on Iterable<T> {
   T? get firstOrNull {

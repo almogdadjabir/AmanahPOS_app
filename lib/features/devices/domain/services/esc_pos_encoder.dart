@@ -35,10 +35,7 @@ class EscPosEncoder {
       ]);
     }
 
-    bytes.addAll([
-      ..._alignLeft(),
-      ..._text(_divider()),
-    ]);
+    bytes.addAll([..._alignLeft(), ..._text(_divider())]);
 
     for (final line in data.lines) {
       bytes.addAll(_text(_itemLine(line)));

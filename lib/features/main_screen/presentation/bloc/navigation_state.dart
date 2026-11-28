@@ -1,14 +1,14 @@
 part of 'navigation_bloc.dart';
 
 class NavigationState extends Equatable {
-  final AppFeature     currentFeature;
+  final AppFeature currentFeature;
   final AppPermissions permissions;
-  final bool           menuOpen;
+  final bool menuOpen;
 
   const NavigationState({
     this.currentFeature = AppFeature.pos,
-    this.permissions    = AppPermissions.none,
-    this.menuOpen       = false,
+    this.permissions = AppPermissions.none,
+    this.menuOpen = false,
   });
 
   factory NavigationState.initial() => const NavigationState();
@@ -16,14 +16,14 @@ class NavigationState extends Equatable {
   Widget get currentScreen => NavigationConfig.screenFor(currentFeature);
 
   NavigationState copyWith({
-    AppFeature?     currentFeature,
+    AppFeature? currentFeature,
     AppPermissions? permissions,
-    bool?           menuOpen,
+    bool? menuOpen,
   }) {
     return NavigationState(
       currentFeature: currentFeature ?? this.currentFeature,
-      permissions:    permissions    ?? this.permissions,
-      menuOpen:       menuOpen       ?? this.menuOpen,
+      permissions: permissions ?? this.permissions,
+      menuOpen: menuOpen ?? this.menuOpen,
     );
   }
 

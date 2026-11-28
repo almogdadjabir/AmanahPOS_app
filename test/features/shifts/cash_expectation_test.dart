@@ -26,23 +26,28 @@ void main() {
 
   group('CashExpectation', () {
     test('opening only', () {
-      expect(CashExpectation.expected(CashParts.openingOnly(c('500'))), c('500'));
+      expect(
+        CashExpectation.expected(CashParts.openingOnly(c('500'))),
+        c('500'),
+      );
     });
 
-    test('adds opening, cash sales, debt payments, pay ins; subtracts the rest',
-        () {
-      final p = CashParts(
-        opening: c('500'),
-        cashSales: c('940'),
-        debtPayments: c('10'),
-        payIns: c('50'),
-        refunds: c('60'),
-        cancels: c('20'),
-        payOuts: c('125'),
-      );
-      // 500 + 940 + 10 + 50 - 60 - 20 - 125
-      expect(CashExpectation.expected(p), c('1295'));
-    });
+    test(
+      'adds opening, cash sales, debt payments, pay ins; subtracts the rest',
+      () {
+        final p = CashParts(
+          opening: c('500'),
+          cashSales: c('940'),
+          debtPayments: c('10'),
+          payIns: c('50'),
+          refunds: c('60'),
+          cancels: c('20'),
+          payOuts: c('125'),
+        );
+        // 500 + 940 + 10 + 50 - 60 - 20 - 125
+        expect(CashExpectation.expected(p), c('1295'));
+      },
+    );
 
     test('difference is counted minus expected, negative when short', () {
       expect(CashExpectation.difference(c('1280'), c('1285')), c('-5'));

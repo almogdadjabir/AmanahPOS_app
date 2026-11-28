@@ -110,7 +110,9 @@ class _CancelSaleSheetState extends State<CancelSaleSheet> {
               child: AppButton.wide(
                 label: tr.cnKeep,
                 variant: AppButtonVariant.outline,
-                onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+                onPressed: _busy
+                    ? null
+                    : () => Navigator.of(context).pop(false),
               ),
             ),
             const SizedBox(width: AppDims.s2),

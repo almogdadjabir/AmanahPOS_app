@@ -2,14 +2,17 @@ import 'package:amana_pos/core/sync/contract/sync_contract.dart';
 import 'package:amana_pos/core/sync/sync_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-PushResult _r({String? message, Map<String, dynamic>? errors, String? detail}) =>
-    PushResult(
-      mutationId: 'm',
-      status: PushStatus.rejected,
-      message: message,
-      errors: errors,
-      extra: {if (detail != null) 'detail': detail},
-    );
+PushResult _r({
+  String? message,
+  Map<String, dynamic>? errors,
+  String? detail,
+}) => PushResult(
+  mutationId: 'm',
+  status: PushStatus.rejected,
+  message: message,
+  errors: errors,
+  extra: {if (detail != null) 'detail': detail},
+);
 
 void main() {
   test('plan limit keeps the numbers from detail', () {

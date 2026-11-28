@@ -30,13 +30,17 @@ void main() {
         'id': 'b1',
         'json': '{"shifts_mode":"manual","cash_drawer_enabled":true}',
       });
-      featuresService = BusinessFeaturesService(db: f.odb, notifier: f.notifier);
+      featuresService = BusinessFeaturesService(
+        db: f.odb,
+        notifier: f.notifier,
+      );
       await featuresService.load();
       service = ShiftService(
         writer: f.writer,
         state: f.state,
         features: () => featuresService.current,
-        actor: () => const ShiftActor(id: kCashier, name: 'Sara', canManage: true),
+        actor: () =>
+            const ShiftActor(id: kCashier, name: 'Sara', canManage: true),
         shopId: () => kShop,
         now: () => f.clock,
       );
@@ -110,8 +114,9 @@ void main() {
     }
   }
 
-  testWidgets('close: shows what it should be and the difference as you type',
-      (t) async {
+  testWidgets('close: shows what it should be and the difference as you type', (
+    t,
+  ) async {
     await setUpAll_(t);
     await t.runAsync(() => service.open(openingCash: c('1285')));
     await pumpSheet(t, ShiftSheetMode.close, expected: c('1285'));
@@ -147,8 +152,9 @@ void main() {
     expect(find.text('Should be'), findsNothing); // sheet is gone
   });
 
-  testWidgets('pay out beyond the drawer shows a calm note, still allowed',
-      (t) async {
+  testWidgets('pay out beyond the drawer shows a calm note, still allowed', (
+    t,
+  ) async {
     await setUpAll_(t);
     await t.runAsync(() => service.open(openingCash: c('100')));
     await pumpSheet(t, ShiftSheetMode.payOut, expected: c('100'));
@@ -171,10 +177,7 @@ void main() {
     await pumpSheet(t, ShiftSheetMode.payOut, expected: c('100'));
     await t.enterText(find.byType(TextField).at(0), '5');
     await t.pump();
-    expect(
-      t.widget<AppButton>(find.byType(AppButton)).onPressed,
-      isNull,
-    );
+    expect(t.widget<AppButton>(find.byType(AppButton)).onPressed, isNull);
   });
 
   testWidgets('open is pre-filled from the last count', (t) async {
@@ -187,7 +190,9 @@ void main() {
     await settle(t);
     expect(find.text('130.00'), findsOneWidget);
     expect(
-      find.text('Carried over from the last count. Change it if the drawer is different.'),
+      find.text(
+        'Carried over from the last count. Change it if the drawer is different.',
+      ),
       findsOneWidget,
     );
   });

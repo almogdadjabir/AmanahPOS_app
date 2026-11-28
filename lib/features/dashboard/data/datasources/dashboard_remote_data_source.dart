@@ -14,9 +14,7 @@ abstract class DashboardRemoteDataSource {
 class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
   final Dio dio;
 
-  const DashboardRemoteDataSourceImpl({
-    required this.dio,
-  });
+  const DashboardRemoteDataSourceImpl({required this.dio});
 
   static const String _endpoint = '/api/v1/sales/dashboard-summary/';
 

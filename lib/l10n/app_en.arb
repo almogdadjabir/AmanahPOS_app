@@ -1,6 +1,5 @@
 {
   "@@locale": "en",
-
   "navHome": "Home",
   "navProducts": "Products",
   "navSell": "Sell",
@@ -9,7 +8,6 @@
   "navSettings": "Settings",
   "navCashiers": "Cashiers",
   "navMore": "More",
-
   "save": "Save",
   "cancel": "Cancel",
   "edit": "Edit",
@@ -22,12 +20,10 @@
   "retry": "Retry",
   "signOut": "Sign out",
   "noData": "No data found",
-
   "settingsSectionManage": "MANAGE",
   "settingsSectionAccount": "ACCOUNT & SECURITY",
   "settingsSectionAppearance": "APPEARANCE",
   "settingsSectionSupport": "SUPPORT",
-
   "settingsCategories": "Categories",
   "settingsCategoriesSubtitle": "Organize products",
   "settingsCashiers": "Cashiers",
@@ -38,7 +34,6 @@
   "settingsReturnsSubtitle": "Process customer item returns",
   "settingsSalesHistory": "Sales history",
   "settingsSalesHistorySubtitle": "Browse and search all transactions",
-
   "settingsSectionDevices": "DEVICES",
   "settingsAddPrinter": "Add Printer",
   "settingsPrinterSubtitle": "Bluetooth receipt printer",
@@ -80,7 +75,6 @@
   "printerNetworkLabel": "LAN/WiFi printer",
   "printReceipt": "Print receipt",
   "printerSetUp": "Set up printer",
-
   "settingsProfile": "Profile",
   "settingsBankakPayments": "Bankak Payments",
   "settingsPassword": "Password",
@@ -88,34 +82,27 @@
   "settingsWhatsappSupport": "WhatsApp Support",
   "settingsLanguage": "Language",
   "settingsSignOut": "Sign out",
-
   "currentLanguageName": "English",
-
   "languagePickerTitle": "Language",
   "languagePickerSubtitle": "Choose your preferred language.",
   "languageEnglish": "English",
   "languageEnglishNative": "English (EN)",
   "languageArabic": "Arabic",
   "languageArabicNative": "العربية (AR)",
-
   "profileUpdatedSuccess": "Updated successfully",
   "profileUpdateFailed": "Failed to update",
   "passwordUpdatedSuccess": "Password updated",
   "passwordUpdateFailed": "Failed to update password",
-
   "logoutConfirmTitle": "Sign out",
   "logoutConfirmMessage": "Are you sure you want to sign out?",
-
   "themeLight": "Light",
   "themeDark": "Dark",
   "themeSystem": "System",
-
   "settingsAnimations": "Animations",
   "settingsAnimationsAutoSubtitle": "Off on low-memory devices",
   "animationsAuto": "Automatic",
   "animationsAlwaysOn": "Always on",
   "animationsAlwaysOff": "Always off",
-
   "loginWelcomeTitle": "Welcome back",
   "loginSubtitle": "Enter your mobile number to receive a 6-digit verification code.",
   "loginMobileLabel": "Mobile number",
@@ -124,7 +111,6 @@
   "loginTermsLink": "Terms",
   "loginTermsSeparator": " & ",
   "loginPrivacyLink": "Privacy Policy",
-
   "otpTitle": "Verification code",
   "otpSentPrefix": "We sent a 6-digit code to\n",
   "otpChange": "Change",
@@ -133,25 +119,21 @@
   "otpVerifyButton": "Verify & continue",
   "otpVerifiedButton": "Verified",
   "otpVerifiedSigningIn": "Verified — signing you in…",
-
   "themePickerTitle": "Appearance",
   "themePickerSubtitle": "Choose how AmanaPOS looks on your device.",
   "themeLightSubtitle": "Clean bright interface. Always on.",
   "themeDarkSubtitle": "Easy on the eyes in low light.",
   "themeSystemSubtitle": "Follows your device setting automatically.",
-
   "editProfileTitle": "Edit Profile",
   "editProfileSubtitle": "Update your name and contact information.",
   "fieldFullName": "Full Name",
   "fieldEmail": "Email",
   "saveProfile": "Save Profile",
-
   "setPasswordTitle": "Set Password",
   "setPasswordSubtitle": "Use a strong password to protect your AmanaPOS account.",
   "fieldNewPassword": "New Password",
   "fieldConfirmPassword": "Confirm Password",
   "updatePassword": "Update Password",
-
   "bankakAddTitle": "Add Bankak Account",
   "bankakChangeTitle": "Change Bankak Account",
   "bankakSheetSubtitle": "Used when cashier selects Bankak as payment method in POS.",
@@ -167,13 +149,11 @@
   "bankakCardTitle": "Bankak Payments",
   "bankakChangeButton": "Change Bankak Account",
   "bankakAddButton": "Add Bankak Account",
-
   "bankakReadyTitle": "Ready to accept Bankak sales",
   "bankakReadySubtitle": "Accept Bankak payments in POS",
   "bankakAccountPrefix": "Account ",
   "bankakNoAccountAdded": "No Bankak account added yet",
   "bankakUpdateTitle": "Update Bankak Account",
-
   "posTodaySales": "Today sales",
   "posAllCategory": "All",
   "posSearchHint": "Search · SKU · Barcode",
@@ -199,15 +179,21 @@
   "posStockLimit": "Only {count} available for {name}.",
   "@posStockLimit": {
     "placeholders": {
-      "count": { "type": "String" },
-      "name": { "type": "String" }
+      "count": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
     }
   },
   "posSavedOfflineNote": "Sale saved offline. It will sync when you are back online.",
   "posAddedToCart": "{name} added to cart",
   "@posAddedToCart": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "posItemsUnavailable": "No longer available, removed from the cart: {names}. It was merged, discarded or deleted. Review the cart and try again.",
@@ -218,7 +204,6 @@
       }
     }
   },
-
   "productsManagement": "Products Management",
   "addProduct": "Add Product",
   "noProductsYet": "No products yet",
@@ -249,12 +234,10 @@
   "inventoryAlertsSubtitle": "Set when AmanaPOS should warn you about low stock or expiring batches.",
   "inventoryAlertsExpiryHint": "You will be notified when a product batch is within the set number of days from its expiry date.",
   "fieldExpiryAlert": "Expiry Alert",
-
   "menuCatalogTitle": "Menu Catalog",
   "productCatalogTitle": "Product Catalog",
   "menuCatalogSubtitle": "Manage menu items, prices, and categories.",
   "productCatalogSubtitle": "Manage items, prices, categories, and stock availability.",
-
   "newCategory": "New Category",
   "editCategory": "Edit Category",
   "noCategoriesYet": "No categories yet",
@@ -269,11 +252,9 @@
   "catAppBarStatus": "Status",
   "noCategory": "No category",
   "expiredBatchOne": "1 batch expired",
-
   "expiredBatchMany": "{count} batches expired",
   "expiringSoonCount": "{count} expiring soon",
   "expiringSoonMany": "{count} expiring soon",
-
   "@expiredBatchMany": {
     "placeholders": {
       "count": {
@@ -289,11 +270,9 @@
       }
     }
   },
-
   "price": "Price",
   "category": "Category",
   "stock": "Stock",
-
   "oneDay": "1 day",
   "manyDays": "{count} days",
   "@manyDays": {
@@ -303,7 +282,6 @@
       }
     }
   },
-
   "productAddedSuccessfully": "Product added successfully",
   "productNameHint": "Pepsi 330ml",
   "productDescriptionHint": "Product description",
@@ -311,7 +289,6 @@
   "autoCreated": "Auto-created",
   "selectBranch": "Select branch",
   "businessWorkspace": "Business workspace",
-
   "productDeletedSuccessfully": "Product deleted successfully",
   "deleteProductTitle": "Delete Product?",
   "deleteProductMessage": "Are you sure you want to delete \"{name}\"? This action cannot be undone.",
@@ -324,15 +301,12 @@
   },
   "thisProduct": "this product",
   "all": "All",
-
   "productCategoriesTitle": "Product Categories",
   "productCategoriesSubtitle": "Group products into simple sections for faster checkout and cleaner inventory.",
-
   "activeCategories": "Active Categories",
   "inactiveCategories": "Inactive Categories",
   "categoriesWithSubCategories": "Categories With Sub Categories",
   "addCategory": "Add Category",
-
   "productNameRequired": "Product name is required",
   "priceRequired": "Price is required",
   "enterValidPrice": "Enter a valid price",
@@ -343,11 +317,9 @@
   "tapToChangeProductImage": "Tap to change product image",
   "categoryLocked": "Category locked",
   "locked": "Locked",
-
   "allProducts": "All Products",
   "unknownCategory": "Unknown Category",
   "product": "Product",
-
   "noCategoriesYetMessage": "Create your first category to organize products.",
   "noActiveCategories": "No active categories",
   "noActiveCategoriesMessage": "No categories are currently active.",
@@ -355,7 +327,6 @@
   "noInactiveCategoriesMessage": "All categories are currently active.",
   "noSubCategoriesFound": "No sub categories found",
   "noSubCategoriesFoundMessage": "No categories have sub categories yet.",
-
   "noDescriptionAdded": "No description added",
   "subCategoryCount": "{count} sub",
   "@subCategoryCount": {
@@ -365,7 +336,6 @@
       }
     }
   },
-
   "categoryCreatedSuccessfully": "Category created successfully",
   "categoryNameHint": "Beverages",
   "categoryDescriptionHint": "Drinks, juices, water, and hot beverages",
@@ -376,13 +346,11 @@
   "categoryUpdatedSuccessfully": "Category updated successfully",
   "invalidCategory": "Invalid category",
   "categoryDescriptionShortHint": "Drinks and beverages",
-
   "categoryDefaultDescription": "Organize products under this category for faster POS usage.",
   "categoryNoProductsMessage": "This category is ready. Add the first product here so it appears directly under this category.",
   "back": "Back",
   "off": "Off",
   "offline": "Offline",
-
   "moreActions": "More actions",
   "productCountLabel": "{count} products",
   "@productCountLabel": {
@@ -392,7 +360,6 @@
       }
     }
   },
-
   "categoryDeletedSuccessfully": "Category deleted successfully",
   "deleteCategoryTitle": "Delete Category?",
   "deleteCategoryMessage": "\"{name}\" will be permanently deleted. This action cannot be undone.",
@@ -403,7 +370,6 @@
       }
     }
   },
-
   "addCashier": "Add Cashier",
   "userStatTotal": "Total",
   "userStatActive": "Active",
@@ -446,16 +412,13 @@
   "customerInactiveLabel": "Inactive",
   "customerSearchHint": "Search customers, phone, email...",
   "customerSalesPrefix": "Sales",
-
   "allUsers": "All Users",
   "activeUsers": "Active Users",
   "cashiers": "Cashiers",
   "managers": "Managers",
   "addUser": "Add User",
-
   "usersManagement": "Users Management",
   "usersManagementSubtitle": "Manage staff accounts, roles, shop access, and POS permissions.",
-
   "noUsersYet": "No users yet",
   "noUsersYetMessage": "Add your first user so your team can start using the POS.",
   "noActiveUsers": "No active users",
@@ -464,7 +427,6 @@
   "noCashiersFoundMessage": "No cashier accounts are currently available.",
   "noManagersFound": "No managers found",
   "noManagersFoundMessage": "No manager accounts are currently available.",
-
   "customers": "Customers",
   "customersSubtitle": "Manage customer profiles, phone numbers, loyalty, and purchase history.",
   "customerUpdatedSuccess": "Customer updated successfully",
@@ -516,7 +478,6 @@
       }
     }
   },
-
   "returnFindSale": "Find a sale to return",
   "returnFindSaleSubtitle": "Enter a receipt number or amount above",
   "returnSearchFailed": "Search failed",
@@ -541,7 +502,6 @@
   "receiptCopied": "Receipt number copied",
   "saleSearchHint": "Search receipt, amount, payment...",
   "amanaPosLabel": "AMANAPOS",
-
   "notificationsTitle": "Notifications",
   "posStatusOffline": "Offline",
   "posStatusSyncIssue": "Sync issue",
@@ -562,7 +522,6 @@
   },
   "loadingMore": "Loading more",
   "markAllRead": "Mark all read",
-
   "invExpiryExpired": "Expired",
   "invExpiryExpiringSoon": "Expiring Soon",
   "invHeroExport": "Export",
@@ -604,7 +563,6 @@
   "invAdjust": "Adjust",
   "invTransfer": "Transfer",
   "invVendorDeactivate": "Deactivate",
-
   "bizManageLabel": "MANAGE",
   "bizQuickLinksLabel": "QUICK LINKS",
   "bizShopsTitle": "Shops",
@@ -627,7 +585,6 @@
   "bizInfoSubtitle": "Basic profile and contact details",
   "bizDeactivateTitle": "Deactivate Business?",
   "bizFieldShopName": "Shop Name",
-
   "shopManagement": "Shop Management",
   "shopStatTotalShops": "Total Shops",
   "shopStatActive": "Active",
@@ -651,12 +608,10 @@
   "optional": "Optional",
   "khartoumCentreHint": "Khartoum Centre",
   "enterValidPhoneNumber": "Enter a valid phone number",
-
   "editShop": "Edit shop",
   "status": "Status",
   "address": "Address",
   "phone": "Phone",
-
   "createStaffAccountMessage": "Only cashier and manager accounts can be created here.",
   "fullNameHint": "Ali Hassan",
   "fullNameRequired": "Full name is required",
@@ -712,10 +667,8 @@
   },
   "invalidUserId": "Invalid user ID",
   "thisUser": "this user",
-
   "noCashiersYet": "No cashiers yet",
   "noCashiersYetDescription": "Add your first cashier so your team can start processing sales from the POS.",
-
   "yes": "Yes",
   "no": "No",
   "never": "Never",
@@ -727,7 +680,6 @@
   "cashierAccessHint": "Can process sales and use POS terminal",
   "adminAccessHint": "Can manage business settings and staff access",
   "staffAccountHint": "Staff account",
-
   "subtotal": "Subtotal",
   "total": "Total",
   "failedToLoadProducts": "Failed to load products",
@@ -784,7 +736,6 @@
       }
     }
   },
-
   "failedToLoadSales": "Failed to load sales",
   "searchReceiptAmountPaymentHint": "Search receipt, amount, payment...",
   "clearSearch": "Clear search",
@@ -845,7 +796,6 @@
   "receiptPdfShareHint": "The receipt will be shared as a PDF file. Choose WhatsApp from the share options.",
   "noItemDetailsAvailable": "No item details available",
   "wallet": "Wallet",
-
   "receipt": "Receipt",
   "amanaReceipt": "AmanaPOS Receipt",
   "salesReceipt": "Sales Receipt",
@@ -856,9 +806,7 @@
   "offlineSalePdfWarning": "Offline sale - final server confirmation may still be pending.",
   "thankYouForPurchase": "Thank you for your purchase.",
   "poweredByAmanaPOS": "Powered by AmanaPOS",
-
   "processReturn": "Process return",
-
   "returnSearchHint": "Receipt number, amount...",
   "returnSearchHelper": "Receipt number, amount, or customer name",
   "pleaseTryAgain": "Please try again",
@@ -871,7 +819,6 @@
       }
     }
   },
-
   "originalSale": "Original sale",
   "tapItemsToSelect": "Tap items to select",
   "refundTotal": "Refund total",
@@ -915,11 +862,9 @@
   "settingsProfileSubtitleFallback": "Name, email and contact details",
   "settingsSignOutTitle": "Sign out?",
   "settingsSignOutMessage": "Make sure all your sales are synced before signing out. Offline sales that have not synced will be lost.",
-
   "noBusinessesYet": "No businesses yet",
   "createFirstBusinessToGetStarted": "Create your first business to get started.",
   "addBusiness": "Add Business",
-
   "noStockEntriesYet": "No stock entries yet",
   "addStockToStartTracking": "Add stock for your products to start tracking inventory.",
   "noHealthyStockItems": "No healthy stock items",
@@ -929,10 +874,8 @@
   "noOutOfStockItems": "No out of stock items",
   "noProductsOutOfStock": "Great. No products are currently out of stock.",
   "addStock": "Add Stock",
-
   "noNotificationsYet": "No notifications yet",
   "allCaughtUpNewNotificationsWillAppearHere": "You're all caught up. New notifications will appear here.",
-
   "salesViewTransactions": "Transactions",
   "salesViewReports": "Reports & Statistics",
   "customer": "Customer",
@@ -957,7 +900,6 @@
   "reportsNetSales": "Net Sales",
   "reportsSalesCount": "Transactions",
   "searchSalesHistoryHint": "Search by receipt or customer",
-
   "taxLabel": "Tax",
   "taxWithRate": "Tax ({taxName} {taxRate}%)",
   "@taxWithRate": {
@@ -1022,7 +964,6 @@
   "posAddedToTicket": "Added to ticket",
   "posAddNote": "Add a note",
   "posNoteHint": "What is it for?",
-
   "signInTitle": "Sign in",
   "signInSubtitle": "Enter your mobile number. We'll text you a 6-digit code.",
   "signInInvalidNumber": "Enter a valid mobile number, for example 912 345 678.",
@@ -1114,9 +1055,7 @@
     }
   },
   "pinBiometricNotNow": "Not now",
-
   "menuLock": "Lock",
-
   "commonLoading": "Loading",
   "homeStatusLive": "Live",
   "homeStatusCached": "Cached",
@@ -2781,11 +2720,29 @@
   "plError": "The code could not be made. Try again.",
   "oaTitle": "Owner approval",
   "oaAsk": "Ask the owner to type their PIN {what}.",
-  "@oaAsk": {"placeholders": {"what": {"type": "String"}}},
+  "@oaAsk": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
   "oaWrong": "Wrong PIN. {n} tries left.",
-  "@oaWrong": {"placeholders": {"n": {"type": "int"}}},
+  "@oaWrong": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "oaLocked": "Too many tries. Wait {s} seconds.",
-  "@oaLocked": {"placeholders": {"s": {"type": "int"}}},
+  "@oaLocked": {
+    "placeholders": {
+      "s": {
+        "type": "int"
+      }
+    }
+  },
   "oaNoOwner": "No owner PIN is saved on this phone. The owner needs to sign in here once and set a PIN.",
   "oaOk": "OK",
   "oaWhatDiscount": "to give a discount",
@@ -2804,7 +2761,13 @@
   "cnConfirm": "Cancel sale",
   "cnCancelled": "Cancelled",
   "cnReasonLine": "Reason: {r}",
-  "@cnReasonLine": {"placeholders": {"r": {"type": "String"}}},
+  "@cnReasonLine": {
+    "placeholders": {
+      "r": {
+        "type": "String"
+      }
+    }
+  },
   "cnWaiting": "Waiting to sync. Stock returns when it does.",
   "cnHasRefund": "This sale has a refund, so it cannot be cancelled.",
   "cnDone": "Sale cancelled",
@@ -2936,5 +2899,462 @@
   "errNotFound": "We couldn't find what you were looking for.",
   "errConflict": "That action conflicts with existing data. Please refresh and try again.",
   "errTooMany": "Too many attempts. Please wait a moment and try again.",
-  "errServerTrouble": "The server is having trouble right now. Please try again shortly."
+  "errServerTrouble": "The server is having trouble right now. Please try again shortly.",
+  "skCount": "Count",
+  "skAll": "All",
+  "skAdd": "Add",
+  "skOut": "Out",
+  "skLowMin": "Low · min {n}",
+  "@skLowMin": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skInStock": "in stock",
+  "skExpired": "Expired {n} days ago",
+  "@skExpired": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skExpiresIn": "Expires in {n} days",
+  "@skExpiresIn": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skExpiresToday": "Expires today",
+  "skUnits": "{n} units",
+  "@skUnits": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skAllStockedTitle": "Everything is stocked",
+  "skAllStockedBody": "Nothing is low or out right now. Search or open All to see every product.",
+  "skNothingExpiring": "Nothing is close to expiring.",
+  "skOpenExpiryReport": "Open full expiry report",
+  "skNoMatch": "No product matches your search.",
+  "skNoProducts": "No products track stock yet.",
+  "skRecent": "Recently added",
+  "skLowOrOut": "Low or out of stock",
+  "skAddedVisit": "Added in this visit",
+  "skAddedBanner": "Added {n} to {name}",
+  "@skAddedBanner": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skUndo": "Undo",
+  "skDone": "Done",
+  "skProductsAdded": "{n} products added",
+  "@skProductsAdded": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skProductAdded": "1 product added",
+  "skUnitsTotal": "{n} units in total",
+  "@skUnitsTotal": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skFilterCounted": "Counted",
+  "skFilterNotCounted": "Not counted",
+  "skFilterDifferent": "Different",
+  "skCountNone": "Nothing here yet.",
+  "xrTitle": "Expiry",
+  "xrHeadlineWeek": "Expires in the next 7 days",
+  "xrAtCost": "at cost",
+  "xrBatchesUnits": "{b} batches, {u} units.",
+  "@xrBatchesUnits": {
+    "placeholders": {
+      "b": {
+        "type": "String"
+      },
+      "u": {
+        "type": "String"
+      }
+    }
+  },
+  "xrExpiredSummary": "{b} batches ({u} units) already expired.",
+  "@xrExpiredSummary": {
+    "placeholders": {
+      "b": {
+        "type": "String"
+      },
+      "u": {
+        "type": "String"
+      }
+    }
+  },
+  "xrNothingWeek": "Nothing expires in the next 7 days.",
+  "xrRange14": "2 weeks",
+  "xrRange30": "30 days",
+  "xrRange90": "90 days",
+  "xrExpiringIn": "expiring in {n} days",
+  "@xrExpiringIn": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "xrLegendExpired": "Expired",
+  "xrLegendWeek": "Within 7 days",
+  "xrLegendLater": "Later",
+  "xrEarlier": "Earlier",
+  "xrToday": "Today",
+  "xrPlusDays": "+{n} d",
+  "@xrPlusDays": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "xrScrubHint": "Drag across the chart. The list shows that day.",
+  "xrBatchesCount": "{n} batches",
+  "@xrBatchesCount": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "xrNoBatchesBar": "No batches in this period.",
+  "xrChartSemantics": "Expiry chart. {summary}",
+  "@xrChartSemantics": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "xrWhatFirst": "What to do first",
+  "xrTipRemove": "Remove {n} expired batches",
+  "@xrTipRemove": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "xrTipRemoveBody": "before they are sold by mistake.",
+  "xrUnitsCost": "{u} units, {c}",
+  "@xrUnitsCost": {
+    "placeholders": {
+      "u": {
+        "type": "String"
+      },
+      "c": {
+        "type": "String"
+      }
+    }
+  },
+  "xrTipWont": "{name} will not sell out in time.",
+  "@xrTipWont": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "xrTipWontBody": "{qty} units, {days} days left, you sell about {rate} a day.",
+  "@xrTipWontBody": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "xrTipWontNoSales": "{qty} units, {days} days left, no sales in the last 30 days.",
+  "@xrTipWontNoSales": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "xrTipWontLoss": "About {n} units will expire",
+  "@xrTipWontLoss": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "xrTipsNone": "Nothing needs action right now.",
+  "xrByCategory": "By category",
+  "xrCatSubCost": "Cost of batches expired or expiring in the next {n} days",
+  "@xrCatSubCost": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "xrCatSubUnits": "Units of batches expired or expiring in the next {n} days",
+  "@xrCatSubUnits": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "xrOther": "Other",
+  "xrNoCategory": "No category",
+  "xrForecastTitle": "Will it sell in time?",
+  "xrForecastSub": "Stock against your sales of the last 30 days",
+  "xrForecastRow": "{qty} units, {days} days left",
+  "@xrForecastRow": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "xrWillSellExpire": "{s} will sell, {e} will expire",
+  "@xrWillSellExpire": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      },
+      "e": {
+        "type": "String"
+      }
+    }
+  },
+  "xrAllWillSell": "All will sell",
+  "xrNoSalesNote": "No sales in the last 30 days",
+  "xrForecastEmpty": "No batches are about to expire.",
+  "xrSeeAll": "See all batches",
+  "xrAllBatches": "All batches",
+  "xrFilterExpired": "Expired",
+  "xrFilterWeek": "7 days",
+  "xrFilterMonth": "30 days",
+  "xrDetails": "Details",
+  "xrUnitsWord": "units",
+  "xrBatchOn": "Batch {date}",
+  "@xrBatchOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "xrNoBatches": "No batches match.",
+  "rpPeriodToday": "today",
+  "rpPeriodYesterday": "yesterday",
+  "rpPeriodWeek": "this week",
+  "rpPeriodMonth": "this month",
+  "rpPeriodRange": "in this range",
+  "rpHeadNet": "Net sales {period}",
+  "@rpHeadNet": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "rpHeadCount": "Sales {period}",
+  "@rpHeadCount": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "rpVsYesterday": "vs yesterday",
+  "rpVsDayBefore": "vs the day before",
+  "rpVsLastWeek": "vs last week",
+  "rpVsLastMonth": "vs last month",
+  "rpVsPrevious": "vs the previous period",
+  "rpSalesWord": "sales",
+  "rpSalesOnly": "{count, plural, =1{1 sale} other{{count} sales}}",
+  "@rpSalesOnly": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rpLegendThis": "This period",
+  "rpLegendLast": "Last period",
+  "rpChartSemantics": "Sales chart. {value}",
+  "@rpChartSemantics": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rpStoodOut": "What stood out",
+  "rpInsBestDayLead": "{day} was your best day",
+  "@rpInsBestDayLead": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "rpInsBestDayRest": ", {pct}% above a usual day.",
+  "@rpInsBestDayRest": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "rpInsRefundsUp": "Returns rose {pct}%",
+  "@rpInsRefundsUp": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "rpInsRefundsDown": "Returns fell {pct}%",
+  "@rpInsRefundsDown": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "rpInsRefundsNew": "Returns appeared",
+  "rpInsRefundsMoney": ": {amount} from {count} returns.",
+  "@rpInsRefundsMoney": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "rpInsRefundsCount": ": {count} returns.",
+  "@rpInsRefundsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "rpInsPeakLead": "Busiest hours: {from} to {to}",
+  "@rpInsPeakLead": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "rpInsPeakRest": ". They brought {pct}% of the sales.",
+  "@rpInsPeakRest": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "rpWhereMoney": "Where the money came from",
+  "rpWhereSales": "How the sales were paid",
+  "rpPaySub": "{net} net · {gross} gross",
+  "@rpPaySub": {
+    "placeholders": {
+      "net": {
+        "type": "String"
+      },
+      "gross": {
+        "type": "String"
+      }
+    }
+  },
+  "rpBestSellers": "Best sellers",
+  "rpBySales": "By sales value",
+  "rpByQty": "By quantity",
+  "rpSeeAllProducts": "See all products",
+  "rpAllProducts": "All products",
+  "rpSearchProducts": "Search products",
+  "rpSortValue": "By value",
+  "rpSortQty": "By quantity",
+  "rpSlowMovers": "Slow movers",
+  "rpSlowNote": "The lowest sellers among the products this report lists. Products that sold nothing are not in the list.",
+  "rpNoProductMatch": "No product matches",
+  "rpPeakSub": "Peak: {from} to {to}, {pct}% of sales",
+  "@rpPeakSub": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "rpBusiestDaySub": "Busiest day: {day}",
+  "@rpBusiestDaySub": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "rpUpdatedOffline": "Updated {time}, offline",
+  "@rpUpdatedOffline": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "rsTitle": "Share report",
+  "rsFailed": "Could not prepare the report. Try again.",
+  "rsCountVariance": "Count differences",
+  "rsMoreLines": "+{n} more",
+  "@rsMoreLines": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "sfShareSummary": "Share summary"
 }

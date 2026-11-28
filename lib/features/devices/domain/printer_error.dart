@@ -16,5 +16,6 @@ class PrinterException implements Exception {
   const PrinterException(this.error, [this.cause]);
 
   @override
-  String toString() => 'PrinterException($error${cause == null ? '' : ', $cause'})';
+  String toString() =>
+      'PrinterException($error${cause == null ? '' : ', $cause'})';
 }

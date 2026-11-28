@@ -11,7 +11,8 @@ class CameraScannerView extends StatelessWidget {
   final VoidCallback onBackPressed;
   final VoidCallback onTorchPressed;
 
-  const CameraScannerView({super.key,
+  const CameraScannerView({
+    super.key,
     required this.controller,
     required this.scanLineAnimation,
     required this.onDetect,
@@ -38,7 +39,7 @@ class CameraScannerView extends StatelessWidget {
           child: CustomPaint(
             painter: ScannerOverlayPainter(),
             child: const SizedBox.expand(),
-          )
+          ),
         ),
 
         ScanLine(animation: scanLineAnimation),
@@ -71,21 +72,15 @@ class CameraScannerView extends StatelessWidget {
     );
   }
 
-
-  Widget scannerInstruction(){
+  Widget scannerInstruction() {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.black.withOpacity(0.32),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.08),
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.08)),
       ),
       child: const Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 12,
-        ),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Text(
           'Place the barcode inside the frame',
           textAlign: TextAlign.center,
@@ -104,7 +99,7 @@ class CameraScannerView extends StatelessWidget {
   Widget circleActionButton({
     required IconData icon,
     required VoidCallback onTap,
-  }){
+  }) {
     return Material(
       color: Colors.black.withOpacity(0.42),
       shape: const CircleBorder(),
@@ -114,11 +109,7 @@ class CameraScannerView extends StatelessWidget {
         child: SizedBox(
           width: 48,
           height: 48,
-          child: Icon(
-            icon,
-            color: Colors.white,
-            size: 24,
-          ),
+          child: Icon(icon, color: Colors.white, size: 24),
         ),
       ),
     );

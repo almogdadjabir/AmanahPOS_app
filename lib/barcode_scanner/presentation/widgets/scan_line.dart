@@ -6,9 +6,7 @@ class ScanLine extends StatelessWidget {
 
   final Animation<double> animation;
 
-  const ScanLine({super.key,
-    required this.animation,
-  });
+  const ScanLine({super.key, required this.animation});
 
   @override
   Widget build(BuildContext context) {

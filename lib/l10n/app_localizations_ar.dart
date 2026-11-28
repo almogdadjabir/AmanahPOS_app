@@ -5732,4 +5732,482 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errServerTrouble => 'الخادم يواجه مشكلة حاليًا. حاول بعد قليل.';
+
+  @override
+  String get skCount => 'جرد';
+
+  @override
+  String get skAll => 'الكل';
+
+  @override
+  String get skAdd => 'إضافة';
+
+  @override
+  String get skOut => 'نفد';
+
+  @override
+  String skLowMin(String n) {
+    return 'منخفض · الحد $n';
+  }
+
+  @override
+  String get skInStock => 'متوفر';
+
+  @override
+  String skExpired(String n) {
+    return 'انتهى منذ $n يوم';
+  }
+
+  @override
+  String skExpiresIn(String n) {
+    return 'ينتهي بعد $n يوم';
+  }
+
+  @override
+  String get skExpiresToday => 'ينتهي اليوم';
+
+  @override
+  String skUnits(String n) {
+    return '$n وحدة';
+  }
+
+  @override
+  String get skAllStockedTitle => 'كل شيء متوفر';
+
+  @override
+  String get skAllStockedBody =>
+      'لا شيء منخفض أو نافد الآن. ابحث أو افتح الكل لرؤية كل المنتجات.';
+
+  @override
+  String get skNothingExpiring => 'لا شيء قريب من الانتهاء.';
+
+  @override
+  String get skOpenExpiryReport => 'فتح تقرير الانتهاء الكامل';
+
+  @override
+  String get skNoMatch => 'لا يوجد منتج يطابق بحثك.';
+
+  @override
+  String get skNoProducts => 'لا توجد منتجات تتبع المخزون بعد.';
+
+  @override
+  String get skRecent => 'أضيفت مؤخرًا';
+
+  @override
+  String get skLowOrOut => 'منخفض أو نافد';
+
+  @override
+  String get skAddedVisit => 'أضيفت في هذه الزيارة';
+
+  @override
+  String skAddedBanner(String n, String name) {
+    return 'أضيف $n إلى $name';
+  }
+
+  @override
+  String get skUndo => 'تراجع';
+
+  @override
+  String get skDone => 'تم';
+
+  @override
+  String skProductsAdded(String n) {
+    return 'أضيف $n منتج';
+  }
+
+  @override
+  String get skProductAdded => 'أضيف منتج واحد';
+
+  @override
+  String skUnitsTotal(String n) {
+    return '$n وحدة في المجموع';
+  }
+
+  @override
+  String get skFilterCounted => 'تم جرده';
+
+  @override
+  String get skFilterNotCounted => 'لم يجرد';
+
+  @override
+  String get skFilterDifferent => 'مختلف';
+
+  @override
+  String get skCountNone => 'لا شيء هنا بعد.';
+
+  @override
+  String get xrTitle => 'الصلاحية';
+
+  @override
+  String get xrHeadlineWeek => 'تنتهي خلال 7 أيام';
+
+  @override
+  String get xrAtCost => 'بالتكلفة';
+
+  @override
+  String xrBatchesUnits(String b, String u) {
+    return '$b دفعة، $u وحدة.';
+  }
+
+  @override
+  String xrExpiredSummary(String b, String u) {
+    return '$b دفعة ($u وحدة) منتهية بالفعل.';
+  }
+
+  @override
+  String get xrNothingWeek => 'لا شيء ينتهي خلال 7 أيام.';
+
+  @override
+  String get xrRange14 => 'أسبوعان';
+
+  @override
+  String get xrRange30 => '30 يوم';
+
+  @override
+  String get xrRange90 => '90 يوم';
+
+  @override
+  String xrExpiringIn(String n) {
+    return 'تنتهي خلال $n يوم';
+  }
+
+  @override
+  String get xrLegendExpired => 'منتهية';
+
+  @override
+  String get xrLegendWeek => 'خلال 7 أيام';
+
+  @override
+  String get xrLegendLater => 'لاحقًا';
+
+  @override
+  String get xrEarlier => 'أقدم';
+
+  @override
+  String get xrToday => 'اليوم';
+
+  @override
+  String xrPlusDays(String n) {
+    return '+$n يوم';
+  }
+
+  @override
+  String get xrScrubHint => 'اسحب على الرسم. تعرض القائمة ذلك اليوم.';
+
+  @override
+  String xrBatchesCount(String n) {
+    return '$n دفعة';
+  }
+
+  @override
+  String get xrNoBatchesBar => 'لا توجد دفعات في هذه الفترة.';
+
+  @override
+  String xrChartSemantics(String summary) {
+    return 'رسم الصلاحية. $summary';
+  }
+
+  @override
+  String get xrWhatFirst => 'ماذا تفعل أولًا';
+
+  @override
+  String xrTipRemove(String n) {
+    return 'أزل $n دفعة منتهية';
+  }
+
+  @override
+  String get xrTipRemoveBody => 'قبل أن تُباع بالخطأ.';
+
+  @override
+  String xrUnitsCost(String u, String c) {
+    return '$u وحدة، $c';
+  }
+
+  @override
+  String xrTipWont(String name) {
+    return '$name لن يُباع بالكامل في الوقت المناسب.';
+  }
+
+  @override
+  String xrTipWontBody(String qty, String days, String rate) {
+    return '$qty وحدة، متبقي $days يوم، تبيع حوالي $rate في اليوم.';
+  }
+
+  @override
+  String xrTipWontNoSales(String qty, String days) {
+    return '$qty وحدة، متبقي $days يوم، دون مبيعات في آخر 30 يومًا.';
+  }
+
+  @override
+  String xrTipWontLoss(String n) {
+    return 'ستنتهي صلاحية حوالي $n وحدة';
+  }
+
+  @override
+  String get xrTipsNone => 'لا شيء يحتاج إلى إجراء الآن.';
+
+  @override
+  String get xrByCategory => 'حسب الفئة';
+
+  @override
+  String xrCatSubCost(String n) {
+    return 'تكلفة الدفعات المنتهية أو التي تنتهي خلال $n يوم';
+  }
+
+  @override
+  String xrCatSubUnits(String n) {
+    return 'وحدات الدفعات المنتهية أو التي تنتهي خلال $n يوم';
+  }
+
+  @override
+  String get xrOther => 'أخرى';
+
+  @override
+  String get xrNoCategory => 'بدون فئة';
+
+  @override
+  String get xrForecastTitle => 'هل سيُباع في الوقت المناسب؟';
+
+  @override
+  String get xrForecastSub => 'المخزون مقابل مبيعاتك في آخر 30 يومًا';
+
+  @override
+  String xrForecastRow(String qty, String days) {
+    return '$qty وحدة، متبقي $days يوم';
+  }
+
+  @override
+  String xrWillSellExpire(String s, String e) {
+    return 'سيُباع $s، وستنتهي صلاحية $e';
+  }
+
+  @override
+  String get xrAllWillSell => 'سيُباع الكل';
+
+  @override
+  String get xrNoSalesNote => 'لا مبيعات في آخر 30 يومًا';
+
+  @override
+  String get xrForecastEmpty => 'لا توجد دفعات على وشك الانتهاء.';
+
+  @override
+  String get xrSeeAll => 'عرض كل الدفعات';
+
+  @override
+  String get xrAllBatches => 'كل الدفعات';
+
+  @override
+  String get xrFilterExpired => 'منتهية';
+
+  @override
+  String get xrFilterWeek => '7 أيام';
+
+  @override
+  String get xrFilterMonth => '30 يوم';
+
+  @override
+  String get xrDetails => 'التفاصيل';
+
+  @override
+  String get xrUnitsWord => 'وحدة';
+
+  @override
+  String xrBatchOn(String date) {
+    return 'دفعة $date';
+  }
+
+  @override
+  String get xrNoBatches => 'لا توجد دفعات مطابقة.';
+
+  @override
+  String get rpPeriodToday => 'اليوم';
+
+  @override
+  String get rpPeriodYesterday => 'أمس';
+
+  @override
+  String get rpPeriodWeek => 'هذا الأسبوع';
+
+  @override
+  String get rpPeriodMonth => 'هذا الشهر';
+
+  @override
+  String get rpPeriodRange => 'في هذه الفترة';
+
+  @override
+  String rpHeadNet(String period) {
+    return 'صافي المبيعات $period';
+  }
+
+  @override
+  String rpHeadCount(String period) {
+    return 'المبيعات $period';
+  }
+
+  @override
+  String get rpVsYesterday => 'مقارنة بأمس';
+
+  @override
+  String get rpVsDayBefore => 'مقارنة باليوم السابق';
+
+  @override
+  String get rpVsLastWeek => 'مقارنة بالأسبوع الماضي';
+
+  @override
+  String get rpVsLastMonth => 'مقارنة بالشهر الماضي';
+
+  @override
+  String get rpVsPrevious => 'مقارنة بالفترة السابقة';
+
+  @override
+  String get rpSalesWord => 'عملية';
+
+  @override
+  String rpSalesOnly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عملية بيع',
+      many: '$count عملية بيع',
+      few: '$count عمليات بيع',
+      two: 'عمليتا بيع',
+      one: 'عملية بيع واحدة',
+      zero: 'لا عمليات بيع',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rpLegendThis => 'هذه الفترة';
+
+  @override
+  String get rpLegendLast => 'الفترة السابقة';
+
+  @override
+  String rpChartSemantics(String value) {
+    return 'مخطط المبيعات. $value';
+  }
+
+  @override
+  String get rpStoodOut => 'أبرز ما حدث';
+
+  @override
+  String rpInsBestDayLead(String day) {
+    return '$day كان أفضل أيامك';
+  }
+
+  @override
+  String rpInsBestDayRest(String pct) {
+    return '، بزيادة $pct% عن اليوم المعتاد.';
+  }
+
+  @override
+  String rpInsRefundsUp(String pct) {
+    return 'ارتفعت المرتجعات $pct%';
+  }
+
+  @override
+  String rpInsRefundsDown(String pct) {
+    return 'انخفضت المرتجعات $pct%';
+  }
+
+  @override
+  String get rpInsRefundsNew => 'ظهرت مرتجعات';
+
+  @override
+  String rpInsRefundsMoney(String amount, String count) {
+    return ': $amount من $count مرتجعات.';
+  }
+
+  @override
+  String rpInsRefundsCount(String count) {
+    return ': $count مرتجعات.';
+  }
+
+  @override
+  String rpInsPeakLead(String from, String to) {
+    return 'أكثر الساعات ازدحامًا: من $from إلى $to';
+  }
+
+  @override
+  String rpInsPeakRest(String pct) {
+    return '. جاء فيها $pct% من المبيعات.';
+  }
+
+  @override
+  String get rpWhereMoney => 'من أين جاءت الأموال';
+
+  @override
+  String get rpWhereSales => 'كيف تم الدفع';
+
+  @override
+  String rpPaySub(String net, String gross) {
+    return '$net صافي · $gross إجمالي';
+  }
+
+  @override
+  String get rpBestSellers => 'الأكثر مبيعًا';
+
+  @override
+  String get rpBySales => 'حسب قيمة المبيعات';
+
+  @override
+  String get rpByQty => 'حسب الكمية';
+
+  @override
+  String get rpSeeAllProducts => 'عرض كل المنتجات';
+
+  @override
+  String get rpAllProducts => 'كل المنتجات';
+
+  @override
+  String get rpSearchProducts => 'ابحث في المنتجات';
+
+  @override
+  String get rpSortValue => 'حسب القيمة';
+
+  @override
+  String get rpSortQty => 'حسب الكمية';
+
+  @override
+  String get rpSlowMovers => 'الأبطأ مبيعًا';
+
+  @override
+  String get rpSlowNote =>
+      'الأقل مبيعًا بين المنتجات التي يعرضها هذا التقرير. المنتجات التي لم تُبع لا تظهر في القائمة.';
+
+  @override
+  String get rpNoProductMatch => 'لا يوجد منتج مطابق';
+
+  @override
+  String rpPeakSub(String from, String to, String pct) {
+    return 'الذروة: من $from إلى $to، $pct% من المبيعات';
+  }
+
+  @override
+  String rpBusiestDaySub(String day) {
+    return 'أكثر الأيام ازدحامًا: $day';
+  }
+
+  @override
+  String rpUpdatedOffline(String time) {
+    return 'آخر تحديث $time، بدون اتصال';
+  }
+
+  @override
+  String get rsTitle => 'مشاركة التقرير';
+
+  @override
+  String get rsFailed => 'تعذّر تجهيز التقرير. حاول مرة أخرى.';
+
+  @override
+  String get rsCountVariance => 'فروقات الجرد';
+
+  @override
+  String rsMoreLines(String n) {
+    return '+$n أخرى';
+  }
+
+  @override
+  String get sfShareSummary => 'مشاركة الملخص';
 }

@@ -52,8 +52,9 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('percent: shows the new total and returns the discount',
-      (t) async {
+  testWidgets('percent: shows the new total and returns the discount', (
+    t,
+  ) async {
     await open(t);
     expect(t.widget<AppButton>(find.byType(AppButton)).onPressed, isNull);
     await t.enterText(find.byType(TextField), '10');
@@ -74,14 +75,18 @@ void main() {
     expect(t.widget<AppButton>(find.byType(AppButton)).onPressed, isNull);
   });
 
-  testWidgets('amount above the base is refused, a fair one is accepted',
-      (t) async {
+  testWidgets('amount above the base is refused, a fair one is accepted', (
+    t,
+  ) async {
     await open(t);
     await t.tap(find.text('Amount'));
     await t.pump();
     await t.enterText(find.byType(TextField), '25');
     await t.pump();
-    expect(find.text('The discount cannot be more than 20.00.'), findsOneWidget);
+    expect(
+      find.text('The discount cannot be more than 20.00.'),
+      findsOneWidget,
+    );
     await t.enterText(find.byType(TextField), '5');
     await t.pump();
     expect(find.text('Apply 5.00 off'), findsOneWidget);

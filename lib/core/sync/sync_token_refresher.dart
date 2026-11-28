@@ -6,7 +6,6 @@ import 'package:dio/dio.dart';
 import '../../common/services/local/local_storage.dart';
 import '../../config/constants.dart';
 import '../../features/pin/data/pin_vault_service.dart';
-import '../../utilities/dependencies_provider.dart' show getIt;
 import 'sync_engine.dart' show RefreshOutcome;
 
 /// Refreshes the access token for the sync engine (its `refreshToken`
@@ -144,13 +143,17 @@ class SyncTokenRefresher {
         _storage.save(Constants.refreshToken, refresh),
     ]);
     if (refresh is String && refresh.isNotEmpty) {
+      // Built from the same storage, NOT from getIt: this also runs in the
+      // background sync isolate where getIt is empty. A skipped update left
+      // the PIN / Face ID vault on a refresh token the server had already
+      // rotated out, and the next unlock restored it and signed the user out.
       try {
-        await getIt<PinVaultService>().updateTokens(
+        await PinVaultService(_storage).updateTokens(
           oldRefresh: sent,
           access: access,
           refresh: refresh,
         );
-      } catch (_) {} // vault unavailable (e.g. background isolate)
+      } catch (_) {}
     }
     return RefreshOutcome.refreshed;
   }

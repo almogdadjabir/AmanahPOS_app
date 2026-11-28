@@ -11,7 +11,9 @@ abstract final class Cents {
     final frac = m.group(3) ?? '';
     if (whole.isEmpty && frac.isEmpty) return null;
     final f = frac.padRight(3, '0');
-    var cents = BigInt.parse('${whole.isEmpty ? '0' : whole}${f.substring(0, 2)}');
+    var cents = BigInt.parse(
+      '${whole.isEmpty ? '0' : whole}${f.substring(0, 2)}',
+    );
     if (int.parse(f[2]) >= 5) cents += BigInt.one;
     if (m.group(1) == '-') {
       if (!allowNegative) return null;
@@ -64,8 +66,13 @@ class CashParts {
 /// Expected drawer cash and the count difference. Pure money maths.
 abstract final class CashExpectation {
   static BigInt expected(CashParts p) =>
-      p.opening + p.cashSales + p.debtPayments + p.payIns -
-      p.refunds - p.cancels - p.payOuts;
+      p.opening +
+      p.cashSales +
+      p.debtPayments +
+      p.payIns -
+      p.refunds -
+      p.cancels -
+      p.payOuts;
 
   /// Counted minus expected: negative means cash is missing.
   static BigInt difference(BigInt counted, BigInt expected) =>

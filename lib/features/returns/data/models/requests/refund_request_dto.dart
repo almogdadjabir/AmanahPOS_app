@@ -12,9 +12,9 @@ class RefundRequestDto {
   });
 
   Map<String, dynamic> toJson() => {
-        'items': items.map((i) => i.toJson()).toList(),
-        if (notes != null && notes!.isNotEmpty) 'notes': notes,
-      };
+    'items': items.map((i) => i.toJson()).toList(),
+    if (notes != null && notes!.isNotEmpty) 'notes': notes,
+  };
 }
 
 class RefundItemDto {
@@ -24,8 +24,5 @@ class RefundItemDto {
 
   const RefundItemDto({required this.itemId, required this.quantity});
 
-  Map<String, dynamic> toJson() => {
-        'item_id': itemId,
-        'quantity': quantity,
-      };
+  Map<String, dynamic> toJson() => {'item_id': itemId, 'quantity': quantity};
 }

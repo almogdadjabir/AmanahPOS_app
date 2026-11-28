@@ -92,7 +92,9 @@ void main() {
   });
 
   test('isSynced is false when offline pending', () {
-    expect(buildReceiptDoc(_sale(offline: true), business: _biz).isSynced,
-        isFalse);
+    expect(
+      buildReceiptDoc(_sale(offline: true), business: _biz).isSynced,
+      isFalse,
+    );
   });
 }

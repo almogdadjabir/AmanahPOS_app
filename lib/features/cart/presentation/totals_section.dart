@@ -164,7 +164,10 @@ class TotalsSection extends StatelessWidget {
                     isTotal: true,
                   ),
                   const SizedBox(height: AppDims.s2),
-                  TotalRow(label: tr.taxIncluded, value: money(state.taxAmount)),
+                  TotalRow(
+                    label: tr.taxIncluded,
+                    value: money(state.taxAmount),
+                  ),
                 ] else ...[
                   TotalRow(
                     label: tr.subtotal,

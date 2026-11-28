@@ -57,5 +57,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'amanapos.firebasestorage.app',
     measurementId: 'G-9WGRL8TSJB',
   );
-
 }

@@ -311,8 +311,36 @@ class PinBloc extends Bloc<PinEvent, PinState> {
     PinUserRecord match,
     Emitter<PinState> emit,
   ) async {
-    await cache.save(Constants.authToken, match.accessToken);
-    await cache.save(Constants.refreshToken, match.refreshToken);
+    // The vault copy of the tokens can lag behind the live session (a refresh
+    // rotated them and the vault missed it). Restoring a rotated-out refresh
+    // token signs the user out on the next call. When the live session on this
+    // device already belongs to the same user, keep its tokens and bring the
+    // vault up to date instead.
+    var restore = true;
+    try {
+      final liveRefresh = await cache.getValue(Constants.refreshToken);
+      final liveAccess = await cache.getValue(Constants.authToken);
+      final cached = await cache.getObject(Constants.cachedProfile);
+      final cachedId = cached is Map ? cached['id']?.toString() : null;
+      if (liveRefresh != null &&
+          liveRefresh.isNotEmpty &&
+          liveAccess != null &&
+          cachedId != null &&
+          cachedId == match.userId) {
+        restore = false;
+        if (liveRefresh != match.refreshToken) {
+          await vault.updateTokens(
+            oldRefresh: match.refreshToken,
+            access: liveAccess,
+            refresh: liveRefresh,
+          );
+        }
+      }
+    } catch (_) {}
+    if (restore) {
+      await cache.save(Constants.authToken, match.accessToken);
+      await cache.save(Constants.refreshToken, match.refreshToken);
+    }
     await cache.save(Constants.xTenantID, match.tenantId);
     authBloc.add(OnLoadProfileEvent(user: User.fromJson(match.profileJson)));
     emit(state.copyWith(phase: PinPhase.success, unlockedUser: match));

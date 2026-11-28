@@ -15,12 +15,8 @@ OutboxEntry sent(String entity, String op, String id) => OutboxEntry(
   payload: const {},
 );
 
-PushResult res(PushStatus s, {String? code, String? message}) => PushResult(
-  mutationId: 'm',
-  status: s,
-  code: code,
-  message: message,
-);
+PushResult res(PushStatus s, {String? code, String? message}) =>
+    PushResult(mutationId: 'm', status: s, code: code, message: message);
 
 void main() {
   test('both entities are registered', () {
@@ -34,13 +30,20 @@ void main() {
     final db = await odb.database;
     addTearDown(db.close);
     await db.insert('shifts', {
-      'id': 's1', 'shop_id': 'x', 'opened_at': '2026-01-01T00:00:00Z',
+      'id': 's1',
+      'shop_id': 'x',
+      'opened_at': '2026-01-01T00:00:00Z',
     });
     await db.insert('shifts', {
-      'id': 's2', 'shop_id': 'x', 'opened_at': '2026-01-01T00:00:00Z',
+      'id': 's2',
+      'shop_id': 'x',
+      'opened_at': '2026-01-01T00:00:00Z',
     });
     await db.insert('cash_movements', {
-      'id': 'm1', 'shift_id': 's1', 'kind': 'pay_in', 'amount': '1',
+      'id': 'm1',
+      'shift_id': 's1',
+      'kind': 'pay_in',
+      'amount': '1',
       'occurred_at': '2026-01-01T00:00:00Z',
     });
     final shift = ShiftApplier.shift();
@@ -48,13 +51,20 @@ void main() {
 
     await db.transaction((t) async {
       await shift.onPushResult(
-          t, sent('shift', 'open', 's1'), res(PushStatus.applied));
+        t,
+        sent('shift', 'open', 's1'),
+        res(PushStatus.applied),
+      );
       await shift.onPushResult(
-          t,
-          sent('shift', 'open', 's2'),
-          res(PushStatus.rejected, code: 'not_allowed', message: 'No'));
+        t,
+        sent('shift', 'open', 's2'),
+        res(PushStatus.rejected, code: 'not_allowed', message: 'No'),
+      );
       await move.onPushResult(
-          t, sent('cash_movement', 'create', 'm1'), res(PushStatus.duplicate));
+        t,
+        sent('cash_movement', 'create', 'm1'),
+        res(PushStatus.duplicate),
+      );
     });
     String st(List<Map<String, Object?>> r) => r.single['sync_state'] as String;
     expect(st(await db.query('shifts', where: "id='s1'")), 'synced');
@@ -64,21 +74,28 @@ void main() {
     expect(st(await db.query('cash_movements')), 'synced');
   });
 
-  test('a rejected close keeps the shift usable and records the error',
-      () async {
-    final odb = await openTestDb();
-    final db = await odb.database;
-    addTearDown(db.close);
-    await db.insert('shifts', {
-      'id': 's1', 'shop_id': 'x', 'opened_at': '2026-01-01T00:00:00Z',
-      'sync_state': 'synced',
-    });
-    await db.transaction((t) => ShiftApplier.shift().onPushResult(
-        t,
-        sent('shift', 'close', 's1'),
-        res(PushStatus.rejected, code: 'validation_error')));
-    final r = (await db.query('shifts')).single;
-    expect(r['sync_state'], 'synced');
-    expect(r['error_code'], 'validation_error');
-  });
+  test(
+    'a rejected close keeps the shift usable and records the error',
+    () async {
+      final odb = await openTestDb();
+      final db = await odb.database;
+      addTearDown(db.close);
+      await db.insert('shifts', {
+        'id': 's1',
+        'shop_id': 'x',
+        'opened_at': '2026-01-01T00:00:00Z',
+        'sync_state': 'synced',
+      });
+      await db.transaction(
+        (t) => ShiftApplier.shift().onPushResult(
+          t,
+          sent('shift', 'close', 's1'),
+          res(PushStatus.rejected, code: 'validation_error'),
+        ),
+      );
+      final r = (await db.query('shifts')).single;
+      expect(r['sync_state'], 'synced');
+      expect(r['error_code'], 'validation_error');
+    },
+  );
 }

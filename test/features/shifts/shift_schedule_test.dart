@@ -82,9 +82,6 @@ void main() {
   test('not auto, or equal times: nothing', () {
     expect(eval(t(5, 9), mode: ShiftsMode.manual), isA<ScheduleNone>());
     expect(eval(t(5, 9), mode: ShiftsMode.off), isA<ScheduleNone>());
-    expect(
-      eval(t(5, 9), open: open8, close: open8),
-      isA<ScheduleNone>(),
-    );
+    expect(eval(t(5, 9), open: open8, close: open8), isA<ScheduleNone>());
   });
 }

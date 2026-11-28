@@ -8,7 +8,8 @@ import 'package:amana_pos/core/network/contract/retry_interceptor.dart';
 import 'package:amana_pos/features/sales_history/domain/cancel_sale_service.dart';
 import 'package:amana_pos/features/approval/domain/owner_approval_service.dart';
 import 'package:amana_pos/features/pairing/domain/pairing_service.dart';
-import 'package:amana_pos/features/stockcount/data/stock_count_reader.dart';
+import 'package:amana_pos/features/inventory/data/local/expiry_report_store.dart';
+import 'package:amana_pos/features/inventory/data/local/stock_list_store.dart';
 import 'package:amana_pos/features/debts/data/debt_reader.dart';
 import 'package:amana_pos/barcode_scanner/data/services/barcode_permission_service.dart';
 import 'package:amana_pos/core/features/business_features.dart';
@@ -549,8 +550,12 @@ class DependenciesProvider {
       return service;
     });
 
-    getIt.registerLazySingleton<StockCountReader>(
-      () => StockCountReader(db: getIt<OfflineDb>()),
+    getIt.registerLazySingleton<StockListStore>(
+      () => StockListStore(db: getIt<OfflineDb>()),
+    );
+
+    getIt.registerLazySingleton<ExpiryReportStore>(
+      () => ExpiryReportStore(db: getIt<OfflineDb>()),
     );
 
     getIt.registerLazySingleton<DebtReader>(

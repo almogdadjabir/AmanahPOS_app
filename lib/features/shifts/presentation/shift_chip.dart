@@ -67,9 +67,8 @@ class _ChipBodyState extends State<_ChipBody> with WidgetsBindingObserver {
           }
           final tr = context.tr;
           final colors = context.appColors;
-          final needs = s.open == null &&
-              s.features.cashDrawer &&
-              s.needsCount > 0;
+          final needs =
+              s.open == null && s.features.cashDrawer && s.needsCount > 0;
           final (String label, Color fg, Color bg) = s.open != null
               ? (
                   tr.sfChipOpen(shiftClock(s.open!.openedAt, s.offset)),
@@ -93,7 +92,10 @@ class _ChipBodyState extends State<_ChipBody> with WidgetsBindingObserver {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DecoratedBox(
-                    decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+                    decoration: BoxDecoration(
+                      color: fg,
+                      shape: BoxShape.circle,
+                    ),
                     child: const SizedBox(width: 7, height: 7),
                   ),
                   const SizedBox(width: AppDims.s2 - 1),

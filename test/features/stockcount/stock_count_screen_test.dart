@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/core/permissions/app_permissions.dart';
 import 'package:amana_pos/features/inventory/domain/stock_service.dart';
-import 'package:amana_pos/features/stockcount/data/stock_count_reader.dart';
+import 'package:amana_pos/features/inventory/data/local/stock_list_store.dart';
 import 'package:amana_pos/features/stockcount/presentation/stock_count_screen.dart';
+import 'package:amana_pos/features/reports_share/widgets/report_widgets.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
+import 'package:amana_pos/widgets/app_filter_chip.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -14,34 +16,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../inventory/stock_test_db.dart';
+
 class _Auth extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
 
 class _AuthState extends Mock implements AuthState {}
-
-class _Reader extends Fake implements StockCountReader {
-  _Reader(this.products);
-
-  final List<CountProduct> products;
-  Completer<List<CountProduct>>? gate;
-  var allCalls = 0;
-  Object? failWith;
-
-  @override
-  Future<List<CountProduct>> all(String shopId) async {
-    allCalls++;
-    final g = gate;
-    if (g != null) return g.future;
-    if (failWith != null) throw failWith!;
-    return products;
-  }
-
-  @override
-  Future<List<CountProduct>> search(
-    String query,
-    String shopId, {
-    int limit = 8,
-  }) async => const [];
-}
 
 class _Service extends Fake implements StockService {
   var applyCalls = 0;
@@ -58,24 +37,24 @@ class _Service extends Fake implements StockService {
   }
 }
 
-CountProduct _p(int i, {String system = '3'}) => CountProduct(
-  id: 'p$i',
-  name: 'Product $i',
-  barcode: '',
-  sku: '',
-  tracked: true,
-  system: BigInt.parse(system) * BigInt.from(1000),
-);
+Future<void> _real(WidgetTester t, [int ms = 20]) async {
+  for (var i = 0; i < 8; i++) {
+    await t.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
+    await t.pump(const Duration(milliseconds: 20));
+  }
+}
 
 void main() {
   Future<void> pump(
     WidgetTester t, {
-    required _Reader reader,
     required _Service service,
+    int products = 300,
   }) async {
     t.view.physicalSize = const Size(800, 1600);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
+    final (odb, db) = (await t.runAsync(() => openStockDb(products)))!;
+    addTearDown(db.close);
     final authState = _AuthState();
     when(() => authState.permissions).thenReturn(
       const AppPermissions(
@@ -98,66 +77,61 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: StockCountScreen(
             shopId: 'shop1',
-            reader: reader,
+            store: StockListStore(db: odb),
             service: service,
           ),
         ),
       ),
     );
-    await t.pump();
+    await _real(t);
   }
 
-  testWidgets('add all: shows progress, ignores a second tap, builds only '
-      'the rows on screen', (t) async {
-    final reader = _Reader([for (var i = 0; i < 600; i++) _p(i)])
-      ..gate = Completer();
-    await pump(t, reader: reader, service: _Service());
-
-    await t.tap(find.text('Add all products'));
-    await t.pump();
-    expect(find.byKey(const ValueKey('count-add-all-loading')), findsOneWidget);
-    expect(find.text('Add all products'), findsNothing);
-    expect(reader.allCalls, 1);
-
-    reader.gate!.complete(reader.products);
-    await t.pumpAndSettle();
-    expect(find.byKey(const ValueKey('count-add-all-loading')), findsNothing);
-    expect(reader.allCalls, 1);
-    // 600 products listed, only a screenful of text fields built (+ search).
-    expect(find.byType(TextField).evaluate().length, lessThan(40));
-    expect(find.text('Product 0'), findsOneWidget);
-  });
-
-  testWidgets('add all failing tells the user instead of staying silent', (
+  testWidgets('lists products lazily and searches the whole catalog', (
     t,
   ) async {
-    final reader = _Reader(const [])..failWith = StateError('db');
-    await pump(t, reader: reader, service: _Service());
+    await pump(t, service: _Service(), products: 2000);
+    expect(find.text('Item 0001'), findsOneWidget);
+    expect(find.byType(TextField).evaluate().length, lessThan(30));
+    await t.enterText(find.byType(TextField).first, 'Item 1999');
+    await t.pump(const Duration(milliseconds: 400));
+    await _real(t);
+    expect(find.text('Item 1999'), findsWidgets);
+    expect(find.text('Item 0001'), findsNothing);
+  });
 
-    await t.tap(find.text('Add all products'));
-    await t.pumpAndSettle();
-
-    expect(find.text('Something went wrong'), findsOneWidget);
-    expect(find.byKey(const ValueKey('count-add-all-loading')), findsNothing);
-    expect(find.text('Add all products'), findsOneWidget);
+  testWidgets('filters: counted, not counted and different', (t) async {
+    await pump(t, service: _Service());
+    // Item 0001 has 50 in stock: count 50 (matches) and Item 0002 as 49.
+    final fields = find.byType(TextField);
+    await t.enterText(fields.at(1), '50');
+    await t.pump();
+    await t.enterText(fields.at(2), '49');
+    await t.pump();
+    await t.tap(find.text('Different'));
+    await _real(t);
+    expect(find.text('Item 0002'), findsOneWidget);
+    expect(find.text('Item 0001'), findsNothing);
+    await t.tap(find.widgetWithText(AppFilterChip, 'Counted'));
+    await _real(t);
+    expect(find.text('Item 0001'), findsOneWidget);
+    expect(find.text('Item 0002'), findsOneWidget);
+    await t.tap(find.text('Not counted'));
+    await _real(t);
+    expect(find.text('Item 0001'), findsNothing);
+    expect(find.text('Item 0003'), findsOneWidget);
   });
 
   testWidgets('apply: a second tap while the first is pending cannot apply '
       'twice', (t) async {
     final service = _Service();
-    final reader = _Reader([_p(1)]);
-    await pump(t, reader: reader, service: service);
-
-    await t.tap(find.text('Add all products'));
-    await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField).last, '5');
+    await pump(t, service: service);
+    await t.enterText(find.byType(TextField).at(1), '5');
     await t.pump();
 
     await t.tap(find.text('Apply 1 difference'));
     await t.pump(const Duration(milliseconds: 500));
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('Apply the count?'), findsOneWidget);
-    // Locked from the first tap: the Apply button already shows progress.
     expect(find.byType(CircularProgressIndicator), findsWidgets);
 
     await t.tap(
@@ -169,17 +143,38 @@ void main() {
     await t.pump(const Duration(milliseconds: 600));
     expect(service.applyCalls, 1);
 
-    // Still pending: nothing more can start it.
     await t.pump(const Duration(milliseconds: 300));
     expect(service.applyCalls, 1);
     service.done.complete(
       CountOutcome(
         changed: 1,
         matched: 0,
-        added: BigInt.from(2000),
-        taken: BigInt.zero,
+        added: BigInt.zero,
+        taken: BigInt.from(45000),
       ),
     );
     await t.pumpAndSettle();
+  });
+
+  testWidgets('share: off until a count differs, then shares the variance', (
+    t,
+  ) async {
+    await pump(t, service: _Service());
+    ReportShareButton btn() =>
+        t.widget<ReportShareButton>(find.byType(ReportShareButton));
+    expect(btn().onTap, isNull);
+    final fields = find.byType(TextField);
+    await t.enterText(fields.at(1), '50'); // matches the system
+    await t.pump();
+    expect(btn().onTap, isNull);
+    await t.enterText(fields.at(2), '49'); // differs
+    await t.pump();
+    expect(btn().onTap, isNotNull);
+    await t.tap(find.byType(ReportShareButton));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    await t.pumpAndSettle();
+    expect(find.text('Share as image'), findsOneWidget);
+    expect(find.text('Share as PDF'), findsOneWidget);
   });
 }

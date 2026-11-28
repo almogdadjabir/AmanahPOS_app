@@ -3,6 +3,8 @@ import 'dart:developer' as developer;
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../offline/stock_index_schema.dart';
+
 import '../contract/sync_contract.dart';
 import '../decimal3.dart';
 import '../outbox/outbox_entry.dart';
@@ -357,6 +359,7 @@ Map<String, Object?> _catalogColumns(String table, Map<String, dynamic> j) {
       'sku': str(j['sku']),
       'barcode': str(j['barcode']),
       if (j['price'] != null) 'price': '${j['price']}',
+      ...ProductDerived.columnsOf(j),
     },
     'categories' => {'parent_id': str(j['parent']), 'name': str(j['name'])},
     _ => const {},
@@ -439,6 +442,9 @@ Future<bool> adoptServerRow(
     where: 'id = ?',
     whereArgs: [id],
   );
+  if (replace && table == 'products') {
+    await StockIndexSchema.realignExpiry(txn, id, next);
+  }
   return replace;
 }
 
@@ -466,6 +472,7 @@ Future<void> markServerDeleted(
     table,
     {
       'json': jsonEncode(json),
+      if (table == 'products') 'is_active': 0,
       if (state != null)
         'server_json': jsonEncode({
           ...feedShapeOf(state),

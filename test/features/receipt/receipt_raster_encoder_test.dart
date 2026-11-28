@@ -20,10 +20,7 @@ void main() {
   testWidgets('58 mm black picture becomes 48-byte raster rows', (t) async {
     await t.runAsync(() async {
       final png = await _png(16, 8, const ui.Color(0xFF000000));
-      final bytes = await encodeReceiptRaster(
-        png,
-        paperMm: 58,
-      );
+      final bytes = await encodeReceiptRaster(png, paperMm: 58);
       expect(bytes.take(2), [0x1B, 0x40]);
       expect(bytes.sublist(2, 6), [0x1D, 0x76, 0x30, 0x00]);
       expect(bytes[6], 48); // 384 dots / 8

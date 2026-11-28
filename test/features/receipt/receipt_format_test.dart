@@ -31,14 +31,20 @@ void main() {
     expect(receiptQty(2), '2');
   });
   test('date is in business time', () {
-    expect(receiptWhen(DateTime.utc(2026, 11, 26, 12, 5), 'Africa/Khartoum'),
-        '26 Nov 2026 · 14:05');
+    expect(
+      receiptWhen(DateTime.utc(2026, 11, 26, 12, 5), 'Africa/Khartoum'),
+      '26 Nov 2026 · 14:05',
+    );
   });
   test('tax labels', () {
-    expect(receiptTaxLabel(_doc(rate: 15, name: 'VAT'), l),
-        'Tax (VAT \u206615\u2069%)');
-    expect(receiptTaxLabel(_doc(rate: 15, incl: true), l),
-        'Tax incl. \u206615\u2069%');
+    expect(
+      receiptTaxLabel(_doc(rate: 15, name: 'VAT'), l),
+      'Tax (VAT \u206615\u2069%)',
+    );
+    expect(
+      receiptTaxLabel(_doc(rate: 15, incl: true), l),
+      'Tax incl. \u206615\u2069%',
+    );
     expect(receiptTaxLabel(_doc(), l), 'Tax');
   });
 }

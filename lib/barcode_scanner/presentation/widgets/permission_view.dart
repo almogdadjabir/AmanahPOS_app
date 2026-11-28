@@ -9,7 +9,8 @@ class PermissionView extends StatelessWidget {
   final VoidCallback onPressed;
   final VoidCallback onSecondaryPressed;
 
-  const PermissionView({super.key,
+  const PermissionView({
+    super.key,
     required this.title,
     required this.message,
     required this.buttonText,

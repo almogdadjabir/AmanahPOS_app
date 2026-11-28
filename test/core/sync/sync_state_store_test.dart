@@ -24,13 +24,16 @@ void main() {
     expect(await SyncStateStore(odb).deviceId(), a);
   });
 
-  test('fresh install adopts the seed id; an existing id always wins', () async {
-    final seeded = SyncStateStore(odb, seedDeviceId: () async => 'NATIVE-ID');
-    expect(await seeded.deviceId(), 'NATIVE-ID');
-    expect(await SyncStateStore(odb).deviceId(), 'NATIVE-ID'); // persisted
-    final other = SyncStateStore(odb, seedDeviceId: () async => 'OTHER');
-    expect(await other.deviceId(), 'NATIVE-ID');
-  });
+  test(
+    'fresh install adopts the seed id; an existing id always wins',
+    () async {
+      final seeded = SyncStateStore(odb, seedDeviceId: () async => 'NATIVE-ID');
+      expect(await seeded.deviceId(), 'NATIVE-ID');
+      expect(await SyncStateStore(odb).deviceId(), 'NATIVE-ID'); // persisted
+      final other = SyncStateStore(odb, seedDeviceId: () async => 'OTHER');
+      expect(await other.deviceId(), 'NATIVE-ID');
+    },
+  );
 
   test('empty or failing seed falls back to a uuid', () async {
     final s = SyncStateStore(odb, seedDeviceId: () async => throw 'x');

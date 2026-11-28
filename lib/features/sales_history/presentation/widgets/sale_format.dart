@@ -1,5 +1,6 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
+import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_group.dart';
@@ -51,8 +52,11 @@ String saleDayLabel(BuildContext context, DateTime date) {
 String saleWhen(BuildContext context, DateTime date) =>
     context.tr.shWhen(saleDayLabel(context, date), saleTime(date));
 
-String salePaymentName(BuildContext context, String method) {
-  final tr = context.tr;
+String salePaymentName(BuildContext context, String method) =>
+    salePaymentLabel(context.tr, method);
+
+/// Same as [salePaymentName] without a BuildContext (the shared pages).
+String salePaymentLabel(AppLocalizations tr, String method) {
   return switch (method) {
     'cash' => tr.shPayCash,
     'bankak' => tr.shPayBankak,

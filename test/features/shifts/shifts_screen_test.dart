@@ -79,7 +79,9 @@ void main() {
     whenListen(
       auth,
       const Stream<AuthState>.empty(),
-      initialState: AuthState(profile: User(id: kCashier, role: role)),
+      initialState: AuthState(
+        profile: User(id: kCashier, role: role),
+      ),
     );
     await t.pumpWidget(
       MaterialApp(
@@ -132,8 +134,9 @@ void main() {
     expect(find.text('Close shift'), findsOneWidget);
   });
 
-  testWidgets('open shift with the drawer off is a sales summary only',
-      (t) async {
+  testWidgets('open shift with the drawer off is a sales summary only', (
+    t,
+  ) async {
     await boot(t, {'shifts_mode': 'manual'});
     await t.runAsync(() => service.open());
     await _settle(t);
@@ -167,11 +170,7 @@ void main() {
   });
 
   testWidgets('Arabic renders right to left', (t) async {
-    await boot(
-      t,
-      {'shifts_mode': 'manual'},
-      locale: const Locale('ar'),
-    );
+    await boot(t, {'shifts_mode': 'manual'}, locale: const Locale('ar'));
     expect(find.text('لا توجد وردية مفتوحة'), findsOneWidget);
   });
 }

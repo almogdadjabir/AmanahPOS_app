@@ -15,14 +15,15 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 class BlePrinterChannel {
   static const Duration scanTimeout = Duration(seconds: 5);
   static const Duration _connectTimeout = Duration(seconds: 10);
-  static const Duration _writeWithoutResponseDelay =
-      Duration(milliseconds: 15);
+  static const Duration _writeWithoutResponseDelay = Duration(milliseconds: 15);
 
   /// Writable characteristics used by common ESC/POS BLE printer modules,
   /// tried in this order before falling back to any writable characteristic.
   static final List<Guid> _knownWriteCharacteristics = [
     Guid('2af1'), // Standard BLE printing (service 18f0)
-    Guid('49535343-8841-43f4-a8d4-ecbe34729bb3'), // ISSC/Microchip transparent UART
+    Guid(
+      '49535343-8841-43f4-a8d4-ecbe34729bb3',
+    ), // ISSC/Microchip transparent UART
     Guid('ffe9'), // common Chinese printer modules (service ffe5)
     Guid('ffe1'), // HM-10 style modules (service ffe0)
   ];
@@ -122,8 +123,10 @@ class BlePrinterChannel {
 
     try {
       for (var offset = 0; offset < bytes.length; offset += chunkSize) {
-        final chunk =
-            bytes.sublist(offset, min(offset + chunkSize, bytes.length));
+        final chunk = bytes.sublist(
+          offset,
+          min(offset + chunkSize, bytes.length),
+        );
         await characteristic.write(chunk, withoutResponse: withoutResponse);
         if (withoutResponse) {
           await Future<void>.delayed(_writeWithoutResponseDelay);

@@ -1,13 +1,11 @@
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/core/permissions/app_permissions.dart';
-import 'package:amana_pos/features/inventory/data/models/responses/stock_response_dto.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/expiry_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.dart';
+import 'package:amana_pos/features/inventory/data/local/stock_list_store.dart';
+import 'package:amana_pos/features/inventory/presentation/bloc/stock_list_cubit.dart';
 import 'package:amana_pos/features/inventory/presentation/inventory_screen.dart';
-import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
-import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
-import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
+import 'package:amana_pos/features/inventory/presentation/stock_finder_screen.dart';
+import 'package:amana_pos/features/inventory/presentation/widgets/stock_widgets.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
@@ -18,99 +16,63 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'stock_test_db.dart';
+
 class _Auth extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
 
 class _AuthState extends Mock implements AuthState {}
 
-class _Inv extends MockBloc<InventoryEvent, InventoryState>
-    implements InventoryBloc {}
-
-class _Exp extends MockBloc<ExpiryEvent, ExpiryState> implements ExpiryBloc {}
-
-class _Prod extends MockBloc<ProductEvent, ProductState>
-    implements ProductBloc {}
-
-class _Pos extends MockBloc<PosEvent, PosState> implements PosBloc {}
-
 class _Features extends Mock implements BusinessFeaturesService {}
 
+/// Database answers arrive in real time and each await hop needs a pump.
+Future<void> _real(WidgetTester t, [int ms = 20]) async {
+  for (var i = 0; i < 8; i++) {
+    await t.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
+    await t.pump(const Duration(milliseconds: 20));
+  }
+}
+
 void main() {
+  late _Features features;
   setUpAll(() {
-    final f = _Features();
-    when(() => f.current).thenReturn(const BusinessFeatures());
-    when(() => f.changes).thenAnswer((_) => const Stream.empty());
+    features = _Features();
+    when(() => features.current).thenReturn(const BusinessFeatures());
+    when(() => features.changes).thenAnswer((_) => const Stream.empty());
     if (getIt.isRegistered<BusinessFeaturesService>()) {
       getIt.unregister<BusinessFeaturesService>();
     }
-    getIt.registerSingleton<BusinessFeaturesService>(f);
+    getIt.registerSingleton<BusinessFeaturesService>(features);
   });
 
-  Future<void> pump(
+  Future<(StockListCubit, dynamic)> pump(
     WidgetTester t, {
-    required AppBusinessType type,
-    required AppUserRole role,
+    required int products,
+    bool lowOutOnly = false,
     Locale locale = const Locale('en'),
-    List<StockData>? stock,
   }) async {
     t.view.physicalSize = const Size(800, 2400);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-
+    final (odb, db) = (await t.runAsync(() => openStockDb(products)))!;
+    if (lowOutOnly) {
+      await t.runAsync(() => db.update('stock', {'quantity': 50}));
+    }
     final authState = _AuthState();
     when(() => authState.permissions).thenReturn(
-      AppPermissions(
-        businessType: type,
-        role: role,
-        // The old plan flag must make no difference.
-        enabledFeatures: const {
-          AppPermissions.inventoryInboundReceivingFeature: true,
-        },
+      const AppPermissions(
+        businessType: AppBusinessType.shop,
+        role: AppUserRole.owner,
       ),
     );
-    when(() => authState.profile).thenReturn(null);
     final auth = _Auth();
     when(() => auth.state).thenReturn(authState);
-
-    final inv = _Inv();
-    when(() => inv.state).thenReturn(
-      InventoryState(
-        status: InventoryStatus.success,
-        stockList:
-            stock ??
-            const [
-              StockData(
-                id: 's1',
-                product: 'p1',
-                productName: 'Tea',
-                quantity: '2',
-                isLowStock: true,
-              ),
-              StockData(
-                id: 's2',
-                product: 'p2',
-                productName: 'Sugar',
-                quantity: '0',
-                isOutOfStock: true,
-              ),
-            ],
-      ),
+    final cubit = StockListCubit(
+      store: StockListStore(db: odb),
+      shopId: 'shop1',
     );
-    final exp = _Exp();
-    when(() => exp.state).thenReturn(const ExpiryState());
-    final prod = _Prod();
-    when(() => prod.state).thenReturn(const ProductState());
-    final pos = _Pos();
-    when(() => pos.state).thenReturn(const PosState());
-
     await t.pumpWidget(
-      MultiBlocProvider(
-        providers: [
-          BlocProvider<AuthBloc>.value(value: auth),
-          BlocProvider<InventoryBloc>.value(value: inv),
-          BlocProvider<ExpiryBloc>.value(value: exp),
-          BlocProvider<ProductBloc>.value(value: prod),
-          BlocProvider<PosBloc>.value(value: pos),
-        ],
+      BlocProvider<AuthBloc>.value(
+        value: auth,
         child: MaterialApp(
           theme: AppTheme.light,
           locale: locale,
@@ -119,67 +81,143 @@ void main() {
             ...GlobalMaterialLocalizations.delegates,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const InventoryScreen(),
+          home: InventoryScreen(cubit: cubit, shopId: 'shop1'),
         ),
       ),
     );
-    await t.pump(const Duration(milliseconds: 300));
+    await _real(t);
+    await t.pump(const Duration(milliseconds: 100));
+    addTearDown(() async {
+      await cubit.close();
+      await db.close();
+    });
+    return (cubit, db);
   }
 
-  for (final type in [AppBusinessType.shop]) {
-    for (final role in [AppUserRole.owner, AppUserRole.manager]) {
-      testWidgets('basic stock only: $type/$role', (t) async {
-        await pump(t, type: type, role: role);
-        // Kept: stock list rows, stats, expiry report entry, add stock.
-        expect(find.text('Tea'), findsWidgets);
-        expect(find.text('Expiry report'), findsOneWidget);
-        expect(find.text('Add stock'), findsOneWidget);
-        expect(find.text('Stock count'), findsOneWidget);
-        // Actions are pinned ABOVE the stock list (easy to reach).
-        expect(
-          t.getTopLeft(find.text('Expiry report')).dy,
-          lessThan(t.getTopLeft(find.text('Tea').first).dy),
-        );
-        // Hidden: vendors, receipts, the receive flow.
-        expect(find.text('Vendors'), findsNothing);
-        expect(find.text('Receipts'), findsNothing);
-        expect(find.text('Receive stock'), findsNothing);
-      });
-    }
-  }
-
-  testWidgets('Arabic / RTL renders the same basic set', (t) async {
-    await pump(
-      t,
-      type: AppBusinessType.shop,
-      role: AppUserRole.owner,
-      locale: const Locale('ar'),
-    );
-    expect(find.text('الموردون'), findsNothing);
-    expect(find.text('تقرير الصلاحية'), findsOneWidget);
+  testWidgets('lists what needs attention with big quantities and chips', (
+    t,
+  ) async {
+    await pump(t, products: 120);
+    expect(find.text('Stock'), findsOneWidget);
+    expect(find.widgetWithText(StockPill, 'Count'), findsOneWidget);
+    expect(find.text('Add stock'), findsOneWidget);
+    expect(find.text('Needs attention'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
+    expect(find.text('12'), findsWidgets); // 6 low + 6 out
+    expect(find.text('Out'), findsWidgets);
+    expect(find.textContaining('Low · min 10'), findsWidgets);
+    // The old dashboard tiles and the top-right plus are gone.
+    expect(find.text('Expiry report'), findsNothing);
+    expect(find.text('Receive stock'), findsNothing);
   });
 
-  testWidgets('3000 low-stock rows: only the rows near the viewport are '
-      'built (lazy attention list)', (t) async {
-    await pump(
-      t,
-      type: AppBusinessType.shop,
-      role: AppUserRole.owner,
-      stock: [
-        for (var i = 0; i < 3000; i++)
-          StockData(
-            id: 's$i',
-            product: 'p$i',
-            productName: 'Item $i',
-            quantity: '1',
-            isLowStock: true,
-          ),
-      ],
+  testWidgets('empty attention state says everything is stocked', (t) async {
+    await pump(t, products: 30, lowOutOnly: true);
+    expect(find.text('Everything is stocked'), findsOneWidget);
+    expect(find.textContaining('Search or open All'), findsOneWidget);
+  });
+
+  testWidgets('search finds products beyond the first page, in All', (t) async {
+    final (cubit, _) = await pump(t, products: 300);
+    await t.enterText(find.byType(TextField).first, 'Item 0299');
+    await t.pump(const Duration(milliseconds: 400));
+    await _real(t);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(cubit.state.query, 'Item 0299');
+    expect(find.widgetWithText(StockRowTile, 'Item 0299'), findsOneWidget);
+    // No result: a clear message.
+    await t.enterText(find.byType(TextField).first, 'nothing-like-this');
+    await t.pump(const Duration(milliseconds: 400));
+    await _real(t);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('No product matches your search.'), findsOneWidget);
+  });
+
+  testWidgets('the All chip lists every product lazily', (t) async {
+    final (cubit, _) = await pump(t, products: 300);
+    await t.tap(find.text('All'));
+    await _real(t);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(cubit.state.filter, StockFilter.all);
+    expect(find.widgetWithText(StockRowTile, 'Item 0001'), findsOneWidget);
+    // Only a handful of rows are built for 300 products.
+    expect(find.byType(StockRowTile).evaluate().length, lessThan(60));
+    expect(cubit.loadedPages, lessThanOrEqualTo(8));
+  });
+
+  testWidgets('Arabic renders right to left', (t) async {
+    await pump(t, products: 60, locale: const Locale('ar'));
+    expect(find.text('المخزون'), findsOneWidget);
+  });
+
+  testWidgets('Count is hidden when the business turned it off', (t) async {
+    when(
+      () => features.current,
+    ).thenReturn(const BusinessFeatures(stockCount: false));
+    when(() => features.changes).thenAnswer(
+      (_) => Stream.value(const BusinessFeatures(stockCount: false)),
     );
-    final built = find.byType(GroupedCardEdge).evaluate().length;
-    expect(built, greaterThan(0));
-    expect(built, lessThan(40));
-    expect(find.text('Item 0'), findsWidgets);
-    expect(find.text('Item 2999'), findsNothing);
+    addTearDown(() {
+      when(() => features.current).thenReturn(const BusinessFeatures());
+      when(() => features.changes).thenAnswer((_) => const Stream.empty());
+    });
+    await pump(t, products: 30);
+    await t.pump();
+    expect(find.widgetWithText(StockPill, 'Count'), findsNothing);
+    expect(find.text('Add stock'), findsOneWidget);
+  });
+
+  group('Add stock finder', () {
+    testWidgets('opens with recent and low lists; typing narrows; add shows '
+        'banner, tray and undo', (t) async {
+      t.view.physicalSize = const Size(800, 2400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final (odb, db) = (await t.runAsync(() => openStockDb(100)))!;
+      addTearDown(db.close);
+      final store = StockListStore(db: odb);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: StockFinderScreen(
+            shopId: 'shop1',
+            store: store,
+            openUpdate: (context, row) async {
+              await db.update(
+                'stock',
+                {'quantity': 74},
+                where: 'product_id = ?',
+                whereArgs: [row.id],
+              );
+            },
+          ),
+        ),
+      );
+      await _real(t);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Low or out of stock'), findsOneWidget);
+      expect(find.byType(EditableText), findsOneWidget);
+
+      await t.enterText(find.byType(TextField), 'Item 0007');
+      await t.pump(const Duration(milliseconds: 400));
+      await _real(t);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.widgetWithText(StockRowTile, 'Item 0007'), findsOneWidget);
+      expect(find.widgetWithText(StockRowTile, 'Item 0008'), findsNothing);
+
+      await t.tap(find.widgetWithText(StockRowTile, 'Item 0007'));
+      await _real(t);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const ValueKey('finder-banner')), findsOneWidget);
+      expect(find.textContaining('Added 24 to Item 0007'), findsOneWidget);
+      expect(find.byKey(const ValueKey('finder-tray')), findsOneWidget);
+      expect(find.text('1 product added'), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
+    });
   });
 }

@@ -26,9 +26,7 @@ class CancelSaleService {
 
   /// Trim, cut to [reasonMax] by whole characters; null when blank.
   static String? cutReason(String? raw) {
-    final t = String.fromCharCodes(
-      (raw ?? '').trim().runes.take(reasonMax),
-    );
+    final t = String.fromCharCodes((raw ?? '').trim().runes.take(reasonMax));
     return t.isEmpty ? null : t;
   }
 

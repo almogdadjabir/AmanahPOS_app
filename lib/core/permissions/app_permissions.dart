@@ -68,6 +68,11 @@ class AppPermissions {
   bool get canEditCatalog =>
       role == AppUserRole.owner || role == AppUserRole.manager;
 
+  /// Cost values (cost price, cost of stock, expiry cost): owner and manager
+  /// only. Cashiers see units and days.
+  bool get canSeeCost =>
+      role == AppUserRole.owner || role == AppUserRole.manager;
+
   /// Line and sale discounts: owner and manager only (the phone has no
   /// owner-approval pop-up like the desktop).
   bool get canGiveDiscount =>

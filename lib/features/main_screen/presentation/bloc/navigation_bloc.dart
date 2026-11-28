@@ -18,8 +18,8 @@ class NavigationBloc extends Bloc<NavigationEvent, NavigationState> {
   bool _ownerRedirectDone = false;
 
   NavigationBloc({required AuthBloc authBloc})
-      : _authBloc = authBloc,
-        super(NavigationState.initial()) {
+    : _authBloc = authBloc,
+      super(NavigationState.initial()) {
     on<NavigationFeatureSelected>(_onFeatureSelected);
     on<NavigationPermissionsChanged>(_onPermissionsChanged);
     on<NavigationReset>(_onReset);
@@ -60,49 +60,42 @@ class NavigationBloc extends Bloc<NavigationEvent, NavigationState> {
   // ── Event handlers ────────────────────────────────────────────────────────
 
   void _onFeatureSelected(
-      NavigationFeatureSelected event,
-      Emitter<NavigationState> emit,
-      ) {
+    NavigationFeatureSelected event,
+    Emitter<NavigationState> emit,
+  ) {
     if (!state.permissions.allows(event.feature)) return;
     emit(state.copyWith(currentFeature: event.feature, menuOpen: false));
   }
 
   void _onPermissionsChanged(
-      NavigationPermissionsChanged event,
-      Emitter<NavigationState> emit,
-      ) {
-    final newPermissions      = event.permissions;
+    NavigationPermissionsChanged event,
+    Emitter<NavigationState> emit,
+  ) {
+    final newPermissions = event.permissions;
     final currentStillAllowed = newPermissions.allows(state.currentFeature);
 
     AppFeature nextFeature = state.currentFeature;
 
     if (!_ownerRedirectDone && newPermissions.isOwner) {
       // Owners land on Business screen on first login.
-      nextFeature       = AppFeature.business;
+      nextFeature = AppFeature.business;
       _ownerRedirectDone = true;
     } else if (!currentStillAllowed) {
       // Current screen not allowed for this role → fall back to POS.
       nextFeature = AppFeature.pos;
     }
 
-    emit(state.copyWith(
-      permissions:    newPermissions,
-      currentFeature: nextFeature,
-    ));
+    emit(
+      state.copyWith(permissions: newPermissions, currentFeature: nextFeature),
+    );
   }
 
-  void _onReset(
-      NavigationReset event,
-      Emitter<NavigationState> emit,
-      ) {
+  void _onReset(NavigationReset event, Emitter<NavigationState> emit) {
     _ownerRedirectDone = false;
     emit(NavigationState.initial());
   }
 
-  void _onSetMenuOpen(
-      SetMenuOpenEvent event,
-      Emitter<NavigationState> emit,
-      ) {
+  void _onSetMenuOpen(SetMenuOpenEvent event, Emitter<NavigationState> emit) {
     emit(state.copyWith(menuOpen: event.open ?? !state.menuOpen));
   }
 

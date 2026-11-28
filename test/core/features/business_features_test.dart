@@ -24,7 +24,12 @@ void main() {
     });
 
     test('reads the business time zone', () {
-      expect(BusinessFeatures.fromJson(const {'timezone': 'Africa/Khartoum'}).timezone, 'Africa/Khartoum');
+      expect(
+        BusinessFeatures.fromJson(const {
+          'timezone': 'Africa/Khartoum',
+        }).timezone,
+        'Africa/Khartoum',
+      );
       expect(BusinessFeatures.fromJson(const {}).timezone, isNull);
     });
 

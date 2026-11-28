@@ -49,9 +49,12 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  AppButton confirm(WidgetTester t) => t.widget<AppButton>(find.byType(AppButton));
+  AppButton confirm(WidgetTester t) =>
+      t.widget<AppButton>(find.byType(AppButton));
 
-  testWidgets('confirm is off until the parts add up, fill rest completes it', (t) async {
+  testWidgets('confirm is off until the parts add up, fill rest completes it', (
+    t,
+  ) async {
     await open(t);
     expect(confirm(t).onPressed, isNull);
     expect(find.text('Left'), findsOneWidget);
@@ -69,10 +72,10 @@ void main() {
     await t.tap(find.byType(AppButton));
     await t.pump(const Duration(milliseconds: 400));
     expect(closed, isTrue);
-    expect([for (final p in result!) '${p.method}:${p.amount}'], [
-      'cash:3000.00',
-      'bankak:2000.00',
-    ]);
+    expect(
+      [for (final p in result!) '${p.method}:${p.amount}'],
+      ['cash:3000.00', 'bankak:2000.00'],
+    );
   });
 
   testWidgets('too much shows Over by and keeps confirm off', (t) async {
@@ -83,7 +86,9 @@ void main() {
     expect(confirm(t).onPressed, isNull);
   });
 
-  testWidgets('Bankak not set up shows the hint and only cash can pay', (t) async {
+  testWidgets('Bankak not set up shows the hint and only cash can pay', (
+    t,
+  ) async {
     await open(t, bankakReady: false);
     expect(find.text('Set up your Bankak account first'), findsOneWidget);
     expect(find.byType(EditableText), findsOneWidget);

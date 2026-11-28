@@ -51,7 +51,13 @@ void main() {
     final s = DeviceIdService(storage: storage, native: () async => '');
     final id = await s.ensure();
     expect(id, isNotEmpty);
-    expect(await DeviceIdService(storage: storage, native: () async => '').forHeader(), id);
+    expect(
+      await DeviceIdService(
+        storage: storage,
+        native: () async => '',
+      ).forHeader(),
+      id,
+    );
   });
 
   test('forHeader: cache, then temp id, then generates', () async {

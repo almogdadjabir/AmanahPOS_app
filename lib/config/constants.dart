@@ -16,8 +16,7 @@ class Constants {
   static const deviceId = 'device_id';
   static String tempDeviceId = '';
 
-  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
   static ScreenMode? currentSelectedMode = ScreenMode.light;
-
-
 }

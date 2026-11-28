@@ -1,12 +1,6 @@
 part of 'dashboard_summary_bloc.dart';
 
-enum DashboardSummaryStatus {
-  initial,
-  loading,
-  refreshing,
-  success,
-  failure,
-}
+enum DashboardSummaryStatus { initial, loading, refreshing, success, failure }
 
 class DashboardSummaryState extends Equatable {
   final DashboardSummaryStatus status;

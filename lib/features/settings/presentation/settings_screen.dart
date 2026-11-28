@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
+import 'package:amana_pos/features/inventory/presentation/expiry_report_screen.dart';
+import 'package:amana_pos/features/stockcount/presentation/stock_count_screen.dart';
 
 import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
@@ -71,6 +74,7 @@ class _MoreScreenState extends State<_MoreScreen> {
   bool _pinEnrolled = false;
   bool _shiftsOn = false;
   bool _accountOn = false;
+  bool _countOn = false;
   StreamSubscription<BusinessFeatures>? _featuresSub;
 
   String? get _userId => widget.profile.id;
@@ -85,6 +89,7 @@ class _MoreScreenState extends State<_MoreScreen> {
         setState(() {
           _shiftsOn = f.shiftsEnabled;
           _accountOn = f.onAccount;
+          _countOn = f.stockCount;
         });
       }
     });
@@ -93,6 +98,7 @@ class _MoreScreenState extends State<_MoreScreen> {
         setState(() {
           _shiftsOn = f.shiftsEnabled;
           _accountOn = f.onAccount;
+          _countOn = f.stockCount;
         });
       }
     });
@@ -159,6 +165,38 @@ class _MoreScreenState extends State<_MoreScreen> {
           icon: PhosphorIconsRegular.addressBook,
           title: tr.mrCustomers,
           onTap: () => nav.pushNamed(RouteStrings.customersScreen),
+        ),
+      if (_countOn && perms.canAccessInventory)
+        SettingsRow(
+          tile: SettingsTile.blue,
+          icon: PhosphorIconsRegular.list,
+          title: tr.scEntry,
+          onTap: () {
+            final picked = context.read<PosBloc>().state.selectedShopId;
+            final shop = (picked != null && picked.isNotEmpty)
+                ? picked
+                : widget.profile.defaultShopId;
+            if (shop == null || shop.isEmpty) return;
+            nav.push(
+              MaterialPageRoute<void>(
+                builder: (_) => StockCountScreen(shopId: shop),
+              ),
+            );
+          },
+        ),
+      if (perms.canAccessInventory)
+        SettingsRow(
+          tile: SettingsTile.amber,
+          icon: PhosphorIconsRegular.hourglass,
+          title: tr.xrTitle,
+          onTap: () {
+            final picked = context.read<PosBloc>().state.selectedShopId;
+            final shop = (picked != null && picked.isNotEmpty)
+                ? picked
+                : widget.profile.defaultShopId;
+            if (shop == null || shop.isEmpty) return;
+            openExpiryReport(context, shopId: shop);
+          },
         ),
       if (_accountOn)
         SettingsRow(

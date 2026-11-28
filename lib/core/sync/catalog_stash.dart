@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 
 import '../../features/inventory/data/local/stock_local_store.dart';
+import '../offline/stock_index_schema.dart';
 import 'appliers/applier_support.dart';
 import 'sync_schema.dart';
 
@@ -110,6 +111,7 @@ class CatalogStash {
         categories.add(row['category_id'] as String?);
       }
     }
+    await StockIndexSchema.refreshProducts(txn, restoredProducts);
     for (final x in stash) {
       if (x['t'] != 'stock') continue;
       final row = Map<String, Object?>.from(x['r'] as Map);

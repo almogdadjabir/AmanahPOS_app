@@ -112,7 +112,12 @@ class ExpandedCart extends StatelessWidget {
             ),
             footer: AppButton.wide(
               label: state.paymentMethod == 'credit'
-                  ? context.tr.dtChargeAccount(shiftMoney(Cents.parse(state.total.toStringAsFixed(2)) ?? BigInt.zero))
+                  ? context.tr.dtChargeAccount(
+                      shiftMoney(
+                        Cents.parse(state.total.toStringAsFixed(2)) ??
+                            BigInt.zero,
+                      ),
+                    )
                   : context.tr.completeSale,
               isLoading: isLoading,
               onPressed: isLoading ? null : onCheckout,

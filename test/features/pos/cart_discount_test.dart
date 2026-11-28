@@ -43,22 +43,34 @@ void main() {
       expect(CartDiscount.check(DiscountKind.amount, '10.00', c(1000)), isNull);
     });
     test('refuses junk, zero and too much', () {
-      expect(CartDiscount.check(DiscountKind.percent, 'abc', c(1000)),
-          DiscountProblem.notANumber);
-      expect(CartDiscount.check(DiscountKind.percent, '0', c(1000)),
-          DiscountProblem.zero);
-      expect(CartDiscount.check(DiscountKind.percent, '100.01', c(1000)),
-          DiscountProblem.overBase);
-      expect(CartDiscount.check(DiscountKind.amount, '10.01', c(1000)),
-          DiscountProblem.overBase);
-      expect(CartDiscount.check(DiscountKind.amount, '-1', c(1000)),
-          DiscountProblem.notANumber);
+      expect(
+        CartDiscount.check(DiscountKind.percent, 'abc', c(1000)),
+        DiscountProblem.notANumber,
+      );
+      expect(
+        CartDiscount.check(DiscountKind.percent, '0', c(1000)),
+        DiscountProblem.zero,
+      );
+      expect(
+        CartDiscount.check(DiscountKind.percent, '100.01', c(1000)),
+        DiscountProblem.overBase,
+      );
+      expect(
+        CartDiscount.check(DiscountKind.amount, '10.01', c(1000)),
+        DiscountProblem.overBase,
+      );
+      expect(
+        CartDiscount.check(DiscountKind.amount, '-1', c(1000)),
+        DiscountProblem.notANumber,
+      );
     });
   });
 
   test('equal by kind and value', () {
     expect(const CartDiscount.percent('10'), const CartDiscount.percent('10'));
-    expect(const CartDiscount.percent('10') == const CartDiscount.amount('10'),
-        isFalse);
+    expect(
+      const CartDiscount.percent('10') == const CartDiscount.amount('10'),
+      isFalse,
+    );
   });
 }

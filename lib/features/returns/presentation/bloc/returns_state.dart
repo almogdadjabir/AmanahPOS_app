@@ -20,12 +20,12 @@ class ReturnsState extends Equatable {
   });
 
   factory ReturnsState.initial() => const ReturnsState(
-        sale: null,
-        selected: {},
-        submitStatus: ReturnsSubmitStatus.idle,
-        refundResult: null,
-        errorMessage: null,
-      );
+    sale: null,
+    selected: {},
+    submitStatus: ReturnsSubmitStatus.idle,
+    refundResult: null,
+    errorMessage: null,
+  );
 
   SaleHistoryLineItem? lineById(String lineId) {
     for (final l in sale?.items ?? const <SaleHistoryLineItem>[]) {
@@ -49,9 +49,9 @@ class ReturnsState extends Equatable {
 
   /// Lines that still have something to return.
   List<SaleHistoryLineItem> get returnableLines => [
-        for (final l in sale?.items ?? const <SaleHistoryLineItem>[])
-          if (l.returnableQuantity > 0) l,
-      ];
+    for (final l in sale?.items ?? const <SaleHistoryLineItem>[])
+      if (l.returnableQuantity > 0) l,
+  ];
 
   bool get allSelected =>
       returnableLines.isNotEmpty &&
@@ -74,6 +74,11 @@ class ReturnsState extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [sale, selected, submitStatus, refundResult, errorMessage];
+  List<Object?> get props => [
+    sale,
+    selected,
+    submitStatus,
+    refundResult,
+    errorMessage,
+  ];
 }

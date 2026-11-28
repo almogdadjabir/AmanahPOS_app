@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../features/pos/data/local/sale_local_store.dart';
 import '../sync/sync_schema.dart';
 import '../sync/sync_state_store.dart';
+import 'stock_index_schema.dart';
 
 class OfflineDb {
   OfflineDb._();
@@ -31,7 +32,7 @@ class OfflineDb {
   }
 
   static const String _dbName = 'amana_pos_offline.db';
-  static const int _dbVersion = 16;
+  static const int _dbVersion = 18;
 
   static const int schemaVersion = _dbVersion;
 
@@ -78,6 +79,11 @@ class OfflineDb {
     // every commit (a few ms more per write; still one commit per sale).
     await db.execute('PRAGMA synchronous = FULL');
     await db.execute('PRAGMA temp_store = MEMORY');
+    // A REPLACE that overwrites a row must fire the delete triggers that
+    // keep `stock_counts` exact.
+    try {
+      await db.rawQuery('PRAGMA recursive_triggers = ON');
+    } catch (_) {}
   }
 
   static Future<void> onUpgrade(
@@ -146,6 +152,14 @@ class OfflineDb {
     // v16 (Phase 5): customer debt payments and write-offs.
     if (oldVersion < 16 && newVersion >= 16) {
       await createV16Schema(db);
+    }
+    // v17: indexed stock lists, counters and expiry index (idempotent).
+    if (oldVersion < 17 && newVersion >= 17) {
+      await StockIndexSchema.create(db);
+    }
+    // v18: unit cost column and expiry-date index (expiry report).
+    if (oldVersion < 18 && newVersion >= 18) {
+      await StockIndexSchema.upgradeToV18(db);
     }
   }
 
@@ -561,6 +575,8 @@ class OfflineDb {
     await createV15Schema(db);
 
     await createV16Schema(db);
+
+    await StockIndexSchema.create(db);
   }
 
   Future<int> countRows(String table) async {
@@ -594,11 +610,21 @@ class OfflineDb {
       await txn.delete('products');
       await txn.delete('customers');
       await txn.delete('stock');
+      await txn.delete('stock_counts');
+      await txn.delete('expiry_batches');
       await txn.delete('synced_assets');
       await txn.delete('vendors');
       await txn.delete('premium_summary');
       await txn.delete('inbound_transactions');
       await txn.delete('synced_entities');
+      // The offline copy of the sales reports (another account must not see
+      // it); created on first use, so make sure it exists before the wipe.
+      await txn.execute(
+        'CREATE TABLE IF NOT EXISTS report_cache ('
+        'cache_key TEXT PRIMARY KEY, json TEXT NOT NULL, '
+        'cached_at TEXT NOT NULL)',
+      );
+      await txn.delete('report_cache');
       // The rows are gone: so is every scope's setup (ruling T1-d).
       await SyncStateStore.resetSetupOfAllScopes(txn);
     });

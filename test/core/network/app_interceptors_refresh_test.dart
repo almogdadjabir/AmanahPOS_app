@@ -219,12 +219,38 @@ void main() {
     'error': {'code': code, 'message': 'm', 'details': null},
   };
 
-  for (final code in [
-    'TOKEN_INVALID',
-    'token_invalid',
-    'ACCOUNT_INACTIVE',
-    'account_disabled',
-  ]) {
+  // TOKEN_INVALID is not final by itself: the refresh endpoint decides.
+  for (final code in ['TOKEN_INVALID', 'token_invalid']) {
+    test('$code: refresh decides; refresh rejected signs out', () async {
+      adapter.dataReply = () => adapter._json(401, authErr(code));
+      adapter.refreshReply = () async => adapter._json(401, {'detail': 'no'});
+      final r = await call();
+      expect(AppInterceptors.isSessionExpiredError(r as DioException), isTrue);
+      expect(adapter.refreshCalls, 1);
+      expect(storage.resetCalls, 1);
+    });
+
+    test('$code: refresh succeeds, session kept', () async {
+      var n = 0;
+      adapter.dataReply = () => n++ == 0
+          ? adapter._json(401, authErr(code))
+          : adapter._json(200, {'ok': true});
+      adapter.refreshReply = () async =>
+          adapter._json(200, {'access': 'new-access', 'refresh': 'r2'});
+      final r = await call();
+      expect((r as Response).statusCode, 200);
+      expect(storage.resetCalls, 0);
+    });
+  }
+
+  test('refresh 400 about another problem: no sign-out', () async {
+    adapter.refreshReply = () async =>
+        adapter._json(400, authErr('DEVICE_ID_REQUIRED'));
+    await call();
+    expect(storage.resetCalls, 0);
+  });
+
+  for (final code in ['ACCOUNT_INACTIVE', 'account_disabled']) {
     test('$code: sign out, never refresh', () async {
       adapter.dataReply = () => adapter._json(401, authErr(code));
       final r = await call();

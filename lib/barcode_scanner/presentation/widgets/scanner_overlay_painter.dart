@@ -19,22 +19,16 @@ class ScannerOverlayPainter extends CustomPainter {
       const Radius.circular(borderRadius),
     );
 
-    final overlayPath = Path()
-      ..addRect(Offset.zero & size);
+    final overlayPath = Path()..addRect(Offset.zero & size);
 
-    final cutoutPath = Path()
-      ..addRRect(rrect);
+    final cutoutPath = Path()..addRRect(rrect);
 
     final overlayPaint = Paint()
       ..color = Colors.black.withOpacity(0.62)
       ..style = PaintingStyle.fill;
 
     canvas.drawPath(
-      Path.combine(
-        PathOperation.difference,
-        overlayPath,
-        cutoutPath,
-      ),
+      Path.combine(PathOperation.difference, overlayPath, cutoutPath),
       overlayPaint,
     );
 
@@ -49,10 +43,7 @@ class ScannerOverlayPainter extends CustomPainter {
       ..color = Colors.greenAccent.withOpacity(0.16)
       ..strokeWidth = 10
       ..style = PaintingStyle.stroke
-      ..maskFilter = const MaskFilter.blur(
-        BlurStyle.normal,
-        8,
-      );
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
 
     canvas.drawRRect(rrect, glowPaint);
 

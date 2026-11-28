@@ -21,12 +21,9 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     // Ask for notifications only after the user is inside the app.
-    _notifTimer = Timer(
-      const Duration(seconds: 3),
-      () {
-        if (mounted) requestNotificationPermissionInContext();
-      },
-    );
+    _notifTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) requestNotificationPermissionInContext();
+    });
   }
 
   Timer? _notifTimer;
@@ -46,19 +43,19 @@ class _MainScreenState extends State<MainScreen> {
 
     final overlayStyle = isDark
         ? SystemUiOverlayStyle.light.copyWith(
-      statusBarColor: Colors.transparent,
-      systemNavigationBarColor: colors.surface,
-      systemNavigationBarIconBrightness: Brightness.light,
-      statusBarIconBrightness: Brightness.light,
-      statusBarBrightness: Brightness.dark,
-    )
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: colors.surface,
+            systemNavigationBarIconBrightness: Brightness.light,
+            statusBarIconBrightness: Brightness.light,
+            statusBarBrightness: Brightness.dark,
+          )
         : SystemUiOverlayStyle.dark.copyWith(
-      statusBarColor: Colors.transparent,
-      systemNavigationBarColor: colors.surface,
-      systemNavigationBarIconBrightness: Brightness.dark,
-      statusBarIconBrightness: Brightness.dark,
-      statusBarBrightness: Brightness.light,
-    );
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: colors.surface,
+            systemNavigationBarIconBrightness: Brightness.dark,
+            statusBarIconBrightness: Brightness.dark,
+            statusBarBrightness: Brightness.light,
+          );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: overlayStyle,
@@ -79,7 +76,7 @@ class _MainScreenState extends State<MainScreen> {
           ),
           body: BlocBuilder<NavigationBloc, NavigationState>(
             buildWhen: (prev, curr) =>
-            prev.currentFeature != curr.currentFeature,
+                prev.currentFeature != curr.currentFeature,
             builder: (context, state) => state.currentScreen,
           ),
           bottomNavigationBar: const MainBottomArea(),

@@ -44,7 +44,7 @@ class AppInterceptors extends Interceptor {
   /// offline data and unsent sales KEPT; navigate to login). Exposed for the
   /// sync session guard (flag-gated); existing callers are unchanged.
   static Future<void> forceLogout() =>
-      AppInterceptors(getIt<Dio>())._triggerForcedLogout();
+      AppInterceptors(getIt<Dio>())._triggerForcedLogout('sync_session_ended');
 
   @override
   void onRequest(
@@ -86,10 +86,14 @@ class AppInterceptors extends Interceptor {
 
     // Contract section 4: a dead session (TOKEN_INVALID / ACCOUNT_INACTIVE,
     // or the legacy token_invalid / account_disabled) is never refreshed.
-    if (api.isSessionDead &&
+    // TOKEN_INVALID is NOT final on its own: an expired or rotated access
+    // token can be reported that way, and the refresh endpoint is the only
+    // authority on whether the session is really over. Only a disabled
+    // account signs out without trying.
+    if (api.isAccountInactive &&
         (err.requestOptions.path.startsWith('api/') ||
             err.requestOptions.path.startsWith('/api/'))) {
-      await _triggerForcedLogout();
+      await _triggerForcedLogout('account_inactive');
       handler.reject(_makeExpiredError(err.requestOptions));
       return;
     }
@@ -156,7 +160,7 @@ class AppInterceptors extends Interceptor {
 
     if (!refreshSucceeded) {
       if (_lastRefreshRejected) {
-        await _triggerForcedLogout();
+        await _triggerForcedLogout('refresh_rejected');
         handler.reject(_makeExpiredError(err.requestOptions));
       } else {
         // Network error, timeout, 5xx, 429 or malformed reply: the session
@@ -353,7 +357,7 @@ class AppInterceptors extends Interceptor {
     try {
       final ok = await f;
       if (!ok && own && _lastRefreshRejected) {
-        await _triggerForcedLogout();
+        await _triggerForcedLogout('proactive_refresh_rejected');
       }
     } catch (_) {
     } finally {
@@ -369,14 +373,19 @@ class AppInterceptors extends Interceptor {
   static bool _isExplicitRejection(DioException e) {
     final status = e.response?.statusCode;
     if (status == 401) return true;
-    // Backend contract: 400/401 from the refresh endpoint = dead token.
-    return status == 400;
+    // Backend contract: 400/401 from the refresh endpoint = dead token. A 400
+    // that names some OTHER problem (missing header, bad device id, validation)
+    // says nothing about the token and must never end the session.
+    if (status != 400) return false;
+    final code = ApiError.fromDioException(e).code?.toLowerCase();
+    return code == null || code.contains('token');
   }
 
-  Future<void> _triggerForcedLogout() async {
+  Future<void> _triggerForcedLogout([String reason = 'unknown']) async {
     if (isLoggingOut) return;
     isLoggingOut = true;
     final epoch = ++_logoutEpoch;
+    await _recordLogoutReason(reason);
 
     try {
       await _cacheStorage.resetTokens();
@@ -403,6 +412,20 @@ class AppInterceptors extends Interceptor {
     }
   }
 
+  /// Why the session ended, kept so "it logged me out overnight" can be
+  /// answered from the device (shown in the sign-in notice).
+  static String? lastLogoutReason;
+
+  Future<void> _recordLogoutReason(String reason) async {
+    lastLogoutReason = reason;
+    try {
+      await _cacheStorage.save(
+        'last_logout_reason',
+        '$reason @ ${DateTime.now().toIso8601String()}',
+      );
+    } catch (_) {}
+  }
+
   Future<void> _navigateToLoginSafely() async {
     for (int attempt = 0; attempt < 5; attempt++) {
       final navigator = Constants.navigatorKey.currentState;
@@ -414,7 +437,10 @@ class AppInterceptors extends Interceptor {
           if (context != null) {
             final tr = AppLocalizations.of(context);
             if (tr != null) {
-              GlobalSnackBar.showInfo(message: tr.sessionEndedSignInAgain);
+              GlobalSnackBar.showInfo(
+                message:
+                    '${tr.sessionEndedSignInAgain} (${lastLogoutReason ?? 'unknown'})',
+              );
             }
           }
           return;

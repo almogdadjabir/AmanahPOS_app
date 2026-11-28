@@ -1,6 +1,5 @@
 {
   "@@locale": "ar",
-
   "navHome": "الرئيسية",
   "navProducts": "المنتجات",
   "navSell": "بيع",
@@ -9,7 +8,6 @@
   "navSettings": "الإعدادات",
   "navCashiers": "الكاشيرات",
   "navMore": "المزيد",
-
   "save": "حفظ",
   "cancel": "إلغاء",
   "edit": "تعديل",
@@ -22,12 +20,10 @@
   "retry": "إعادة المحاولة",
   "signOut": "تسجيل الخروج",
   "noData": "لا توجد بيانات",
-
   "settingsSectionManage": "الإدارة",
   "settingsSectionAccount": "الحساب والأمان",
   "settingsSectionAppearance": "المظهر",
   "settingsSectionSupport": "الدعم",
-
   "settingsCategories": "التصنيفات",
   "settingsCategoriesSubtitle": "تنظيم المنتجات",
   "settingsCashiers": "الكاشيرات",
@@ -38,7 +34,6 @@
   "settingsReturnsSubtitle": "معالجة مرتجعات العملاء",
   "settingsSalesHistory": "سجل المبيعات",
   "settingsSalesHistorySubtitle": "استعراض وبحث في جميع المعاملات",
-
   "settingsSectionDevices": "الأجهزة",
   "settingsAddPrinter": "إضافة طابعة",
   "settingsPrinterSubtitle": "طابعة إيصالات بلوتوث",
@@ -80,7 +75,6 @@
   "printerNetworkLabel": "طابعة LAN/WiFi",
   "printReceipt": "طباعة الإيصال",
   "printerSetUp": "إعداد الطابعة",
-
   "settingsProfile": "الملف الشخصي",
   "settingsBankakPayments": "مدفوعات بنكك",
   "settingsPassword": "كلمة المرور",
@@ -88,34 +82,27 @@
   "settingsWhatsappSupport": "دعم واتساب",
   "settingsLanguage": "اللغة",
   "settingsSignOut": "تسجيل الخروج",
-
   "currentLanguageName": "العربية",
-
   "languagePickerTitle": "اللغة",
   "languagePickerSubtitle": "اختر لغتك المفضلة.",
   "languageEnglish": "الإنجليزية",
   "languageEnglishNative": "English (EN)",
   "languageArabic": "العربية",
   "languageArabicNative": "العربية (AR)",
-
   "profileUpdatedSuccess": "تم التحديث بنجاح",
   "profileUpdateFailed": "فشل التحديث",
   "passwordUpdatedSuccess": "تم تحديث كلمة المرور",
   "passwordUpdateFailed": "فشل تحديث كلمة المرور",
-
   "logoutConfirmTitle": "تسجيل الخروج",
   "logoutConfirmMessage": "هل أنت متأكد من تسجيل الخروج؟",
-
   "themeLight": "فاتح",
   "themeDark": "داكن",
   "themeSystem": "النظام",
-
   "settingsAnimations": "الحركات",
   "settingsAnimationsAutoSubtitle": "متوقفة على الأجهزة محدودة الذاكرة",
   "animationsAuto": "تلقائي",
   "animationsAlwaysOn": "تشغيل دائمًا",
   "animationsAlwaysOff": "إيقاف دائمًا",
-
   "loginWelcomeTitle": "مرحباً بعودتك",
   "loginSubtitle": "أدخل رقم جوالك لاستلام رمز التحقق المكون من 6 أرقام.",
   "loginMobileLabel": "رقم الجوال",
@@ -124,7 +111,6 @@
   "loginTermsLink": "الشروط",
   "loginTermsSeparator": " و ",
   "loginPrivacyLink": "سياسة الخصوصية",
-
   "otpTitle": "رمز التحقق",
   "otpSentPrefix": "أرسلنا رمزاً من 6 أرقام إلى\n",
   "otpChange": "تغيير",
@@ -133,25 +119,21 @@
   "otpVerifyButton": "تحقق وتابع",
   "otpVerifiedButton": "تم التحقق",
   "otpVerifiedSigningIn": "تم التحقق — جارٍ تسجيل الدخول...",
-
   "themePickerTitle": "المظهر",
   "themePickerSubtitle": "اختر مظهر أمانة على جهازك.",
   "themeLightSubtitle": "واجهة مضيئة ونظيفة. دائماً مفعّلة.",
   "themeDarkSubtitle": "مريحة للعيون في الضوء الخافت.",
   "themeSystemSubtitle": "تتبع إعداد جهازك تلقائياً.",
-
   "editProfileTitle": "تعديل الملف الشخصي",
   "editProfileSubtitle": "تحديث اسمك ومعلومات الاتصال.",
   "fieldFullName": "الاسم الكامل",
   "fieldEmail": "البريد الإلكتروني",
   "saveProfile": "حفظ الملف الشخصي",
-
   "setPasswordTitle": "تعيين كلمة المرور",
   "setPasswordSubtitle": "استخدم كلمة مرور قوية لحماية حسابك في أمانة.",
   "fieldNewPassword": "كلمة المرور الجديدة",
   "fieldConfirmPassword": "تأكيد كلمة المرور",
   "updatePassword": "تحديث كلمة المرور",
-
   "bankakAddTitle": "إضافة حساب بنكك",
   "bankakChangeTitle": "تغيير حساب بنكك",
   "bankakSheetSubtitle": "يُستخدم عندما يختار الكاشير بنكك كطريقة دفع في نقطة البيع.",
@@ -167,13 +149,11 @@
   "bankakCardTitle": "مدفوعات بنكك",
   "bankakChangeButton": "تغيير حساب بنكك",
   "bankakAddButton": "إضافة حساب بنكك",
-
   "bankakReadyTitle": "جاهز لقبول مبيعات بنكك",
   "bankakReadySubtitle": "قبول مدفوعات بنكك في نقطة البيع",
   "bankakAccountPrefix": "الحساب ",
   "bankakNoAccountAdded": "لم يُضَف حساب بنكك بعد",
   "bankakUpdateTitle": "تحديث حساب بنكك",
-
   "posTodaySales": "مبيعات اليوم",
   "posAllCategory": "الكل",
   "posSearchHint": "بحث · الرمز التعريفي · الباركود",
@@ -192,15 +172,21 @@
   "posStockLimit": "المتوفر {count} فقط من {name}.",
   "@posStockLimit": {
     "placeholders": {
-      "count": { "type": "String" },
-      "name": { "type": "String" }
+      "count": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
     }
   },
   "posSavedOfflineNote": "تم حفظ البيع دون اتصال. سيُزامَن عند عودة الإنترنت.",
   "posAddedToCart": "تمت إضافة {name} إلى السلة",
   "@posAddedToCart": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "posItemsUnavailable": "لم يعد متوفرًا وأُزيل من السلة: {names}. تم دمجه أو تجاهله أو حذفه. راجع السلة وحاول مرة أخرى.",
@@ -210,7 +196,6 @@
   "expiredBatchMany": "انتهت صلاحية {count} دفعات",
   "expiringSoonCount": "{count} ستنتهي صلاحيتها قريباً",
   "expiringSoonMany": "{count} ستنتهي صلاحيتها قريباً",
-
   "@expiredBatchMany": {
     "placeholders": {
       "count": {
@@ -226,11 +211,9 @@
       }
     }
   },
-
   "price": "السعر",
   "category": "التصنيف",
   "stock": "المخزون",
-
   "oneDay": "يوم واحد",
   "manyDays": "{count} أيام",
   "@manyDays": {
@@ -240,13 +223,11 @@
       }
     }
   },
-
   "productAddedSuccessfully": "تمت إضافة المنتج بنجاح",
   "productNameHint": "بيبسي 330 مل",
   "productDescriptionHint": "وصف المنتج",
   "generalCategory": "عام",
   "autoCreated": "تم إنشاؤه تلقائياً",
-
   "productNameRequired": "اسم المنتج مطلوب",
   "priceRequired": "السعر مطلوب",
   "enterValidPrice": "أدخل سعراً صحيحاً",
@@ -259,7 +240,6 @@
   "locked": "مقفل",
   "selectBranch": "اختر الفرع",
   "businessWorkspace": "النشاط التجاري",
-
   "productDeletedSuccessfully": "تم حذف المنتج بنجاح",
   "deleteProductTitle": "حذف المنتج؟",
   "deleteProductMessage": "هل أنت متأكد أنك تريد حذف \"{name}\"؟ لا يمكن التراجع عن هذا الإجراء.",
@@ -272,15 +252,12 @@
   },
   "thisProduct": "هذا المنتج",
   "all": "الكل",
-
   "activeCategories": "التصنيفات النشطة",
   "inactiveCategories": "التصنيفات غير النشطة",
   "categoriesWithSubCategories": "التصنيفات التي تحتوي على تصنيفات فرعية",
   "addCategory": "إضافة تصنيف",
-
   "productCategoriesTitle": "تصنيفات المنتجات",
   "productCategoriesSubtitle": "نظّم المنتجات في أقسام بسيطة لتسريع البيع وترتيب المخزون.",
-
   "noCategoriesYetMessage": "أنشئ أول تصنيف لتنظيم المنتجات.",
   "noActiveCategories": "لا توجد تصنيفات نشطة",
   "noActiveCategoriesMessage": "لا توجد تصنيفات نشطة حالياً.",
@@ -288,7 +265,6 @@
   "noInactiveCategoriesMessage": "كل التصنيفات نشطة حالياً.",
   "noSubCategoriesFound": "لا توجد تصنيفات فرعية",
   "noSubCategoriesFoundMessage": "لا توجد تصنيفات تحتوي على تصنيفات فرعية بعد.",
-
   "noDescriptionAdded": "لم تتم إضافة وصف",
   "subCategoryCount": "{count} فرعي",
   "@subCategoryCount": {
@@ -298,7 +274,6 @@
       }
     }
   },
-
   "categoryCreatedSuccessfully": "تم إنشاء التصنيف بنجاح",
   "categoryNameHint": "المشروبات",
   "categoryDescriptionHint": "مشروبات، عصائر، مياه، ومشروبات ساخنة",
@@ -306,17 +281,14 @@
   "createProductGroupMessage": "استخدم التصنيفات لتنظيم المنتجات وتسريع عملية البيع.",
   "categoryTipsMessage": "اجعل أسماء التصنيفات قصيرة وواضحة، مثل الوجبات الخفيفة، المشروبات، البقالة، أو الوجبات.",
   "categoryNameRequired": "اسم التصنيف مطلوب",
-
   "categoryUpdatedSuccessfully": "تم تحديث التصنيف بنجاح",
   "invalidCategory": "التصنيف غير صالح",
   "categoryDescriptionShortHint": "مشروبات ومياه وعصائر",
-
   "categoryDefaultDescription": "نظّم المنتجات داخل هذا التصنيف لاستخدام أسرع في نقطة البيع.",
   "categoryNoProductsMessage": "هذا التصنيف جاهز. أضف أول منتج هنا ليظهر مباشرة داخل هذا التصنيف.",
   "back": "رجوع",
   "off": "متوقف",
   "offline": "بدون اتصال",
-
   "moreActions": "المزيد من الخيارات",
   "productCountLabel": "{count} منتج",
   "@productCountLabel": {
@@ -326,7 +298,6 @@
       }
     }
   },
-
   "categoryDeletedSuccessfully": "تم حذف التصنيف بنجاح",
   "deleteCategoryTitle": "حذف التصنيف؟",
   "deleteCategoryMessage": "سيتم حذف \"{name}\" نهائياً. لا يمكن التراجع عن هذا الإجراء.",
@@ -337,7 +308,6 @@
       }
     }
   },
-
   "productsManagement": "إدارة المنتجات",
   "addProduct": "إضافة منتج",
   "noProductsYet": "لا توجد منتجات بعد",
@@ -368,16 +338,13 @@
   "inventoryAlertsSubtitle": "حدد متى يجب أن يُنبهك AmanaPOS بشأن انخفاض المخزون أو الدفعات المنتهية الصلاحية.",
   "inventoryAlertsExpiryHint": "ستتلقى إشعارًا عندما تكون دفعة المنتج ضمن الأيام المحددة من تاريخ انتهاء صلاحيتها.",
   "fieldExpiryAlert": "تنبيه انتهاء الصلاحية",
-
   "allUsers": "كل المستخدمين",
   "activeUsers": "المستخدمون النشطون",
   "cashiers": "الكاشير",
   "managers": "المديرون",
   "addUser": "إضافة مستخدم",
-
   "usersManagement": "إدارة المستخدمين",
   "usersManagementSubtitle": "إدارة حسابات الموظفين والأدوار والوصول إلى الفروع وصلاحيات نقطة البيع.",
-
   "noUsersYet": "لا يوجد مستخدمون بعد",
   "noUsersYetMessage": "أضف أول مستخدم ليبدأ فريقك باستخدام نظام نقطة البيع.",
   "noActiveUsers": "لا يوجد مستخدمون نشطون",
@@ -386,14 +353,12 @@
   "noCashiersFoundMessage": "لا توجد حسابات كاشير حالياً.",
   "noManagersFound": "لا يوجد مديرون",
   "noManagersFoundMessage": "لا توجد حسابات مديرين حالياً.",
-
   "menuCatalogTitle": "كتالوج القائمة",
   "productCatalogTitle": "كتالوج المنتجات",
   "menuCatalogSubtitle": "إدارة عناصر القائمة والأسعار والتصنيفات.",
   "productCatalogSubtitle": "إدارة المنتجات والأسعار والتصنيفات وتوفر المخزون.",
   "allProducts": "كل المنتجات",
   "unknownCategory": "تصنيف غير معروف",
-
   "newCategory": "تصنيف جديدة",
   "editCategory": "تعديل التصنيف",
   "noCategoriesYet": "لا توجد تصنيفات بعد",
@@ -406,7 +371,6 @@
   "catAppBarProducts": "المنتجات",
   "catAppBarSub": "الفرعية",
   "catAppBarStatus": "الحالة",
-
   "addCashier": "إضافة كاشير",
   "userStatTotal": "الإجمالي",
   "userStatActive": "نشطة",
@@ -449,7 +413,6 @@
   "customerInactiveLabel": "غير نشط",
   "customerSearchHint": "بحث في العملاء، الهاتف، البريد الإلكتروني...",
   "customerSalesPrefix": "المبيعات",
-
   "customers": "العملاء",
   "customersSubtitle": "إدارة ملفات تعريف العملاء وأرقام الهواتف والولاء وسجل المشتريات.",
   "customerUpdatedSuccess": "تم تحديث العميل بنجاح",
@@ -480,7 +443,6 @@
   "deleteCustomerConfirm": "هل أنت متأكد أنك تريد حذف \"{name}\"؟",
   "invalidCustomer": "عميل غير صالح",
   "loyaltyPointsSuffix": "{points} نقطة",
-
   "returnFindSale": "ابحث عن عملية بيع للإرجاع",
   "returnFindSaleSubtitle": "أدخل رقم الإيصال أو المبلغ أعلاه",
   "returnSearchFailed": "فشل البحث",
@@ -505,7 +467,6 @@
   "receiptCopied": "تم نسخ رقم الإيصال",
   "saleSearchHint": "بحث في الإيصالات، المبالغ، المدفوعات...",
   "amanaPosLabel": "أمانة",
-
   "notificationsTitle": "الإشعارات",
   "posStatusOffline": "غير متصل",
   "posStatusSyncIssue": "مشكلة مزامنة",
@@ -526,7 +487,6 @@
   },
   "loadingMore": "تحميل المزيد",
   "markAllRead": "تعليم الكل كمقروء",
-
   "invExpiryExpired": "منتهية الصلاحية",
   "invExpiryExpiringSoon": "تنتهي قريباً",
   "invHeroExport": "تصدير",
@@ -568,7 +528,6 @@
   "invAdjust": "تعديل",
   "invTransfer": "نقل",
   "invVendorDeactivate": "إلغاء التفعيل",
-
   "bizManageLabel": "الإدارة",
   "bizQuickLinksLabel": "روابط سريعة",
   "bizShopsTitle": "الفروع",
@@ -591,7 +550,6 @@
   "bizInfoSubtitle": "الملف الأساسي وتفاصيل الاتصال",
   "bizDeactivateTitle": "إلغاء تفعيل النشاط التجاري؟",
   "bizFieldShopName": "اسم الفرع",
-
   "shopManagement": "إدارة الفروع",
   "shopStatTotalShops": "إجمالي الفروع",
   "shopStatActive": "نشطة",
@@ -615,12 +573,10 @@
   "optional": "اختياري",
   "khartoumCentreHint": "وسط الخرطوم",
   "enterValidPhoneNumber": "أدخل رقم هاتف صحيح",
-
   "editShop": "تعديل الفرع",
   "status": "الحالة",
   "address": "العنوان",
   "phone": "الهاتف",
-
   "createStaffAccountMessage": "يمكن إنشاء حسابات الكاشير والمدير فقط من هنا.",
   "fullNameHint": "علي حسن",
   "fullNameRequired": "الاسم الكامل مطلوب",
@@ -678,7 +634,6 @@
   "thisUser": "this user",
   "noCashiersYet": "لا يوجد كاشير بعد",
   "noCashiersYetDescription": "أضف أول كاشير حتى يتمكن فريقك من بدء معالجة المبيعات من نقطة البيع.",
-
   "yes": "نعم",
   "no": "لا",
   "never": "أبداً",
@@ -690,7 +645,6 @@
   "cashierAccessHint": "يمكنه معالجة المبيعات واستخدام نقطة البيع",
   "adminAccessHint": "يمكنه إدارة إعدادات العمل وصلاحيات الموظفين",
   "staffAccountHint": "حساب موظف",
-
   "subtotal": "المجموع الفرعي",
   "total": "الإجمالي",
   "failedToLoadProducts": "فشل تحميل المنتجات",
@@ -747,7 +701,6 @@
       }
     }
   },
-
   "failedToLoadSales": "فشل تحميل المبيعات",
   "searchReceiptAmountPaymentHint": "ابحث برقم الإيصال أو المبلغ أو طريقة الدفع...",
   "clearSearch": "مسح البحث",
@@ -767,7 +720,6 @@
   "noSalesYet": "لا توجد مبيعات بعد",
   "matchingSalesWillAppearHere": "ستظهر المبيعات المطابقة هنا",
   "salesWillAppearHere": "ستظهر المبيعات هنا بعد إكمال أول عملية بيع",
-
   "card": "بطاقة",
   "partiallyReturned": "مرتجعة جزئياً",
   "cancelled": "ملغاة",
@@ -820,7 +772,6 @@
   "thankYouForPurchase": "شكراً لعملية الشراء.",
   "poweredByAmanaPOS": "مدعوم بواسطة AmanaPOS",
   "processReturn": "معالجة الإرجاع",
-
   "returnSearchHint": "رقم الإيصال أو المبلغ...",
   "returnSearchHelper": "رقم الإيصال أو المبلغ أو اسم العميل",
   "pleaseTryAgain": "يرجى المحاولة مرة أخرى",
@@ -833,7 +784,6 @@
       }
     }
   },
-
   "originalSale": "البيع الأصلي",
   "tapItemsToSelect": "اضغط على العناصر للاختيار",
   "refundTotal": "مجموع الاسترجاع",
@@ -877,11 +827,9 @@
   "settingsProfileSubtitleFallback": "الاسم والبريد الإلكتروني وبيانات التواصل",
   "settingsSignOutTitle": "تسجيل الخروج؟",
   "settingsSignOutMessage": "تأكد من مزامنة كل المبيعات قبل تسجيل الخروج. المبيعات غير المتزامنة قد يتم فقدانها.",
-
   "noBusinessesYet": "لا توجد أنشطة تجارية بعد",
   "createFirstBusinessToGetStarted": "أنشئ أول عمل لك للبدء.",
   "addBusiness": "إضافة نشاط تجاري",
-
   "noStockEntriesYet": "لا توجد إدخالات مخزون بعد",
   "addStockToStartTracking": "أضف مخزوناً لمنتجاتك لبدء تتبع المخزون.",
   "noHealthyStockItems": "لا توجد عناصر مخزون بصحة جيدة",
@@ -891,10 +839,8 @@
   "noOutOfStockItems": "لا توجد عناصر نفد مخزونها",
   "noProductsOutOfStock": "ممتاز. لا توجد منتجات نفد مخزونها حالياً.",
   "addStock": "إضافة مخزون",
-
   "noNotificationsYet": "لا توجد إشعارات بعد",
   "allCaughtUpNewNotificationsWillAppearHere": "أنت مُطّلع على كل شيء. ستظهر الإشعارات الجديدة هنا.",
-
   "salesViewTransactions": "المعاملات",
   "salesViewReports": "التقارير والإحصائيات",
   "customer": "العميل",
@@ -919,7 +865,6 @@
   "reportsNetSales": "صافي المبيعات",
   "reportsSalesCount": "المعاملات",
   "searchSalesHistoryHint": "البحث برقم الإيصال أو العميل",
-
   "taxLabel": "الضريبة",
   "taxWithRate": "الضريبة ({taxName} {taxRate}%)",
   "taxWithRatePercent": "الضريبة ({taxRate}%)",
@@ -957,7 +902,6 @@
   "posAddedToTicket": "تمت الإضافة إلى الفاتورة",
   "posAddNote": "أضف ملاحظة",
   "posNoteHint": "ما سبب هذا المبلغ؟",
-
   "signInTitle": "تسجيل الدخول",
   "signInSubtitle": "أدخل رقم هاتفك المحمول. سنرسل لك رمزًا من 6 أرقام.",
   "signInInvalidNumber": "أدخل رقم هاتف صحيحًا، مثال 912 345 678.",
@@ -1000,9 +944,7 @@
   "pinBiometricEnableBody": "افتح أمانة بنظرة واحدة. يبقى رمز PIN يعمل في أي وقت.",
   "pinBiometricEnable": "تشغيل {method}",
   "pinBiometricNotNow": "ليس الآن",
-
   "menuLock": "قفل",
-
   "commonLoading": "جارٍ التحميل",
   "homeStatusLive": "مباشر",
   "homeStatusCached": "محفوظ",
@@ -1983,5 +1925,133 @@
   "errNotFound": "لم نتمكن من العثور على ما تبحث عنه.",
   "errConflict": "هذا الإجراء يتعارض مع بيانات موجودة. حدّث الصفحة وحاول مرة أخرى.",
   "errTooMany": "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
-  "errServerTrouble": "الخادم يواجه مشكلة حاليًا. حاول بعد قليل."
+  "errServerTrouble": "الخادم يواجه مشكلة حاليًا. حاول بعد قليل.",
+  "skCount": "جرد",
+  "skAll": "الكل",
+  "skAdd": "إضافة",
+  "skOut": "نفد",
+  "skLowMin": "منخفض · الحد {n}",
+  "skInStock": "متوفر",
+  "skExpired": "انتهى منذ {n} يوم",
+  "skExpiresIn": "ينتهي بعد {n} يوم",
+  "skExpiresToday": "ينتهي اليوم",
+  "skUnits": "{n} وحدة",
+  "skAllStockedTitle": "كل شيء متوفر",
+  "skAllStockedBody": "لا شيء منخفض أو نافد الآن. ابحث أو افتح الكل لرؤية كل المنتجات.",
+  "skNothingExpiring": "لا شيء قريب من الانتهاء.",
+  "skOpenExpiryReport": "فتح تقرير الانتهاء الكامل",
+  "skNoMatch": "لا يوجد منتج يطابق بحثك.",
+  "skNoProducts": "لا توجد منتجات تتبع المخزون بعد.",
+  "skRecent": "أضيفت مؤخرًا",
+  "skLowOrOut": "منخفض أو نافد",
+  "skAddedVisit": "أضيفت في هذه الزيارة",
+  "skAddedBanner": "أضيف {n} إلى {name}",
+  "skUndo": "تراجع",
+  "skDone": "تم",
+  "skProductsAdded": "أضيف {n} منتج",
+  "skProductAdded": "أضيف منتج واحد",
+  "skUnitsTotal": "{n} وحدة في المجموع",
+  "skFilterCounted": "تم جرده",
+  "skFilterNotCounted": "لم يجرد",
+  "skFilterDifferent": "مختلف",
+  "skCountNone": "لا شيء هنا بعد.",
+  "xrTitle": "الصلاحية",
+  "xrHeadlineWeek": "تنتهي خلال 7 أيام",
+  "xrAtCost": "بالتكلفة",
+  "xrBatchesUnits": "{b} دفعة، {u} وحدة.",
+  "xrExpiredSummary": "{b} دفعة ({u} وحدة) منتهية بالفعل.",
+  "xrNothingWeek": "لا شيء ينتهي خلال 7 أيام.",
+  "xrRange14": "أسبوعان",
+  "xrRange30": "30 يوم",
+  "xrRange90": "90 يوم",
+  "xrExpiringIn": "تنتهي خلال {n} يوم",
+  "xrLegendExpired": "منتهية",
+  "xrLegendWeek": "خلال 7 أيام",
+  "xrLegendLater": "لاحقًا",
+  "xrEarlier": "أقدم",
+  "xrToday": "اليوم",
+  "xrPlusDays": "+{n} يوم",
+  "xrScrubHint": "اسحب على الرسم. تعرض القائمة ذلك اليوم.",
+  "xrBatchesCount": "{n} دفعة",
+  "xrNoBatchesBar": "لا توجد دفعات في هذه الفترة.",
+  "xrChartSemantics": "رسم الصلاحية. {summary}",
+  "xrWhatFirst": "ماذا تفعل أولًا",
+  "xrTipRemove": "أزل {n} دفعة منتهية",
+  "xrTipRemoveBody": "قبل أن تُباع بالخطأ.",
+  "xrUnitsCost": "{u} وحدة، {c}",
+  "xrTipWont": "{name} لن يُباع بالكامل في الوقت المناسب.",
+  "xrTipWontBody": "{qty} وحدة، متبقي {days} يوم، تبيع حوالي {rate} في اليوم.",
+  "xrTipWontNoSales": "{qty} وحدة، متبقي {days} يوم، دون مبيعات في آخر 30 يومًا.",
+  "xrTipWontLoss": "ستنتهي صلاحية حوالي {n} وحدة",
+  "xrTipsNone": "لا شيء يحتاج إلى إجراء الآن.",
+  "xrByCategory": "حسب الفئة",
+  "xrCatSubCost": "تكلفة الدفعات المنتهية أو التي تنتهي خلال {n} يوم",
+  "xrCatSubUnits": "وحدات الدفعات المنتهية أو التي تنتهي خلال {n} يوم",
+  "xrOther": "أخرى",
+  "xrNoCategory": "بدون فئة",
+  "xrForecastTitle": "هل سيُباع في الوقت المناسب؟",
+  "xrForecastSub": "المخزون مقابل مبيعاتك في آخر 30 يومًا",
+  "xrForecastRow": "{qty} وحدة، متبقي {days} يوم",
+  "xrWillSellExpire": "سيُباع {s}، وستنتهي صلاحية {e}",
+  "xrAllWillSell": "سيُباع الكل",
+  "xrNoSalesNote": "لا مبيعات في آخر 30 يومًا",
+  "xrForecastEmpty": "لا توجد دفعات على وشك الانتهاء.",
+  "xrSeeAll": "عرض كل الدفعات",
+  "xrAllBatches": "كل الدفعات",
+  "xrFilterExpired": "منتهية",
+  "xrFilterWeek": "7 أيام",
+  "xrFilterMonth": "30 يوم",
+  "xrDetails": "التفاصيل",
+  "xrUnitsWord": "وحدة",
+  "xrBatchOn": "دفعة {date}",
+  "xrNoBatches": "لا توجد دفعات مطابقة.",
+  "rpPeriodToday": "اليوم",
+  "rpPeriodYesterday": "أمس",
+  "rpPeriodWeek": "هذا الأسبوع",
+  "rpPeriodMonth": "هذا الشهر",
+  "rpPeriodRange": "في هذه الفترة",
+  "rpHeadNet": "صافي المبيعات {period}",
+  "rpHeadCount": "المبيعات {period}",
+  "rpVsYesterday": "مقارنة بأمس",
+  "rpVsDayBefore": "مقارنة باليوم السابق",
+  "rpVsLastWeek": "مقارنة بالأسبوع الماضي",
+  "rpVsLastMonth": "مقارنة بالشهر الماضي",
+  "rpVsPrevious": "مقارنة بالفترة السابقة",
+  "rpSalesWord": "عملية",
+  "rpSalesOnly": "{count, plural, =0{لا عمليات بيع} =1{عملية بيع واحدة} =2{عمليتا بيع} few{{count} عمليات بيع} many{{count} عملية بيع} other{{count} عملية بيع}}",
+  "rpLegendThis": "هذه الفترة",
+  "rpLegendLast": "الفترة السابقة",
+  "rpChartSemantics": "مخطط المبيعات. {value}",
+  "rpStoodOut": "أبرز ما حدث",
+  "rpInsBestDayLead": "{day} كان أفضل أيامك",
+  "rpInsBestDayRest": "، بزيادة {pct}% عن اليوم المعتاد.",
+  "rpInsRefundsUp": "ارتفعت المرتجعات {pct}%",
+  "rpInsRefundsDown": "انخفضت المرتجعات {pct}%",
+  "rpInsRefundsNew": "ظهرت مرتجعات",
+  "rpInsRefundsMoney": ": {amount} من {count} مرتجعات.",
+  "rpInsRefundsCount": ": {count} مرتجعات.",
+  "rpInsPeakLead": "أكثر الساعات ازدحامًا: من {from} إلى {to}",
+  "rpInsPeakRest": ". جاء فيها {pct}% من المبيعات.",
+  "rpWhereMoney": "من أين جاءت الأموال",
+  "rpWhereSales": "كيف تم الدفع",
+  "rpPaySub": "{net} صافي · {gross} إجمالي",
+  "rpBestSellers": "الأكثر مبيعًا",
+  "rpBySales": "حسب قيمة المبيعات",
+  "rpByQty": "حسب الكمية",
+  "rpSeeAllProducts": "عرض كل المنتجات",
+  "rpAllProducts": "كل المنتجات",
+  "rpSearchProducts": "ابحث في المنتجات",
+  "rpSortValue": "حسب القيمة",
+  "rpSortQty": "حسب الكمية",
+  "rpSlowMovers": "الأبطأ مبيعًا",
+  "rpSlowNote": "الأقل مبيعًا بين المنتجات التي يعرضها هذا التقرير. المنتجات التي لم تُبع لا تظهر في القائمة.",
+  "rpNoProductMatch": "لا يوجد منتج مطابق",
+  "rpPeakSub": "الذروة: من {from} إلى {to}، {pct}% من المبيعات",
+  "rpBusiestDaySub": "أكثر الأيام ازدحامًا: {day}",
+  "rpUpdatedOffline": "آخر تحديث {time}، بدون اتصال",
+  "rsTitle": "مشاركة التقرير",
+  "rsFailed": "تعذّر تجهيز التقرير. حاول مرة أخرى.",
+  "rsCountVariance": "فروقات الجرد",
+  "rsMoreLines": "+{n} أخرى",
+  "sfShareSummary": "مشاركة الملخص"
 }

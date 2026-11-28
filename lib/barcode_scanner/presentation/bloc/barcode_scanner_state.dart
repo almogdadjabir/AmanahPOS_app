@@ -43,14 +43,9 @@ class BarcodeScannerState extends Equatable {
 
   bool get hasCameraPermission =>
       status == BarcodeScannerStatus.permissionGranted ||
-          status == BarcodeScannerStatus.scanning ||
-          status == BarcodeScannerStatus.detected;
+      status == BarcodeScannerStatus.scanning ||
+      status == BarcodeScannerStatus.detected;
 
   @override
-  List<Object?> get props => [
-    status,
-    scannedCode,
-    errorMessage,
-    canScan,
-  ];
+  List<Object?> get props => [status, scannedCode, errorMessage, canScan];
 }

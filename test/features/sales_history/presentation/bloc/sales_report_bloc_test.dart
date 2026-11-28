@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:amana_pos/features/sales_history/data/models/sales_report_dto.dart';
 import 'package:amana_pos/features/sales_history/domain/usecases/sales_history_usecase.dart';
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_report_bloc.dart';
@@ -91,8 +93,12 @@ void main() {
   blocTest<SalesReportBloc, SalesReportState>(
     'SalesReportRangeChanged fetches with new preset',
     build: () => SalesReportBloc(useCase: useCase),
-    act: (bloc) =>
-        bloc.add(const SalesReportRangeChanged(preset: ReportPreset.yesterday)),
+    act: (bloc) async {
+      // Let the constructor's Today load finish first (a newer request
+      // would otherwise drop it as stale).
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      bloc.add(const SalesReportRangeChanged(preset: ReportPreset.yesterday));
+    },
     skip:
         2, // skip loading+loaded emitted by the constructor auto-fire (Today preset)
     expect: () => [
@@ -107,6 +113,52 @@ void main() {
         SalesReportBlocStatus.loaded,
       ),
     ],
+  );
+
+  test(
+    'a slow response of a replaced range never overwrites the new one',
+    () async {
+      final slow = Completer<Either<String?, SalesReport>>();
+      var calls = 0;
+      when(
+        () => useCase.getSalesReport(
+          from: any(named: 'from'),
+          to: any(named: 'to'),
+          shopId: any(named: 'shopId'),
+          timezone: any(named: 'timezone'),
+        ),
+      ).thenAnswer((_) {
+        calls++;
+        // The first two calls (Today + its previous period) hang.
+        if (calls <= 2) return slow.future;
+        return Future.value(right(_fakeReport()));
+      });
+      final bloc = SalesReportBloc(useCase: useCase);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      bloc.add(const SalesReportRangeChanged(preset: ReportPreset.yesterday));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(bloc.state.preset, ReportPreset.yesterday);
+      expect(bloc.state.status, SalesReportBlocStatus.loaded);
+      slow.complete(
+        right(
+          SalesReport(
+            rangeFrom: '2000-01-01',
+            rangeTo: '2000-01-01',
+            currency: 'OLD',
+            summary: _fakeReport().summary,
+            trend: const SalesTrend(interval: 'hour', points: []),
+            paymentMethods: const [],
+            topProducts: const [],
+            topCategories: const [],
+            peakHours: const [],
+            dayOfWeek: const [],
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(bloc.state.report!.currency, 'SDG');
+      await bloc.close();
+    },
   );
 
   blocTest<SalesReportBloc, SalesReportState>(

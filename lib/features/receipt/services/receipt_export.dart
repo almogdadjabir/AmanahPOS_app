@@ -70,9 +70,10 @@ Future<Uint8List> buildReceiptPdf(
   Uint8List png, {
   required double widthPx,
   required double heightPx,
+  String title = 'Receipt',
 }) async {
   final doc = pw.Document(
-    title: 'Receipt',
+    title: title,
     author: 'AmanaPOS',
     creator: 'AmanaPOS',
     producer: 'AmanaPOS',
@@ -108,18 +109,22 @@ Future<void> shareReceiptImage(
   Uint8List png, {
   required String number,
   Rect? origin,
-}) => _shareFile(png, receiptFileName(number, 'png'), 'image/png', origin);
+}) => shareExportFile(png, receiptFileName(number, 'png'), 'image/png', origin);
 
 Future<void> shareReceiptPdf(
   Uint8List pdf, {
   required String number,
   Rect? origin,
-}) =>
-    _shareFile(pdf, receiptFileName(number, 'pdf'), 'application/pdf', origin);
+}) => shareExportFile(
+  pdf,
+  receiptFileName(number, 'pdf'),
+  'application/pdf',
+  origin,
+);
 
 /// Shares the file ONLY: no text is attached, so a chat app gets just the
-/// receipt.
-Future<void> _shareFile(
+/// receipt (or report). Shared by receipts and the report pages.
+Future<void> shareExportFile(
   Uint8List bytes,
   String name,
   String mime,

@@ -30,8 +30,7 @@ class App extends StatelessWidget {
             previous.isBigFontSize != current.isBigFontSize,
         builder: (context, themeState) {
           return BlocBuilder<LocaleBloc, LocaleState>(
-            buildWhen: (previous, current) =>
-                previous.locale != current.locale,
+            buildWhen: (previous, current) => previous.locale != current.locale,
             builder: (context, localeState) {
               return MaterialApp(
                 debugShowCheckedModeBanner: false,
@@ -57,11 +56,11 @@ class App extends StatelessWidget {
                   return ValueListenableBuilder<bool>(
                     valueListenable: Motion.animationsEnabled,
                     builder: (context, enabled, _) {
-                      final data = MediaQuery.of(context)
-                          .copyWith(
+                      final data = MediaQuery.of(context).copyWith(
                         disableAnimations: !enabled,
-                        textScaler: MediaQuery.textScalerOf(context)
-                            .clamp(minScaleFactor: 0.9, maxScaleFactor: 1.15),
+                        textScaler: MediaQuery.textScalerOf(
+                          context,
+                        ).clamp(minScaleFactor: 0.9, maxScaleFactor: 1.15),
                       );
                       return MediaQuery(
                         data: data,

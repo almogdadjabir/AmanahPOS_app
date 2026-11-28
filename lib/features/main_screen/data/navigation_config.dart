@@ -23,22 +23,16 @@ class NavigationConfig {
         return UsersScreen();
 
       case AppFeature.categories:
-        return FeatureBlocProviders.categories(
-          child: const CategoriesScreen(),
-        );
+        return FeatureBlocProviders.categories(child: const CategoriesScreen());
 
       case AppFeature.products:
         return const ProductsScreen();
 
       case AppFeature.inventory:
-        return FeatureBlocProviders.inventory(
-          child: const InventoryScreen(),
-        );
+        return FeatureBlocProviders.inventory(child: const InventoryScreen());
 
       case AppFeature.customers:
-        return FeatureBlocProviders.customers(
-          child: const CustomersScreen(),
-        );
+        return FeatureBlocProviders.customers(child: const CustomersScreen());
 
       case AppFeature.salesHistory:
         return FeatureBlocProviders.salesHistory(

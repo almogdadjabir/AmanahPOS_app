@@ -92,11 +92,11 @@ class _DiscountSheetState extends State<DiscountSheet> {
     Color? bg;
     if (problem != null) {
       line = switch (problem) {
-        DiscountProblem.notANumber ||
-        DiscountProblem.zero => tr.dcErrNumber,
-        DiscountProblem.overBase => _kind == DiscountKind.percent
-            ? tr.dcErrPercent
-            : tr.dcErrAmount(shiftMoney(widget.baseCents)),
+        DiscountProblem.notANumber || DiscountProblem.zero => tr.dcErrNumber,
+        DiscountProblem.overBase =>
+          _kind == DiscountKind.percent
+              ? tr.dcErrPercent
+              : tr.dcErrAmount(shiftMoney(widget.baseCents)),
       };
       fg = colors.danger;
       bg = colors.dangerContainer;
@@ -111,9 +111,7 @@ class _DiscountSheetState extends State<DiscountSheet> {
         ? tr.dcDiscount
         : _kind == DiscountKind.percent
         ? tr.dcApplyPercent(_typed)
-        : tr.dcApplyAmount(
-            shiftMoney(_make().cutOf(widget.baseCents)),
-          );
+        : tr.dcApplyAmount(shiftMoney(_make().cutOf(widget.baseCents)));
 
     return AppSheet(
       title: widget.title,
@@ -127,7 +125,8 @@ class _DiscountSheetState extends State<DiscountSheet> {
           : AppSheetAction(
               label: tr.dcRemove,
               destructive: true,
-              onTap: () => Navigator.of(context).pop(const DiscountChoice(null)),
+              onTap: () =>
+                  Navigator.of(context).pop(const DiscountChoice(null)),
             ),
       footer: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(

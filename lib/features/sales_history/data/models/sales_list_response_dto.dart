@@ -111,7 +111,8 @@ class SaleDto {
       items: (json['items'] as List<dynamic>? ?? [])
           .map((e) => SaleItemDto.fromJson(e as Map<String, dynamic>))
           .toList(),
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.now(),
       cashierName: json['cashier_name']?.toString(),
       discountAmount: json['discount_amount']?.toString() ?? '0',
@@ -137,11 +138,12 @@ class SaleRefundDto {
   });
 
   factory SaleRefundDto.fromJson(Map<String, dynamic> json) => SaleRefundDto(
-        reference: json['reference']?.toString() ?? '',
-        total: json['total']?.toString() ?? '0',
-        createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ??
-            DateTime.now(),
-      );
+    reference: json['reference']?.toString() ?? '',
+    total: json['total']?.toString() ?? '0',
+    createdAt:
+        DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+        DateTime.now(),
+  );
 }
 
 class SaleItemDto {
@@ -184,7 +186,9 @@ class SaleItemDto {
       isCustom: isCustom,
       returnedQuantity: json['returned_quantity']?.toString() ?? '0',
       productId: productId,
-      productName: productName.isNotEmpty ? productName : (json['product_name']?.toString() ?? 'Item'),
+      productName: productName.isNotEmpty
+          ? productName
+          : (json['product_name']?.toString() ?? 'Item'),
       quantity: json['quantity']?.toString() ?? '1',
       unitPrice: json['unit_price']?.toString() ?? '0',
       subtotal: json['subtotal']?.toString() ?? '0',

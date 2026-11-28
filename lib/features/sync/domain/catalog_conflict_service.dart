@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/offline/offline_db.dart';
+import '../../../core/offline/stock_index_schema.dart';
 import '../../../core/sync/appliers/applier_support.dart';
 import '../../../core/sync/catalog_support.dart';
 import '../../../core/sync/images/pending_upload_store.dart';
@@ -209,8 +210,16 @@ class CatalogConflictService {
     'sales.warnings_json',
   };
 
-  /// Columns whose name looks like an id column but holds no catalog id.
-  static const Set<String> notIdColumns = {'sale_items.product_name'};
+  /// Columns whose name looks like an id column but holds no catalog id, or
+  /// only server ids: `expiry_batches` is mirrored from pulled
+  /// `expiry_batch` rows, which never name a local-only product.
+  /// `expiry_batches.category_id` is a trigger-kept copy of the product's
+  /// category: the product merge rewrites it there.
+  static const Set<String> notIdColumns = {
+    'sale_items.product_name',
+    'expiry_batches.product_id',
+    'expiry_batches.category_id',
+  };
 
   /// Storage paths, not references (`pending_images/<id>/`). A merge drops
   /// the copy's staged image (row and files), so none is left naming it.
@@ -944,6 +953,9 @@ class CatalogConflictService {
       where: 'id = ?',
       whereArgs: [id],
     );
+    if (table == 'products') {
+      await StockIndexSchema.realignExpiry(txn, id, next);
+    }
     if (table == 'products' && category != oldCategory) {
       await refreshCategoryProductCount(txn, oldCategory);
       await refreshCategoryProductCount(txn, category);

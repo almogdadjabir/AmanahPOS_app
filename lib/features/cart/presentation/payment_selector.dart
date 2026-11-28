@@ -38,7 +38,10 @@ class PaymentSelector extends StatelessWidget {
   final String paymentMethod;
   final EdgeInsetsGeometry padding;
 
-  Future<void> _pickCustomer(BuildContext context, {bool thenAccount = false}) async {
+  Future<void> _pickCustomer(
+    BuildContext context, {
+    bool thenAccount = false,
+  }) async {
     final bloc = context.read<PosBloc>();
     final c = await showCustomerPicker(context);
     if (c == null) return;
@@ -187,12 +190,11 @@ class PaymentSelector extends StatelessWidget {
           ] else if (isSplit && splitOn) ...[
             const SizedBox(height: AppDims.s3),
             _SplitSummary(
-              onEdit: () =>
-                  _openSplit(
-                    context,
-                    bankakReady: bankakAccount != null,
-                    accountOn: accountOn,
-                  ),
+              onEdit: () => _openSplit(
+                context,
+                bankakReady: bankakAccount != null,
+                accountOn: accountOn,
+              ),
             ),
           ] else if (isBankak) ...[
             const SizedBox(height: AppDims.s3),

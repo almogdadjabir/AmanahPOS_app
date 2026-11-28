@@ -79,25 +79,27 @@ void main() {
     );
     expect(getIt<ServerReachability>(), isA<ServerReachability>());
     expect(
-        getIt<ChangeApplierRegistry>().all
-            .map((a) => a.entity)
-            .where((e) => !pushOnlyEntities.contains(e)), [
-      'business',
-      'shop',
-      'category',
-      'product',
-      'stock',
-      'sale',
-      'refund',
-      'inbound',
-      'customer',
-      'vendor',
-      'expiry_batch',
-      'user',
-      'subscription',
-      'notification',
-      'bankak_account',
-    ]);
+      getIt<ChangeApplierRegistry>().all
+          .map((a) => a.entity)
+          .where((e) => !pushOnlyEntities.contains(e)),
+      [
+        'business',
+        'shop',
+        'category',
+        'product',
+        'stock',
+        'sale',
+        'refund',
+        'inbound',
+        'customer',
+        'vendor',
+        'expiry_batch',
+        'user',
+        'subscription',
+        'notification',
+        'bankak_account',
+      ],
+    );
     expect(getIt<SaleService>(), isA<SaleService>());
     expect(getIt<StockService>(), isA<StockService>());
     expect(getIt<SyncTokenRefresher>(), isA<SyncTokenRefresher>());

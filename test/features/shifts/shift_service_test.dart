@@ -102,7 +102,10 @@ void main() {
         shiftsMode: ShiftsMode.manual,
         cashiersMayOperateShifts: true,
       );
-      expect(err(await svc.open(openingCash: c('-1'))), ShiftError.amountInvalid);
+      expect(
+        err(await svc.open(openingCash: c('-1'))),
+        ShiftError.amountInvalid,
+      );
       expect(await svc.open(openingCash: c('0')), isA<ShiftDone>());
       expect(await outbox(), hasLength(1));
     });
@@ -130,13 +133,21 @@ void main() {
     test('freezes expected, stores the count, enqueues shift.close', () async {
       await svc.open(openingCash: c('500'));
       await f.db.insert('sales', {
-        'id': 'sale1', 'shop_id': kShop, 'status': 'completed',
-        'subtotal': '100', 'discount': '0', 'tax_amount': '0',
-        'net_amount': '100', 'occurred_at': '2026-11-16T09:30:00.000Z',
+        'id': 'sale1',
+        'shop_id': kShop,
+        'status': 'completed',
+        'subtotal': '100',
+        'discount': '0',
+        'tax_amount': '0',
+        'net_amount': '100',
+        'occurred_at': '2026-11-16T09:30:00.000Z',
         'sync_state': 'synced',
       });
       await f.db.insert('sale_payments', {
-        'sale_id': 'sale1', 'position': 0, 'method': 'cash', 'amount': '100',
+        'sale_id': 'sale1',
+        'position': 0,
+        'method': 'cash',
+        'amount': '100',
       });
       f.clock = DateTime.utc(2026, 11, 16, 18);
       final r = await svc.close(counted: c('595'), note: 'ok');
@@ -163,19 +174,23 @@ void main() {
       final s = (await f.db.query('shifts')).single;
       expect(s['counted_cash'], isNull);
       expect(s['expected_cash'], '500.00');
-      expect(payload((await outbox()).last).containsKey('counted_cash'),
-          isFalse);
+      expect(
+        payload((await outbox()).last).containsKey('counted_cash'),
+        isFalse,
+      );
     });
 
-    test('drawer off closes as counted zero so it never waits for a count',
-        () async {
-      features = const BusinessFeatures(shiftsMode: ShiftsMode.manual);
-      await svc.open();
-      await svc.close();
-      final s = (await f.db.query('shifts')).single;
-      expect(s['expected_cash'], '0.00');
-      expect(s['counted_cash'], '0.00');
-    });
+    test(
+      'drawer off closes as counted zero so it never waits for a count',
+      () async {
+        features = const BusinessFeatures(shiftsMode: ShiftsMode.manual);
+        await svc.open();
+        await svc.close();
+        final s = (await f.db.query('shifts')).single;
+        expect(s['expected_cash'], '0.00');
+        expect(s['counted_cash'], '0.00');
+      },
+    );
 
     test('not open', () async {
       expect(err(await svc.close(counted: c('1'))), ShiftError.notOpen);
@@ -211,10 +226,16 @@ void main() {
     test('pay in and pay out update expected and enqueue', () async {
       await svc.open(openingCash: c('500'));
       final a = await svc.addMovement(
-        isPayIn: true, amount: c('50'), reason: 'float');
+        isPayIn: true,
+        amount: c('50'),
+        reason: 'float',
+      );
       expect((a as ShiftDone).expected, c('550'));
       final b = await svc.addMovement(
-        isPayIn: false, amount: c('125'), reason: 'supplier');
+        isPayIn: false,
+        amount: c('125'),
+        reason: 'supplier',
+      );
       expect((b as ShiftDone).expected, c('425'));
       expect(b.exceedsDrawer, isFalse);
       final m = await f.db.query('cash_movements', orderBy: 'occurred_at');
@@ -227,40 +248,61 @@ void main() {
       expect(p['amount'], '125.00');
       expect(p['reason'], 'supplier');
       expect(p['shift_id'], (await f.db.query('shifts')).single['id']);
-      expect((await outbox()).map((r) => r['entity']),
-          ['shift', 'cash_movement', 'cash_movement']);
+      expect((await outbox()).map((r) => r['entity']), [
+        'shift',
+        'cash_movement',
+        'cash_movement',
+      ]);
     });
 
     test('a big pay out is allowed and flagged', () async {
       await svc.open(openingCash: c('100'));
-      final r = await svc.addMovement(
-        isPayIn: false, amount: c('2000'), reason: 'x') as ShiftDone;
+      final r =
+          await svc.addMovement(isPayIn: false, amount: c('2000'), reason: 'x')
+              as ShiftDone;
       expect(r.exceedsDrawer, isTrue);
       expect(await f.db.query('cash_movements'), hasLength(1));
     });
 
     test('rules', () async {
-      expect(err(await svc.addMovement(
-        isPayIn: true, amount: c('1'), reason: 'a')), ShiftError.notOpen);
+      expect(
+        err(await svc.addMovement(isPayIn: true, amount: c('1'), reason: 'a')),
+        ShiftError.notOpen,
+      );
       await svc.open(openingCash: c('1'));
-      expect(err(await svc.addMovement(
-        isPayIn: true, amount: BigInt.zero, reason: 'a')),
-        ShiftError.amountInvalid);
-      expect(err(await svc.addMovement(
-        isPayIn: true, amount: c('1'), reason: '  ')),
-        ShiftError.reasonRequired);
+      expect(
+        err(
+          await svc.addMovement(
+            isPayIn: true,
+            amount: BigInt.zero,
+            reason: 'a',
+          ),
+        ),
+        ShiftError.amountInvalid,
+      );
+      expect(
+        err(await svc.addMovement(isPayIn: true, amount: c('1'), reason: '  ')),
+        ShiftError.reasonRequired,
+      );
       features = const BusinessFeatures(shiftsMode: ShiftsMode.manual);
-      expect(err(await svc.addMovement(
-        isPayIn: true, amount: c('1'), reason: 'a')), ShiftError.drawerOff);
+      expect(
+        err(await svc.addMovement(isPayIn: true, amount: c('1'), reason: 'a')),
+        ShiftError.drawerOff,
+      );
       features = const BusinessFeatures(
-        shiftsMode: ShiftsMode.manual, cashDrawerFlag: true);
+        shiftsMode: ShiftsMode.manual,
+        cashDrawerFlag: true,
+      );
       actor = cashier; // pay in/out is open to any signed-in user
-      expect(await svc.addMovement(
-        isPayIn: true, amount: c('1'), reason: 'a'), isA<ShiftDone>());
+      expect(
+        await svc.addMovement(isPayIn: true, amount: c('1'), reason: 'a'),
+        isA<ShiftDone>(),
+      );
       actor = null;
-      expect(err(await svc.addMovement(
-        isPayIn: true, amount: c('1'), reason: 'a')), ShiftError.noSession);
+      expect(
+        err(await svc.addMovement(isPayIn: true, amount: c('1'), reason: 'a')),
+        ShiftError.noSession,
+      );
     });
-
   });
 }

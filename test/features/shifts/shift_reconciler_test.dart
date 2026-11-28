@@ -42,18 +42,20 @@ void main() {
   Future<List<Map<String, Object?>>> shifts() =>
       f.db.query('shifts', orderBy: 'opened_at');
 
-  test('inside the window it opens at the scheduled time (business time)',
-      () async {
-    // 07:30 UTC = 09:30 Khartoum, window opens 08:00 local = 06:00 UTC.
-    f.clock = DateTime.utc(2026, 11, 16, 7, 30);
-    await rec.run();
-    final s = (await shifts()).single;
-    expect(s['origin'], 'auto');
-    expect(s['opened_at'], DateTime.utc(2026, 11, 16, 6).toIso8601String());
-    // running again does nothing
-    await rec.run();
-    expect(await shifts(), hasLength(1));
-  });
+  test(
+    'inside the window it opens at the scheduled time (business time)',
+    () async {
+      // 07:30 UTC = 09:30 Khartoum, window opens 08:00 local = 06:00 UTC.
+      f.clock = DateTime.utc(2026, 11, 16, 7, 30);
+      await rec.run();
+      final s = (await shifts()).single;
+      expect(s['origin'], 'auto');
+      expect(s['opened_at'], DateTime.utc(2026, 11, 16, 6).toIso8601String());
+      // running again does nothing
+      await rec.run();
+      expect(await shifts(), hasLength(1));
+    },
+  );
 
   test('before the window nothing opens', () async {
     f.clock = DateTime.utc(2026, 11, 16, 5, 0); // 07:00 local

@@ -220,7 +220,11 @@ class _ShiftActionSheetState extends State<ShiftActionSheet> {
     // The one reserved message slot under the amount.
     Widget? slot;
     if (_error != null) {
-      slot = _Note(text: _error!, color: colors.danger, bg: colors.dangerContainer);
+      slot = _Note(
+        text: _error!,
+        color: colors.danger,
+        bg: colors.dangerContainer,
+      );
     } else if (_showsExpected && typed != null) {
       final d = CashExpectation.difference(typed, _expected);
       slot = d == BigInt.zero
@@ -319,10 +323,7 @@ class _ShiftActionSheetState extends State<ShiftActionSheet> {
                 if (_showsExpected)
                   AppFormRow(
                     label: tr.sfLNote,
-                    child: AppRowTextField(
-                      controller: _note,
-                      hint: tr.sfLNote,
-                    ),
+                    child: AppRowTextField(controller: _note, hint: tr.sfLNote),
                   ),
               ],
             ),
@@ -360,9 +361,10 @@ class _Note extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium!.copyWith(color: color, fontWeight: FontWeight.w600),
+        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+          color: color,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

@@ -35,18 +35,19 @@ class PrinterDevice extends Equatable {
     return PrinterDevice(
       name: json['name'] as String? ?? '',
       address: json['address'] as String? ?? '',
-      type: PrinterConnectionType.values.asNameMap()[json['type']] ??
+      type:
+          PrinterConnectionType.values.asNameMap()[json['type']] ??
           PrinterConnectionType.bluetooth,
       port: json['port'] as int? ?? defaultNetworkPort,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'address': address,
-        'type': type.name,
-        'port': port,
-      };
+    'name': name,
+    'address': address,
+    'type': type.name,
+    'port': port,
+  };
 
   bool get isNetwork => type == PrinterConnectionType.network;
 

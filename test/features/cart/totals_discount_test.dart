@@ -70,12 +70,17 @@ void main() {
     when(() => auth.state).thenReturn(authState);
     pos = PosBloc(useCase: _UseCase());
     addTearDown(pos.close);
-    pos.add(PosAddProduct(
-      ProductData.fromJson(const {
-        'id': 'p1', 'name': 'W', 'price': '100.00', 'track_inventory': false,
-      }),
-      ignoreStockLimit: true,
-    ));
+    pos.add(
+      PosAddProduct(
+        ProductData.fromJson(const {
+          'id': 'p1',
+          'name': 'W',
+          'price': '100.00',
+          'track_inventory': false,
+        }),
+        ignoreStockLimit: true,
+      ),
+    );
     await t.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -91,15 +96,16 @@ void main() {
           ],
           child: Scaffold(
             body: BlocBuilder<PosBloc, PosState>(
-              builder: (_, s) => SingleChildScrollView(
-                child: TotalsSection(state: s),
-              ),
+              builder: (_, s) =>
+                  SingleChildScrollView(child: TotalsSection(state: s)),
             ),
           ),
         ),
       ),
     );
-    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+    await t.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 80)),
+    );
     await t.pump(const Duration(milliseconds: 120));
   }
 
@@ -122,8 +128,9 @@ void main() {
     expect(find.text('Add discount'), findsNothing);
   });
 
-  testWidgets('switched off: no control, but a discount already given stays',
-      (t) async {
+  testWidgets('switched off: no control, but a discount already given stays', (
+    t,
+  ) async {
     await boot(t, role: AppUserRole.owner, saleOn: false);
     expect(find.text('Add discount'), findsNothing);
     pos.add(const PosSaleDiscountSet(CartDiscount.percent('10')));

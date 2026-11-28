@@ -57,13 +57,13 @@ class ReceiptData extends Equatable {
 
   @override
   List<Object?> get props => [
-        businessName,
-        reference,
-        dateLabel,
-        lines,
-        summary,
-        paymentLabel,
-        offlineNote,
-        footer,
-      ];
+    businessName,
+    reference,
+    dateLabel,
+    lines,
+    summary,
+    paymentLabel,
+    offlineNote,
+    footer,
+  ];
 }

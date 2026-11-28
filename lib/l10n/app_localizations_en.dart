@@ -5775,4 +5775,478 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errServerTrouble =>
       'The server is having trouble right now. Please try again shortly.';
+
+  @override
+  String get skCount => 'Count';
+
+  @override
+  String get skAll => 'All';
+
+  @override
+  String get skAdd => 'Add';
+
+  @override
+  String get skOut => 'Out';
+
+  @override
+  String skLowMin(String n) {
+    return 'Low · min $n';
+  }
+
+  @override
+  String get skInStock => 'in stock';
+
+  @override
+  String skExpired(String n) {
+    return 'Expired $n days ago';
+  }
+
+  @override
+  String skExpiresIn(String n) {
+    return 'Expires in $n days';
+  }
+
+  @override
+  String get skExpiresToday => 'Expires today';
+
+  @override
+  String skUnits(String n) {
+    return '$n units';
+  }
+
+  @override
+  String get skAllStockedTitle => 'Everything is stocked';
+
+  @override
+  String get skAllStockedBody =>
+      'Nothing is low or out right now. Search or open All to see every product.';
+
+  @override
+  String get skNothingExpiring => 'Nothing is close to expiring.';
+
+  @override
+  String get skOpenExpiryReport => 'Open full expiry report';
+
+  @override
+  String get skNoMatch => 'No product matches your search.';
+
+  @override
+  String get skNoProducts => 'No products track stock yet.';
+
+  @override
+  String get skRecent => 'Recently added';
+
+  @override
+  String get skLowOrOut => 'Low or out of stock';
+
+  @override
+  String get skAddedVisit => 'Added in this visit';
+
+  @override
+  String skAddedBanner(String n, String name) {
+    return 'Added $n to $name';
+  }
+
+  @override
+  String get skUndo => 'Undo';
+
+  @override
+  String get skDone => 'Done';
+
+  @override
+  String skProductsAdded(String n) {
+    return '$n products added';
+  }
+
+  @override
+  String get skProductAdded => '1 product added';
+
+  @override
+  String skUnitsTotal(String n) {
+    return '$n units in total';
+  }
+
+  @override
+  String get skFilterCounted => 'Counted';
+
+  @override
+  String get skFilterNotCounted => 'Not counted';
+
+  @override
+  String get skFilterDifferent => 'Different';
+
+  @override
+  String get skCountNone => 'Nothing here yet.';
+
+  @override
+  String get xrTitle => 'Expiry';
+
+  @override
+  String get xrHeadlineWeek => 'Expires in the next 7 days';
+
+  @override
+  String get xrAtCost => 'at cost';
+
+  @override
+  String xrBatchesUnits(String b, String u) {
+    return '$b batches, $u units.';
+  }
+
+  @override
+  String xrExpiredSummary(String b, String u) {
+    return '$b batches ($u units) already expired.';
+  }
+
+  @override
+  String get xrNothingWeek => 'Nothing expires in the next 7 days.';
+
+  @override
+  String get xrRange14 => '2 weeks';
+
+  @override
+  String get xrRange30 => '30 days';
+
+  @override
+  String get xrRange90 => '90 days';
+
+  @override
+  String xrExpiringIn(String n) {
+    return 'expiring in $n days';
+  }
+
+  @override
+  String get xrLegendExpired => 'Expired';
+
+  @override
+  String get xrLegendWeek => 'Within 7 days';
+
+  @override
+  String get xrLegendLater => 'Later';
+
+  @override
+  String get xrEarlier => 'Earlier';
+
+  @override
+  String get xrToday => 'Today';
+
+  @override
+  String xrPlusDays(String n) {
+    return '+$n d';
+  }
+
+  @override
+  String get xrScrubHint => 'Drag across the chart. The list shows that day.';
+
+  @override
+  String xrBatchesCount(String n) {
+    return '$n batches';
+  }
+
+  @override
+  String get xrNoBatchesBar => 'No batches in this period.';
+
+  @override
+  String xrChartSemantics(String summary) {
+    return 'Expiry chart. $summary';
+  }
+
+  @override
+  String get xrWhatFirst => 'What to do first';
+
+  @override
+  String xrTipRemove(String n) {
+    return 'Remove $n expired batches';
+  }
+
+  @override
+  String get xrTipRemoveBody => 'before they are sold by mistake.';
+
+  @override
+  String xrUnitsCost(String u, String c) {
+    return '$u units, $c';
+  }
+
+  @override
+  String xrTipWont(String name) {
+    return '$name will not sell out in time.';
+  }
+
+  @override
+  String xrTipWontBody(String qty, String days, String rate) {
+    return '$qty units, $days days left, you sell about $rate a day.';
+  }
+
+  @override
+  String xrTipWontNoSales(String qty, String days) {
+    return '$qty units, $days days left, no sales in the last 30 days.';
+  }
+
+  @override
+  String xrTipWontLoss(String n) {
+    return 'About $n units will expire';
+  }
+
+  @override
+  String get xrTipsNone => 'Nothing needs action right now.';
+
+  @override
+  String get xrByCategory => 'By category';
+
+  @override
+  String xrCatSubCost(String n) {
+    return 'Cost of batches expired or expiring in the next $n days';
+  }
+
+  @override
+  String xrCatSubUnits(String n) {
+    return 'Units of batches expired or expiring in the next $n days';
+  }
+
+  @override
+  String get xrOther => 'Other';
+
+  @override
+  String get xrNoCategory => 'No category';
+
+  @override
+  String get xrForecastTitle => 'Will it sell in time?';
+
+  @override
+  String get xrForecastSub => 'Stock against your sales of the last 30 days';
+
+  @override
+  String xrForecastRow(String qty, String days) {
+    return '$qty units, $days days left';
+  }
+
+  @override
+  String xrWillSellExpire(String s, String e) {
+    return '$s will sell, $e will expire';
+  }
+
+  @override
+  String get xrAllWillSell => 'All will sell';
+
+  @override
+  String get xrNoSalesNote => 'No sales in the last 30 days';
+
+  @override
+  String get xrForecastEmpty => 'No batches are about to expire.';
+
+  @override
+  String get xrSeeAll => 'See all batches';
+
+  @override
+  String get xrAllBatches => 'All batches';
+
+  @override
+  String get xrFilterExpired => 'Expired';
+
+  @override
+  String get xrFilterWeek => '7 days';
+
+  @override
+  String get xrFilterMonth => '30 days';
+
+  @override
+  String get xrDetails => 'Details';
+
+  @override
+  String get xrUnitsWord => 'units';
+
+  @override
+  String xrBatchOn(String date) {
+    return 'Batch $date';
+  }
+
+  @override
+  String get xrNoBatches => 'No batches match.';
+
+  @override
+  String get rpPeriodToday => 'today';
+
+  @override
+  String get rpPeriodYesterday => 'yesterday';
+
+  @override
+  String get rpPeriodWeek => 'this week';
+
+  @override
+  String get rpPeriodMonth => 'this month';
+
+  @override
+  String get rpPeriodRange => 'in this range';
+
+  @override
+  String rpHeadNet(String period) {
+    return 'Net sales $period';
+  }
+
+  @override
+  String rpHeadCount(String period) {
+    return 'Sales $period';
+  }
+
+  @override
+  String get rpVsYesterday => 'vs yesterday';
+
+  @override
+  String get rpVsDayBefore => 'vs the day before';
+
+  @override
+  String get rpVsLastWeek => 'vs last week';
+
+  @override
+  String get rpVsLastMonth => 'vs last month';
+
+  @override
+  String get rpVsPrevious => 'vs the previous period';
+
+  @override
+  String get rpSalesWord => 'sales';
+
+  @override
+  String rpSalesOnly(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sales',
+      one: '1 sale',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rpLegendThis => 'This period';
+
+  @override
+  String get rpLegendLast => 'Last period';
+
+  @override
+  String rpChartSemantics(String value) {
+    return 'Sales chart. $value';
+  }
+
+  @override
+  String get rpStoodOut => 'What stood out';
+
+  @override
+  String rpInsBestDayLead(String day) {
+    return '$day was your best day';
+  }
+
+  @override
+  String rpInsBestDayRest(String pct) {
+    return ', $pct% above a usual day.';
+  }
+
+  @override
+  String rpInsRefundsUp(String pct) {
+    return 'Returns rose $pct%';
+  }
+
+  @override
+  String rpInsRefundsDown(String pct) {
+    return 'Returns fell $pct%';
+  }
+
+  @override
+  String get rpInsRefundsNew => 'Returns appeared';
+
+  @override
+  String rpInsRefundsMoney(String amount, String count) {
+    return ': $amount from $count returns.';
+  }
+
+  @override
+  String rpInsRefundsCount(String count) {
+    return ': $count returns.';
+  }
+
+  @override
+  String rpInsPeakLead(String from, String to) {
+    return 'Busiest hours: $from to $to';
+  }
+
+  @override
+  String rpInsPeakRest(String pct) {
+    return '. They brought $pct% of the sales.';
+  }
+
+  @override
+  String get rpWhereMoney => 'Where the money came from';
+
+  @override
+  String get rpWhereSales => 'How the sales were paid';
+
+  @override
+  String rpPaySub(String net, String gross) {
+    return '$net net · $gross gross';
+  }
+
+  @override
+  String get rpBestSellers => 'Best sellers';
+
+  @override
+  String get rpBySales => 'By sales value';
+
+  @override
+  String get rpByQty => 'By quantity';
+
+  @override
+  String get rpSeeAllProducts => 'See all products';
+
+  @override
+  String get rpAllProducts => 'All products';
+
+  @override
+  String get rpSearchProducts => 'Search products';
+
+  @override
+  String get rpSortValue => 'By value';
+
+  @override
+  String get rpSortQty => 'By quantity';
+
+  @override
+  String get rpSlowMovers => 'Slow movers';
+
+  @override
+  String get rpSlowNote =>
+      'The lowest sellers among the products this report lists. Products that sold nothing are not in the list.';
+
+  @override
+  String get rpNoProductMatch => 'No product matches';
+
+  @override
+  String rpPeakSub(String from, String to, String pct) {
+    return 'Peak: $from to $to, $pct% of sales';
+  }
+
+  @override
+  String rpBusiestDaySub(String day) {
+    return 'Busiest day: $day';
+  }
+
+  @override
+  String rpUpdatedOffline(String time) {
+    return 'Updated $time, offline';
+  }
+
+  @override
+  String get rsTitle => 'Share report';
+
+  @override
+  String get rsFailed => 'Could not prepare the report. Try again.';
+
+  @override
+  String get rsCountVariance => 'Count differences';
+
+  @override
+  String rsMoreLines(String n) {
+    return '+$n more';
+  }
+
+  @override
+  String get sfShareSummary => 'Share summary';
 }

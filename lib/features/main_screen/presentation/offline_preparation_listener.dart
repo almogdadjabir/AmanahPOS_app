@@ -7,12 +7,12 @@ import 'package:amana_pos/features/inventory/presentation/bloc/premium_inventory
 import 'package:amana_pos/features/inventory/presentation/bloc/stock_levels_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inbound_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/vendors_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/expiry_report_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/core/offline/presentation/first_setup_screen.dart';
 import 'package:amana_pos/features/business/presentation/fancy_business_bottom_sheet.dart';
 import 'package:amana_pos/features/business/presentation/subscription_expired_screen.dart';
-import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart' hide BusinessStatus;
+import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart'
+    hide BusinessStatus;
 import 'package:amana_pos/features/category/presentation/bloc/category_bloc.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:flutter/material.dart';
@@ -73,14 +73,12 @@ class _OfflinePreparationListenerState
     context.read<StockLevelsBloc>().add(const OnStockLevelsReset());
     context.read<InboundBloc>().add(const OnInboundReset());
     context.read<VendorsBloc>().add(const OnVendorsReset());
-    context.read<ExpiryReportBloc>().add(const OnExpiryReportReset());
   }
 
   @override
   Widget build(BuildContext context) {
     return MultiBlocListener(
       listeners: [
-
         BlocListener<AuthBloc, AuthState>(
           listenWhen: (prev, curr) => prev.sessionId != curr.sessionId,
           listener: (context, state) => _syncSession(state.sessionId),
@@ -88,7 +86,7 @@ class _OfflinePreparationListenerState
 
         BlocListener<AuthBloc, AuthState>(
           listenWhen: (prev, curr) =>
-          prev.businessStatus != curr.businessStatus ||
+              prev.businessStatus != curr.businessStatus ||
               prev.defaultBusiness != curr.defaultBusiness,
           listener: _handleBusinessStateChange,
         ),
@@ -132,7 +130,6 @@ class _OfflinePreparationListenerState
             context.read<NotificationBloc>().add(const OnLoadUnreadCount());
           },
         ),
-
       ],
       child: widget.child,
     );
@@ -233,11 +230,15 @@ class _OfflinePreparationListenerState
           _pendingClose = false;
           return;
         }
-        final currentSub =
-            context.read<AuthBloc>().state.defaultBusiness?.activeSubscription;
+        final currentSub = context
+            .read<AuthBloc>()
+            .state
+            .defaultBusiness
+            ?.activeSubscription;
         if (currentSub == null) return;
         final stillExpired =
-            !(currentSub.isFree ?? true) && (currentSub.daysRemaining ?? 0) <= 0;
+            !(currentSub.isFree ?? true) &&
+            (currentSub.daysRemaining ?? 0) <= 0;
         if (!stillExpired) return;
 
         SubscriptionExpiredScreen.show(context);

@@ -1,3 +1,5 @@
+import 'package:amana_pos/core/offline/offline_db.dart';
+import 'package:amana_pos/features/sales_history/data/local/report_cache_store.dart';
 import 'package:amana_pos/features/shifts/presentation/shifts_cubit.dart';
 import 'package:amana_pos/features/shifts/presentation/shifts_scope.dart';
 import 'package:amana_pos/core/sync/sync_state_store.dart';
@@ -15,7 +17,6 @@ import 'package:amana_pos/features/customers/domain/usecases/customer_usecase.da
 import 'package:amana_pos/features/customers/presentation/bloc/customers_bloc.dart';
 import 'package:amana_pos/features/inventory/domain/usecases/inventory_usecase.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/expiry_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/expiry_report_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inbound_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/premium_inventory_bloc.dart';
@@ -176,9 +177,6 @@ class FeatureBlocProviders {
             syncNow: appSyncNow(),
           ),
         ),
-        BlocProvider(
-          create: (_) => ExpiryReportBloc(useCase: getIt<InventoryUseCase>()),
-        ),
       ],
       child: child,
     );
@@ -223,7 +221,10 @@ class FeatureBlocProviders {
 
   static Widget salesReports({required Widget child}) {
     return BlocProvider(
-      create: (_) => SalesReportBloc(useCase: getIt<SalesHistoryUseCase>()),
+      create: (_) => SalesReportBloc(
+        useCase: getIt<SalesHistoryUseCase>(),
+        cache: ReportCacheStore(getIt<OfflineDb>()),
+      ),
       child: child,
     );
   }

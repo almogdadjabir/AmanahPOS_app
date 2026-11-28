@@ -238,6 +238,10 @@ class SettingsNavBar extends StatelessWidget {
   final VoidCallback? onAction;
   final bool saving;
 
+  /// Shown at the end of the bar (a Share button); [actionLabel] wins when
+  /// both are given.
+  final Widget? trailing;
+
   const SettingsNavBar({
     super.key,
     required this.backLabel,
@@ -245,6 +249,7 @@ class SettingsNavBar extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.saving = false,
+    this.trailing,
   });
 
   @override
@@ -284,6 +289,7 @@ class SettingsNavBar extends StatelessWidget {
               ),
             ),
             const Spacer(),
+            if (actionLabel == null && trailing != null) trailing!,
             if (actionLabel != null)
               Pressable(
                 onTap: saving ? null : onAction,

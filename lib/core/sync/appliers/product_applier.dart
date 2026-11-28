@@ -6,6 +6,7 @@ import '../change_applier.dart';
 import '../contract/sync_contract.dart';
 import '../decimal3.dart';
 import '../outbox/outbox_entry.dart';
+import '../../offline/stock_index_schema.dart';
 import 'applier_support.dart';
 
 /// Server product -> `products`. Money stays a string. Derives what the feed
@@ -73,11 +74,13 @@ class ProductApplier implements ChangeApplier {
       'thumbnail_url': d['thumbnail_url'] is String ? d['thumbnail_url'] : null,
       'image_url': d['image'] is String ? d['image'] : null,
       'image_hash': d['image_hash'] is String ? d['image_hash'] : null,
+      ...ProductDerived.columnsOf(json),
       'json': jsonEncode(json),
       'updated_at': d['updated_at'] is String ? d['updated_at'] : null,
       'server_json': jsonEncode({...d, 'id': id, 'version': version}),
     });
     if (!wrote) return;
+    await StockIndexSchema.realignExpiry(txn, id, json);
     await registerRowAssets(txn, entity, id, d);
     await refreshCategoryProductCount(txn, category);
     if (oldCategory != category) {

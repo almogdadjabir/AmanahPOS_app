@@ -13,12 +13,16 @@ void main() {
   });
 
   test('parts that add up exactly give two parts', () {
-    final e = SplitPayment.evaluate(total: total, cash: '3000', bankak: '2000.00');
+    final e = SplitPayment.evaluate(
+      total: total,
+      cash: '3000',
+      bankak: '2000.00',
+    );
     expect(e.status, SplitStatus.exact);
-    expect([for (final p in e.parts) '${p.method}:${p.amount}'], [
-      'cash:3000.00',
-      'bankak:2000.00',
-    ]);
+    expect(
+      [for (final p in e.parts) '${p.method}:${p.amount}'],
+      ['cash:3000.00', 'bankak:2000.00'],
+    );
   });
 
   test('one row equal to the total is one part', () {
@@ -40,42 +44,74 @@ void main() {
   });
 
   test('one cent short is not exact', () {
-    final e = SplitPayment.evaluate(total: total, cash: '3000', bankak: '1999.99');
+    final e = SplitPayment.evaluate(
+      total: total,
+      cash: '3000',
+      bankak: '1999.99',
+    );
     expect(e.status, SplitStatus.incomplete);
     expect(e.left, BigInt.one);
   });
 
   test('garbage and negatives are invalid', () {
-    expect(SplitPayment.evaluate(total: total, cash: 'abc', bankak: '').status,
-        SplitStatus.invalid);
-    expect(SplitPayment.evaluate(total: total, cash: '-5', bankak: '').status,
-        SplitStatus.invalid);
+    expect(
+      SplitPayment.evaluate(total: total, cash: 'abc', bankak: '').status,
+      SplitStatus.invalid,
+    );
+    expect(
+      SplitPayment.evaluate(total: total, cash: '-5', bankak: '').status,
+      SplitStatus.invalid,
+    );
   });
 
   test('fill rest adds what is left to the row', () {
     expect(
-      SplitPayment.fillRest(total: total, cash: '3000', bankak: '', intoCash: false),
+      SplitPayment.fillRest(
+        total: total,
+        cash: '3000',
+        bankak: '',
+        intoCash: false,
+      ),
       '2000.00',
     );
     expect(
-      SplitPayment.fillRest(total: total, cash: '1000', bankak: '500', intoCash: true),
+      SplitPayment.fillRest(
+        total: total,
+        cash: '1000',
+        bankak: '500',
+        intoCash: true,
+      ),
       '4500.00',
     );
   });
 
   test('fill rest does nothing when exact or over', () {
     expect(
-      SplitPayment.fillRest(total: total, cash: '5000', bankak: '', intoCash: false),
+      SplitPayment.fillRest(
+        total: total,
+        cash: '5000',
+        bankak: '',
+        intoCash: false,
+      ),
       isNull,
     );
     expect(
-      SplitPayment.fillRest(total: total, cash: '6000', bankak: '', intoCash: true),
+      SplitPayment.fillRest(
+        total: total,
+        cash: '6000',
+        bankak: '',
+        intoCash: true,
+      ),
       isNull,
     );
   });
 
   test('matches detects a changed cart total', () {
-    final parts = SplitPayment.evaluate(total: total, cash: '3000', bankak: '2000').parts;
+    final parts = SplitPayment.evaluate(
+      total: total,
+      cash: '3000',
+      bankak: '2000',
+    ).parts;
     expect(SplitPayment.matches(parts, total), isTrue);
     expect(SplitPayment.matches(parts, total + BigInt.one), isFalse);
   });
@@ -107,8 +143,12 @@ void accountTests() {
     });
     test('bad account text is invalid', () {
       expect(
-        SplitPayment.evaluate(total: total, cash: '', bankak: '', account: 'x')
-            .status,
+        SplitPayment.evaluate(
+          total: total,
+          cash: '',
+          bankak: '',
+          account: 'x',
+        ).status,
         SplitStatus.invalid,
       );
     });
