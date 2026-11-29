@@ -57,7 +57,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
             ),
     );
 
-    final result = await useCases.getNotifications(page: 1);
+    final result = await useCases.getNotifications(cursor: true);
     if (emit.isDone) return;
 
     result.fold(
@@ -75,6 +75,8 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
             status: NotificationStatus.success,
             notifications: response.results,
             currentPage: 1,
+            nextCursor: response.next,
+            clearNextCursor: response.next == null,
             hasMore: response.hasMore,
             clearError: true,
             isRefreshing: false,
@@ -95,7 +97,10 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     emit(state.copyWith(status: NotificationStatus.loadingMore));
 
     final nextPage = state.currentPage + 1;
-    final result = await useCases.getNotifications(page: nextPage);
+    final result = await useCases.getNotifications(
+      cursor: true,
+      cursorUrl: state.nextCursor,
+    );
 
     if (emit.isDone) return;
     result.fold(
@@ -119,6 +124,8 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
                 ),
               ],
               currentPage: nextPage,
+              nextCursor: response.next,
+              clearNextCursor: response.next == null,
               hasMore: response.hasMore,
               clearError: true,
             ),

@@ -40,7 +40,9 @@ class MainActivity : FlutterFragmentActivity() {
                             "deviceId" to getDeviceInfo(),
                             "appVersion" to getAppVersion(),
                             "buildNumber" to getBuildNumber(),
-                            "platform" to "android"
+                            "platform" to "android",
+                            "manufacturer" to Build.MANUFACTURER,
+                            "model" to Build.MODEL
                         )
                     )
                 }

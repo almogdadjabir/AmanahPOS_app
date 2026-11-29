@@ -6208,4 +6208,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sfShareSummary => 'مشاركة الملخص';
+
+  @override
+  String get nfAll => 'الكل';
+
+  @override
+  String get nfUnread => 'غير المقروءة';
+
+  @override
+  String get nfYesterday => 'أمس';
+
+  @override
+  String get nfNoUnreadTitle => 'لا إشعارات غير مقروءة';
+
+  @override
+  String get nfNoUnreadBody => 'تمت قراءة كل شيء.';
+
+  @override
+  String get nfRead => 'مقروء';
+
+  @override
+  String get nfOpenProduct => 'فتح المنتج';
+
+  @override
+  String get nfReviewExpiring => 'مراجعة الأصناف المنتهية';
+
+  @override
+  String get nfOpen => 'فتح';
 }

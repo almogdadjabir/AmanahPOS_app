@@ -327,3 +327,15 @@ The backend already exposes admin APIs. Frontend pages are not yet implemented. 
 
 - Table with filters: channel, status, date range, search
 - Columns: recipient, channel, type, status, sent-at, error (if failed)
+
+
+---
+
+## Devices, language and cursor pagination (contract update)
+
+- **One row per install.** `device_id` always comes from `DeviceIdService.ensure()` (never regenerated); `device_name` is built by `composeDeviceName` from native `getDeviceMeta` fields (`manufacturer`/`model` on Android, `machine` -> marketing name on iOS, simulator-aware, unknown models fall back to `iPhone`/`iPad`).
+- **`DeviceRegistrar`** (`lib/common/services/notifications/device_registrar.dart`) registers on app start, after login, and on FCM token refresh (same `device_id`, new token). Deduped by a signature in cache; no-op when signed out or without a token. Logout calls `unregister()` (best effort, 2 s cap) before the session token is cleared.
+- Login (`otp verify`) sends `device_id`, `device_name`, `fcm_token`, `platform`, `app_version`.
+- **Language.** The picker is built from `GET api-public/v1/languages/` (`LanguagesRepository`, cached, built-in en/ar fallback), limited to languages with ARB strings. A pick applies the locale first, then `PATCH api/v1/auth/language/` with this device's FCM token (`LanguageSyncService`; failures retried via a pending flag when a session exists). A loaded notification list is reloaded after a language change. `Accept-Language` carries the real UI language on every request.
+- **Cursor pagination.** The list uses `?pagination=cursor&page_size=20`; load-more requests the server's `next` verbatim (`NotificationState.nextCursor`).
+- **Deep links** from `data` (`NotificationLink`): `expiry_digest` -> expiry alerts, `low_stock` -> products. Used for both in-app taps and push taps (warm start).

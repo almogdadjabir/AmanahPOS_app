@@ -2,6 +2,9 @@ import 'package:amana_pos/common/locale_bloc/locale_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/theme_bloc/theme_bloc.dart';
 import 'package:amana_pos/config/enum.dart';
+import 'package:amana_pos/features/settings/data/language_option.dart';
+import 'package:amana_pos/features/settings/data/languages_repository.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
 import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:flutter/material.dart';
@@ -16,8 +19,16 @@ void openLanguageSheet(BuildContext context) {
   );
 }
 
-class _LanguageSheet extends StatelessWidget {
+class _LanguageSheet extends StatefulWidget {
   const _LanguageSheet();
+
+  @override
+  State<_LanguageSheet> createState() => _LanguageSheetState();
+}
+
+class _LanguageSheetState extends State<_LanguageSheet> {
+  late final Future<List<LanguageOption>> _languages =
+      getIt<LanguagesRepository>().load();
 
   @override
   Widget build(BuildContext context) {
@@ -39,21 +50,23 @@ class _LanguageSheet extends StatelessWidget {
             context.read<LocaleBloc>().add(OnLocaleChanged(languageCode: c));
           }
 
-          return AppSheetList(
-            children: [
-              AppSheetRow(
-                title: tr.languageEnglishNative,
-                selected: code == 'en',
-                haptic: true,
-                onTap: () => pick('en'),
-              ),
-              AppSheetRow(
-                title: tr.languageArabicNative,
-                selected: code == 'ar',
-                haptic: true,
-                onTap: () => pick('ar'),
-              ),
-            ],
+          return FutureBuilder<List<LanguageOption>>(
+            future: _languages,
+            initialData: LanguagesRepository.builtIn,
+            builder: (context, snap) {
+              final options = snap.data ?? LanguagesRepository.builtIn;
+              return AppSheetList(
+                children: [
+                  for (final o in options)
+                    AppSheetRow(
+                      title: o.name,
+                      selected: code == o.code,
+                      haptic: true,
+                      onTap: () => pick(o.code),
+                    ),
+                ],
+              );
+            },
           );
         },
       ),

@@ -4,10 +4,11 @@ import 'package:amana_pos/features/sales_history/presentation/widgets/sale_forma
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:amana_pos/widgets/app_swipe_actions.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/material.dart';
 
-/// Icon and tint for a notification type: success, warning, error or info.
+/// Icon and tint for a notification: success, warning, error, info or quiet.
 class NotificationTone {
   final IconData icon;
   final Color fill;
@@ -16,18 +17,58 @@ class NotificationTone {
   const NotificationTone(this.icon, this.fill, this.ink);
 }
 
-NotificationTone notificationTone(AppThemeColors colors, String type) {
-  switch (type) {
-    case 'success':
+/// The kind that decides the icon: the language-independent `data.type`
+/// first (low_stock, expiry_digest), then the broad `type`.
+NotificationTone notificationTone(
+  AppThemeColors colors,
+  NotificationItem item,
+) {
+  final kind = (item.data['type'] ?? item.type).toString();
+  switch (kind) {
+    case 'low_stock':
+    case 'stock':
+      return NotificationTone(
+        PhosphorIconsRegular.package,
+        colors.warningContainer,
+        colors.warning,
+      );
+    case 'expiry_digest':
+      return NotificationTone(
+        PhosphorIconsRegular.hourglass,
+        colors.dangerContainer,
+        colors.danger,
+      );
     case 'sale':
+      return NotificationTone(
+        PhosphorIconsRegular.receipt,
+        colors.successContainer,
+        colors.success,
+      );
+    case 'subscription':
+      return NotificationTone(
+        PhosphorIconsRegular.creditCard,
+        colors.primaryContainer,
+        colors.primary,
+      );
+    case 'security':
+      return NotificationTone(
+        PhosphorIconsRegular.shieldCheck,
+        colors.warningContainer,
+        colors.warning,
+      );
+    case 'system':
+      return NotificationTone(
+        PhosphorIconsRegular.arrowsClockwise,
+        colors.surfaceSoft,
+        colors.textSecondary,
+      );
+    case 'success':
       return NotificationTone(
         PhosphorIconsRegular.checkCircle,
         colors.successContainer,
         colors.success,
       );
     case 'warning':
-    case 'stock':
-    case 'security':
       return NotificationTone(
         PhosphorIconsRegular.warning,
         colors.warningContainer,
@@ -48,131 +89,159 @@ NotificationTone notificationTone(AppThemeColors colors, String type) {
   }
 }
 
-/// 40 tinted tile used in the list and in the detail sheet.
+/// App-icon shaped tinted tile used in the list and on the detail page.
 class NotificationTile extends StatelessWidget {
-  final String type;
+  final NotificationItem item;
   final double size;
 
-  const NotificationTile({super.key, required this.type, this.size = 40});
+  const NotificationTile({super.key, required this.item, this.size = 40});
 
   @override
   Widget build(BuildContext context) {
-    final tone = notificationTone(context.appColors, type);
+    final tone = notificationTone(context.appColors, item);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         color: tone.fill,
-        borderRadius: BorderRadius.circular(size >= 48 ? 14 : 11),
+        borderRadius: BorderRadius.circular(size * 0.25),
       ),
-      child: Icon(tone.icon, size: 21, color: tone.ink),
+      child: Icon(tone.icon, size: size * 0.5, color: tone.ink),
     );
   }
 }
 
-/// One row: tinted tile, title, two lines of body, when. Unread rows are
-/// semibold with a brand dot at the end.
+/// Width of the unread-dot gutter plus the tile, where separators start.
+const double kNotificationTextInset = 28 + 40 + AppDims.s3;
+
+/// One flat, full-width row: unread dot in the leading gutter, tile, title
+/// with the time beside it, two lines of body. Unread rows can be swiped to
+/// mark them read.
 class NotificationRow extends StatelessWidget {
   final NotificationItem item;
   final VoidCallback onTap;
+  final VoidCallback? onMarkRead;
 
-  const NotificationRow({super.key, required this.item, required this.onTap});
+  const NotificationRow({
+    super.key,
+    required this.item,
+    required this.onTap,
+    this.onMarkRead,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final text = Theme.of(context).textTheme;
+    final tr = context.tr;
     final title = item.title?.trim().isNotEmpty == true
         ? item.title!.trim()
-        : context.tr.nfDetailTitle;
+        : tr.nfDetailTitle;
     final body = item.body?.trim() ?? '';
     final unread = !item.isRead;
 
-    return Pressable(
+    final row = Pressable(
       onTap: onTap,
       scale: 1,
       child: ColoredBox(
-        color: colors.surface,
+        color: colors.background,
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppDims.s4,
-            12,
-            AppDims.s4,
-            13,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsetsDirectional.fromSTEB(28, 11, 16, 11),
+          child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              NotificationTile(type: item.type),
-              const SizedBox(width: AppDims.s3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodyLarge!.copyWith(
-                        fontSize: 16,
-                        height: 21 / 16,
-                        fontWeight: unread ? FontWeight.w600 : FontWeight.w500,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    if (body.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: Text(
-                          body,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall!.copyWith(
-                            fontSize: 14,
-                            height: 19 / 14,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    if (item.createdAt != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          saleWhen(context, item.createdAt!),
-                          style: text.bodySmall!.copyWith(
-                            fontSize: 12,
-                            color: colors.textHint,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              SizedBox(
-                width: 9 + AppDims.s2,
-                child: unread
-                    ? Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          top: 7,
-                          start: AppDims.s2,
-                        ),
-                        child: Align(
-                          alignment: AlignmentDirectional.topEnd,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: colors.primary,
-                              shape: BoxShape.circle,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  NotificationTile(item: item),
+                  const SizedBox(width: AppDims.s3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodyLarge!.copyWith(
+                                  fontSize: 16,
+                                  height: 21 / 16,
+                                  fontWeight: unread
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: colors.textPrimary,
+                                ),
+                              ),
                             ),
-                            child: const SizedBox(width: 9, height: 9),
-                          ),
+                            if (item.createdAt != null) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                saleWhen(context, item.createdAt!),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colors.textHint,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
-                      )
-                    : null,
+                        if (body.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Text(
+                              body,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall!.copyWith(
+                                fontSize: 14,
+                                height: 19 / 14,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              PositionedDirectional(
+                start: -18,
+                top: 11,
+                child: AnimatedScale(
+                  scale: unread ? 1 : 0,
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutBack,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const SizedBox(width: 9, height: 9),
+                  ),
+                ),
               ),
             ],
           ),
         ),
       ),
+    );
+
+    if (!unread || onMarkRead == null) return row;
+    return AppSwipeActions(
+      actions: [
+        AppSwipeAction(
+          label: tr.nfRead,
+          icon: PhosphorIconsRegular.check,
+          color: colors.primary,
+          onTap: onMarkRead!,
+        ),
+      ],
+      child: row,
     );
   }
 }

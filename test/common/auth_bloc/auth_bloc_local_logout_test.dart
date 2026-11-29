@@ -1,3 +1,4 @@
+import 'package:amana_pos/common/services/notifications/device_registrar.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
 import 'package:amana_pos/core/offline/data/offline_local_cache.dart';
@@ -59,6 +60,23 @@ void main() {
     final bio = _MockBiometric();
     when(bio.disable).thenAnswer((_) async {});
     getIt
+      ..registerSingleton<DeviceRegistrar>(
+        DeviceRegistrar(
+          identity: () async => const DeviceIdentity(
+            deviceId: 'd',
+            deviceName: 'n',
+            platform: 'android',
+            appVersion: '1',
+          ),
+          fcmToken: () async => null,
+          hasSession: () async => false,
+          currentLanguage: () async => 'en',
+          register: (_) async => true,
+          unregisterToken: (_) async => true,
+          readSignature: () async => null,
+          writeSignature: (_) async {},
+        ),
+      )
       ..registerSingleton<PinVaultService>(pin)
       ..registerSingleton<BiometricUnlockService>(bio)
       ..registerSingletonAsync<SyncCoordinator>(() async => coordinator);

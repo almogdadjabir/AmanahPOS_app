@@ -11101,6 +11101,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share summary'**
   String get sfShareSummary;
+
+  /// No description provided for @nfAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get nfAll;
+
+  /// No description provided for @nfUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get nfUnread;
+
+  /// No description provided for @nfYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get nfYesterday;
+
+  /// No description provided for @nfNoUnreadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No unread notifications'**
+  String get nfNoUnreadTitle;
+
+  /// No description provided for @nfNoUnreadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything has been read.'**
+  String get nfNoUnreadBody;
+
+  /// No description provided for @nfRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get nfRead;
+
+  /// No description provided for @nfOpenProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Open product'**
+  String get nfOpenProduct;
+
+  /// No description provided for @nfReviewExpiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Review expiring items'**
+  String get nfReviewExpiring;
+
+  /// No description provided for @nfOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get nfOpen;
 }
 
 class _AppLocalizationsDelegate

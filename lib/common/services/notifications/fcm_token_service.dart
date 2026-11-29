@@ -10,12 +10,16 @@ class FcmTokenService {
   static const String _fcmTokenKey = 'fcm_token';
   static const String _fcmTokenTimestampKey = 'fcm_token_timestamp';
   static const String _fcmTokenSyncedKey = 'fcm_token_synced';
-  static const int _maxRetries = 0;
+  static const int _maxRetries = 1; // attempts; 0 meant "never fetch"
   static const Duration _retryDelay = Duration(seconds: 5);
 
   String? _cachedToken;
   bool _isInitialized = false;
   StreamSubscription<String>? _tokenRefreshSubscription;
+
+  /// Called whenever the token is first obtained or rotated; wired to
+  /// `DeviceRegistrar.registerIfSignedIn` (same device_id, new token).
+  Future<void> Function()? onTokenChanged;
 
   FcmTokenService({required CacheStorage cacheStorage})
     : _cacheStorage = cacheStorage;
@@ -34,11 +38,7 @@ class FcmTokenService {
         await _saveToken(token);
         _cachedToken = token;
 
-        // Sync with backend if not synced
-        final isSynced = await _isTokenSynced();
-        if (!isSynced) {
-          await _syncTokenToBackend(token);
-        }
+        await _notifyChanged();
 
         if (kDebugMode) {
           log('FCM Token initialized: $token');
@@ -113,7 +113,7 @@ class FcmTokenService {
 
     await _saveToken(newToken);
     _cachedToken = newToken;
-    await _syncTokenToBackend(newToken);
+    await _notifyChanged();
   }
 
   /// Save token to cache with timestamp and validation
@@ -193,43 +193,12 @@ class FcmTokenService {
     }
   }
 
-  /// Sync token to backend with retry logic
-  Future<bool> _syncTokenToBackend(String token) async {
-    // for (int attempt = 0; attempt < _maxRetries; attempt++) {
-    //   try {
-    //     final response = await _requestHandler.handlePostRequest(
-    //       'api/user-device/update-fcm-token',
-    //           (data) => true,
-    //       data: {'fcmToken': token},
-    //     ).timeout(const Duration(seconds: 15));
-    //
-    //     return response.fold(
-    //           (error) {
-    //         if (kDebugMode) {
-    //           // log('Failed to sync FCM token (attempt ${attempt + 1}): $error');
-    //           log('Failed to sync FCM token: $error');
-    //         }
-    //         return false;
-    //       },
-    //           (success) async {
-    //         await _cacheStorage.setBool(_fcmTokenSyncedKey, true);
-    //         if (kDebugMode) {
-    //           log('FCM Token synced to backend successfully');
-    //         }
-    //         return true;
-    //       },
-    //     );
-    //   } catch (e) {
-    //     if (kDebugMode) {
-    //       // log('FCM Token sync attempt ${attempt + 1} failed: $e');
-    //       log('FCM Token sync failed: $e');
-    //     }
-    //     // if (attempt < _maxRetries - 1) {
-    //     //   await Future.delayed(_retryDelay * (attempt + 1));
-    //     // }
-    //   }
-    // // }
-    return false;
+  Future<void> _notifyChanged() async {
+    try {
+      await onTokenChanged?.call();
+    } catch (e) {
+      if (kDebugMode) log('FCM token change handler failed: $e');
+    }
   }
 
   /// Get token timestamp
@@ -270,7 +239,7 @@ class FcmTokenService {
       if (newToken != null) {
         await _saveToken(newToken);
         _cachedToken = newToken;
-        await _syncTokenToBackend(newToken);
+        await _notifyChanged();
 
         if (kDebugMode) {
           log('FCM Token force refreshed');

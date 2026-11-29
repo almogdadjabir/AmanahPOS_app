@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:amana_pos/common/services/notifications/device_registrar.dart';
 import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/core/offline/data/offline_local_cache.dart';
@@ -205,6 +206,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
       // Stop sync of this scope first: no bootstrap/pull page may land
       // after the wipe (ledger T7 M2).
+      // Deactivate this device's push token while the session is still
+      // valid (best effort; never blocks sign-out).
+      await getIt<DeviceRegistrar>().unregister();
       await DependenciesProvider.pauseSyncForWipe();
       await offlineLocalCache.clearAllOnLogout();
       await useCase.cacheStorage.save(Constants.xTenantID, null);

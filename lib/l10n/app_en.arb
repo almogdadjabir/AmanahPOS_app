@@ -3355,5 +3355,14 @@
       }
     }
   },
-  "sfShareSummary": "Share summary"
+  "sfShareSummary": "Share summary",
+  "nfAll": "All",
+  "nfUnread": "Unread",
+  "nfYesterday": "Yesterday",
+  "nfNoUnreadTitle": "No unread notifications",
+  "nfNoUnreadBody": "Everything has been read.",
+  "nfRead": "Read",
+  "nfOpenProduct": "Open product",
+  "nfReviewExpiring": "Review expiring items",
+  "nfOpen": "Open"
 }

@@ -6246,4 +6246,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sfShareSummary => 'Share summary';
+
+  @override
+  String get nfAll => 'All';
+
+  @override
+  String get nfUnread => 'Unread';
+
+  @override
+  String get nfYesterday => 'Yesterday';
+
+  @override
+  String get nfNoUnreadTitle => 'No unread notifications';
+
+  @override
+  String get nfNoUnreadBody => 'Everything has been read.';
+
+  @override
+  String get nfRead => 'Read';
+
+  @override
+  String get nfOpenProduct => 'Open product';
+
+  @override
+  String get nfReviewExpiring => 'Review expiring items';
+
+  @override
+  String get nfOpen => 'Open';
 }

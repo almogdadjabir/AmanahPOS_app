@@ -41,7 +41,7 @@ void main() {
 
   test('first load shows a skeleton state, a reload keeps the list', () async {
     when(
-      () => useCases.getNotifications(page: 1),
+      () => useCases.getNotifications(cursor: true),
     ).thenAnswer((_) async => Right(_page([_n('a'), _n('b')])));
     final bloc = build();
     final seen = <NotificationState>[];
@@ -55,7 +55,7 @@ void main() {
     seen.clear();
     final gate = Completer<Either<String?, NotificationListResponse>>();
     when(
-      () => useCases.getNotifications(page: 1),
+      () => useCases.getNotifications(cursor: true),
     ).thenAnswer((_) => gate.future);
     bloc.add(const OnNotificationInitial(force: true));
     await settle();
@@ -75,13 +75,13 @@ void main() {
 
   test('a failed silent reload keeps the list and shows no raw code', () async {
     when(
-      () => useCases.getNotifications(page: 1),
+      () => useCases.getNotifications(cursor: true),
     ).thenAnswer((_) async => Right(_page([_n('a')])));
     final bloc = build();
     bloc.add(const OnNotificationInitial(force: true));
     await settle();
 
-    when(() => useCases.getNotifications(page: 1)).thenAnswer(
+    when(() => useCases.getNotifications(cursor: true)).thenAnswer(
       (_) async => const Left('Server busy.\n(SERVICE_UNAVAILABLE · req_9)'),
     );
     bloc.add(const OnNotificationInitial(force: true));
@@ -95,7 +95,7 @@ void main() {
 
   test('a failed first load has the clean message', () async {
     when(
-      () => useCases.getNotifications(page: 1),
+      () => useCases.getNotifications(cursor: true),
     ).thenAnswer((_) async => const Left('Offline.\n(NETWORK_ERROR)'));
     final bloc = build();
     bloc.add(const OnNotificationInitial(force: true));
@@ -107,7 +107,7 @@ void main() {
 
   test('mark read that the server refuses is put back', () async {
     when(
-      () => useCases.getNotifications(page: 1),
+      () => useCases.getNotifications(cursor: true),
     ).thenAnswer((_) async => Right(_page([_n('a'), _n('b')])));
     when(
       () => useCases.markRead('a'),
@@ -128,7 +128,7 @@ void main() {
     'mark all read that the server refuses restores what was unread',
     () async {
       when(
-        () => useCases.getNotifications(page: 1),
+        () => useCases.getNotifications(cursor: true),
       ).thenAnswer((_) async => Right(_page([_n('a'), _n('b', read: true)])));
       when(
         () => useCases.markAllRead(),
@@ -145,4 +145,27 @@ void main() {
       await bloc.close();
     },
   );
+
+  test('load more follows the server cursor verbatim', () async {
+    const next = 'https://x/api/v1/notifications/?cursor=abc&page_size=20';
+    when(() => useCases.getNotifications(cursor: true)).thenAnswer(
+      (_) async => Right(
+        NotificationListResponse(count: 0, next: next, results: [_n('a')]),
+      ),
+    );
+    when(
+      () => useCases.getNotifications(cursor: true, cursorUrl: next),
+    ).thenAnswer((_) async => Right(_page([_n('b')])));
+    final bloc = build();
+    bloc.add(const OnNotificationInitial(force: true));
+    await settle();
+    expect(bloc.state.hasMore, isTrue);
+    bloc.add(const OnLoadMoreNotifications());
+    await settle();
+    expect(bloc.state.notifications.map((n) => n.id), ['a', 'b']);
+    expect(bloc.state.hasMore, isFalse);
+    verify(
+      () => useCases.getNotifications(cursor: true, cursorUrl: next),
+    ).called(1);
+  });
 }

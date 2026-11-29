@@ -19,6 +19,7 @@ class RequestHandler {
     String path,
     T Function(dynamic) fromJson, {
     dynamic data,
+    Map<String, dynamic>? queryParameters,
     Map<String, dynamic>? headers,
     bool silent = false,
     CancelToken? cancelToken,
@@ -27,6 +28,7 @@ class RequestHandler {
       final response = await dioClient.get(
         path,
         data: data,
+        queryParameters: queryParameters,
         cancelToken: cancelToken,
         options: Options(
           headers: headers ?? {'Content-Type': 'application/json'},

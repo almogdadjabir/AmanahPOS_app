@@ -65,7 +65,8 @@ import workmanager_apple
                            "deviceId": DeviceUUID.getUUID(),
                            "appVersion": AppVersionInfo.getAppVersion(),
                            "buildNumber": AppVersionInfo.getBuildNumber(),
-                           "platform": "ios"
+                           "platform": "ios",
+                           "machine": AppVersionInfo.getMachine()
                        ])
 
             default:
@@ -78,6 +79,20 @@ import workmanager_apple
 }
 
 struct AppVersionInfo {
+    /// Hardware id ("iPhone17,1"); on the simulator the simulated model.
+    static func getMachine() -> String {
+        if let sim = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
+            return sim
+        }
+        var info = utsname()
+        uname(&info)
+        return withUnsafePointer(to: &info.machine) {
+            $0.withMemoryRebound(to: CChar.self, capacity: Int(_SYS_NAMELEN)) {
+                String(cString: $0)
+            }
+        }
+    }
+
     static func getAppVersion() -> String {
         return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     }

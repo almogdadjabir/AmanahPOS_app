@@ -6,13 +6,14 @@ import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_states.dart';
 import 'package:amana_pos/features/notification/data/models/notification_item.dart';
 import 'package:amana_pos/features/notification/presentation/bloc/notification_bloc.dart';
-import 'package:amana_pos/features/notification/presentation/notification_details_sheet.dart';
+import 'package:amana_pos/features/notification/presentation/notification_detail_screen.dart';
 import 'package:amana_pos/features/notification/presentation/widgets/notification_skeleton.dart';
 import 'package:amana_pos/features/notification/presentation/widgets/notification_tile.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_segmented.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
@@ -30,6 +31,7 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   final _scrollCtrl = ScrollController();
 
+  bool _unreadOnly = false;
   bool _loadMoreLock = false;
   Timer? _loadMoreTimer;
 
@@ -92,7 +94,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (!item.isRead) {
       context.read<NotificationBloc>().add(OnMarkNotificationRead(item.id));
     }
-    showNotificationDetailsSheet(context, item: item);
+    NotificationDetailScreen.open(context, item);
   }
 
   @override
@@ -121,12 +123,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   slivers: [
                     CupertinoSliverRefreshControl(onRefresh: _refresh),
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        AppDims.s4,
-                        0,
-                        AppDims.s4,
-                        bottomInset,
-                      ),
+                      padding: EdgeInsets.only(bottom: bottomInset),
                       sliver: SliverToBoxAdapter(child: _content(state)),
                     ),
                   ],
@@ -142,7 +139,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget _content(NotificationState state) {
     final tr = context.tr;
     final colors = context.appColors;
-    final title = AppLargeTitle(title: tr.nfTitle);
+    final title = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+      child: AppLargeTitle(title: tr.nfTitle),
+    );
 
     final loading =
         state.status == NotificationStatus.initial ||
@@ -160,48 +160,80 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           title,
-          CategoryStateCard(
-            icon: PhosphorIconsRegular.wifiSlash,
-            tone: CategoryStateTone.danger,
-            title: tr.nfErrorTitle,
-            body: tr.nfErrorBody,
-            actionLabel: tr.retry,
-            secondaryAction: true,
-            onAction: () => context.read<NotificationBloc>().add(
-              const OnNotificationInitial(force: true),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+            child: CategoryStateCard(
+              icon: PhosphorIconsRegular.wifiSlash,
+              tone: CategoryStateTone.danger,
+              title: tr.nfErrorTitle,
+              body: tr.nfErrorBody,
+              actionLabel: tr.retry,
+              secondaryAction: true,
+              onAction: () => context.read<NotificationBloc>().add(
+                const OnNotificationInitial(force: true),
+              ),
             ),
           ),
         ],
       );
     }
 
-    if (state.notifications.isEmpty) {
+    final switcher = Padding(
+      padding: const EdgeInsets.fromLTRB(AppDims.s4, 0, AppDims.s4, 4),
+      child: AppSegmented<bool>(
+        segments: [
+          AppSegment(value: false, label: tr.nfAll),
+          AppSegment(value: true, label: tr.nfUnread),
+        ],
+        selected: _unreadOnly,
+        onChanged: (v) {
+          HapticFeedback.selectionClick();
+          setState(() => _unreadOnly = v);
+        },
+      ),
+    );
+
+    final shown = _unreadOnly
+        ? state.notifications.where((n) => !n.isRead).toList()
+        : state.notifications;
+
+    if (shown.isEmpty) {
+      final noUnread = _unreadOnly && state.notifications.isNotEmpty;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           title,
-          _EmptyCard(title: tr.nfEmptyTitle, body: tr.nfEmptyBody),
+          switcher,
+          _EmptyState(
+            title: noUnread ? tr.nfNoUnreadTitle : tr.nfEmptyTitle,
+            body: noUnread ? tr.nfNoUnreadBody : tr.nfEmptyBody,
+          ),
         ],
       );
     }
 
     final clock = getIt<BusinessClock>();
-    bool isToday(DateTime? d) => d != null && clock.daysAgo(d) == 0;
-
-    final today = state.notifications.where((n) => isToday(n.createdAt));
-    final earlier = state.notifications.where((n) => !isToday(n.createdAt));
+    int age(DateTime? d) => d == null ? 99 : clock.daysAgo(d);
+    final today = shown.where((n) => age(n.createdAt) == 0).toList();
+    final yesterday = shown.where((n) => age(n.createdAt) == 1).toList();
+    final earlier = shown.where((n) => age(n.createdAt) > 1).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         title,
+        switcher,
         if (today.isNotEmpty) ...[
-          _SectionLabel(tr.nfToday),
-          _Group(items: today.toList(), onOpen: _open),
+          _DayHeader(tr.nfToday),
+          _Rows(items: today, onOpen: _open, onRead: _read),
+        ],
+        if (yesterday.isNotEmpty) ...[
+          _DayHeader(tr.nfYesterday),
+          _Rows(items: yesterday, onOpen: _open, onRead: _read),
         ],
         if (earlier.isNotEmpty) ...[
-          _SectionLabel(tr.nfEarlier),
-          _Group(items: earlier.toList(), onOpen: _open),
+          _DayHeader(tr.nfEarlier),
+          _Rows(items: earlier, onOpen: _open, onRead: _read),
         ],
         if (state.hasMore)
           Padding(
@@ -219,6 +251,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
       ],
     );
+  }
+
+  void _read(NotificationItem item) {
+    context.read<NotificationBloc>().add(OnMarkNotificationRead(item.id));
   }
 }
 
@@ -302,121 +338,108 @@ class _NavBar extends StatelessWidget {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
+class _DayHeader extends StatelessWidget {
   final String label;
-  const _SectionLabel(this.label);
+  const _DayHeader(this.label);
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 7),
+      padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 20, 6),
       child: Text(
         label,
-        style: Theme.of(
-          context,
-        ).textTheme.labelLarge!.copyWith(color: colors.textHint),
-      ),
-    );
-  }
-}
-
-class _Group extends StatelessWidget {
-  final List<NotificationItem> items;
-  final ValueChanged<NotificationItem> onOpen;
-
-  const _Group({required this.items, required this.onOpen});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppDims.borderLg,
-        border: Border.all(color: colors.border),
-      ),
-      child: ClipRRect(
-        borderRadius: AppDims.borderLg,
-        child: Column(
-          children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0)
-                Divider(
-                  height: 0.5,
-                  thickness: 0.5,
-                  indent: AppDims.s4 + 40 + AppDims.s3,
-                  color: colors.border,
-                ),
-              NotificationRow(
-                key: ValueKey(items[i].id),
-                item: items[i],
-                onTap: () => onOpen(items[i]),
-              ),
-            ],
-          ],
+        style: Theme.of(context).textTheme.titleLarge!.copyWith(
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: colors.textPrimary,
         ),
       ),
     );
   }
 }
 
-class _EmptyCard extends StatelessWidget {
+/// Flat rows on the page background with hairlines inset from the text.
+class _Rows extends StatelessWidget {
+  final List<NotificationItem> items;
+  final ValueChanged<NotificationItem> onOpen;
+  final ValueChanged<NotificationItem> onRead;
+
+  const _Rows({
+    required this.items,
+    required this.onOpen,
+    required this.onRead,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Column(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0)
+            Divider(
+              height: 0.5,
+              thickness: 0.5,
+              indent: kNotificationTextInset,
+              color: colors.border,
+            ),
+          NotificationRow(
+            key: ValueKey(items[i].id),
+            item: items[i],
+            onTap: () => onOpen(items[i]),
+            onMarkRead: () => onRead(items[i]),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
   final String title;
   final String body;
 
-  const _EmptyCard({required this.title, required this.body});
+  const _EmptyState({required this.title, required this.body});
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final text = Theme.of(context).textTheme;
-
-    return SizedBox(
-      width: double.infinity,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: AppDims.borderLg,
-          border: Border.all(color: colors.border),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 34, 28, 30),
-          child: Column(
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: colors.primaryContainer,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(
-                  PhosphorIconsRegular.bell,
-                  size: 30,
-                  color: colors.primary,
-                ),
-              ),
-              const SizedBox(height: AppDims.s4),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: text.titleLarge!.copyWith(color: colors.textPrimary),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                body,
-                textAlign: TextAlign.center,
-                style: text.bodyMedium!.copyWith(
-                  fontSize: 15,
-                  height: 1.4,
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 72, 32, 0),
+      child: Column(
+        children: [
+          Container(
+            width: 84,
+            height: 84,
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              PhosphorIconsRegular.check,
+              size: 38,
+              color: colors.primary,
+            ),
           ),
-        ),
+          const SizedBox(height: AppDims.s4),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: text.titleLarge!.copyWith(color: colors.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            textAlign: TextAlign.center,
+            style: text.bodyMedium!.copyWith(
+              fontSize: 15,
+              height: 1.4,
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -62,3 +62,8 @@ The following screens have hardcoded strings not yet migrated. Add them in the n
 - Login / splash screens
 - POS screens (product names, cart, checkout labels)
 - `EditProfileSheet`, `SetPasswordSheet`, `EditBankakSheet` — form labels
+
+
+## Server-driven language picker
+
+The picker no longer hardcodes languages: `LanguagesRepository` reads `GET api-public/v1/languages/`, keeps the languages that have an ARB file in the app, and falls back to the cached list, then to en/ar. Adding `ru`/`uz` in the app is: add `app_XX.arb`, run `flutter gen-l10n` (the picker and `Accept-Language` pick it up automatically).

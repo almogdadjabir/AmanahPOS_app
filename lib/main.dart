@@ -4,6 +4,9 @@ import 'dart:io';
 
 import 'package:amana_pos/app.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
+import 'package:amana_pos/common/services/notifications/device_registrar.dart';
+import 'package:amana_pos/config/constants.dart';
+import 'package:amana_pos/features/notification/domain/notification_link.dart';
 import 'package:amana_pos/common/services/notifications/fcm_token_service.dart';
 import 'package:amana_pos/common/services/notifications/notification_service.dart';
 import 'package:amana_pos/core/sync/background/background_entry.dart';
@@ -89,8 +92,13 @@ Future<void> _initializeFirebaseMessaging() async {
           sound: true,
         );
 
+    // Resolve the registrar first: it wires the token-change callback.
+    DependenciesProvider.provide<DeviceRegistrar>();
     final fcmService = DependenciesProvider.provide<FcmTokenService>();
     await fcmService.initialize();
+    unawaited(
+      DependenciesProvider.provide<DeviceRegistrar>().registerIfSignedIn(),
+    );
 
     FirebaseMessaging.onMessage.listen(
       _handleForegroundMessage,
@@ -112,7 +120,7 @@ Future<void> _initializeFirebaseMessaging() async {
 
     final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
     if (initialMessage != null) {
-      _handleNotificationTap(initialMessage);
+      _handleNotificationTap(initialMessage, navigate: false);
     }
   } catch (e, s) {
     if (kDebugMode) {
@@ -147,21 +155,28 @@ Future<void> _handleForegroundMessage(RemoteMessage message) async {
   );
 }
 
-void _handleNotificationTap(RemoteMessage message) {
+Future<void> _handleNotificationTap(
+  RemoteMessage message, {
+  bool navigate = true,
+}) async {
   if (kDebugMode) {
     log('[FCM][tap] messageId=${message.messageId}');
     log('[FCM][tap] data=${message.data}');
   }
 
-  // TODO:
-  // Navigate based on message.data when routes are ready.
-  // Example data:
-  // {
-  //   "type": "low_stock",
-  //   "business_id": "...",
-  //   "shop_id": "...",
-  //   "entity_id": "..."
-  // }
+  // Cold start (getInitialMessage) lands on the normal start flow: splash,
+  // login and lock decide first. Only a warm tap by a signed-in user links.
+  if (!navigate) return;
+  final link = NotificationLink.fromData(
+    Map<String, dynamic>.from(message.data),
+  );
+  final nav = Constants.navigatorKey.currentState;
+  if (link == null || nav == null) return;
+  final token = await DependenciesProvider.provide<CacheStorage>().getValue(
+    Constants.authToken,
+  );
+  if (token == null || token.isEmpty) return;
+  nav.pushNamed(link.route, arguments: link.arguments);
 }
 
 String? _resolveNotificationTitle(RemoteMessage message) {

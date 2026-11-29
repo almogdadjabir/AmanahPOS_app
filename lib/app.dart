@@ -7,6 +7,7 @@ import 'package:amana_pos/config/providers/providers.dart';
 import 'package:amana_pos/config/router/app_router.dart';
 import 'package:amana_pos/config/router/route_observer.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
+import 'package:amana_pos/features/notification/presentation/bloc/notification_bloc.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
 
@@ -24,55 +25,68 @@ class App extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: getAppProviders(context),
-      child: BlocBuilder<ThemeBloc, ThemeState>(
-        buildWhen: (previous, current) =>
-            previous.isDarkTheme != current.isDarkTheme ||
-            previous.isBigFontSize != current.isBigFontSize,
-        builder: (context, themeState) {
-          return BlocBuilder<LocaleBloc, LocaleState>(
-            buildWhen: (previous, current) => previous.locale != current.locale,
-            builder: (context, localeState) {
-              return MaterialApp(
-                debugShowCheckedModeBanner: false,
-                title: 'Amana POS',
-                navigatorKey: Constants.navigatorKey,
-                navigatorObservers: [_routeObserver],
-                initialRoute: RouteStrings.splash,
-                onGenerateRoute: _router.onGenerateRoute,
-                theme: AppTheme.light,
-                darkTheme: AppTheme.dark,
-                themeMode: themeState.isDarkTheme
-                    ? ThemeMode.dark
-                    : ThemeMode.light,
-                locale: localeState.locale,
-                localizationsDelegates: const [
-                  AppLocalizations.delegate,
-                  GlobalMaterialLocalizations.delegate,
-                  GlobalWidgetsLocalizations.delegate,
-                  GlobalCupertinoLocalizations.delegate,
-                ],
-                supportedLocales: AppLocalizations.supportedLocales,
-                builder: (context, child) {
-                  return ValueListenableBuilder<bool>(
-                    valueListenable: Motion.animationsEnabled,
-                    builder: (context, enabled, _) {
-                      final data = MediaQuery.of(context).copyWith(
-                        disableAnimations: !enabled,
-                        textScaler: MediaQuery.textScalerOf(
-                          context,
-                        ).clamp(minScaleFactor: 0.9, maxScaleFactor: 1.15),
-                      );
-                      return MediaQuery(
-                        data: data,
-                        child: AppLockObserver(child: child!),
-                      );
-                    },
-                  );
-                },
-              );
-            },
-          );
+      // A language change re-renders old notifications server-side
+      // (Accept-Language), so a loaded list is refreshed.
+      child: BlocListener<LocaleBloc, LocaleState>(
+        listenWhen: (p, c) => p.isLoaded && p.locale != c.locale,
+        listener: (context, _) {
+          final n = context.read<NotificationBloc>();
+          if (n.state.notifications.isNotEmpty) {
+            n.add(const OnNotificationInitial(force: true));
+          }
+          n.add(const OnLoadUnreadCount());
         },
+        child: BlocBuilder<ThemeBloc, ThemeState>(
+          buildWhen: (previous, current) =>
+              previous.isDarkTheme != current.isDarkTheme ||
+              previous.isBigFontSize != current.isBigFontSize,
+          builder: (context, themeState) {
+            return BlocBuilder<LocaleBloc, LocaleState>(
+              buildWhen: (previous, current) =>
+                  previous.locale != current.locale,
+              builder: (context, localeState) {
+                return MaterialApp(
+                  debugShowCheckedModeBanner: false,
+                  title: 'Amana POS',
+                  navigatorKey: Constants.navigatorKey,
+                  navigatorObservers: [_routeObserver],
+                  initialRoute: RouteStrings.splash,
+                  onGenerateRoute: _router.onGenerateRoute,
+                  theme: AppTheme.light,
+                  darkTheme: AppTheme.dark,
+                  themeMode: themeState.isDarkTheme
+                      ? ThemeMode.dark
+                      : ThemeMode.light,
+                  locale: localeState.locale,
+                  localizationsDelegates: const [
+                    AppLocalizations.delegate,
+                    GlobalMaterialLocalizations.delegate,
+                    GlobalWidgetsLocalizations.delegate,
+                    GlobalCupertinoLocalizations.delegate,
+                  ],
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  builder: (context, child) {
+                    return ValueListenableBuilder<bool>(
+                      valueListenable: Motion.animationsEnabled,
+                      builder: (context, enabled, _) {
+                        final data = MediaQuery.of(context).copyWith(
+                          disableAnimations: !enabled,
+                          textScaler: MediaQuery.textScalerOf(
+                            context,
+                          ).clamp(minScaleFactor: 0.9, maxScaleFactor: 1.15),
+                        );
+                        return MediaQuery(
+                          data: data,
+                          child: AppLockObserver(child: child!),
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

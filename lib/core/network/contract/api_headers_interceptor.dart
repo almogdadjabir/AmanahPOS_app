@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
@@ -26,11 +27,16 @@ class ApiHeadersInterceptor extends Interceptor {
     return 'android';
   }
 
-  /// `ar` or `en`; anything else (or nothing) is sent as `en`, the app's
-  /// default UI language, so the choice never depends on the server default.
+  /// The language code of the app's UI (any language with ARB strings:
+  /// `ar`, `en`, later `ru`/`uz`); anything else (or nothing) is sent as
+  /// `en`, so the choice never depends on the server default.
   static String normalizeLanguage(String? raw) {
-    final l = (raw ?? '').toLowerCase();
-    return l.startsWith('ar') ? 'ar' : 'en';
+    final l = (raw ?? '').toLowerCase().replaceAll('_', '-');
+    final code = l.split('-').first;
+    final supported = AppLocalizations.supportedLocales.any(
+      (s) => s.languageCode == code,
+    );
+    return supported ? code : 'en';
   }
 
   /// The contract headers as a map, for clients that are not Dio

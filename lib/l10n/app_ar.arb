@@ -2052,5 +2052,14 @@
   "rsFailed": "تعذّر تجهيز التقرير. حاول مرة أخرى.",
   "rsCountVariance": "فروقات الجرد",
   "rsMoreLines": "+{n} أخرى",
-  "sfShareSummary": "مشاركة الملخص"
+  "sfShareSummary": "مشاركة الملخص",
+  "nfAll": "الكل",
+  "nfUnread": "غير المقروءة",
+  "nfYesterday": "أمس",
+  "nfNoUnreadTitle": "لا إشعارات غير مقروءة",
+  "nfNoUnreadBody": "تمت قراءة كل شيء.",
+  "nfRead": "مقروء",
+  "nfOpenProduct": "فتح المنتج",
+  "nfReviewExpiring": "مراجعة الأصناف المنتهية",
+  "nfOpen": "فتح"
 }

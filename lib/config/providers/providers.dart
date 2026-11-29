@@ -1,3 +1,4 @@
+import 'package:amana_pos/features/settings/data/language_sync_service.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/locale_bloc/locale_bloc.dart';
 import 'package:amana_pos/common/motion/device_memory_probe.dart';
@@ -39,7 +40,10 @@ List<BlocProvider> getAppProviders(BuildContext context) {
     ),
 
     BlocProvider<LocaleBloc>(
-      create: (_) => LocaleBloc(cacheStorage: getIt<CacheStorage>()),
+      create: (_) => LocaleBloc(
+        cacheStorage: getIt<CacheStorage>(),
+        onLanguagePicked: getIt<LanguageSyncService>().push,
+      ),
     ),
 
     BlocProvider<OfflineStatusBloc>(create: (_) => getIt<OfflineStatusBloc>()),

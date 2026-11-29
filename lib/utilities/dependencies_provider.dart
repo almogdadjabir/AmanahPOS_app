@@ -20,6 +20,7 @@ import 'package:amana_pos/common/services/notifications/fcm_token_service.dart';
 import 'package:amana_pos/config/environment/environment.dart';
 import 'package:amana_pos/config/router/app_router.dart';
 import 'package:amana_pos/core/api/request_handler.dart';
+import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/core/network/app_interceptors.dart';
 import 'package:amana_pos/core/network/dio_client.dart';
 import 'package:amana_pos/core/network/network_monitor.dart';
@@ -28,6 +29,9 @@ import 'package:amana_pos/core/offline/data/offline_local_cache.dart';
 import 'package:amana_pos/core/offline/offline_db.dart';
 import 'package:amana_pos/core/offline/presentation/bloc/offline_status_bloc.dart';
 import 'package:amana_pos/common/services/device/device_info_service.dart';
+import 'package:amana_pos/common/services/notifications/device_registrar.dart';
+import 'package:amana_pos/features/settings/data/language_sync_service.dart';
+import 'package:amana_pos/features/settings/data/languages_repository.dart';
 import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/core/sync/assets/asset_sync.dart';
 import 'package:amana_pos/core/sync/audit/checksum_audit.dart';
@@ -385,6 +389,79 @@ class DependenciesProvider {
 
     getIt.registerLazySingleton<NotificationUseCases>(
       () => NotificationUseCases(repository: getIt<NotificationRepository>()),
+    );
+
+    getIt.registerLazySingleton<DeviceRegistrar>(() {
+      final cache = getIt<CacheStorage>();
+      const sigKey = 'device_registration_sig';
+      final registrar = DeviceRegistrar(
+        identity: () async {
+          final info = await DeviceInfoService.instance.getDeviceInfo();
+          return DeviceIdentity(
+            deviceId: await getIt<DeviceIdService>().ensure(),
+            deviceName: info.deviceName,
+            platform: ApiHeadersInterceptor.platformName(),
+            appVersion: info.appVersion.isNotEmpty
+                ? info.appVersion
+                : await _syncAppVersion(),
+          );
+        },
+        fcmToken: () => getIt<FcmTokenService>().getToken(),
+        hasSession: () async =>
+            (await cache.getValue(Constants.authToken))?.isNotEmpty ?? false,
+        currentLanguage: () async => ApiHeadersInterceptor.normalizeLanguage(
+          await cache.getValue(Constants.appLocale),
+        ),
+        register: (r) async =>
+            (await getIt<NotificationUseCases>().registerDevice(r)).isRight(),
+        unregisterToken: (t) async =>
+            (await getIt<NotificationUseCases>().unregisterDevice(t)).isRight(),
+        onSessionReady: () => getIt<LanguageSyncService>().flushPending(),
+        readSignature: () => cache.getValue(sigKey),
+        writeSignature: (s) async {
+          await cache.save(sigKey, s);
+        },
+      );
+      getIt<FcmTokenService>().onTokenChanged = registrar.registerIfSignedIn;
+      return registrar;
+    });
+
+    getIt.registerLazySingleton<LanguagesRepository>(
+      () => LanguagesRepository(
+        fetchRaw: () async {
+          final res = await getIt<RequestHandler>().handleGetRequest<dynamic>(
+            'api-public/v1/languages/',
+            (d) => d,
+            silent: true,
+          );
+          return res.fold((_) => null, (d) => d);
+        },
+        cache: getIt<CacheStorage>(),
+        appLanguageCodes: {
+          for (final l in AppLocalizations.supportedLocales) l.languageCode,
+        },
+      ),
+    );
+
+    getIt.registerLazySingleton<LanguageSyncService>(
+      () => LanguageSyncService(
+        patch: (language, token) async =>
+            (await getIt<RequestHandler>().handlePatchRequest<bool>(
+              'api/v1/auth/language/',
+              (_) => true,
+              data: {
+                'language': language,
+                if (token != null && token.isNotEmpty) 'device_token': token,
+              },
+            )).isRight(),
+        hasSession: () async =>
+            (await getIt<CacheStorage>().getValue(
+              Constants.authToken,
+            ))?.isNotEmpty ??
+            false,
+        fcmToken: () => getIt<FcmTokenService>().getToken(),
+        cache: getIt<CacheStorage>(),
+      ),
     );
 
     getIt.registerLazySingleton<DashboardRemoteDataSource>(

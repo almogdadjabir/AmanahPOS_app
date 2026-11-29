@@ -4,6 +4,7 @@ class OtpVerifyRequest {
   String? fcmToken;
   String? platform;
   String? deviceId;
+  String? deviceName;
   String? appVersion;
 
   OtpVerifyRequest({
@@ -12,6 +13,7 @@ class OtpVerifyRequest {
     this.fcmToken,
     this.platform,
     this.deviceId,
+    this.deviceName,
     this.appVersion,
   });
 
@@ -21,6 +23,7 @@ class OtpVerifyRequest {
     fcmToken = json['fcm_token'];
     platform = json['platform'];
     deviceId = json['device_id'];
+    deviceName = json['device_name'];
     appVersion = json['app_version'];
   }
   Map<String, dynamic> toJson() => {
@@ -29,6 +32,7 @@ class OtpVerifyRequest {
     if (fcmToken != null) 'fcm_token': fcmToken,
     if (platform != null) 'platform': platform,
     if (deviceId != null) 'device_id': deviceId,
+    if (deviceName != null) 'device_name': deviceName,
     if (appVersion != null) 'app_version': appVersion,
   };
 }

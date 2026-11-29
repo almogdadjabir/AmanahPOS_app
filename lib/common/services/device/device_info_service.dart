@@ -1,6 +1,7 @@
 import 'dart:developer';
 import 'dart:io';
 
+import 'package:amana_pos/common/services/device/device_name.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -9,13 +10,27 @@ class DeviceInfoData {
   final String appVersion;
   final String buildNumber;
   final String platform;
+  final String manufacturer;
+  final String model;
+  final String machine;
 
   const DeviceInfoData({
     required this.deviceId,
     required this.appVersion,
     required this.buildNumber,
     required this.platform,
+    this.manufacturer = '',
+    this.model = '',
+    this.machine = '',
   });
+
+  /// Marketing label sent as `device_name` (never empty).
+  String get deviceName => composeDeviceName(
+    platform: platform,
+    manufacturer: manufacturer,
+    model: model,
+    machine: machine,
+  );
 
   factory DeviceInfoData.fromMap(Map<dynamic, dynamic> map) {
     return DeviceInfoData(
@@ -23,6 +38,9 @@ class DeviceInfoData {
       appVersion: map['appVersion']?.toString() ?? '',
       buildNumber: map['buildNumber']?.toString() ?? '',
       platform: map['platform']?.toString() ?? '',
+      manufacturer: map['manufacturer']?.toString() ?? '',
+      model: map['model']?.toString() ?? '',
+      machine: map['machine']?.toString() ?? '',
     );
   }
 
@@ -32,6 +50,9 @@ class DeviceInfoData {
       'appVersion': appVersion,
       'buildNumber': buildNumber,
       'platform': platform,
+      'manufacturer': manufacturer,
+      'model': model,
+      'machine': machine,
     };
   }
 

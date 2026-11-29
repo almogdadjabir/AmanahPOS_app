@@ -1,11 +1,9 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 import 'package:amana_pos/features/login/domain/user_error_text.dart';
 import 'dart:developer';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
-import 'package:amana_pos/common/services/device/device_info_service.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
+import 'package:amana_pos/common/services/notifications/device_registrar.dart';
 import 'package:amana_pos/common/services/notifications/fcm_token_service.dart';
 import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/features/login/data/models/login_request.dart';
@@ -217,6 +215,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         loginResponse?.loginData?.access,
         loginResponse?.loginData?.refresh,
       );
+      _registerDevice();
 
       if (emit.isDone) return;
       emit(
@@ -269,16 +268,17 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     try {
       final digits = (state.phoneNumber ?? '').replaceAll(RegExp(r'\D'), '');
 
-      final deviceInfo = await DeviceInfoService.instance.getDeviceInfo();
+      final identity = await getIt<DeviceRegistrar>().identity();
 
       final response = await useCase.otpVerify(
         OtpVerifyRequest(
           phone: '${state.country.dialCode}$digits',
           otp: code,
           fcmToken: await fcmTokenService.getToken(),
-          platform: (!kIsWeb && Platform.isIOS) ? 'ios' : 'android',
-          deviceId: deviceInfo.deviceId,
-          appVersion: deviceInfo.appVersion,
+          platform: identity.platform,
+          deviceId: identity.deviceId,
+          deviceName: identity.deviceName,
+          appVersion: identity.appVersion,
         ),
       );
 
@@ -320,6 +320,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         loginResponse?.loginData?.access,
         loginResponse?.loginData?.refresh,
       );
+      _registerDevice();
 
       await Future.delayed(const Duration(milliseconds: 600));
       if (emit.isDone) return;
@@ -336,6 +337,14 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
         ),
       );
     }
+  }
+
+  /// Registers this device for push once tokens are stored. Deduped, never
+  /// blocks or fails the login.
+  void _registerDevice() {
+    try {
+      unawaited(getIt<DeviceRegistrar>().registerIfSignedIn(force: true));
+    } catch (_) {}
   }
 
   Future<void> _storeTokens(String? accessToken, String? refreshToken) async {

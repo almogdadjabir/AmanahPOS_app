@@ -16,6 +16,9 @@ class NotificationState extends Equatable {
   final List<NotificationItem> notifications;
   final int unreadCount;
   final int currentPage;
+
+  /// Opaque keyset cursor (`next`), followed verbatim for the next page.
+  final String? nextCursor;
   final bool hasMore;
   final String? error;
 
@@ -28,6 +31,7 @@ class NotificationState extends Equatable {
     this.notifications = const [],
     this.unreadCount = 0,
     this.currentPage = 0,
+    this.nextCursor,
     this.hasMore = false,
     this.error,
     this.isRefreshing = false,
@@ -41,6 +45,8 @@ class NotificationState extends Equatable {
     NotificationUnreadCountStatus? unreadCountStatus,
     int? unreadCount,
     int? currentPage,
+    String? nextCursor,
+    bool clearNextCursor = false,
     bool? hasMore,
     String? error,
     bool clearError = false,
@@ -52,6 +58,7 @@ class NotificationState extends Equatable {
       notifications: notifications ?? this.notifications,
       unreadCount: unreadCount ?? this.unreadCount,
       currentPage: currentPage ?? this.currentPage,
+      nextCursor: clearNextCursor ? null : nextCursor ?? this.nextCursor,
       hasMore: hasMore ?? this.hasMore,
       error: clearError ? null : error ?? this.error,
       unreadCountStatus: unreadCountStatus ?? this.unreadCountStatus,
@@ -65,6 +72,7 @@ class NotificationState extends Equatable {
     notifications,
     unreadCount,
     currentPage,
+    nextCursor,
     hasMore,
     error,
     unreadCountStatus,

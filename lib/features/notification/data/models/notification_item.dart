@@ -20,6 +20,10 @@ class NotificationItem extends Equatable {
   final bool isRead;
   final DateTime? createdAt;
 
+  /// Language-independent payload (`type`, `shop_id`, `product_id`, ...)
+  /// used for deep links.
+  final Map<String, dynamic> data;
+
   const NotificationItem({
     required this.id,
     this.title,
@@ -27,6 +31,7 @@ class NotificationItem extends Equatable {
     required this.type,
     required this.isRead,
     this.createdAt,
+    this.data = const {},
   });
 
   factory NotificationItem.fromJson(Map<String, dynamic> json) {
@@ -37,6 +42,9 @@ class NotificationItem extends Equatable {
       type: json['type']?.toString() ?? 'info',
       isRead: json['is_read'] as bool? ?? json['read'] as bool? ?? false,
       createdAt: _parseDate(json['created_at'] ?? json['createdAt']),
+      data: json['data'] is Map
+          ? Map<String, dynamic>.from(json['data'] as Map)
+          : const {},
     );
   }
 
@@ -48,6 +56,7 @@ class NotificationItem extends Equatable {
       type: type,
       isRead: isRead ?? this.isRead,
       createdAt: createdAt,
+      data: data,
     );
   }
 
@@ -57,7 +66,7 @@ class NotificationItem extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, title, body, type, isRead, createdAt];
+  List<Object?> get props => [id, title, body, type, isRead, createdAt, data];
 }
 
 class NotificationListResponse {
