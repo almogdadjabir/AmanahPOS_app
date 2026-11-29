@@ -8,6 +8,7 @@ import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_text_styles.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/widgets/pressable.dart';
+import 'package:amana_pos/widgets/app_amount.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
@@ -182,28 +183,21 @@ class _PosProductRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppDims.s2),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _formatPrice(product.price),
-                        maxLines: 1,
-                        style: text.bodyLarge!
-                            .copyWith(
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w500,
-                            )
-                            .tabular,
+                  // Capped so a huge price shrinks/wraps instead of
+                  // squeezing the name away.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                    ),
+                    child: AppAmount(
+                      value: _formatPrice(product.price),
+                      unit: currency,
+                      style: text.bodyLarge!.copyWith(
+                        color: colors.textPrimary,
+                        fontWeight: FontWeight.w500,
                       ),
-                      Text(
-                        currency,
-                        style: text.labelSmall!.copyWith(
-                          color: colors.textHint,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
+                      unitColor: colors.textHint,
+                    ),
                   ),
                   const SizedBox(width: AppDims.s3),
                   _RowControl(

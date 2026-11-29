@@ -16,7 +16,6 @@ abstract class DashboardRepository {
   Stream<DashboardSummary>? watchDashboardSummary({
     String? businessId,
     String? shopId,
-    String? timezone,
     int topSellersLimit = 5,
   });
 }

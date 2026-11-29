@@ -1,3 +1,4 @@
+import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/widgets/app_button.dart';
@@ -193,6 +194,40 @@ class ProductsStateCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "No matches" for a search or filter that hides every product. Shared by
+/// every product list.
+class ProductsNoMatches extends StatelessWidget {
+  const ProductsNoMatches({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final tr = context.tr;
+    return Padding(
+      padding: const EdgeInsets.only(top: 48),
+      child: Column(
+        children: [
+          Text(
+            tr.pcNoMatches,
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge!.copyWith(color: colors.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            tr.pcNoMatchesBody,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium!.copyWith(
+              fontSize: 15,
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }

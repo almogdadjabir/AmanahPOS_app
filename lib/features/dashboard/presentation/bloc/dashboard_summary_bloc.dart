@@ -67,7 +67,6 @@ class DashboardSummaryBloc
     final stream = getDashboardSummaryUseCase.watch(
       businessId: businessId,
       shopId: shopId,
-      timezone: timezone,
       topSellersLimit: topSellersLimit,
     );
     if (stream == null) return false;

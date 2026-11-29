@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:amana_pos/core/sync/db_change_notifier.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
+import 'package:amana_pos/core/time/business_day.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/features/sales_history/domain/usecases/sales_history_usecase.dart';
 import 'package:equatable/equatable.dart';
@@ -12,6 +14,9 @@ part 'sales_history_state.dart';
 
 class SalesHistoryBloc extends Bloc<SalesHistoryEvent, SalesHistoryState> {
   final SalesHistoryUseCase _useCase;
+
+  /// Date presets (today, last 7 days...) are cut from the business day.
+  final BusinessClock _clock;
 
   static const int _pageSize = 20;
   static const Duration _searchDebounce = Duration(milliseconds: 450);
@@ -35,12 +40,14 @@ class SalesHistoryBloc extends Bloc<SalesHistoryEvent, SalesHistoryState> {
 
   SalesHistoryBloc({
     required SalesHistoryUseCase useCase,
+    required BusinessClock clock,
     String? Function()? shopId,
 
     /// `DbChangeNotifier.changes`. Defaults to the app notifier when it is
     /// registered, so the list follows sync pushes and pulls.
     Stream<Set<String>>? changes,
   }) : _useCase = useCase,
+       _clock = clock,
        _shopId = shopId,
        super(SalesHistoryState.initial()) {
     _changesSub = (changes ?? _defaultChanges())?.listen(_onTablesChanged);
@@ -52,6 +59,9 @@ class SalesHistoryBloc extends Bloc<SalesHistoryEvent, SalesHistoryState> {
     on<SalesHistoryFiltersChanged>(_onFiltersChanged);
     on<SalesHistoryItemReplaced>(_onItemReplaced);
   }
+
+  BusinessDay? _anchor;
+  BusinessDay get _anchorDay => _anchor ??= _clock.today();
 
   static Stream<Set<String>>? _defaultChanges() =>
       GetIt.I.isRegistered<DbChangeNotifier>()
@@ -75,6 +85,7 @@ class SalesHistoryBloc extends Bloc<SalesHistoryEvent, SalesHistoryState> {
     if (state.status != SalesHistoryBlocStatus.loaded) return;
     final query = state.searchQuery.trim();
     final f = state.filters;
+    final range = f.rangeOn(_anchorDay);
     final loadedPages = state.currentPage < 1 ? 1 : state.currentPage;
     final gen = ++_gen;
     final result = await _useCase.getSalesPage(
@@ -84,8 +95,8 @@ class SalesHistoryBloc extends Bloc<SalesHistoryEvent, SalesHistoryState> {
       shopId: _shopId?.call(),
       status: f.status,
       paymentMethod: f.payment,
-      dateFrom: f.range?.from,
-      dateTo: f.range?.to,
+      dateFrom: range?.from,
+      dateTo: range?.to,
       onlyUnsynced: f.onlyUnsynced,
     );
     if (emit.isDone || gen != _gen) return;
@@ -223,7 +234,11 @@ class SalesHistoryBloc extends Bloc<SalesHistoryEvent, SalesHistoryState> {
     _gen++; // invalidates any in-flight silent refresh
 
     final f = state.filters;
-    final range = f.range;
+    // Relative presets ("Today") are resolved once per fresh load: later
+    // pages and background refreshes keep that day, so a business midnight
+    // never mixes two windows in one list.
+    if (replace) _anchor = _clock.today();
+    final range = f.rangeOn(_anchorDay);
     final result = await _useCase.getSalesPage(
       page: page,
       pageSize: _pageSize,

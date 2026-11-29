@@ -86,6 +86,15 @@ class OnLoadCategoryProducts extends CategoryEvent {
   List<Object?> get props => [categoryId, page];
 }
 
+/// Search over the products of the open category (name, SKU, barcode).
+/// Blank clears it. Applied in memory: SQLite already gave the whole list.
+class OnCategoryProductsSearch extends CategoryEvent {
+  final String query;
+  const OnCategoryProductsSearch(this.query);
+  @override
+  List<Object?> get props => [query];
+}
+
 class OnLoadMoreCategoryProducts extends CategoryEvent {
   final String categoryId;
   const OnLoadMoreCategoryProducts({required this.categoryId});

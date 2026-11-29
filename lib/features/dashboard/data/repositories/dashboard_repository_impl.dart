@@ -1,4 +1,3 @@
-import 'package:amana_pos/core/time/business_day.dart';
 import 'package:amana_pos/features/dashboard/data/datasources/dashboard_local_data_source.dart';
 import 'package:amana_pos/features/dashboard/data/datasources/dashboard_remote_data_source.dart';
 import 'package:amana_pos/features/dashboard/data/local/local_dashboard_queries.dart';
@@ -29,14 +28,12 @@ class DashboardRepositoryImpl implements DashboardRepository {
   Stream<DashboardSummary>? watchDashboardSummary({
     String? businessId,
     String? shopId,
-    String? timezone,
     int topSellersLimit = 5,
   }) {
     return _watchLocal(
       localQueries,
       businessId: businessId,
       shopId: shopId,
-      timezone: timezone,
       topSellersLimit: topSellersLimit,
     );
   }
@@ -45,16 +42,16 @@ class DashboardRepositoryImpl implements DashboardRepository {
     LocalDashboardQueries queries, {
     required String? businessId,
     required String? shopId,
-    required String? timezone,
     required int topSellersLimit,
   }) async* {
-    // The app has no business timezone/currency of its own: use the last
-    // values the server reported for this business, else the BE defaults.
-    final meta = await localDataSource.lastKnownMeta(businessId: businessId);
+    // "Today" follows the business clock; the currency is the last one the
+    // server reported for this business, else the BE default.
+    final currency = await localDataSource.lastKnownCurrency(
+      businessId: businessId,
+    );
     yield* queries.watchToday(
       shopId: shopId,
-      timezone: timezone ?? meta.timezone ?? BusinessDay.defaultZone,
-      currency: meta.currency ?? 'SDG',
+      currency: currency ?? 'SDG',
       businessId: businessId,
       shiftCashierId: shiftCashierId?.call(),
       topSellersLimit: topSellersLimit,

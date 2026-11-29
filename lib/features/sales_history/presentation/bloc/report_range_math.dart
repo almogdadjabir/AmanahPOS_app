@@ -1,9 +1,37 @@
+import 'package:amana_pos/core/time/business_day.dart';
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_report_state.dart';
+import 'package:flutter/material.dart';
 
 /// A calendar day (no time).
 typedef DayRange = ({DateTime from, DateTime to});
 
 DateTime _day(int y, int m, int d) => DateTime(y, m, d);
+
+/// The inclusive days a report [preset] covers when the business day is
+/// [today] ([customRange] feeds [ReportPreset.custom]). Weeks start Monday.
+DayRange resolveRange(
+  ReportPreset preset,
+  BusinessDay today, {
+  required DateTimeRange? customRange,
+}) {
+  final day = today.date;
+  return switch (preset) {
+    ReportPreset.today => (from: day, to: day),
+    ReportPreset.yesterday => (
+      from: today.addDays(-1).date,
+      to: today.addDays(-1).date,
+    ),
+    ReportPreset.thisWeek => (
+      from: today.addDays(1 - day.weekday).date,
+      to: day,
+    ),
+    ReportPreset.thisMonth => (from: DateTime(day.year, day.month, 1), to: day),
+    ReportPreset.custom => (
+      from: customRange?.start ?? day,
+      to: customRange?.end ?? day,
+    ),
+  };
+}
 
 /// Days in the range, both ends included (immune to DST: counted in UTC).
 int rangeDays(DateTime from, DateTime to) =>

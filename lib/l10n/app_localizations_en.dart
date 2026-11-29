@@ -493,6 +493,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get posAllCategory => 'All';
 
   @override
+  String get posCategoriesExpand => 'Show all categories';
+
+  @override
+  String get posCategoriesCollapse => 'Hide categories';
+
+  @override
   String get posSearchHint => 'Search · SKU · Barcode';
 
   @override
@@ -823,9 +829,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tapToChangeProductImage => 'Tap to change product image';
-
-  @override
-  String get categoryLocked => 'Category locked';
 
   @override
   String get locked => 'Locked';
@@ -2654,12 +2657,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pcChipCategory => 'Category';
 
   @override
-  String get pcChipLow => 'Low stock';
-
-  @override
-  String get pcChipOut => 'Out of stock';
-
-  @override
   String pcInStock(String qty) {
     return '$qty in stock';
   }
@@ -2802,6 +2799,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pfTrackStockHint => 'Counts stock and warns when it runs low.';
 
   @override
+  String get pfTrackStockOffHint =>
+      'Quantity is not counted and sales are never blocked. Stored stock is kept.';
+
+  @override
   String get pfStartingStock => 'Starting stock';
 
   @override
@@ -2829,10 +2830,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pfDeleteProduct => 'Delete product';
-
-  @override
-  String get pfCategoryLockedNote =>
-      'A product cannot move to another category.';
 
   @override
   String get pfCategoryNameHint => 'Category name';

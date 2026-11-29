@@ -10,6 +10,7 @@ import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_group.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
+import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -407,7 +408,7 @@ class _ShiftDetailSheet extends StatelessWidget {
           final f = snap.data!.$1;
           final drawer = s.features.cashDrawer;
           Widget row(String t, BigInt v) =>
-              AppGroupRow(title: t, value: shiftMoney(v), showChevron: false);
+              AppSheetRow(title: t, value: shiftMoney(v));
           return Padding(
             padding: const EdgeInsets.fromLTRB(
               AppDims.s4,
@@ -419,9 +420,10 @@ class _ShiftDetailSheet extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppGroup(
+                AppSheetList(
+                  dividerIndent: AppSheetList.iconIndent,
                   children: [
-                    AppGroupRow(
+                    AppSheetRow(
                       title: tr.sfShareSummary,
                       icon: PhosphorIconsRegular.export,
                       tint: AppTint.success,
@@ -430,7 +432,7 @@ class _ShiftDetailSheet extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppDims.s3),
-                AppGroup(
+                AppSheetList(
                   children: [
                     if (drawer) ...[
                       row(tr.sfOpening, f.parts.opening),

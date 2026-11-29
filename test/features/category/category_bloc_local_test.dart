@@ -154,6 +154,32 @@ void main() {
     expect(upload['entity_id'], kCat);
   });
 
+  test('product search narrows visibleProducts and survives a re-read; a '
+      'new category resets it', () async {
+    bloc.add(const OnLoadCategoryProducts(categoryId: kCat));
+    var s = await settle(
+      (s) =>
+          s.productsStatus == CategoryProductsStatus.success &&
+          s.products.length == 1,
+    );
+    expect(s.visibleProducts, hasLength(1));
+
+    bloc.add(const OnCategoryProductsSearch('nomatch'));
+    s = await settle((s) => s.productsQuery == 'nomatch');
+    expect(s.products, hasLength(1));
+    expect(s.visibleProducts, isEmpty);
+
+    bloc.add(const OnCategoryProductsSearch(''));
+    s = await settle((s) => s.productsQuery.isEmpty);
+    expect(s.visibleProducts, hasLength(1));
+
+    bloc.add(const OnCategoryProductsSearch('nomatch'));
+    await settle((s) => s.productsQuery == 'nomatch');
+    bloc.add(const OnLoadCategoryProducts(categoryId: 'other'));
+    s = await settle((s) => s.productsQuery.isEmpty);
+    expect(s.productsQuery, isEmpty);
+  });
+
   test('edit renames locally', () async {
     bloc.add(const OnCategoryInitial());
     await settle((s) => s.categoryStatus == CategoryStatus.success);

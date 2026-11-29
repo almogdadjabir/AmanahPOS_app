@@ -1,3 +1,4 @@
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/core/offline/offline_db.dart';
 import 'package:amana_pos/features/sales_history/data/local/report_cache_store.dart';
 import 'package:amana_pos/features/shifts/presentation/shifts_cubit.dart';
@@ -212,6 +213,7 @@ class FeatureBlocProviders {
     return BlocProvider(
       create: (context) => SalesHistoryBloc(
         useCase: getIt<SalesHistoryUseCase>(),
+        clock: getIt<BusinessClock>(),
         // The local list follows the selected POS shop.
         shopId: () => context.read<PosBloc>().state.selectedShopId,
       ),
@@ -221,9 +223,11 @@ class FeatureBlocProviders {
 
   static Widget salesReports({required Widget child}) {
     return BlocProvider(
-      create: (_) => SalesReportBloc(
+      create: (context) => SalesReportBloc(
         useCase: getIt<SalesHistoryUseCase>(),
+        clock: getIt<BusinessClock>(),
         cache: ReportCacheStore(getIt<OfflineDb>()),
+        shopId: () => context.read<PosBloc>().state.selectedShopId,
       ),
       child: child,
     );

@@ -10,6 +10,7 @@ import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
+import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/material.dart';
 
@@ -213,52 +214,21 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
               ),
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 360),
-              child: ListView.builder(
-                shrinkWrap: true,
-                itemCount: _rows.length,
-                itemBuilder: (context, i) {
-                  final c = _rows[i];
-                  return Pressable(
-                    onTap: () => Navigator.of(context).pop(c),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppDims.s3),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  c.name,
-                                  style: text.titleSmall!.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                if (c.phone.isNotEmpty)
-                                  Text(
-                                    c.phone,
-                                    textDirection: TextDirection.ltr,
-                                    style: text.bodySmall!.copyWith(
-                                      color: colors.textSecondary,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          if (c.owes > BigInt.zero)
-                            Text(
-                              shiftMoney(c.owes),
-                              textDirection: TextDirection.ltr,
-                              style: text.titleSmall!.copyWith(
-                                color: colors.danger,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                        ],
+              child: SingleChildScrollView(
+                child: AppSheetList(
+                  children: [
+                    for (final c in _rows)
+                      AppSheetRow(
+                        title: c.name,
+                        subtitle: c.phone.isNotEmpty ? c.phone : null,
+                        value: c.owes > BigInt.zero ? shiftMoney(c.owes) : null,
+                        valueColor: colors.danger,
+                        subtitleTextDirection: TextDirection.ltr,
+                        valueTextDirection: TextDirection.ltr,
+                        onTap: () => Navigator.of(context).pop(c),
                       ),
-                    ),
-                  );
-                },
+                  ],
+                ),
               ),
             ),
           ],

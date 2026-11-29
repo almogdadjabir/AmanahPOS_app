@@ -11,6 +11,7 @@ import 'package:amana_pos/features/inventory/presentation/premium/premium_colors
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_text_styles.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
+import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
@@ -241,11 +242,12 @@ class _VendorsSheet extends StatelessWidget {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.all(AppDims.s4),
                           itemCount: state.vendors.length,
-                          separatorBuilder: (_, i) => const Divider(height: 1),
+                          separatorBuilder: (_, _) => const AppSheetDivider(
+                            indent: AppSheetList.iconIndent,
+                          ),
                           itemBuilder: (context, i) {
                             final vendor = state.vendors[i];
-                            return ListTile(
-                              contentPadding: EdgeInsets.zero,
+                            return AppSheetRow(
                               leading: CircleAvatar(
                                 backgroundColor: goldDeep.withValues(
                                   alpha: 0.10,
@@ -260,69 +262,14 @@ class _VendorsSheet extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              title: Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      vendor.name,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: AppTextStyles.bs300(context)
-                                          .copyWith(
-                                            fontWeight: FontWeight.w700,
-                                            color: colors.textPrimary,
-                                          ),
-                                    ),
-                                  ),
-                                  if (state.syncMarks.markOf(vendor.id) !=
-                                      CatalogSyncMark.synced) ...[
-                                    const SizedBox(width: 6),
-                                    CatalogSyncPill(
-                                      mark: state.syncMarks.markOf(vendor.id),
-                                    ),
-                                  ],
-                                ],
+                              title: vendor.name,
+                              subtitle: vendor.phone,
+                              trailing: _vendorTrailing(
+                                context,
+                                vendor,
+                                state,
+                                canEdit,
                               ),
-                              subtitle: vendor.phone != null
-                                  ? Text(
-                                      vendor.phone!,
-                                      style: AppTextStyles.bs200(
-                                        context,
-                                      ).copyWith(color: colors.textSecondary),
-                                    )
-                                  : null,
-                              trailing: !canEdit
-                                  ? null
-                                  : PopupMenuButton<String>(
-                                      onSelected: (value) {
-                                        if (value == 'edit') {
-                                          showVendorFormSheet(
-                                            context,
-                                            existing: vendor,
-                                          );
-                                        } else if (value == 'deactivate') {
-                                          context.read<VendorsBloc>().add(
-                                            OnVendorUpdate(
-                                              vendor.id,
-                                              const UpdateVendorRequestDto(
-                                                isActive: false,
-                                              ),
-                                            ),
-                                          );
-                                        }
-                                      },
-                                      itemBuilder: (_) => [
-                                        PopupMenuItem(
-                                          value: 'edit',
-                                          child: Text(context.tr.edit),
-                                        ),
-                                        PopupMenuItem(
-                                          value: 'deactivate',
-                                          child: Text(
-                                            context.tr.invVendorDeactivate,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
                             );
                           },
                         ),
@@ -337,6 +284,47 @@ class _VendorsSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Row trailing: the offline-sync pill (when not synced) and the edit menu.
+Widget? _vendorTrailing(
+  BuildContext context,
+  VendorData vendor,
+  VendorsState state,
+  bool canEdit,
+) {
+  final mark = state.syncMarks.markOf(vendor.id);
+  final pill = mark != CatalogSyncMark.synced;
+  if (!pill && !canEdit) return null;
+
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (pill) CatalogSyncPill(mark: mark),
+      if (canEdit)
+        PopupMenuButton<String>(
+          onSelected: (value) {
+            if (value == 'edit') {
+              showVendorFormSheet(context, existing: vendor);
+            } else if (value == 'deactivate') {
+              context.read<VendorsBloc>().add(
+                OnVendorUpdate(
+                  vendor.id,
+                  const UpdateVendorRequestDto(isActive: false),
+                ),
+              );
+            }
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'edit', child: Text(context.tr.edit)),
+            PopupMenuItem(
+              value: 'deactivate',
+              child: Text(context.tr.invVendorDeactivate),
+            ),
+          ],
+        ),
+    ],
+  );
 }
 
 class _VendorFormSheet extends StatefulWidget {

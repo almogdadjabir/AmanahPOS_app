@@ -15,7 +15,6 @@ import 'package:amana_pos/features/pos/data/model/pos_cart_item.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/pos_screen.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/content_direction.dart';
 import 'package:amana_pos/utilities/format.dart';
@@ -102,9 +101,25 @@ class CartLine extends StatelessWidget {
     final imageUrl = item.product.thumbnailUrl ?? item.product.image;
     final productName = _safeText(item.product.name, context.tr.product);
 
+    final discounted = item.discountCents > BigInt.zero;
+    final onPlus = productId == null
+        ? null
+        : () {
+            final isRestaurant = context
+                .read<AuthBloc>()
+                .state
+                .permissions
+                .isRestaurant;
+
+            context.read<PosBloc>().add(
+              PosIncrementItem(productId, ignoreStockLimit: isRestaurant),
+            );
+          };
+
     final line = Padding(
       padding: const EdgeInsetsDirectional.symmetric(vertical: AppDims.s3),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _ProductThumb(
             imageUrl: imageUrl,
@@ -112,14 +127,14 @@ class CartLine extends StatelessWidget {
             isCustom: item.isCustom,
           ),
           const SizedBox(width: AppDims.s3),
+          // Name, unit price and the money all live in ONE column, so the
+          // amounts get the full width instead of a fixed 64px gutter.
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   productName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   textDirection: productName.contentDirection,
                   style: text.bodyLarge!.copyWith(
                     color: colors.textPrimary,
@@ -128,23 +143,16 @@ class CartLine extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Row(
+                Wrap(
+                  spacing: AppDims.s2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Flexible(
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          context.tr.eachPrice(money(item.price)),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall!
-                              .copyWith(color: colors.textHint)
-                              .tabular,
-                        ),
-                      ),
+                    AppAmount(
+                      value: context.tr.eachPrice(money(item.price)),
+                      textAlign: TextAlign.start,
+                      style: text.bodySmall!.copyWith(color: colors.textHint),
                     ),
-                    if (canDiscount && productId != null) ...[
-                      const SizedBox(width: AppDims.s2),
+                    if (canDiscount && productId != null)
                       Pressable(
                         onTap: () => _openDiscount(context, productName),
                         child: Padding(
@@ -158,77 +166,57 @@ class CartLine extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ],
                   ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppDims.s3),
-          QtyStepper(
-            qty: item.quantity,
-            onMinus: productId == null
-                ? null
-                : () =>
-                      context.read<PosBloc>().add(PosDecrementItem(productId)),
-            onPlus: productId == null
-                ? null
-                : () {
-                    final isRestaurant = context
-                        .read<AuthBloc>()
-                        .state
-                        .permissions
-                        .isRestaurant;
-
-                    context.read<PosBloc>().add(
-                      PosIncrementItem(
-                        productId,
-                        ignoreStockLimit: isRestaurant,
-                      ),
-                    );
-                  },
-          ),
-          const SizedBox(width: AppDims.s3),
-          SizedBox(
-            width: 64,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (item.discountCents > BigInt.zero) ...[
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      money(item.lineGross),
-                      style: text.bodySmall!
-                          .copyWith(
-                            color: colors.textHint,
-                            decoration: TextDecoration.lineThrough,
-                          )
-                          .tabular,
+                const SizedBox(height: AppDims.s2),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    QtyStepper(
+                      qty: item.quantity,
+                      onMinus: productId == null
+                          ? null
+                          : () => context.read<PosBloc>().add(
+                              PosDecrementItem(productId),
+                            ),
+                      onPlus: onPlus,
                     ),
-                  ),
-                ],
-                AppAmount(
-                  value: money(item.lineTotal),
-                  style: text.bodyLarge!.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                    const SizedBox(width: AppDims.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (discounted)
+                            AppAmount(
+                              value: money(item.lineGross),
+                              style: text.bodySmall!.copyWith(
+                                color: colors.textHint,
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                          AppAmount(
+                            value: money(item.lineTotal),
+                            style: text.bodyLarge!.copyWith(
+                              color: colors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (discounted)
+                            AppAmount(
+                              value: item.discount!.kind == DiscountKind.percent
+                                  ? '−${item.discount!.value}%'
+                                  : '−${money(item.lineDiscount)}',
+                              style: text.labelSmall!.copyWith(
+                                color: colors.success,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                if (item.discountCents > BigInt.zero)
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      item.discount!.kind == DiscountKind.percent
-                          ? '−${item.discount!.value}%'
-                          : '−${money(item.lineDiscount)}',
-                      style: text.labelSmall!.copyWith(
-                        color: colors.success,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),

@@ -1,4 +1,6 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_card.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_format.dart';
 import 'package:amana_pos/features/dashboard/domain/entities/dashboard_summary.dart';
@@ -44,6 +46,7 @@ class HomeTodayCard extends StatelessWidget {
                   value: homeMoney(today?.grossSalesAmount ?? 0),
                   unit: s?.currency ?? 'SDG',
                   textAlign: TextAlign.start,
+                  singleLine: true,
                   unitColor: colors.textHint,
                   style: text.displayLarge!.copyWith(
                     fontSize: 46,
@@ -56,7 +59,9 @@ class HomeTodayCard extends StatelessWidget {
                 HourlyBars(
                   points: s?.sparkline.points ?? const [],
                   firstSaleHour: s?.sparkline.firstSaleHour,
-                  isToday: today != null && today.date == _todayIso(),
+                  isToday:
+                      today != null &&
+                      today.date == getIt<BusinessClock>().today().iso,
                 ),
                 const SizedBox(height: 14),
               ],
@@ -101,12 +106,6 @@ class HomeTodayCard extends StatelessWidget {
   }
 }
 
-String _todayIso() {
-  final n = DateTime.now();
-  String two(int v) => v.toString().padLeft(2, '0');
-  return '${n.year}-${two(n.month)}-${two(n.day)}';
-}
-
 class _Stat extends StatelessWidget {
   final String value;
   final String label;
@@ -129,6 +128,7 @@ class _Stat extends StatelessWidget {
               child: AppAmount(
                 value: value,
                 textAlign: TextAlign.start,
+                singleLine: true,
                 style: text.titleLarge!.copyWith(color: colors.textPrimary),
               ),
             ),

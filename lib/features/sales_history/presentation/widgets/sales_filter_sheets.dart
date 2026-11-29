@@ -1,12 +1,11 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_history_bloc.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sales_filter_bar.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/pressable.dart';
+import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:flutter/material.dart';
 
 /// Option menu sheet (same look as the Category sheet on Products).
@@ -36,61 +35,15 @@ class _OptionList<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppDims.borderLg,
-        border: Border.all(color: colors.border),
-      ),
-      child: ClipRRect(
-        borderRadius: AppDims.borderLg,
-        child: Column(
-          children: [
-            for (var i = 0; i < options.length; i++) ...[
-              Pressable(
-                scale: 1,
-                onTap: () => Navigator.of(context).pop((value: options[i].$1)),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 52),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            options[i].$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 17,
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        if (options[i].$1 == selected)
-                          Icon(
-                            PhosphorIconsRegular.check,
-                            size: 22,
-                            color: colors.primary,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (i < options.length - 1)
-                Divider(
-                  height: 0.5,
-                  thickness: 0.5,
-                  indent: AppDims.s4,
-                  color: colors.border,
-                ),
-            ],
-          ],
-        ),
-      ),
+    return AppSheetList(
+      children: [
+        for (final (value, label) in options)
+          AppSheetRow(
+            title: label,
+            selected: value == selected,
+            onTap: () => Navigator.of(context).pop((value: value)),
+          ),
+      ],
     );
   }
 }
@@ -112,11 +65,10 @@ Future<SalesHistoryFilters?> pickSalesDate(
   if (picked == null || !context.mounted) return null;
 
   if (picked.value == SalesDatePreset.custom) {
-    final now = DateTime.now();
     final range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
-      lastDate: DateTime(now.year, now.month, now.day),
+      lastDate: getIt<BusinessClock>().today().date,
       initialDateRange: filters.customFrom != null && filters.customTo != null
           ? DateTimeRange(start: filters.customFrom!, end: filters.customTo!)
           : null,

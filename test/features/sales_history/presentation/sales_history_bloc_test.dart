@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:amana_pos/core/time/business_clock.dart';
 
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/features/sales_history/domain/usecases/sales_history_usecase.dart';
@@ -59,7 +60,10 @@ void main() {
 
   setUp(() {
     useCase = _MockUseCase();
-    bloc = SalesHistoryBloc(useCase: useCase);
+    bloc = SalesHistoryBloc(
+      clock: BusinessClock(timezone: () => null),
+      useCase: useCase,
+    );
   });
 
   tearDown(() => bloc.close());
@@ -105,7 +109,11 @@ void main() {
   test('the selected shop (when provided) is passed with every page', () async {
     await bloc.close();
     var shop = 'shop-1';
-    bloc = SalesHistoryBloc(useCase: useCase, shopId: () => shop);
+    bloc = SalesHistoryBloc(
+      clock: BusinessClock(timezone: () => null),
+      useCase: useCase,
+      shopId: () => shop,
+    );
     stub(page(const []));
     bloc.add(const SalesHistoryStarted());
     await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -208,7 +216,11 @@ void main() {
     setUp(() async {
       await bloc.close();
       changes = StreamController<Set<String>>.broadcast(sync: true);
-      bloc = SalesHistoryBloc(useCase: useCase, changes: changes.stream);
+      bloc = SalesHistoryBloc(
+        clock: BusinessClock(timezone: () => null),
+        useCase: useCase,
+        changes: changes.stream,
+      );
     });
 
     tearDown(() => changes.close());
@@ -282,4 +294,49 @@ void main() {
       expect(bloc.state.items.single.receiptNumber, 'NEW');
     });
   });
+
+  test(
+    'a relative date preset keeps its day across a business midnight',
+    () async {
+      var now = DateTime.utc(2026, 11, 15, 21, 50); // 23:50 Khartoum, day 15
+      final b = SalesHistoryBloc(
+        clock: BusinessClock(timezone: () => null, now: () => now),
+        useCase: useCase,
+      );
+      addTearDown(b.close);
+      stub(
+        (_) async => Right(
+          SalesHistoryPage(items: [_sale('A1')], hasMore: true, totalCount: 2),
+        ),
+      );
+
+      b.add(
+        const SalesHistoryFiltersChanged(
+          SalesHistoryFilters(date: SalesDatePreset.today),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      now = DateTime.utc(2026, 11, 15, 22, 10); // 00:10 Khartoum, day 16
+      b.add(const SalesHistoryLoadMore());
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final from = verify(
+        () => useCase.getSalesPage(
+          page: any(named: 'page'),
+          pageSize: any(named: 'pageSize'),
+          search: any(named: 'search'),
+          shopId: any(named: 'shopId'),
+          status: any(named: 'status'),
+          paymentMethod: any(named: 'paymentMethod'),
+          dateFrom: captureAny(named: 'dateFrom'),
+          dateTo: any(named: 'dateTo'),
+          onlyUnsynced: any(named: 'onlyUnsynced'),
+        ),
+      ).captured.whereType<DateTime>().toList();
+      expect(from, hasLength(2));
+      expect(from.first, from.last);
+      expect(from.first.day, 15);
+    },
+  );
 }

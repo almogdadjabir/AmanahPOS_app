@@ -1,8 +1,10 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/widgets/app_group.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -29,23 +31,35 @@ String saleQty(num value) {
   return s.endsWith('.') ? s.substring(0, s.length - 1) : s;
 }
 
-/// HH:mm in the device's local time.
-String saleTime(DateTime date) =>
-    DateFormat('HH:mm', 'en_US').format(date.toLocal());
+/// HH:mm on the business clock (never the device's own zone).
+String saleTime(DateTime date) => saleTimeAt(getIt<BusinessClock>(), date);
 
-/// Today / Yesterday / weekday (within a week) / d MMM yyyy.
-String saleDayLabel(BuildContext context, DateTime date) {
-  final tr = context.tr;
-  final locale = Localizations.localeOf(context).toLanguageTag();
-  final now = DateTime.now();
-  final local = date.toLocal();
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(local.year, local.month, local.day);
-  final diff = today.difference(day).inDays;
+/// [saleTime] against an explicit [clock].
+String saleTimeAt(BusinessClock clock, DateTime date) =>
+    DateFormat('HH:mm', 'en_US').format(clock.toBusinessWallTime(date));
+
+/// Today / Yesterday / weekday (within a week) / d MMM yyyy, counted in
+/// business days, so it always agrees with Home and the reports.
+String saleDayLabel(BuildContext context, DateTime date) => saleDayLabelAt(
+  context.tr,
+  Localizations.localeOf(context).toLanguageTag(),
+  getIt<BusinessClock>(),
+  date,
+);
+
+/// [saleDayLabel] against an explicit [clock] and [locale].
+String saleDayLabelAt(
+  AppLocalizations tr,
+  String locale,
+  BusinessClock clock,
+  DateTime date,
+) {
+  final diff = clock.daysAgo(date);
   if (diff == 0) return tr.shDateToday;
   if (diff == 1) return tr.shDateYesterday;
-  if (diff > 1 && diff < 7) return DateFormat.EEEE(locale).format(local);
-  return DateFormat.yMMMd(locale).format(local);
+  final wall = clock.toBusinessWallTime(date);
+  if (diff > 1 && diff < 7) return DateFormat.EEEE(locale).format(wall);
+  return DateFormat.yMMMd(locale).format(wall);
 }
 
 /// "Today · 09:41".

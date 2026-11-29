@@ -57,6 +57,17 @@ class BusinessDay {
     return BusinessDay._(d.year, d.month, d.day);
   }
 
+  /// The calendar date as a local-midnight [DateTime], the shape the date
+  /// pickers and the date-range filters use (y/m/d only).
+  DateTime get date => DateTime(year, month, day);
+
+  /// Whole days from [other] to this day (negative when this is earlier).
+  int daysSince(BusinessDay other) => DateTime.utc(
+    year,
+    month,
+    day,
+  ).difference(DateTime.utc(other.year, other.month, other.day)).inDays;
+
   BusinessDay addDays(int n) {
     final d = DateTime.utc(year, month, day + n);
     return BusinessDay._(d.year, d.month, d.day);

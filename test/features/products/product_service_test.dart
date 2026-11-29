@@ -179,6 +179,35 @@ void main() {
     expect(depsOf(ob.single), isEmpty, reason: 'synced category');
   });
 
+  test('create with tracking off stores and enqueues track_inventory false, '
+      'without opening stock', () async {
+    final id = await service.create(
+      AddProductRequestDto(
+        name: 'Service',
+        price: '4.00',
+        category: kCat,
+        unit: 'piece',
+        trackInventory: false,
+      ),
+    );
+    expect((await productJson(id))['track_inventory'], false);
+    expect(payloadOf((await outbox()).single)['track_inventory'], false);
+  });
+
+  test('update turning tracking off enqueues only {track_inventory: false} '
+      'and keeps the stored stock', () async {
+    await seedSynced('p1', version: 9, stockLevel: 7);
+    await service.update(
+      'p1',
+      const UpdateProductRequestDto(trackInventory: false),
+    );
+    final ob = (await outbox()).single;
+    expect(payloadOf(ob), {'track_inventory': false});
+    final json = await productJson('p1');
+    expect(json['track_inventory'], false);
+    expect(json['stock_level'], 7);
+  });
+
   test('create with image stages a file, writes sha256 of the bytes and '
       'image_pending true', () async {
     final bytes = List<int>.generate(3000, (i) => (i * 7) % 256);

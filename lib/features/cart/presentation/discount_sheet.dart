@@ -1,4 +1,5 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/features/cart/presentation/discount_preset_chips.dart';
 import 'package:amana_pos/features/pos/domain/cart_discount.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
@@ -177,6 +178,13 @@ class _DiscountSheetState extends State<DiscountSheet> {
                 ),
               ],
             ),
+            if (_kind == DiscountKind.percent) ...[
+              const SizedBox(height: AppDims.s3),
+              DiscountPresetChips(
+                typed: _typed,
+                onPick: (p) => setState(() => _value.text = '$p'),
+              ),
+            ],
             const SizedBox(height: AppDims.s3),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 34),

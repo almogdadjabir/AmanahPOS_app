@@ -36,10 +36,10 @@ class ReportCacheStore {
 
   /// `2026-11-23|2026-11-29`: the resolved days, never the preset, so
   /// yesterday's "Today" is not shown as today's.
-  static String keyFor(DateTime from, DateTime to) {
+  static String keyFor(DateTime from, DateTime to, {String? shopId}) {
     String d(DateTime t) =>
         '${t.year.toString().padLeft(4, '0')}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
-    return '${d(from)}|${d(to)}';
+    return '${d(from)}|${d(to)}${shopId == null ? '' : '|$shopId'}';
   }
 
   Future<CachedReport?> read(String key) async {

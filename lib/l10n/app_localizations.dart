@@ -1034,6 +1034,18 @@ abstract class AppLocalizations {
   /// **'All'**
   String get posAllCategory;
 
+  /// No description provided for @posCategoriesExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all categories'**
+  String get posCategoriesExpand;
+
+  /// No description provided for @posCategoriesCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide categories'**
+  String get posCategoriesCollapse;
+
   /// No description provided for @posSearchHint.
   ///
   /// In en, this message translates to:
@@ -1633,12 +1645,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to change product image'**
   String get tapToChangeProductImage;
-
-  /// No description provided for @categoryLocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Category locked'**
-  String get categoryLocked;
 
   /// No description provided for @locked.
   ///
@@ -4946,18 +4952,6 @@ abstract class AppLocalizations {
   /// **'Category'**
   String get pcChipCategory;
 
-  /// No description provided for @pcChipLow.
-  ///
-  /// In en, this message translates to:
-  /// **'Low stock'**
-  String get pcChipLow;
-
-  /// No description provided for @pcChipOut.
-  ///
-  /// In en, this message translates to:
-  /// **'Out of stock'**
-  String get pcChipOut;
-
   /// No description provided for @pcInStock.
   ///
   /// In en, this message translates to:
@@ -5210,6 +5204,12 @@ abstract class AppLocalizations {
   /// **'Counts stock and warns when it runs low.'**
   String get pfTrackStockHint;
 
+  /// No description provided for @pfTrackStockOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity is not counted and sales are never blocked. Stored stock is kept.'**
+  String get pfTrackStockOffHint;
+
   /// No description provided for @pfStartingStock.
   ///
   /// In en, this message translates to:
@@ -5263,12 +5263,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete product'**
   String get pfDeleteProduct;
-
-  /// No description provided for @pfCategoryLockedNote.
-  ///
-  /// In en, this message translates to:
-  /// **'A product cannot move to another category.'**
-  String get pfCategoryLockedNote;
 
   /// No description provided for @pfCategoryNameHint.
   ///

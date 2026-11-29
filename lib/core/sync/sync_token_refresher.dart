@@ -148,11 +148,9 @@ class SyncTokenRefresher {
       // the PIN / Face ID vault on a refresh token the server had already
       // rotated out, and the next unlock restored it and signed the user out.
       try {
-        await PinVaultService(_storage).updateTokens(
-          oldRefresh: sent,
-          access: access,
-          refresh: refresh,
-        );
+        await PinVaultService(
+          _storage,
+        ).updateTokens(oldRefresh: sent, access: access, refresh: refresh);
       } catch (_) {}
     }
     return RefreshOutcome.refreshed;

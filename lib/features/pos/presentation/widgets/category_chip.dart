@@ -9,11 +9,16 @@ class CategoryChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  /// false: one line, full name (the horizontal bar scrolls).
+  /// true: the name wraps onto as many lines as it needs (expanded grid).
+  final bool wrap;
+
   const CategoryChip({
     super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.wrap = false,
   });
 
   @override
@@ -29,10 +34,10 @@ class CategoryChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: duration,
           curve: AppDims.ease,
-          height: 32,
-          constraints: const BoxConstraints(maxWidth: 170),
-          padding: const EdgeInsetsDirectional.symmetric(
+          constraints: const BoxConstraints(minHeight: 32),
+          padding: EdgeInsetsDirectional.symmetric(
             horizontal: AppDims.s3 + 2,
+            vertical: wrap ? AppDims.s1 + 2 : 0,
           ),
           decoration: BoxDecoration(
             color: selected ? colors.textPrimary : colors.surfaceSoft,
@@ -47,7 +52,7 @@ class CategoryChip extends StatelessWidget {
             ),
             child: Center(
               widthFactor: 1,
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Text(label, softWrap: wrap, textAlign: TextAlign.center),
             ),
           ),
         ),

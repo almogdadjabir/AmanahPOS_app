@@ -8,6 +8,7 @@ import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
 import 'package:amana_pos/widgets/pressable.dart';
+import 'package:amana_pos/widgets/app_amount.dart';
 import 'package:flutter/material.dart';
 
 /// Collects the parts of one split sale (cash and Bankak). Returns the parts
@@ -177,10 +178,10 @@ class _SplitPaymentSheetState extends State<SplitPaymentSheet> {
                   label: tr.spTotal,
                   child: Align(
                     alignment: AlignmentDirectional.centerEnd,
-                    child: Text(
-                      shiftMoney(widget.total),
-                      textDirection: TextDirection.ltr,
+                    child: AppAmount(
+                      value: shiftMoney(widget.total),
                       style: text.titleMedium!.copyWith(
+                        color: colors.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -275,28 +276,14 @@ class _SplitPaymentSheetState extends State<SplitPaymentSheet> {
                   color: bg,
                   borderRadius: BorderRadius.circular(AppDims.s3),
                 ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: text.bodyMedium!.copyWith(
-                          color: fg,
-                          fontWeight: FontWeight.w600,
-                        ),
+                child: e.status == SplitStatus.invalid
+                    ? Text(label, style: _statusStyle(text, fg))
+                    : AppAmountRow(
+                        label: label,
+                        labelStyle: _statusStyle(text, fg),
+                        value: shiftMoney(e.left),
+                        amountStyle: _statusStyle(text, fg),
                       ),
-                    ),
-                    if (e.status != SplitStatus.invalid)
-                      Text(
-                        shiftMoney(e.left),
-                        textDirection: TextDirection.ltr,
-                        style: text.bodyMedium!.copyWith(
-                          color: fg,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                  ],
-                ),
               ),
             ),
           ],
@@ -305,3 +292,6 @@ class _SplitPaymentSheetState extends State<SplitPaymentSheet> {
     );
   }
 }
+
+TextStyle _statusStyle(TextTheme text, Color fg) =>
+    text.bodyMedium!.copyWith(color: fg, fontWeight: FontWeight.w600);

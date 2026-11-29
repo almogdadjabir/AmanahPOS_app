@@ -150,9 +150,22 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Needs localizations (the General lookup), so it cannot run in initState.
-    if (_categoryResolved || widget.product != null) return;
+    if (_categoryResolved) return;
     _categoryResolved = true;
-    _category = _resolveInitialCategory();
+    _category = widget.product != null
+        ? _currentCategoryOf(widget.product!)
+        : _resolveInitialCategory();
+  }
+
+  /// The category an existing product is in (resolved against the loaded
+  /// list for its latest name; falls back to what the product carries).
+  CategoryData? _currentCategoryOf(ProductData product) {
+    final id = product.category?.trim() ?? '';
+    if (id.isEmpty) return null;
+    for (final c in context.read<ProductBloc>().state.categories) {
+      if (c.id == id) return c;
+    }
+    return CategoryData(id: id, name: product.categoryName);
   }
 
   CategoryData? _resolveInitialCategory() {
@@ -211,6 +224,8 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
       context,
       bloc: context.read<ProductBloc>(),
       selectedId: _category?.id,
+      // An existing product must keep a category: no "General" fallback.
+      allowGeneral: !_isEdit,
     );
     if (choice == null || !mounted) return;
     setState(() => _category = choice.category);
@@ -315,7 +330,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
         GlobalSnackBar.show(message: tr.invalidProduct, isError: true);
         return;
       }
-      final categoryId = existing.category?.trim() ?? '';
+      final categoryId = _category?.id?.trim() ?? '';
       if (categoryId.isEmpty) {
         GlobalSnackBar.show(message: tr.categoryMissing, isError: true);
         return;
@@ -460,7 +475,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
 
     final existing = widget.product;
     final showStockGroup = !_isRestaurant;
-    final showAlerts = !_isRestaurant && (_isEdit ? true : _track);
+    final showAlerts = _tracking;
 
     return BlocListener<ProductBloc, ProductState>(
       listenWhen: (prev, curr) => prev.submitStatus != curr.submitStatus,
@@ -549,17 +564,11 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
 
   Widget _identityGroup(String currency) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final categoryName = _isEdit
-        ? (widget.product!.categoryName?.trim().isNotEmpty == true
-              ? widget.product!.categoryName!.trim()
-              : tr.categoryLocked)
-        : (_category?.name?.trim().isNotEmpty == true
-              ? _category!.name!.trim()
-              : tr.generalCategory);
+    final categoryName = _category?.name?.trim().isNotEmpty == true
+        ? _category!.name!.trim()
+        : (_isEdit ? tr.category : tr.generalCategory);
 
     return AppFormGroup(
-      footer: _isEdit ? tr.pfCategoryLockedNote : null,
       children: [
         AppFormRow(
           label: tr.pfName,
@@ -577,25 +586,12 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
             suffix: currency,
           ),
         ),
-        if (_isEdit)
-          AppFormRow(
-            label: tr.category,
-            child: AppRowValue(
-              categoryName,
-              leading: Icon(
-                PhosphorIconsRegular.lock,
-                size: 16,
-                color: colors.textHint,
-              ),
-            ),
-          )
-        else
-          AppFormRow(
-            label: tr.category,
-            onTap: _pickCategory,
-            chevron: true,
-            child: AppRowValue(categoryName),
-          ),
+        AppFormRow(
+          label: tr.category,
+          onTap: _pickCategory,
+          chevron: true,
+          child: AppRowValue(categoryName),
+        ),
       ],
     );
   }
@@ -603,63 +599,67 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
   Widget _stockGroup() {
     final tr = context.tr;
 
-    if (_isEdit) {
-      final product = widget.product!;
-      if (product.trackInventory == false) return const SizedBox.shrink();
-
-      final qty = context.select<ProductBloc, double>((b) {
-        for (final p in b.state.products) {
-          if (p.id == product.id) return p.stockLevel ?? 0;
-        }
-        return product.stockLevel ?? 0;
-      });
-
-      return AppFormGroup(
-        children: [
-          AppFormRow(
-            label: tr.stock,
-            chevron: true,
-            onTap: () => openUpdateStock(context, product: product),
-            child: AppRowValue(
-              tr.pfStockRowValue(formatQty(qty), _unit),
-              numeric: true,
-            ),
-          ),
-        ],
-      );
-    }
-
     return AppFormGroup(
       children: [
         AppSwitchRow(
           title: tr.pfTrackStock,
-          subtitle: tr.pfTrackStockHint,
+          subtitle: _track ? tr.pfTrackStockHint : tr.pfTrackStockOffHint,
           value: _track,
           onChanged: (v) => setState(() => _track = v),
         ),
-        if (_track) ...[
-          AppFormRow(
-            label: tr.pfStartingStock,
-            child: AppRowTextField(
-              controller: _startStockCtrl,
-              hint: '0',
-              numeric: true,
-            ),
-          ),
-          if (_shops.length > 1)
-            AppFormRow(
-              label: tr.shop,
-              onTap: _pickShop,
-              chevron: true,
-              child: AppRowValue(
-                _shop?.name?.trim().isNotEmpty == true
-                    ? _shop!.name!.trim()
-                    : '',
-              ),
-            ),
-        ],
+        if (_track) ..._isEdit ? _editStockRows() : _newStockRows(),
       ],
     );
+  }
+
+  /// Edit: the stored quantity, adjusted through the stock sheet. Hidden
+  /// until the product is saved as tracked (an untracked one has no counted
+  /// stock to adjust yet).
+  List<Widget> _editStockRows() {
+    final product = widget.product!;
+    if (product.trackInventory == false) return const [];
+
+    final qty = context.select<ProductBloc, double>((b) {
+      for (final p in b.state.products) {
+        if (p.id == product.id) return p.stockLevel ?? 0;
+      }
+      return product.stockLevel ?? 0;
+    });
+
+    return [
+      AppFormRow(
+        label: context.tr.stock,
+        chevron: true,
+        onTap: () => openUpdateStock(context, product: product),
+        child: AppRowValue(
+          context.tr.pfStockRowValue(formatQty(qty), _unit),
+          numeric: true,
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _newStockRows() {
+    final tr = context.tr;
+    return [
+      AppFormRow(
+        label: tr.pfStartingStock,
+        child: AppRowTextField(
+          controller: _startStockCtrl,
+          hint: '0',
+          numeric: true,
+        ),
+      ),
+      if (_shops.length > 1)
+        AppFormRow(
+          label: tr.shop,
+          onTap: _pickShop,
+          chevron: true,
+          child: AppRowValue(
+            _shop?.name?.trim().isNotEmpty == true ? _shop!.name!.trim() : '',
+          ),
+        ),
+    ];
   }
 
   Widget _detailsGroup(String currency, bool showAlerts) {

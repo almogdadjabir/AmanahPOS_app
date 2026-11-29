@@ -10,7 +10,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 
-class PosSearchSection extends StatelessWidget {
+/// The sell-screen search field. [PosBloc.state.searchQuery] is the single
+/// source of truth: the app-wide bloc outlives this widget, so a rebuilt
+/// field (tab switch) must show the query that is still filtering the list,
+/// and a query reset elsewhere (sale done, refresh) must empty the field.
+class PosSearchSection extends StatefulWidget {
   static const double _controlHeight = 40;
 
   final TextEditingController searchCtrl;
@@ -18,10 +22,39 @@ class PosSearchSection extends StatelessWidget {
   const PosSearchSection({super.key, required this.searchCtrl});
 
   @override
+  State<PosSearchSection> createState() => _PosSearchSectionState();
+}
+
+class _PosSearchSectionState extends State<PosSearchSection> {
+  TextEditingController get searchCtrl => widget.searchCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncField(context.read<PosBloc>().state.searchQuery);
+  }
+
+  void _syncField(String query) {
+    if (searchCtrl.text == query) return;
+    searchCtrl.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final text = Theme.of(context).textTheme;
 
+    return BlocListener<PosBloc, PosState>(
+      listenWhen: (prev, curr) => prev.searchQuery != curr.searchQuery,
+      listener: (_, state) => _syncField(state.searchQuery),
+      child: _field(context, colors, text),
+    );
+  }
+
+  Widget _field(BuildContext context, AppThemeColors colors, TextTheme text) {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(
         AppDims.s4,
@@ -30,7 +63,7 @@ class PosSearchSection extends StatelessWidget {
         AppDims.s3,
       ),
       child: SizedBox(
-        height: _controlHeight,
+        height: PosSearchSection._controlHeight,
         child: TextField(
           controller: searchCtrl,
           onChanged: (value) {
@@ -49,7 +82,7 @@ class PosSearchSection extends StatelessWidget {
             ),
             prefixIconConstraints: const BoxConstraints(
               minWidth: 40,
-              minHeight: _controlHeight,
+              minHeight: PosSearchSection._controlHeight,
             ),
             suffixIcon: ValueListenableBuilder<TextEditingValue>(
               valueListenable: searchCtrl,
@@ -88,7 +121,7 @@ class PosSearchSection extends StatelessWidget {
             ),
             suffixIconConstraints: const BoxConstraints.tightFor(
               width: 44,
-              height: _controlHeight,
+              height: PosSearchSection._controlHeight,
             ),
             filled: true,
             fillColor: colors.surfaceSoft,

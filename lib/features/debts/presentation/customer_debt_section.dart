@@ -1,4 +1,5 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
@@ -237,7 +238,10 @@ class _Content extends StatelessWidget {
                                 Text(
                                   e.rejected
                                       ? tr.dtRejected
-                                      : fmt.format(e.at.toLocal()),
+                                      : fmt.format(
+                                          getIt<BusinessClock>()
+                                              .toBusinessWallTime(e.at),
+                                        ),
                                   style: text.bodySmall!.copyWith(
                                     color: e.rejected
                                         ? colors.danger

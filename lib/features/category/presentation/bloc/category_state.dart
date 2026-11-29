@@ -19,6 +19,9 @@ class CategoryState extends Equatable {
   final int totalPages;
   final String? productsError;
 
+  /// Search text of the open category's product list ('' = none).
+  final String productsQuery;
+
   /// Legacy flags (REST era). Always false: SQLite is the only source.
   final bool isFromCache;
   final bool productsFromCache;
@@ -39,11 +42,18 @@ class CategoryState extends Equatable {
     this.currentPage = 1,
     this.totalPages = 1,
     this.productsError,
+    this.productsQuery = '',
     this.isFromCache = false,
     this.productsFromCache = false,
     this.syncMarks = CatalogSyncMarks.none,
     this.productSyncMarks = CatalogSyncMarks.none,
   });
+
+  /// [products] narrowed by [productsQuery] (shared product search rule).
+  List<ProductData> get visibleProducts =>
+      filterProductsBySearch(products, productsQuery);
+
+  bool get isSearching => productsQuery.trim().isNotEmpty;
 
   bool get hasMorePages => !productsFromCache && currentPage < totalPages;
 
@@ -63,6 +73,7 @@ class CategoryState extends Equatable {
     int? totalPages,
     String? productsError,
     bool clearProductsError = false,
+    String? productsQuery,
     bool? isFromCache,
     bool? productsFromCache,
     CatalogSyncMarks? syncMarks,
@@ -78,7 +89,10 @@ class CategoryState extends Equatable {
       products: products ?? this.products,
       currentPage: currentPage ?? this.currentPage,
       totalPages: totalPages ?? this.totalPages,
-      productsError: clearProductsError ? null : productsError,
+      productsError: clearProductsError
+          ? null
+          : productsError ?? this.productsError,
+      productsQuery: productsQuery ?? this.productsQuery,
       isFromCache: isFromCache ?? this.isFromCache,
       productsFromCache: productsFromCache ?? this.productsFromCache,
       syncMarks: syncMarks ?? this.syncMarks,
@@ -98,6 +112,7 @@ class CategoryState extends Equatable {
     currentPage,
     totalPages,
     productsError,
+    productsQuery,
     isFromCache,
     productsFromCache,
     syncMarks,

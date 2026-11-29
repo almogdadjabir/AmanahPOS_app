@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/offline/offline_db.dart';
 import '../../../../core/sync/db_change_notifier.dart';
+import '../../../../core/time/business_clock.dart';
 import '../../../../core/time/business_day.dart';
 import '../../../pos/data/local/sale_local_store.dart';
 import '../../../pos/domain/sale_math.dart';
@@ -49,18 +50,18 @@ class LocalDashboardQueries {
   LocalDashboardQueries({
     required OfflineDb db,
     required DbChangeNotifier notifier,
-    DateTime Function()? now,
+    required BusinessClock clock,
     String? Function()? tenantId,
     Stream<Object?>? tenantChanges,
   }) : _tenantChanges = tenantChanges,
        _db = db,
        _notifier = notifier,
-       _now = now ?? DateTime.now,
+       _clock = clock,
        _tenantId = tenantId ?? _noTenant;
 
   final OfflineDb _db;
   final DbChangeNotifier _notifier;
-  final DateTime Function() _now;
+  final BusinessClock _clock;
 
   /// Active business (tenant) id; only its shops' sales are visible.
   final String? Function() _tenantId;
@@ -90,7 +91,6 @@ class LocalDashboardQueries {
   /// The first value comes straight from SQLite.
   Stream<DashboardSummary> watchToday({
     required String? shopId,
-    required String timezone,
     String currency = 'SDG',
     String? businessId,
     String? shiftCashierId,
@@ -100,12 +100,14 @@ class LocalDashboardQueries {
     Timer? tick;
     StreamSubscription<DashboardSummary>? inner;
     StreamSubscription<Object?>? tenantSub;
+    StreamSubscription<Object?>? zoneSub;
 
     void start() {
-      final now = _now();
+      final now = _clock.now();
+      final timezone = _clock.zone;
       inner?.cancel();
       inner = watchDay(
-        day: BusinessDay.of(now, timezone),
+        day: _clock.dayOf(now),
         shopId: shopId,
         timezone: timezone,
         currency: currency,
@@ -113,7 +115,7 @@ class LocalDashboardQueries {
         shiftCashierId: shiftCashierId,
         topSellersLimit: topSellersLimit,
       ).listen(out.add, onError: out.addError);
-      final local = now.toUtc().add(BusinessDay.offsetOf(timezone));
+      final local = _clock.toBusinessWallTime(now);
       final toNextHour = Duration(
         microseconds:
             Duration.microsecondsPerHour -
@@ -129,11 +131,15 @@ class LocalDashboardQueries {
     out = StreamController<DashboardSummary>(
       onListen: () {
         tenantSub = _tenantChanges?.listen((_) => start());
+        // The business zone can arrive after the first value (the business
+        // row syncs in): "today" is re-cut in the new zone.
+        zoneSub = _clock.zoneChanges.listen((_) => start());
         start();
       },
       onCancel: () async {
         tick?.cancel();
         await tenantSub?.cancel();
+        await zoneSub?.cancel();
         await inner?.cancel();
       },
     );
@@ -172,10 +178,10 @@ class LocalDashboardQueries {
     int topSellersLimit = 5,
   }) async {
     final db = await _db.database;
-    final now = _now().toUtc();
+    final now = _clock.now().toUtc();
     final range = day.utcTextRange(timezone);
     final tenant = _tenantId();
-    final w = _Where(range.start, range.end, shopId, tenant);
+    final w = RevenueWhere(range.start, range.end, shopId, tenant);
     final rev = saleRevenueCentsSql();
 
     // ── Today aggregates (gross/cash/bankak on the revenue basis) ─────────
@@ -196,7 +202,13 @@ class LocalDashboardQueries {
     final unsynced = _int(agg['unsynced']) > 0;
 
     final breakdown = await _breakdown(db, w);
-    final refunds = await _refunds(db, range.start, range.end, shopId, tenant);
+    final refunds = await refundsBetween(
+      db,
+      range.start,
+      range.end,
+      shopId,
+      tenant,
+    );
 
     // ── Shift (cashier role only, like the endpoint) ───────────────────────
     ShiftSalesSummary shift = const ShiftSalesSummary(
@@ -322,7 +334,7 @@ class LocalDashboardQueries {
         ? now.difference(start)
         : const Duration(days: 1);
     final cut = BusinessDay.utcText(prev.startUtc(timezone).add(elapsed));
-    final pw = _Where(prevRange.start, prevRange.end, shopId, tenant);
+    final pw = RevenueWhere(prevRange.start, prevRange.end, shopId, tenant);
     final p = (await db.rawQuery(
       '''
       SELECT COUNT(*) AS n, COALESCE(SUM($rev), 0) AS gross,
@@ -385,7 +397,10 @@ class LocalDashboardQueries {
 
   /// Every method with sales, by `sales.payment_method` on the revenue
   /// basis; ordered like the endpoint (`-amount, payment_method`).
-  Future<List<PaymentBreakdownItem>> _breakdown(Database db, _Where w) async {
+  Future<List<PaymentBreakdownItem>> _breakdown(
+    Database db,
+    RevenueWhere w,
+  ) async {
     final rows = await db.rawQuery('''
       SELECT s.payment_method AS m, SUM(${saleRevenueCentsSql()}) AS a,
         COUNT(*) AS n
@@ -417,39 +432,73 @@ class LocalDashboardQueries {
   /// column holds the BE refund `created_at` (the date the endpoint
   /// windows on), not the feed's own `occurred_at`. A missing table
   /// returns zero and never fails.
-  Future<_Refunds> _refunds(
+  static Future<RefundTotals> refundsBetween(
     Database db,
     String start,
     String end,
     String? shopId,
     String? tenant,
   ) async {
-    final exists = await db.rawQuery(
-      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
-      [refundsTable],
-    );
-    if (exists.isEmpty) return const _Refunds(0, 0, 0, 0);
-    final visible = SaleLocalStore.visibleShopSql('r.shop_id', tenant);
-    final r = (await db.rawQuery(
-      '''
+    if (!await _refundsTableExists(db)) return const RefundTotals(0, 0, 0, 0);
+    final w = _refundWhere(start, end, shopId, tenant);
+    final r = (await db.rawQuery('''
       SELECT COUNT(*) AS n, COALESCE(SUM(${_cents('r.total')}), 0) AS a,
         COALESCE(SUM(CASE WHEN COALESCE(r.method, s.payment_method) = 'cash'
           THEN ${_cents('r.total')} END), 0) AS cash,
         COALESCE(SUM(CASE WHEN COALESCE(r.method, s.payment_method) = 'bankak'
           THEN ${_cents('r.total')} END), 0) AS bankak
       FROM $refundsTable r LEFT JOIN sales s ON s.id = r.sale_id
-      WHERE r.occurred_at >= ? AND r.occurred_at < ?
-        AND r.sync_state != 'rejected'
-        ${shopId == null ? '' : 'AND r.shop_id = ?'}
-        AND ${visible.sql}
-    ''',
-      [start, end, ?shopId, ...visible.args],
-    )).single;
-    return _Refunds(
+      WHERE ${w.sql}
+    ''', w.args)).single;
+    return RefundTotals(
       _int(r['a']),
       _int(r['n']),
       _int(r['cash']),
       _int(r['bankak']),
+    );
+  }
+
+  /// The refunds [refundsBetween] totals, one per row: refund instant (UTC
+  /// text) and amount in cents. Lets a report bucket them by business day.
+  static Future<List<({String at, int cents})>> refundsListedBetween(
+    Database db,
+    String start,
+    String end,
+    String? shopId,
+    String? tenant,
+  ) async {
+    if (!await _refundsTableExists(db)) return const [];
+    final w = _refundWhere(start, end, shopId, tenant);
+    final rows = await db.rawQuery(
+      'SELECT r.occurred_at AS at, ${_cents('r.total')} AS cents '
+      'FROM $refundsTable r WHERE ${w.sql}',
+      w.args,
+    );
+    return [for (final r in rows) (at: '${r['at']}', cents: _int(r['cents']))];
+  }
+
+  static Future<bool> _refundsTableExists(Database db) async =>
+      (await db.rawQuery(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+        [refundsTable],
+      )).isNotEmpty;
+
+  /// Counted refunds: dated inside [start, end), not voided, in a visible
+  /// shop (and [shopId] when given).
+  static ({String sql, List<Object?> args}) _refundWhere(
+    String start,
+    String end,
+    String? shopId,
+    String? tenant,
+  ) {
+    final visible = SaleLocalStore.visibleShopSql('r.shop_id', tenant);
+    return (
+      sql:
+          'r.occurred_at >= ? AND r.occurred_at < ? '
+          "AND r.sync_state != 'rejected' "
+          "${shopId == null ? '' : 'AND r.shop_id = ? '}"
+          'AND ${visible.sql}',
+      args: [start, end, ?shopId, ...visible.args],
     );
   }
 
@@ -467,8 +516,10 @@ class LocalDashboardQueries {
   static String _hourLabel(int h) => '${h.toString().padLeft(2, '0')}:00';
 }
 
-class _Where {
-  _Where(String start, String end, String? shopId, String? tenantId)
+/// The `sales s` filter shared by every revenue figure (Home and Reports):
+/// business-day UTC range, revenue statuses, optional shop, tenant shops.
+class RevenueWhere {
+  RevenueWhere(String start, String end, String? shopId, String? tenantId)
     : this._(
         start,
         end,
@@ -476,7 +527,7 @@ class _Where {
         SaleLocalStore.visibleShopSql('s.shop_id', tenantId),
       );
 
-  _Where._(
+  RevenueWhere._(
     String start,
     String end,
     String? shopId,
@@ -492,8 +543,8 @@ class _Where {
   final List<Object?> args;
 }
 
-class _Refunds {
-  const _Refunds(this.amount, this.count, this.cash, this.bankak);
+class RefundTotals {
+  const RefundTotals(this.amount, this.count, this.cash, this.bankak);
 
   final int amount;
   final int count;

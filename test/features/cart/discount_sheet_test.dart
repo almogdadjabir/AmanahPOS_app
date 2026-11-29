@@ -110,4 +110,17 @@ void main() {
     await t.pump();
     expect(find.text('الإجمالي الجديد 18.00'), findsOneWidget);
   });
+
+  testWidgets('percent chip fills the field; amount mode has no chips', (
+    t,
+  ) async {
+    await open(t);
+    await t.tap(find.text('15%'));
+    await t.pump();
+    expect(t.widget<TextField>(find.byType(TextField)).controller!.text, '15');
+    expect(find.text('Apply 15% off'), findsOneWidget);
+    await t.tap(find.text('Amount'));
+    await t.pump();
+    expect(find.text('15%'), findsNothing);
+  });
 }

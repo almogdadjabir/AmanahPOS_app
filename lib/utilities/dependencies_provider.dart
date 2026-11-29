@@ -68,6 +68,7 @@ import 'package:amana_pos/features/devices/data/services/printer_permission_serv
 import 'package:amana_pos/features/devices/domain/repositories/printer_repository.dart';
 import 'package:amana_pos/features/devices/domain/usecases/printer_usecase.dart';
 import 'package:amana_pos/features/dashboard/data/datasources/dashboard_remote_data_source.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/core/time/business_day.dart';
 import 'package:amana_pos/features/dashboard/data/local/dashboard_parity.dart';
 import 'package:amana_pos/features/dashboard/data/local/local_dashboard_queries.dart';
@@ -81,6 +82,7 @@ import 'package:amana_pos/features/returns/domain/refund_service.dart';
 import 'package:amana_pos/features/returns/domain/repositories/returns_repository.dart';
 import 'package:amana_pos/features/returns/domain/usecases/returns_usecase.dart';
 import 'package:amana_pos/features/sales_history/data/local/local_sales_history.dart';
+import 'package:amana_pos/features/sales_history/data/local/local_sales_report.dart';
 import 'package:amana_pos/features/sales_history/data/repository_impl/sales_history_repo_impl.dart';
 import 'package:amana_pos/features/sales_history/domain/repositories/sales_history_repository.dart';
 import 'package:amana_pos/features/sales_history/domain/usecases/sales_history_usecase.dart';
@@ -402,6 +404,7 @@ class DependenciesProvider {
         localQueries: LocalDashboardQueries(
           db: getIt<OfflineDb>(),
           notifier: getIt<DbChangeNotifier>(),
+          clock: getIt<BusinessClock>(),
           // Only the active business's shops' sales are visible; live
           // summaries re-run when the business changes/loads.
           tenantId: () => getIt<AuthBloc>().state.defaultBusiness?.id,
@@ -465,15 +468,16 @@ class DependenciesProvider {
     // Sales History
     getIt.registerLazySingleton<SalesHistoryRepository>(
       () => SalesHistoryRepoImpl(
-        requestHandler: getIt<RequestHandler>(),
-        networkMonitor: getIt<NetworkMonitor>(),
-        // The list reads the local sales tables.
+        // The list and the reports read the local sales tables.
         localHistory: LocalSalesHistory(
           db: getIt<OfflineDb>(),
           tenantId: () => getIt<AuthBloc>().state.defaultBusiness?.id,
         ),
-        businessTimezone: () async =>
-            (await getIt<DashboardLocalDataSource>().lastKnownMeta()).timezone,
+        localReport: LocalSalesReport(
+          db: getIt<OfflineDb>(),
+          tenantId: () => getIt<AuthBloc>().state.defaultBusiness?.id,
+        ),
+        clock: getIt<BusinessClock>(),
       ),
     );
     getIt.registerLazySingleton<SalesHistoryUseCase>(
@@ -549,6 +553,12 @@ class DependenciesProvider {
       unawaited(service.load());
       return service;
     });
+
+    // The one "what day is it" for the business: Home, Reports, History and
+    // every day label read it, never the device timezone.
+    getIt.registerLazySingleton<BusinessClock>(
+      () => BusinessClock.fromFeatures(getIt<BusinessFeaturesService>()),
+    );
 
     getIt.registerLazySingleton<StockListStore>(
       () => StockListStore(db: getIt<OfflineDb>()),
@@ -1017,6 +1027,7 @@ class DependenciesProvider {
     final queries = LocalDashboardQueries(
       db: getIt<OfflineDb>(),
       notifier: getIt<DbChangeNotifier>(),
+      clock: getIt<BusinessClock>(),
       tenantId: () => businessId,
     );
     final local = await queries.summaryFor(

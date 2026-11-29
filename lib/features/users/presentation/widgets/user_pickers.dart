@@ -1,13 +1,9 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/users/presentation/widgets/user_format.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/pressable.dart';
+import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 class _Option<T> {
   final T value;
@@ -73,7 +69,6 @@ class _OptionSheetState<T> extends State<_OptionSheet<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final tr = context.tr;
 
     return AppSheet(
@@ -85,66 +80,15 @@ class _OptionSheetState<T> extends State<_OptionSheet<T>> {
       ),
       child: Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: AppFormGroup(
+        child: AppSheetList(
           children: [
             for (final o in widget.options)
-              Pressable(
-                scale: 1,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selected = o.value);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              o.title,
-                              style: TextStyle(
-                                fontSize: 17,
-                                height: 1.3,
-                                fontWeight: FontWeight.w600,
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                            if (o.description != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  o.description!,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    height: 19 / 14,
-                                    color: colors.textSecondary,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (o.value == _selected)
-                        Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                            start: 12,
-                            top: 2,
-                          ),
-                          child: Icon(
-                            PhosphorIconsRegular.check,
-                            size: 22,
-                            color: colors.primary,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
+              AppSheetRow(
+                title: o.title,
+                subtitle: o.description,
+                selected: o.value == _selected,
+                haptic: true,
+                onTap: () => setState(() => _selected = o.value),
               ),
           ],
         ),

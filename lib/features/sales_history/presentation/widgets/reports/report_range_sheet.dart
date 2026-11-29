@@ -1,6 +1,8 @@
+import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
@@ -33,7 +35,7 @@ class _RangeSheet extends StatefulWidget {
 }
 
 class _RangeSheetState extends State<_RangeSheet> {
-  late final DateTime _today = _day(DateTime.now());
+  late final DateTime _today = getIt<BusinessClock>().today().date;
   late DateTime _from;
   late DateTime _to;
   late DateTime _month;

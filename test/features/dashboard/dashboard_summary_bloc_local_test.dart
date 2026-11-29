@@ -1,4 +1,5 @@
 import 'package:amana_pos/features/dashboard/data/datasources/dashboard_local_data_source.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/dashboard/data/datasources/dashboard_remote_data_source.dart';
 import 'package:amana_pos/features/dashboard/data/local/local_dashboard_queries.dart';
 import 'package:amana_pos/features/dashboard/data/models/dashboard_summary_dto.dart';
@@ -58,7 +59,7 @@ void main() {
           localQueries: LocalDashboardQueries(
             db: f.odb,
             notifier: f.notifier,
-            now: () => f.clock,
+            clock: BusinessClock(timezone: () => null, now: () => f.clock),
             tenantId: () => 'biz-1',
           ),
         ),

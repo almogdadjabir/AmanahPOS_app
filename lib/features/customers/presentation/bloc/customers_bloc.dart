@@ -407,6 +407,11 @@ class CustomersBloc extends Bloc<CustomersEvent, CustomersState> {
 
   List<CustomerData> _replace(String id, CustomerData? updated) {
     if (updated == null) return state.customers;
+    // A bloc that never listed this customer (the detail screen opened from
+    // Debts) still tracks it, so the open screen reflects the change.
+    if (!state.customers.any((c) => c.id == id)) {
+      return [...state.customers, updated];
+    }
     return [for (final c in state.customers) c.id == id ? updated : c];
   }
 

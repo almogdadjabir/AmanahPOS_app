@@ -10,6 +10,7 @@ import 'package:amana_pos/features/category/data/models/requests/edit_category_r
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/category/domain/usecases/category_usecase.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
+import 'package:amana_pos/features/products/domain/product_search_filter.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -60,6 +61,9 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
     on<OnEditCategory>(_editCategory);
     on<OnToggleCategoryActive>(_toggleActive);
     on<OnLoadCategoryProducts>(_loadProducts);
+    on<OnCategoryProductsSearch>(
+      (e, emit) => emit(state.copyWith(productsQuery: e.query)),
+    );
     on<OnLoadMoreCategoryProducts>(_loadMoreProducts);
     on<OnDeleteCategory>(_deleteCategory);
     on<OnCategoryReset>(_reset);
@@ -247,6 +251,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
         state.copyWith(
           productsStatus: CategoryProductsStatus.loading,
           products: const [],
+          productsQuery: '',
           clearProductsError: true,
         ),
       );

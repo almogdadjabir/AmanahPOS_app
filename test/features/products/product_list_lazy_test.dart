@@ -1,6 +1,7 @@
 import 'package:amana_pos/core/sync/catalog_sync_marks.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
+import 'package:amana_pos/features/products/presentation/widgets/sliver_product_collection.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -88,5 +89,31 @@ void main() {
       SliverProductListGroup(products: _products(1), isRestaurant: true),
     );
     expect(find.byType(ProductRow), findsOneWidget);
+  });
+
+  testWidgets('SliverProductCollection renders the list or the grid', (
+    t,
+  ) async {
+    await _pump(
+      t,
+      SliverProductCollection(
+        products: _products(3),
+        isGrid: false,
+        isRestaurant: true,
+      ),
+    );
+    expect(find.byType(ProductRow), findsNWidgets(3));
+    expect(find.byType(ProductGridTile), findsNothing);
+
+    await _pump(
+      t,
+      SliverProductCollection(
+        products: _products(3),
+        isGrid: true,
+        isRestaurant: true,
+      ),
+    );
+    expect(find.byType(ProductGridTile), findsNWidgets(3));
+    expect(find.byType(ProductRow), findsNothing);
   });
 }

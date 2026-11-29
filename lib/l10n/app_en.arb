@@ -156,6 +156,8 @@
   "bankakUpdateTitle": "Update Bankak Account",
   "posTodaySales": "Today sales",
   "posAllCategory": "All",
+  "posCategoriesExpand": "Show all categories",
+  "posCategoriesCollapse": "Hide categories",
   "posSearchHint": "Search · SKU · Barcode",
   "posBankakNotSetup": "Bankak account is not set up. Go to Settings and add your account number first.",
   "posCashierNotAssigned": "You are not assigned to a shop. Contact your manager.",
@@ -315,7 +317,6 @@
   "productUpdatedSuccessfully": "Product updated successfully",
   "productPhoto": "Product photo",
   "tapToChangeProductImage": "Tap to change product image",
-  "categoryLocked": "Category locked",
   "locked": "Locked",
   "allProducts": "All Products",
   "unknownCategory": "Unknown Category",
@@ -1166,8 +1167,6 @@
     }
   },
   "pcChipCategory": "Category",
-  "pcChipLow": "Low stock",
-  "pcChipOut": "Out of stock",
   "pcInStock": "{qty} in stock",
   "@pcInStock": {
     "placeholders": {
@@ -1259,6 +1258,7 @@
   "usEnterQuantity": "Enter a quantity",
   "pfTrackStock": "Track stock",
   "pfTrackStockHint": "Counts stock and warns when it runs low.",
+  "pfTrackStockOffHint": "Quantity is not counted and sales are never blocked. Stored stock is kept.",
   "pfStartingStock": "Starting stock",
   "pfMoreDetails": "More details",
   "pfFewerDetails": "Fewer details",
@@ -1275,7 +1275,6 @@
   "pfAddPhoto": "Add photo",
   "pfChangePhoto": "Change photo",
   "pfDeleteProduct": "Delete product",
-  "pfCategoryLockedNote": "A product cannot move to another category.",
   "pfCategoryNameHint": "Category name",
   "pfGeneralHint": "Used when you pick nothing",
   "pfEnterName": "Enter a name",

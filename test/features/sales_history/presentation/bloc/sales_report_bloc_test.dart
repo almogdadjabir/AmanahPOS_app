@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:amana_pos/core/time/business_clock.dart';
 
 import 'package:amana_pos/features/sales_history/data/models/sales_report_dto.dart';
 import 'package:amana_pos/features/sales_history/domain/usecases/sales_history_usecase.dart';
@@ -52,7 +53,10 @@ void main() {
 
   blocTest<SalesReportBloc, SalesReportState>(
     'emits loading then loaded after Today preset on creation',
-    build: () => SalesReportBloc(useCase: useCase),
+    build: () => SalesReportBloc(
+      clock: BusinessClock(timezone: () => null),
+      useCase: useCase,
+    ),
     expect: () => [
       isA<SalesReportState>().having(
         (s) => s.status,
@@ -77,7 +81,10 @@ void main() {
         ),
       ).thenAnswer((_) async => left('Network error'));
     },
-    build: () => SalesReportBloc(useCase: useCase),
+    build: () => SalesReportBloc(
+      clock: BusinessClock(timezone: () => null),
+      useCase: useCase,
+    ),
     expect: () => [
       isA<SalesReportState>().having(
         (s) => s.status,
@@ -92,7 +99,10 @@ void main() {
 
   blocTest<SalesReportBloc, SalesReportState>(
     'SalesReportRangeChanged fetches with new preset',
-    build: () => SalesReportBloc(useCase: useCase),
+    build: () => SalesReportBloc(
+      clock: BusinessClock(timezone: () => null),
+      useCase: useCase,
+    ),
     act: (bloc) async {
       // Let the constructor's Today load finish first (a newer request
       // would otherwise drop it as stale).
@@ -133,7 +143,10 @@ void main() {
         if (calls <= 2) return slow.future;
         return Future.value(right(_fakeReport()));
       });
-      final bloc = SalesReportBloc(useCase: useCase);
+      final bloc = SalesReportBloc(
+        clock: BusinessClock(timezone: () => null),
+        useCase: useCase,
+      );
       await Future<void>.delayed(const Duration(milliseconds: 10));
       bloc.add(const SalesReportRangeChanged(preset: ReportPreset.yesterday));
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -163,7 +176,10 @@ void main() {
 
   blocTest<SalesReportBloc, SalesReportState>(
     'SalesReportRangeChanged with custom range passes correct dates to useCase',
-    build: () => SalesReportBloc(useCase: useCase),
+    build: () => SalesReportBloc(
+      clock: BusinessClock(timezone: () => null),
+      useCase: useCase,
+    ),
     act: (bloc) => bloc.add(
       SalesReportRangeChanged(
         preset: ReportPreset.custom,

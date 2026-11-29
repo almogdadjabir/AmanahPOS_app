@@ -3,22 +3,18 @@ import 'dart:async';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
-import 'package:amana_pos/features/inventory/presentation/update_stock_screen.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
-import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/features/products/presentation/product_form_screen.dart';
-import 'package:amana_pos/features/products/presentation/widgets/product_delete.dart';
-import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
-import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
+import 'package:amana_pos/features/products/presentation/widgets/product_swipe_actions.dart';
 import 'package:amana_pos/features/products/presentation/widgets/products_filter_bar.dart';
 import 'package:amana_pos/features/products/presentation/widgets/products_states.dart';
+import 'package:amana_pos/features/products/presentation/widgets/sliver_product_collection.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
 import 'package:amana_pos/widgets/app_search_field.dart';
-import 'package:amana_pos/widgets/app_swipe_actions.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
@@ -43,8 +39,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
   bool _initialized = false;
   bool _isRequestingMore = false;
 
-  bool _lowOn = false;
-  bool _outOn = false;
   bool _inactiveOn = false;
 
   bool get _queryActive => _searchCtrl.text.trim().isNotEmpty || _inactiveOn;
@@ -77,8 +71,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     final state = context.read<ProductBloc>().state;
     if (state.products.isEmpty || !state.hasMorePages) return;
     if (state.productStatus == ProductStatus.loading ||
-        state.productStatus == ProductStatus.loadingMore ||
-        state.loadingAll) {
+        state.productStatus == ProductStatus.loadingMore) {
       return;
     }
     if (_isRequestingMore) return;
@@ -122,16 +115,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
     _searchDebounce = Timer(const Duration(milliseconds: 300), _dispatchQuery);
   }
 
-  void _toggleLow() {
-    setState(() => _lowOn = !_lowOn);
-    if (_lowOn) context.read<ProductBloc>().add(const OnProductsLoadAll());
-  }
-
-  void _toggleOut() {
-    setState(() => _outOn = !_outOn);
-    if (_outOn) context.read<ProductBloc>().add(const OnProductsLoadAll());
-  }
-
   void _toggleInactive() {
     setState(() => _inactiveOn = !_inactiveOn);
     _dispatchQuery();
@@ -166,33 +149,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   // ---- derived -----------------------------------------------------------
 
-  List<ProductData> _visible(ProductState state, {required bool isRestaurant}) {
-    final base = _queryActive ? state.queryResults : state.products;
-    if (isRestaurant || (!_lowOn && !_outOn)) return base;
-
-    return base
-        .where((p) {
-          final level = productStockLevel(p, isRestaurant: false);
-          return (_lowOn && level == ProductStockLevel.low) ||
-              (_outOn && level == ProductStockLevel.out);
-        })
-        .toList(growable: false);
-  }
-
-  ProductsFilterState _filters(
-    ProductState state, {
-    required bool isRestaurant,
-  }) {
-    var low = 0;
-    var out = 0;
-    if (!isRestaurant) {
-      for (final p in state.products) {
-        final level = productStockLevel(p, isRestaurant: false);
-        if (level == ProductStockLevel.low) low++;
-        if (level == ProductStockLevel.out) out++;
-      }
-    }
-
+  ProductsFilterState _filters(ProductState state) {
     String? categoryName;
     final selected = state.selectedCategoryId;
     if (selected != null) {
@@ -208,43 +165,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
     return ProductsFilterState(
       categoryName: categoryName,
-      lowOn: _lowOn,
-      outOn: _outOn,
       inactiveOn: _inactiveOn,
-      lowCount: low,
-      outCount: out,
-      countsPartial: state.hasMorePages,
-      showStockChips: !isRestaurant,
     );
-  }
-
-  List<AppSwipeAction> _swipeActions(
-    ProductData product, {
-    required bool isRestaurant,
-    required bool canEditCatalog,
-  }) {
-    final colors = context.appColors;
-    final tr = context.tr;
-    return [
-      if (!isRestaurant && product.trackInventory != false)
-        AppSwipeAction(
-          label: tr.pcSwipeStock,
-          icon: PhosphorIconsRegular.package,
-          color: colors.primary,
-          onTap: () => openUpdateStock(context, product: product),
-        ),
-      // Catalog writes are owner/manager only (BE `forbidden` otherwise).
-      if (canEditCatalog)
-        AppSwipeAction(
-          label: tr.delete,
-          icon: PhosphorIconsRegular.trash,
-          color: colors.danger,
-          onTap: () async {
-            final deleted = await confirmDeleteProduct(context, product);
-            if (deleted && mounted && _queryActive) _dispatchQuery();
-          },
-        ),
-    ];
   }
 
   // ---- build -------------------------------------------------------------
@@ -284,7 +206,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     prev.hasMorePages != curr.hasMorePages ||
                     prev.queryStatus != curr.queryStatus ||
                     prev.queryResults != curr.queryResults ||
-                    prev.loadingAll != curr.loadingAll ||
                     prev.syncMarks != curr.syncMarks,
                 builder: (context, state) => _body(
                   context,
@@ -310,8 +231,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   ) {
     final tr = context.tr;
     final colors = context.appColors;
-    final filtersActive =
-        _lowOn || _outOn || _inactiveOn || state.selectedCategoryId != null;
+    final filtersActive = _inactiveOn || state.selectedCategoryId != null;
 
     final queryLoading =
         _queryActive && state.queryStatus == ProductQueryStatus.loading;
@@ -330,9 +250,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
         state.productStatus == ProductStatus.success &&
         !filtersActive;
 
-    final visible = _visible(state, isRestaurant: isRestaurant);
-    final loadingMore =
-        state.productStatus == ProductStatus.loadingMore || state.loadingAll;
+    final visible = _queryActive ? state.queryResults : state.products;
+    final loadingMore = state.productStatus == ProductStatus.loadingMore;
 
     // Box states (skeleton / error / empty) or, for the data, a lazy sliver
     // (thousands of rows must not all be built).
@@ -360,43 +279,21 @@ class _ProductsScreenState extends State<ProductsScreen> {
         onAction: canEditCatalog ? () => openProductForm(context) : null,
       );
     } else if (visible.isEmpty) {
-      content = Padding(
-        padding: const EdgeInsets.only(top: 48),
-        child: Column(
-          children: [
-            Text(
-              tr.pcNoMatches,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge!.copyWith(color: colors.textPrimary),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              tr.pcNoMatchesBody,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                fontSize: 15,
-                color: colors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      );
-    } else if (state.isGrid) {
-      sliverContent = SliverProductGrid(
-        products: visible,
-        isRestaurant: isRestaurant,
-        syncMarks: state.syncMarks,
-      );
+      content = const ProductsNoMatches();
     } else {
-      sliverContent = SliverProductListGroup(
+      sliverContent = SliverProductCollection(
         products: visible,
+        isGrid: state.isGrid,
         isRestaurant: isRestaurant,
         syncMarks: state.syncMarks,
-        swipeActions: (p) => _swipeActions(
+        swipeActions: (p) => productSwipeActions(
+          context,
           p,
           isRestaurant: isRestaurant,
           canEditCatalog: canEditCatalog,
+          onDeleted: () {
+            if (_queryActive) _dispatchQuery();
+          },
         ),
       );
     }
@@ -446,10 +343,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
             delegate: ProductsFilterHeaderDelegate(
               background: colors.background,
               child: ProductsFilterBar(
-                filters: _filters(state, isRestaurant: isRestaurant),
+                filters: _filters(state),
                 onCategory: _pickCategory,
-                onLow: _toggleLow,
-                onOut: _toggleOut,
                 onInactive: _toggleInactive,
               ),
             ),

@@ -2,114 +2,10 @@ import 'package:amana_pos/common/locale_bloc/locale_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/theme_bloc/theme_bloc.dart';
 import 'package:amana_pos/config/enum.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/pressable.dart';
+import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-class _OptionRow extends StatelessWidget {
-  final String title;
-  final String? subtitle;
-  final bool selected;
-  final VoidCallback onTap;
-  final bool last;
-
-  const _OptionRow({
-    required this.title,
-    required this.selected,
-    required this.onTap,
-    this.subtitle,
-    this.last = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return Column(
-      children: [
-        Pressable(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          scale: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 54),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppDims.s4,
-                vertical: 12,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: 17,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                        if (subtitle != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              subtitle!,
-                              style: TextStyle(
-                                fontSize: 13,
-                                height: 18 / 13,
-                                color: colors.textHint,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (selected)
-                    Icon(
-                      PhosphorIconsRegular.check,
-                      size: 22,
-                      color: colors.primary,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (!last)
-          Divider(
-            height: 0.5,
-            thickness: 0.5,
-            indent: AppDims.s4,
-            color: colors.border,
-          ),
-      ],
-    );
-  }
-}
-
-Widget _card(BuildContext context, List<Widget> rows) {
-  final colors = context.appColors;
-  return DecoratedBox(
-    decoration: BoxDecoration(
-      color: colors.surface,
-      borderRadius: AppDims.borderLg,
-      border: Border.all(color: colors.border),
-    ),
-    child: ClipRRect(
-      borderRadius: AppDims.borderLg,
-      child: Column(children: rows),
-    ),
-  );
-}
 
 void openLanguageSheet(BuildContext context) {
   final bloc = context.read<LocaleBloc>();
@@ -143,19 +39,22 @@ class _LanguageSheet extends StatelessWidget {
             context.read<LocaleBloc>().add(OnLocaleChanged(languageCode: c));
           }
 
-          return _card(context, [
-            _OptionRow(
-              title: tr.languageEnglishNative,
-              selected: code == 'en',
-              onTap: () => pick('en'),
-            ),
-            _OptionRow(
-              title: tr.languageArabicNative,
-              selected: code == 'ar',
-              last: true,
-              onTap: () => pick('ar'),
-            ),
-          ]);
+          return AppSheetList(
+            children: [
+              AppSheetRow(
+                title: tr.languageEnglishNative,
+                selected: code == 'en',
+                haptic: true,
+                onTap: () => pick('en'),
+              ),
+              AppSheetRow(
+                title: tr.languageArabicNative,
+                selected: code == 'ar',
+                haptic: true,
+                onTap: () => pick('ar'),
+              ),
+            ],
+          );
         },
       ),
     );
@@ -202,25 +101,29 @@ class _AnimationSheet extends StatelessWidget {
             context.read<ThemeBloc>().add(OnAnimationsPreferenceChanged(p));
           }
 
-          return _card(context, [
-            _OptionRow(
-              title: tr.mrAnimAuto,
-              subtitle: tr.mrAnimAutoHint,
-              selected: pref == AnimationPreference.auto,
-              onTap: () => pick(AnimationPreference.auto),
-            ),
-            _OptionRow(
-              title: tr.mrAnimOn,
-              selected: pref == AnimationPreference.alwaysOn,
-              onTap: () => pick(AnimationPreference.alwaysOn),
-            ),
-            _OptionRow(
-              title: tr.mrAnimOff,
-              selected: pref == AnimationPreference.alwaysOff,
-              last: true,
-              onTap: () => pick(AnimationPreference.alwaysOff),
-            ),
-          ]);
+          return AppSheetList(
+            children: [
+              AppSheetRow(
+                title: tr.mrAnimAuto,
+                subtitle: tr.mrAnimAutoHint,
+                selected: pref == AnimationPreference.auto,
+                haptic: true,
+                onTap: () => pick(AnimationPreference.auto),
+              ),
+              AppSheetRow(
+                title: tr.mrAnimOn,
+                selected: pref == AnimationPreference.alwaysOn,
+                haptic: true,
+                onTap: () => pick(AnimationPreference.alwaysOn),
+              ),
+              AppSheetRow(
+                title: tr.mrAnimOff,
+                selected: pref == AnimationPreference.alwaysOff,
+                haptic: true,
+                onTap: () => pick(AnimationPreference.alwaysOff),
+              ),
+            ],
+          );
         },
       ),
     );

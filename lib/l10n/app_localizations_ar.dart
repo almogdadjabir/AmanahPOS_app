@@ -490,6 +490,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get posAllCategory => 'الكل';
 
   @override
+  String get posCategoriesExpand => 'عرض كل الفئات';
+
+  @override
+  String get posCategoriesCollapse => 'إخفاء الفئات';
+
+  @override
   String get posSearchHint => 'بحث · الرمز التعريفي · الباركود';
 
   @override
@@ -817,9 +823,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tapToChangeProductImage => 'اضغط لتغيير صورة المنتج';
-
-  @override
-  String get categoryLocked => 'التصنيف مقفل';
 
   @override
   String get locked => 'مقفل';
@@ -2640,12 +2643,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pcChipCategory => 'التصنيف';
 
   @override
-  String get pcChipLow => 'مخزون منخفض';
-
-  @override
-  String get pcChipOut => 'نفد';
-
-  @override
   String pcInStock(String qty) {
     return '$qty متوفر';
   }
@@ -2787,6 +2784,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pfTrackStockHint => 'يحسب الكمية وينبّهك عند انخفاضها.';
 
   @override
+  String get pfTrackStockOffHint =>
+      'لا تُحسب الكمية ولا يُمنع البيع. يبقى المخزون المحفوظ كما هو.';
+
+  @override
   String get pfStartingStock => 'المخزون الابتدائي';
 
   @override
@@ -2814,9 +2815,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pfDeleteProduct => 'حذف المنتج';
-
-  @override
-  String get pfCategoryLockedNote => 'لا يمكن نقل المنتج إلى تصنيف آخر.';
 
   @override
   String get pfCategoryNameHint => 'اسم التصنيف';

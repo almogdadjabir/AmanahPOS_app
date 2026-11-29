@@ -7,6 +7,7 @@ import 'package:amana_pos/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import '../../../support/business_clock_registration.dart';
 
 SaleHistoryItem _sale({
   required SaleHistoryStatus status,
@@ -31,6 +32,7 @@ SaleHistoryItem _sale({
 );
 
 void main() {
+  useBusinessClock();
   testWidgets('the open sale follows a sync change without re-entry', (
     t,
   ) async {

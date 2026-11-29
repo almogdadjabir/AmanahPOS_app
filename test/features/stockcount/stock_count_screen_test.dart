@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../inventory/stock_test_db.dart';
+import '../../support/business_clock_registration.dart';
 
 class _Auth extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
 
@@ -45,6 +46,7 @@ Future<void> _real(WidgetTester t, [int ms = 20]) async {
 }
 
 void main() {
+  useBusinessClock();
   Future<void> pump(
     WidgetTester t, {
     required _Service service,

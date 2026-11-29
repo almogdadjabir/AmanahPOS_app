@@ -1,4 +1,6 @@
 import 'package:amana_pos/features/debts/presentation/customer_debt_section.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/customers/data/models/responses/customer_response_dto.dart';
@@ -222,9 +224,9 @@ class CustomerDetailScreen extends StatelessWidget {
                         children: [
                           _KvRow(
                             label: tr.cuSince,
-                            value: DateFormat.yMMM(
-                              locale,
-                            ).format(since.toLocal()),
+                            value: DateFormat.yMMM(locale).format(
+                              getIt<BusinessClock>().toBusinessWallTime(since),
+                            ),
                           ),
                         ],
                       ),

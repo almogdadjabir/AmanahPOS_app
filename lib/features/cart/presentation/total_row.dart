@@ -1,4 +1,3 @@
-import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/format.dart';
 import 'package:amana_pos/widgets/app_amount.dart';
@@ -31,27 +30,12 @@ class TotalRow extends StatelessWidget {
           )
         : text.bodyMedium!.copyWith(color: colors.textSecondary, fontSize: 15);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: labelStyle,
-          ),
-        ),
-        const SizedBox(width: AppDims.s3),
-        Flexible(
-          child: AppAmount(
-            value: value,
-            unit: AppFormat.currency,
-            style: valueStyle,
-          ),
-        ),
-      ],
+    return AppAmountRow(
+      label: label,
+      value: value,
+      unit: AppFormat.currency,
+      labelStyle: labelStyle,
+      amountStyle: valueStyle,
     );
   }
 }

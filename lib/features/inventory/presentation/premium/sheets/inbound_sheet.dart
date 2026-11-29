@@ -13,6 +13,7 @@ import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart'
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_text_styles.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
+import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1045,93 +1046,30 @@ class _ProductPickerSheetState extends State<_ProductPickerSheet> {
                             vertical: AppDims.s2,
                           ),
                           itemCount: _filtered.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          separatorBuilder: (_, _) => const AppSheetDivider(
+                            indent: AppSheetList.iconIndent,
+                          ),
                           itemBuilder: (context, i) {
                             final p = _filtered[i];
 
-                            return Material(
-                              color: colors.textSecondary.withValues(
-                                alpha: 0.04,
+                            return AppSheetRow(
+                              icon: PhosphorIconsRegular.shoppingBag,
+                              title: p.name ?? context.tr.ibxUnnamed,
+                              subtitle: [
+                                if ((p.sku ?? '').isNotEmpty)
+                                  context.tr.ibxSku(p.sku!),
+                                if ((p.barcode ?? '').isNotEmpty)
+                                  context.tr.ibxBarcode(p.barcode!),
+                              ].join(' · '),
+                              trailing: DirectionalIcon(
+                                icon: PhosphorIconsRegular.caretRight,
+                                size: 18,
+                                color: colors.textSecondary,
                               ),
-                              borderRadius: BorderRadius.circular(14),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(14),
-                                onTap: () {
-                                  FocusScope.of(context).unfocus();
-                                  Navigator.pop(context, p);
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 38,
-                                        height: 38,
-                                        decoration: BoxDecoration(
-                                          color: goldDeep.withValues(
-                                            alpha: 0.10,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                        ),
-                                        child: const Icon(
-                                          PhosphorIconsRegular.shoppingBag,
-                                          color: goldDeep,
-                                          size: 19,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              p.name ?? context.tr.ibxUnnamed,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style:
-                                                  AppTextStyles.bs300(
-                                                    context,
-                                                  ).copyWith(
-                                                    fontWeight: FontWeight.w800,
-                                                    color: colors.textPrimary,
-                                                  ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              [
-                                                if ((p.sku ?? '').isNotEmpty)
-                                                  context.tr.ibxSku(p.sku!),
-                                                if ((p.barcode ?? '')
-                                                    .isNotEmpty)
-                                                  context.tr.ibxBarcode(
-                                                    p.barcode!,
-                                                  ),
-                                              ].join(' · '),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style:
-                                                  AppTextStyles.bs100(
-                                                    context,
-                                                  ).copyWith(
-                                                    color: colors.textSecondary,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      DirectionalIcon(
-                                        icon: PhosphorIconsRegular.caretRight,
-                                        size: 18,
-                                        color: colors.textSecondary,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                              onTap: () {
+                                FocusScope.of(context).unfocus();
+                                Navigator.pop(context, p);
+                              },
                             );
                           },
                         ),
@@ -1254,7 +1192,7 @@ class _HistoryTabState extends State<_HistoryTab> {
             itemCount:
                 state.history.length +
                 (state.status == InboundStatus.loadingMore ? 1 : 0),
-            separatorBuilder: (_, _) => const Divider(height: 1),
+            separatorBuilder: (_, _) => const AppSheetDivider(),
             itemBuilder: (context, i) {
               if (i == state.history.length) {
                 return const Padding(
@@ -1279,23 +1217,12 @@ class _HistoryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final date = tx.createdAt != null ? tx.createdAt!.substring(0, 10) : '';
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(
-        tx.reference ?? '—',
-        style: AppTextStyles.bs300(
-          context,
-        ).copyWith(fontWeight: FontWeight.w700, color: colors.textPrimary),
-      ),
-      subtitle: Text(
-        [
-          if (tx.vendorName != null) tx.vendorName!,
-          if (date.isNotEmpty) date,
-        ].join(' · '),
-        style: AppTextStyles.bs200(
-          context,
-        ).copyWith(color: colors.textSecondary),
-      ),
+    return AppSheetRow(
+      title: tx.reference ?? '—',
+      subtitle: [
+        if (tx.vendorName != null) tx.vendorName!,
+        if (date.isNotEmpty) date,
+      ].join(' · '),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,

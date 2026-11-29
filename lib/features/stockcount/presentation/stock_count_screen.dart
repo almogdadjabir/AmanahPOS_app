@@ -1,4 +1,5 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/core/sync/decimal3.dart';
 import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.dart';
 import 'package:amana_pos/features/inventory/data/local/stock_list_store.dart';
@@ -89,7 +90,9 @@ class _StockCountScreenState extends State<StockCountScreen> {
         isRtl: rtl,
         businessName: name,
         differing: differing,
-        now: DateTime.now(),
+        now: getIt<BusinessClock>().toBusinessWallTime(
+          getIt<BusinessClock>().now(),
+        ),
       ),
     );
   }

@@ -1,4 +1,6 @@
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/sync/sync_scope.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
@@ -26,7 +28,7 @@ extension UserDataView on UserData {
 }
 
 DateTime? _parse(String? v) =>
-    v == null || v.isEmpty ? null : DateTime.tryParse(v)?.toLocal();
+    v == null || v.isEmpty ? null : DateTime.tryParse(v);
 
 /// "OS" / Arabic first letter.
 String userInitials(BuildContext context, String name) {
@@ -50,35 +52,32 @@ String formatUserPhone(String? phone) {
 String userLastSignInShort(BuildContext context, DateTime date) {
   final tr = context.tr;
   final locale = Localizations.localeOf(context).toLanguageTag();
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(date.year, date.month, date.day);
-  final diff = today.difference(day).inDays;
+  final clock = getIt<BusinessClock>();
+  final diff = clock.daysAgo(date);
   if (diff <= 0) return tr.tmToday;
   if (diff == 1) return tr.tmYesterday;
   if (diff < 7) return tr.tmDaysAgo(diff);
-  return DateFormat.yMMMd(locale).format(date);
+  return DateFormat.yMMMd(locale).format(clock.toBusinessWallTime(date));
 }
 
 /// "Today, 08:42" / "12 Mar 2026, 08:42".
 String userLastSignInLong(BuildContext context, DateTime date) {
   final locale = Localizations.localeOf(context).toLanguageTag();
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(date.year, date.month, date.day);
-  final diff = today.difference(day).inDays;
-  final time = DateFormat('HH:mm').format(date);
+  final clock = getIt<BusinessClock>();
+  final diff = clock.daysAgo(date);
+  final wall = clock.toBusinessWallTime(date);
+  final time = DateFormat('HH:mm').format(wall);
   final dayText = diff <= 0
       ? context.tr.tmToday
       : diff == 1
       ? context.tr.tmYesterday
-      : DateFormat.yMMMd(locale).format(date);
+      : DateFormat.yMMMd(locale).format(wall);
   return '$dayText, $time';
 }
 
 String userJoined(BuildContext context, DateTime date) => DateFormat.yMMM(
   Localizations.localeOf(context).toLanguageTag(),
-).format(date);
+).format(getIt<BusinessClock>().toBusinessWallTime(date));
 
 String userRoleLabel(BuildContext context, String? role) =>
     role == 'manager' ? context.tr.tmRoleManager : context.tr.tmRoleCashier;

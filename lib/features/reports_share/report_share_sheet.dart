@@ -11,6 +11,7 @@ import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_group.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
+import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:flutter/material.dart';
 
 /// Writes and shares one file (the real one is [shareExportFile]).
@@ -168,15 +169,16 @@ class _ReportShareViewState extends State<ReportShareView> {
     final tr = context.tr;
     return ValueListenableBuilder<bool>(
       valueListenable: _busy,
-      builder: (context, busy, _) => AppGroup(
+      builder: (context, busy, _) => AppSheetList(
+        dividerIndent: AppSheetList.iconIndent,
         children: [
-          AppGroupRow(
+          AppSheetRow(
             title: tr.rcShareImage,
             icon: PhosphorIconsRegular.export,
             tint: AppTint.success,
             onTap: busy ? null : _image,
           ),
-          AppGroupRow(
+          AppSheetRow(
             title: tr.rcSharePdf,
             icon: PhosphorIconsRegular.export,
             tint: AppTint.neutral,

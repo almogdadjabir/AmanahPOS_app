@@ -270,6 +270,37 @@ void main() {
     },
   );
 
+  // Debts opens the detail screen on a fresh bloc whose list is empty. The
+  // detail screen reads its live copy from the bloc list, so the toggled
+  // customer must be added to it or the screen never reflects the change.
+  blocTest<CustomersBloc, CustomersState>(
+    'deactivate on a bloc that never loaded the customer still tracks it',
+    build: () {
+      when(
+        () => useCase.setCustomerActive(
+          customerId: any(named: 'customerId'),
+          isActive: any(named: 'isActive'),
+        ),
+      ).thenAnswer(
+        (_) async => Right(
+          AddCustomerResponseDto(
+            success: true,
+            data: CustomerData(id: 'c1', name: 'Amira', isActive: false),
+          ),
+        ),
+      );
+      return build();
+    },
+    act: (b) =>
+        b.add(const OnSetCustomerActive(customerId: 'c1', isActive: false)),
+    verify: (b) {
+      expect(b.state.submitStatus, CustomerSubmitStatus.success);
+      expect(b.state.customers.map((c) => c.id), ['c1']);
+      expect(b.state.customers.single.isActive, false);
+      expect(b.state.totalCount, 0);
+    },
+  );
+
   test('request dto sends is_active and no loyalty points', () {
     final json = const CustomerRequestDto(name: 'A', isActive: false).toJson();
     expect(json['is_active'], false);

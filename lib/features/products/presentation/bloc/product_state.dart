@@ -28,9 +28,6 @@ class ProductState extends Equatable {
   final ProductQueryStatus queryStatus;
   final List<ProductData> queryResults;
 
-  /// True while [OnProductsLoadAll] is still fetching pages.
-  final bool loadingAll;
-
   const ProductState({
     this.productStatus = ProductStatus.initial,
     this.products = const [],
@@ -45,7 +42,6 @@ class ProductState extends Equatable {
     this.isFromCache = false,
     this.queryStatus = ProductQueryStatus.idle,
     this.queryResults = const [],
-    this.loadingAll = false,
     this.syncMarks = CatalogSyncMarks.none,
   });
 
@@ -70,7 +66,6 @@ class ProductState extends Equatable {
     bool? isFromCache,
     ProductQueryStatus? queryStatus,
     List<ProductData>? queryResults,
-    bool? loadingAll,
     CatalogSyncMarks? syncMarks,
   }) {
     return ProductState(
@@ -89,7 +84,6 @@ class ProductState extends Equatable {
       isFromCache: isFromCache ?? this.isFromCache,
       queryStatus: queryStatus ?? this.queryStatus,
       queryResults: queryResults ?? this.queryResults,
-      loadingAll: loadingAll ?? this.loadingAll,
       syncMarks: syncMarks ?? this.syncMarks,
     );
   }
@@ -109,7 +103,6 @@ class ProductState extends Equatable {
     isFromCache,
     queryStatus,
     queryResults,
-    loadingAll,
     syncMarks,
   ];
 }

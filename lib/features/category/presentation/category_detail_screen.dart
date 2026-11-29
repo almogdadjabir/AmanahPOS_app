@@ -8,11 +8,14 @@ import 'package:amana_pos/features/category/presentation/category_form_screen.da
 import 'package:amana_pos/features/category/presentation/widgets/category_states.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/features/products/presentation/product_form_screen.dart';
-import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
+import 'package:amana_pos/features/products/presentation/widgets/product_swipe_actions.dart';
+import 'package:amana_pos/features/products/presentation/widgets/products_states.dart';
+import 'package:amana_pos/features/products/presentation/widgets/sliver_product_collection.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_search_field.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
@@ -33,6 +36,7 @@ class CategoryDetailScreen extends StatefulWidget {
 
 class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   final ScrollController _scrollCtrl = ScrollController();
+  final TextEditingController _searchCtrl = TextEditingController();
 
   bool _isGrid = false;
   bool _isRequestingMore = false;
@@ -46,6 +50,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   @override
   void initState() {
     super.initState();
+    // The bloc keeps the query across visits to the same category.
+    context.read<CategoryBloc>().add(const OnCategoryProductsSearch(''));
     _loadCategoryProducts();
     _scrollCtrl.addListener(_onScroll);
   }
@@ -55,6 +61,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     _loadMoreTimer?.cancel();
     _scrollCtrl.removeListener(_onScroll);
     _scrollCtrl.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -177,11 +184,14 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                   buildWhen: (prev, curr) =>
                       prev.productsStatus != curr.productsStatus ||
                       prev.products != curr.products ||
+                      prev.productsQuery != curr.productsQuery ||
                       prev.hasMorePages != curr.hasMorePages ||
                       prev.productSyncMarks != curr.productSyncMarks ||
                       prev.productsFromCache != curr.productsFromCache,
                   builder: (context, state) => CustomScrollView(
                     controller: _scrollCtrl,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics(),
                     ),
@@ -251,6 +261,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         state.productsStatus == CategoryProductsStatus.loading;
 
     Widget? body;
+    Widget? search;
     Widget? cacheNote;
     Widget? dataSliver;
     if (loading) {
@@ -298,22 +309,38 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
           ),
         );
       }
-      dataSliver = _isGrid
-          ? SliverProductGrid(
-              products: state.products,
-              isRestaurant: isRestaurant,
-              syncMarks: state.productSyncMarks,
-            )
-          : SliverProductListGroup(
-              products: state.products,
-              isRestaurant: isRestaurant,
-              showCategory: false,
-              syncMarks: state.productSyncMarks,
-            );
+      search = Padding(
+        padding: const EdgeInsets.only(bottom: AppDims.s2),
+        child: AppSearchField(
+          controller: _searchCtrl,
+          hint: tr.pcSearchHint,
+          onChanged: (q) =>
+              context.read<CategoryBloc>().add(OnCategoryProductsSearch(q)),
+        ),
+      );
+      final visible = state.visibleProducts;
+      if (visible.isEmpty) {
+        body = const ProductsNoMatches();
+      } else {
+        dataSliver = SliverProductCollection(
+          products: visible,
+          isGrid: _isGrid,
+          isRestaurant: isRestaurant,
+          showCategory: false,
+          syncMarks: state.productSyncMarks,
+          swipeActions: (p) => productSwipeActions(
+            context,
+            p,
+            isRestaurant: isRestaurant,
+            canEditCatalog: canEdit,
+          ),
+        );
+      }
     }
 
     return [
       SliverToBoxAdapter(child: title),
+      if (search != null) SliverToBoxAdapter(child: search),
       if (cacheNote != null) SliverToBoxAdapter(child: cacheNote),
       ?dataSliver,
       if (body != null) SliverToBoxAdapter(child: body),

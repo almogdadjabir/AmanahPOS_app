@@ -32,20 +32,20 @@ class SalesHistoryFilters extends Equatable {
       status != null ||
       onlyUnsynced;
 
-  /// Inclusive local-date range for the date preset, or null for any date.
-  ({DateTime from, DateTime to})? get range {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
+  /// Inclusive date range of the date preset when the business day is
+  /// [businessToday], or null for any date.
+  ({DateTime from, DateTime to})? rangeOn(BusinessDay businessToday) {
+    final today = businessToday.date;
     switch (date) {
       case SalesDatePreset.any:
         return null;
       case SalesDatePreset.today:
         return (from: today, to: today);
       case SalesDatePreset.yesterday:
-        final y = today.subtract(const Duration(days: 1));
+        final y = businessToday.addDays(-1).date;
         return (from: y, to: y);
       case SalesDatePreset.last7:
-        return (from: today.subtract(const Duration(days: 6)), to: today);
+        return (from: businessToday.addDays(-6).date, to: today);
       case SalesDatePreset.month:
         return (from: DateTime(today.year, today.month, 1), to: today);
       case SalesDatePreset.custom:

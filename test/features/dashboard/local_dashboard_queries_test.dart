@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:amana_pos/core/offline/data/offline_local_cache.dart';
 import 'package:amana_pos/core/sync/appliers/refund_applier.dart';
 import 'package:amana_pos/core/sync/contract/sync_contract.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/core/time/business_day.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/dashboard/data/local/local_dashboard_queries.dart';
@@ -43,7 +44,9 @@ void main() {
   late LocalDashboardQueries q;
   late LocalSalesHistory history;
   String? tenant;
+  String? zone = _tz;
   late StreamController<String?> tenantChanges;
+  late StreamController<String?> zoneChanges;
 
   setUp(() async {
     f = await SaleFixture.on(await openTestDb());
@@ -51,11 +54,17 @@ void main() {
     await f.seedShop(_kShop2, businessId: _kBiz);
     tenant = _kBiz;
     tenantChanges = StreamController<String?>.broadcast();
+    zoneChanges = StreamController<String?>.broadcast();
+    zone = _tz;
     service = f.service();
     q = LocalDashboardQueries(
       db: f.odb,
       notifier: f.notifier,
-      now: () => f.clock,
+      clock: BusinessClock(
+        timezone: () => zone,
+        timezoneChanges: zoneChanges.stream,
+        now: () => f.clock,
+      ),
       tenantId: () => tenant,
       tenantChanges: tenantChanges.stream,
     );
@@ -64,6 +73,7 @@ void main() {
 
   tearDown(() async {
     await tenantChanges.close();
+    await zoneChanges.close();
     f.notifier.dispose();
     await f.db.close();
   });
@@ -605,7 +615,7 @@ void main() {
     test('watchToday re-evaluates when the business becomes known', () async {
       await sellInA();
       tenant = null;
-      final values = StreamIterator(q.watchToday(shopId: null, timezone: _tz));
+      final values = StreamIterator(q.watchToday(shopId: null));
       expect(await values.moveNext(), isTrue);
       expect(values.current.today.salesCount, 0);
 
@@ -620,13 +630,36 @@ void main() {
     });
   });
 
+  group('business timezone arriving after the first value', () {
+    test('watchToday moves to the new zone\'s day when it changes', () async {
+      // Khartoum's 16th starts at 22:00Z: at 23:00Z it is the 16th there
+      // (the sale, at 21:30Z, is still on the 15th) but the 15th in UTC.
+      await saleAt(DateTime.utc(2026, 11, 15, 21, 30), _cash([_tea('1')]));
+      f.clock = DateTime.utc(2026, 11, 15, 23);
+      final values = StreamIterator(q.watchToday(shopId: kShop));
+      expect(await values.moveNext(), isTrue);
+      expect(values.current.today.date, '2026-11-16');
+      expect(values.current.today.salesCount, 0);
+
+      zone = 'UTC';
+      zoneChanges.add('UTC');
+      expect(
+        await values.moveNext().timeout(const Duration(seconds: 1)),
+        isTrue,
+      );
+      expect(values.current.today.date, '2026-11-15');
+      expect(values.current.today.salesCount, 1);
+      await values.cancel();
+    });
+  });
+
   group('shops arriving after the first value', () {
     test('the dashboard re-emits when the real cache writer fills shops '
         '(re-login: business known, bootstrap still running)', () async {
       f.odb.onTablesChanged = f.notifier.notify;
       await saleAt(DateTime.utc(2026, 11, 16, 8), _cash([_tea('3')]));
       await f.db.delete('shops');
-      final values = StreamIterator(q.watchToday(shopId: kShop, timezone: _tz));
+      final values = StreamIterator(q.watchToday(shopId: kShop));
       expect(await values.moveNext(), isTrue);
       expect(values.current.today.salesCount, 0);
 
@@ -675,7 +708,7 @@ void main() {
   group('watch', () {
     test('a sale through SaleService re-emits within one debounce', () async {
       f.clock = DateTime.utc(2026, 11, 16, 8);
-      final values = StreamIterator(q.watchToday(shopId: kShop, timezone: _tz));
+      final values = StreamIterator(q.watchToday(shopId: kShop));
       expect(await values.moveNext(), isTrue);
       expect(values.current.today.salesCount, 0);
 
@@ -696,7 +729,7 @@ void main() {
 
     test('a pulled sale (SaleApplier path) also re-emits', () async {
       f.clock = DateTime.utc(2026, 11, 16, 8);
-      final values = StreamIterator(q.watchToday(shopId: kShop, timezone: _tz));
+      final values = StreamIterator(q.watchToday(shopId: kShop));
       await values.moveNext();
       // Same store + notification the applier/engine use.
       final other = await saleAt(
@@ -721,9 +754,7 @@ void main() {
         f.clock = wrong;
         await service.createSale(_cash([_tea('1')]));
 
-        final values = StreamIterator(
-          q.watchToday(shopId: kShop, timezone: _tz),
-        );
+        final values = StreamIterator(q.watchToday(shopId: kShop));
         await values.moveNext();
         final dash = values.current;
         await values.cancel();

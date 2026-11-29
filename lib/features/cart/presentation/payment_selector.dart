@@ -2,11 +2,9 @@ import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
-import 'package:amana_pos/features/pos/presentation/pos_screen.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_text_styles.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/utilities/format.dart';
 import 'package:amana_pos/widgets/app_amount.dart';
 import 'package:amana_pos/widgets/app_segmented.dart';
 import 'package:amana_pos/widgets/pressable.dart';
@@ -202,9 +200,6 @@ class PaymentSelector extends StatelessWidget {
               _BankakReadyRow(account: bankakAccount)
             else
               const _BankakSetupRow(),
-          ] else ...[
-            const SizedBox(height: AppDims.s3),
-            const _CashReceived(),
           ],
         ],
       ),
@@ -234,124 +229,6 @@ class _MethodChip extends StatelessWidget {
         width: 22,
         height: 22,
         child: Icon(icon, size: 14, color: foreground),
-      ),
-    );
-  }
-}
-
-class _CashReceived extends StatefulWidget {
-  const _CashReceived();
-
-  @override
-  State<_CashReceived> createState() => _CashReceivedState();
-}
-
-class _CashReceivedState extends State<_CashReceived> {
-  static const _notes = [5000, 10000, 20000, 50000];
-
-  int _selected = 0;
-
-  List<double> _options(double total) {
-    final options = <double>[total];
-    for (final note in _notes) {
-      if (options.length == 3) break;
-      if (note > total) options.add(note.toDouble());
-    }
-    return options;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final total = context.select<PosBloc, double>((bloc) => bloc.state.total);
-    final options = _options(total);
-    final selected = _selected < options.length ? _selected : 0;
-    final change = options[selected] - total;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          context.tr.cashReceived,
-          style: text.labelLarge!.copyWith(
-            color: colors.textSecondary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: AppDims.s2),
-        Row(
-          children: [
-            for (var i = 0; i < options.length; i++) ...[
-              if (i > 0) const SizedBox(width: AppDims.s2),
-              _ReceivedChip(
-                label: i == 0 ? context.tr.exactAmount : money(options[i]),
-                selected: i == selected,
-                onTap: () => setState(() => _selected = i),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: AppDims.s3),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Expanded(
-              child: Text(
-                context.tr.changeDue,
-                style: text.bodyMedium!.copyWith(color: colors.textSecondary),
-              ),
-            ),
-            AppAmount(
-              value: money(change),
-              unit: AppFormat.currency,
-              style: text.titleMedium!.copyWith(color: colors.textPrimary),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _ReceivedChip extends StatelessWidget {
-  const _ReceivedChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return Pressable(
-      onTap: onTap,
-      haptic: true,
-      child: AnimatedContainer(
-        duration: AppDims.medium,
-        curve: AppDims.ease,
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4 - 2),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? colors.cashTint : colors.surfaceSoft,
-          borderRadius: AppDims.borderPill,
-        ),
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.labelLarge!
-              .copyWith(
-                color: selected ? colors.cashInk : colors.textSecondary,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              )
-              .tabular,
-        ),
       ),
     );
   }
@@ -471,25 +348,13 @@ class _SplitSummary extends StatelessWidget {
               )
             else
               for (final p in state.splitParts)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        name(p),
-                        style: text.bodyMedium!.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      shiftMoney(Cents.parse(p.amount) ?? BigInt.zero),
-                      textDirection: TextDirection.ltr,
-                      style: text.bodyMedium!.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                AppAmountRow(
+                  label: name(p),
+                  value: shiftMoney(Cents.parse(p.amount) ?? BigInt.zero),
+                  amountStyle: text.bodyMedium!.copyWith(
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
             const SizedBox(height: AppDims.s2),
             Align(

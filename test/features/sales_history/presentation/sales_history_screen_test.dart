@@ -1,4 +1,5 @@
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/features/sales_history/domain/usecases/sales_history_usecase.dart';
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_history_bloc.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+import '../../../support/business_clock_registration.dart';
 
 class _UseCase extends Mock implements SalesHistoryUseCase {}
 
@@ -59,7 +61,11 @@ void main() {
     addTearDown(t.view.reset);
     final auth = _Auth();
     when(() => auth.state).thenReturn(const AuthState());
-    bloc = SalesHistoryBloc(useCase: useCase, changes: const Stream.empty());
+    bloc = SalesHistoryBloc(
+      clock: BusinessClock(timezone: () => null),
+      useCase: useCase,
+      changes: const Stream.empty(),
+    );
     addTearDown(bloc.close);
     await t.pumpWidget(
       MaterialApp(
@@ -84,6 +90,7 @@ void main() {
   }
 
   setUp(() => useCase = _UseCase());
+  useBusinessClock();
 
   testWidgets('lists sales grouped by day through lazy slivers', (t) async {
     final now = DateTime.now();

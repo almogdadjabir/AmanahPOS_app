@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_states.dart';
@@ -183,12 +185,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       );
     }
 
-    final now = DateTime.now();
-    bool isToday(DateTime? d) {
-      if (d == null) return false;
-      final l = d.toLocal();
-      return l.year == now.year && l.month == now.month && l.day == now.day;
-    }
+    final clock = getIt<BusinessClock>();
+    bool isToday(DateTime? d) => d != null && clock.daysAgo(d) == 0;
 
     final today = state.notifications.where((n) => isToday(n.createdAt));
     final earlier = state.notifications.where((n) => !isToday(n.createdAt));

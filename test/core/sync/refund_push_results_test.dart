@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:amana_pos/core/time/business_clock.dart';
 
 import 'package:amana_pos/core/sync/appliers/refund_applier.dart';
 import 'package:amana_pos/core/sync/appliers/sale_applier.dart';
@@ -33,7 +34,7 @@ void main() {
     q = LocalDashboardQueries(
       db: f.odb,
       notifier: f.notifier,
-      now: () => f.clock,
+      clock: BusinessClock(timezone: () => null, now: () => f.clock),
       tenantId: () => _biz,
       tenantChanges: tc.stream,
     );

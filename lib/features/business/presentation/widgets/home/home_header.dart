@@ -1,4 +1,6 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_format.dart';
 import 'package:amana_pos/features/dashboard/domain/entities/dashboard_summary.dart';
 import 'package:amana_pos/core/sync/sync_flags.dart';
@@ -47,7 +49,7 @@ class HomeHeader extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   homeDate(
-                    s?.today.date ?? DateTime.now().toIso8601String(),
+                    s?.today.date ?? getIt<BusinessClock>().today().iso,
                     locale,
                   ),
                   style: text.bodyMedium!.copyWith(

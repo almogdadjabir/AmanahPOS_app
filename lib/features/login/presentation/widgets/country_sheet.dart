@@ -1,12 +1,8 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_group.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
+import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:amana_pos/widgets/login_country.dart';
-import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/material.dart';
 
 String countryName(AppLocalizations tr, LoginCountry c) => switch (c) {
@@ -23,57 +19,20 @@ Future<LoginCountry?> showCountrySheet(
     context,
     builder: (ctx) {
       final tr = ctx.tr;
-      final colors = ctx.appColors;
-      final text = Theme.of(ctx).textTheme;
 
       return AppSheet(
         title: tr.countryTitle,
         keyboardSafe: false,
-        child: AppGroup(
+        child: AppSheetList(
           children: [
             for (final c in LoginCountry.values)
-              Pressable(
-                scale: 1,
+              AppSheetRow(
+                title: countryName(tr, c),
+                leading: Text(c.flag, style: const TextStyle(fontSize: 24)),
+                value: c.dialCode,
+                valueTextDirection: TextDirection.ltr,
+                selected: c == selected,
                 onTap: () => Navigator.of(ctx).pop(c),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppDims.s4,
-                    vertical: AppDims.s4,
-                  ),
-                  child: Row(
-                    children: [
-                      Text(c.flag, style: const TextStyle(fontSize: 24)),
-                      const SizedBox(width: AppDims.s3),
-                      Expanded(
-                        child: Text(
-                          countryName(tr, c),
-                          style: text.bodyLarge!.copyWith(
-                            fontSize: 17,
-                            color: colors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        c.dialCode,
-                        textDirection: TextDirection.ltr,
-                        style: text.bodyLarge!.copyWith(
-                          fontSize: 17,
-                          color: colors.textHint,
-                        ),
-                      ),
-                      SizedBox(
-                        width: 32,
-                        child: c == selected
-                            ? Icon(
-                                PhosphorIconsRegular.check,
-                                size: 20,
-                                color: colors.primary,
-                              )
-                            : null,
-                      ),
-                    ],
-                  ),
-                ),
               ),
           ],
         ),

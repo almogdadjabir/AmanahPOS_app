@@ -64,7 +64,6 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     on<OnProductsChanged>(_changed);
     on<OnProductCategorySelected>(_onCategorySelected);
     on<OnProductQuery>(_query);
-    on<OnProductsLoadAll>(_loadAll);
     on<OnCreateProductCategory>(_createCategory);
     on<OnLoadMoreProducts>(_loadMore);
     on<OnToggleProductLayout>(_toggleLayout);
@@ -200,12 +199,6 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
   /// SQLite holds the whole catalog: there is never a next page.
   Future<void> _loadMore(
     OnLoadMoreProducts event,
-    Emitter<ProductState> emit,
-  ) async {}
-
-  /// Kept for the Low / Out filters: the list already holds every product.
-  Future<void> _loadAll(
-    OnProductsLoadAll event,
     Emitter<ProductState> emit,
   ) async {}
 

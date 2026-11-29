@@ -17,6 +17,7 @@ import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_group.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
+import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -161,16 +162,17 @@ class _ReceiptViewState extends State<ReceiptView> {
               ),
               const SizedBox(height: AppDims.s5),
             ],
-            AppGroup(
+            AppSheetList(
+              dividerIndent: AppSheetList.iconIndent,
               children: [
                 _PrintRow(onPrint: _busy ? null : () => _print(doc)),
-                AppGroupRow(
+                AppSheetRow(
                   title: tr.rcShareImage,
                   icon: PhosphorIconsRegular.export,
                   tint: AppTint.success,
                   onTap: _busy ? null : () => _shareImage(doc),
                 ),
-                AppGroupRow(
+                AppSheetRow(
                   title: tr.rcSharePdf,
                   icon: PhosphorIconsRegular.export,
                   tint: AppTint.neutral,
@@ -215,7 +217,7 @@ class _PrintRow extends StatelessWidget {
       },
       builder: (context, state) {
         if (!state.hasSavedPrinter) {
-          return AppGroupRow(
+          return AppSheetRow(
             title: context.tr.printerSetUp,
             icon: PhosphorIconsRegular.printer,
             tint: AppTint.neutral,
@@ -225,11 +227,10 @@ class _PrintRow extends StatelessWidget {
           );
         }
         final isBusy = state.status.isBusy;
-        return AppGroupRow(
+        return AppSheetRow(
           title: isBusy ? state.status.label(context) : context.tr.rcPrint,
           icon: PhosphorIconsRegular.printer,
           tint: AppTint.brand,
-          showChevron: !isBusy,
           trailing: isBusy
               ? SizedBox(
                   width: 16,

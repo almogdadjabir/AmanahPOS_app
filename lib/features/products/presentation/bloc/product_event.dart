@@ -46,14 +46,6 @@ class OnProductQuery extends ProductEvent {
   List<Object?> get props => [search, inactiveOnly];
 }
 
-/// Kept for the Low / Out filters. The list is read from SQLite in full, so
-/// there is nothing left to load.
-class OnProductsLoadAll extends ProductEvent {
-  const OnProductsLoadAll();
-  @override
-  List<Object?> get props => [];
-}
-
 /// Creates a category (locally, outbox) from inside the product form. The
 /// new category shows in [ProductState.categories] and is handed back
 /// through [completer] (null on failure).

@@ -18,11 +18,9 @@ abstract class DashboardLocalDataSource {
     required String date,
   });
 
-  /// Timezone and currency the server last reported for [businessId]
-  /// (from the cached remote summary); nulls when never fetched.
-  Future<({String? timezone, String? currency})> lastKnownMeta({
-    String? businessId,
-  });
+  /// Currency the server last reported for [businessId] (from the cached
+  /// remote summary); null when never fetched.
+  Future<String?> lastKnownCurrency({String? businessId});
 }
 
 class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
@@ -86,31 +84,21 @@ class DashboardLocalDataSourceImpl implements DashboardLocalDataSource {
   }
 
   @override
-  Future<({String? timezone, String? currency})> lastKnownMeta({
-    String? businessId,
-  }) async {
+  Future<String?> lastKnownCurrency({String? businessId}) async {
     try {
       final db = await offlineDb.database;
-      if (!await _tableExists(db, _cacheTable)) {
-        return (timezone: null, currency: null);
-      }
+      if (!await _tableExists(db, _cacheTable)) return null;
       final rows = await db.query(
         _cacheTable,
-        columns: ['json', 'currency'],
+        columns: ['currency'],
         where: businessId == null ? null : 'business_id = ?',
         whereArgs: businessId == null ? null : [businessId],
         orderBy: 'cached_at DESC',
         limit: 1,
       );
-      if (rows.isEmpty) return (timezone: null, currency: null);
-      final decoded = jsonDecode(rows.first['json'].toString());
-      final tz = decoded is Map ? decoded['timezone']?.toString() : null;
-      return (
-        timezone: (tz == null || tz.isEmpty) ? null : tz,
-        currency: rows.first['currency']?.toString(),
-      );
+      return rows.isEmpty ? null : rows.first['currency']?.toString();
     } catch (_) {
-      return (timezone: null, currency: null);
+      return null;
     }
   }
 

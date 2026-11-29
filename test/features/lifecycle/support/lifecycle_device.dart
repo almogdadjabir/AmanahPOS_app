@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'dart:io';
 import 'dart:math';
 
@@ -169,7 +170,7 @@ class LifecycleDevice {
     dashboard = LocalDashboardQueries(
       db: odb,
       notifier: notifier,
-      now: clock.now,
+      clock: BusinessClock(timezone: () => kTz, now: clock.now),
       tenantId: () => kBiz,
     );
     engine = SyncEngine(
@@ -349,9 +350,8 @@ class LifecycleDevice {
   };
 
   /// First value of the live "today" dashboard stream (what Home renders).
-  Future<DashboardSummary> todayDashboard() => dashboard
-      .watchToday(shopId: kShop, timezone: kTz, businessId: kBiz)
-      .first;
+  Future<DashboardSummary> todayDashboard() =>
+      dashboard.watchToday(shopId: kShop, businessId: kBiz).first;
 
   Future<DashboardSummary> dayDashboard(BusinessDay day) => dashboard
       .watchDay(day: day, shopId: kShop, timezone: kTz, businessId: kBiz)
