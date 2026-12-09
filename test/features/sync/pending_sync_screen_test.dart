@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/core/sync/outbox/outbox_entry.dart';
+import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/core/sync/sync_engine.dart';
 import 'package:amana_pos/features/sync/presentation/bloc/sync_badge_cubit.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
@@ -59,6 +61,7 @@ void main() {
 
   Widget wrap(PendingSyncBloc bloc, {Locale locale = const Locale('en')}) =>
       MaterialApp(
+        navigatorKey: Constants.navigatorKey,
         theme: AppTheme.light,
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -140,6 +143,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 100));
       expect(find.textContaining(text), findsOneWidget);
+      GlobalSnackBar.dismiss();
       await states.close();
       await t.pumpWidget(const SizedBox());
     }

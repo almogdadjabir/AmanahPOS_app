@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart' hide BusinessStatus;
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/services/image/app_image_picker.dart';
@@ -5,15 +6,9 @@ import 'package:amana_pos/common/widgets/image_upload_box.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
-import 'package:amana_pos/features/business/presentation/widgets/settings/business_form_parts.dart';
 import 'package:amana_pos/features/business/presentation/widgets/settings/business_helpers.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -202,7 +197,7 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final fallback = context.select<AuthBloc, BusinessData?>(
       (b) => b.state.defaultBusiness,
@@ -213,28 +208,22 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
     if (business != null) _load(business);
     final id = business?.id;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: BizNavBar(
-          backLabel: tr.mrSettings,
-          trailing: BizNavText(
-            label: tr.save,
-            busy: _saving,
-            onTap: id != null && _canSave ? () => _save(id) : null,
-          ),
-        ),
-        child: NavBarScrollInset(
-          child: business == null
-              ? Center(child: CircularProgressIndicator(color: colors.primary))
-              : _form(context, business),
-        ),
+    return DsPage.pushed(
+      title: tr.bsTitle,
+      trailing: DsButton.primary(
+        label: tr.save,
+        size: DsButtonSize.md,
+        isLoading: _saving,
+        onPressed: id != null && _canSave ? () => _save(id) : null,
       ),
+      child: business == null
+          ? Center(child: DsSpinner(color: ds.brand.brandBackgroundPrimary))
+          : _form(context, business),
     );
   }
 
   Widget _form(BuildContext context, BusinessData business) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final shopCount = business.shopCount ?? business.shops?.length ?? 0;
 
@@ -245,15 +234,15 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(
-        AppDims.s4,
-        0,
-        AppDims.s4,
-        AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
+        ds.space.md,
+        MediaQuery.paddingOf(context).top,
+        ds.space.md,
+        ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ds.space.lg,
         children: [
-          AppLargeTitle(title: tr.bsTitle),
           ImageUploadBox(
             pickedImage: _pickedLogo,
             imageUrl: business.logo,
@@ -261,49 +250,41 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
             subtitle: tr.bsLogoHint,
             onChanged: (image) => setState(() => _pickedLogo = image),
           ),
-          const SizedBox(height: AppDims.s4),
-          AppFormGroup(
+          DsFormGroup(
             children: [
-              AppFormRow(
-                child: Row(
-                  children: [
-                    BizRequiredLabel(tr.bsName),
-                    const SizedBox(width: AppDims.s2),
-                    Expanded(
-                      child: AppRowTextField(
-                        controller: _nameCtrl,
-                        hint: tr.bsName,
-                        textCapitalization: TextCapitalization.words,
-                      ),
-                    ),
-                  ],
+              DsFormRow(
+                label: '${tr.bsName} *',
+                child: DsRowTextField(
+                  controller: _nameCtrl,
+                  hint: tr.bsName,
+                  textCapitalization: TextCapitalization.words,
                 ),
               ),
-              AppFormRow(
+              DsFormRow(
                 label: tr.bsPhone,
-                child: AppRowTextField(
+                child: DsRowTextField(
                   controller: _phoneCtrl,
                   hint: tr.optional,
-                  numeric: true,
+                  isNumeric: true,
                   keyboardType: TextInputType.phone,
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
                   ],
                 ),
               ),
-              AppFormRow(
+              DsFormRow(
                 label: tr.bsEmail,
-                child: AppRowTextField(
+                child: DsRowTextField(
                   controller: _emailCtrl,
                   hint: tr.optional,
-                  numeric: true,
+                  isNumeric: true,
                   keyboardType: TextInputType.emailAddress,
                   textCapitalization: TextCapitalization.none,
                 ),
               ),
-              AppFormRow(
+              DsFormRow(
                 label: tr.bsAddress,
-                child: AppRowTextField(
+                child: DsRowTextField(
                   controller: _addressCtrl,
                   hint: tr.optional,
                   textInputAction: TextInputAction.done,
@@ -312,49 +293,43 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 22),
-          AppFormGroup(
+          DsFormGroup(
             header: tr.bsShops,
             children: [
-              AppFormRow(
+              DsFormRow(
                 label: tr.bsShops,
-                chevron: true,
+                hasChevron: true,
                 onTap: () => Navigator.of(
                   context,
                 ).pushNamed(RouteStrings.shopManagementScreen),
-                child: Text(
-                  tr.bsShopsCount(shopCount),
-                  textAlign: TextAlign.end,
-                  style: TextStyle(fontSize: 17, color: colors.textSecondary),
-                ),
+                child: DsRowValue(tr.bsShopsCount(shopCount)),
               ),
             ],
           ),
-          const SizedBox(height: 22),
-          AppFormGroup(
+          DsFormGroup(
             header: tr.bsTax,
             footer: _taxOn ? tr.bsTaxFootOn : tr.bsTaxFootOff,
             children: [
-              AppSwitchRow(
+              DsSwitchRow(
                 title: tr.bsChargeTax,
                 value: _taxOn,
                 onChanged: (v) => setState(() => _taxOn = v),
               ),
               if (_taxOn) ...[
-                AppFormRow(
+                DsFormRow(
                   label: tr.bsTaxName,
-                  child: AppRowTextField(
+                  child: DsRowTextField(
                     controller: _taxNameCtrl,
                     hint: 'VAT',
                     textCapitalization: TextCapitalization.characters,
                   ),
                 ),
-                AppFormRow(
+                DsFormRow(
                   label: tr.bsTaxRate,
-                  child: AppRowTextField(
+                  child: DsRowTextField(
                     controller: _taxRateCtrl,
                     hint: '0',
-                    numeric: true,
+                    isNumeric: true,
                     suffix: '%',
                     textInputAction: TextInputAction.done,
                     inputFormatters: [
@@ -362,7 +337,7 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
                     ],
                   ),
                 ),
-                AppSwitchRow(
+                DsSwitchRow(
                   title: tr.bsTaxInclusive,
                   value: _inclusive,
                   onChanged: (v) => setState(() => _inclusive = v),

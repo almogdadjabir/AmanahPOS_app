@@ -1,11 +1,8 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/inventory/data/models/responses/expiry_alert_response_dto.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 
 class ExpiryAlertCard extends StatelessWidget {
   final ExpiryAlertData item;
@@ -14,133 +11,75 @@ class ExpiryAlertCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final tr = context.tr;
     final expired = item.isExpiredSafe;
+    final statusColor = expired
+        ? ds.color.systemNegativeForegroundPrimary
+        : ds.color.systemWarningForegroundPrimary;
+    final shop = item.shopName?.trim();
 
-    final statusColor = expired ? colors.danger : colors.warning;
-
-    final statusLabel = expired
-        ? context.tr.invExpiryExpired
-        : context.tr.invExpiryExpiringSoon;
-
-    final statusIcon = expired
-        ? PhosphorIconsRegular.warningCircle
-        : PhosphorIconsRegular.warning;
-
-    return Container(
-      padding: const EdgeInsets.all(AppDims.s4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppDims.rLg),
-        border: Border.all(color: colors.border),
-      ),
+    return DsSurface(
+      level: DsSurfaceLevel.elevated,
+      padding: EdgeInsets.all(ds.space.md),
+      radius: DsRadius.xl,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        spacing: ds.space.sm,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: statusColor.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(AppDims.rMd),
-            ),
-            child: Icon(statusIcon, color: statusColor, size: 26),
+          DsBeautifulIcon(
+            expired
+                ? PhosphorIconsRegular.warningCircle
+                : PhosphorIconsRegular.warning,
+            tone: expired
+                ? DsBeautifulIconTone.negative
+                : DsBeautifulIconTone.warning,
           ),
-
-          const SizedBox(width: AppDims.s3),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: ds.space.xs2,
               children: [
-                Text(
-                  item.productName ?? context.tr.product,
+                DsText.headline(
+                  item.productName ?? tr.product,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bs600(context).copyWith(
-                    fontWeight: FontWeight.w900,
-                    color: colors.textPrimary,
-                  ),
                 ),
-
-                const SizedBox(height: 5),
-
-                if (item.shopName?.trim().isNotEmpty == true) ...[
+                if (shop != null && shop.isNotEmpty)
                   Row(
+                    spacing: ds.space.xs2,
                     children: [
-                      Icon(
+                      DsIcon(
                         PhosphorIconsRegular.storefront,
-                        size: 15,
-                        color: colors.textHint,
+                        size: ds.space(15),
+                        color: ds.color.globalForegroundTertiary,
                       ),
-                      const SizedBox(width: 5),
                       Expanded(
-                        child: Text(
-                          item.shopName!.trim(),
+                        child: DsText.footnote(
+                          shop,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.bs200(context).copyWith(
-                            color: colors.textSecondary,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          color: ds.color.globalForegroundSecondary,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 5),
-                ],
-
-                Text(
+                DsText.footnote(
                   _expiryLabel(context),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bs200(
-                    context,
-                  ).copyWith(color: statusColor, fontWeight: FontWeight.w800),
+                  color: statusColor,
                 ),
-
-                const SizedBox(height: AppDims.s2),
-
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppDims.s2,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    statusLabel,
-                    style: AppTextStyles.bs100(
-                      context,
-                    ).copyWith(color: statusColor, fontWeight: FontWeight.w900),
-                  ),
+                DsBadge.textBasic(
+                  expired ? tr.invExpiryExpired : tr.invExpiryExpiringSoon,
                 ),
               ],
             ),
           ),
-
-          const SizedBox(width: AppDims.s3),
-
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                _formatQty(item.qty),
-                style: AppTextStyles.bs600(context).copyWith(
-                  fontWeight: FontWeight.w900,
-                  color: statusColor,
-                  height: 1,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                context.tr.qty,
-                style: AppTextStyles.bs200(
-                  context,
-                ).copyWith(color: colors.textHint, fontWeight: FontWeight.w800),
-              ),
+              DsText.title3(_formatQty(item.qty), color: statusColor),
+              DsText.footnote(tr.qty, color: ds.color.globalForegroundTertiary),
             ],
           ),
         ],
@@ -157,15 +96,8 @@ class ExpiryAlertCard extends StatelessWidget {
     final days = item.calculatedExpiresInDays;
 
     if (days == null) return formatted;
-
-    if (days < 0) {
-      return '$formatted · ${tr.exExpiredAgo(-days)}';
-    }
-
-    if (days == 0) {
-      return '$formatted · ${tr.exToday}';
-    }
-
+    if (days < 0) return '$formatted · ${tr.exExpiredAgo(-days)}';
+    if (days == 0) return '$formatted · ${tr.exToday}';
     return '$formatted · ${tr.exInDays(days)}';
   }
 

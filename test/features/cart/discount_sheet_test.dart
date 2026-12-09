@@ -2,7 +2,7 @@ import 'package:amana_pos/features/cart/presentation/discount_sheet.dart';
 import 'package:amana_pos/features/pos/domain/cart_discount.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
-import 'package:amana_pos/widgets/app_button.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -56,12 +56,12 @@ void main() {
     t,
   ) async {
     await open(t);
-    expect(t.widget<AppButton>(find.byType(AppButton)).onPressed, isNull);
+    expect(t.widget<DsButton>(find.byType(DsButton).last).onPressed, isNull);
     await t.enterText(find.byType(TextField), '10');
     await t.pump();
     expect(find.text('New total 18.00'), findsOneWidget);
     expect(find.text('Apply 10% off'), findsOneWidget);
-    await t.tap(find.byType(AppButton));
+    await t.tap(find.byType(DsButton).last);
     await t.pumpAndSettle();
     expect(closed, isTrue);
     expect(result!.discount, const CartDiscount.percent('10'));
@@ -72,7 +72,7 @@ void main() {
     await t.enterText(find.byType(TextField), '120');
     await t.pump();
     expect(find.text('A percent cannot be more than 100.'), findsOneWidget);
-    expect(t.widget<AppButton>(find.byType(AppButton)).onPressed, isNull);
+    expect(t.widget<DsButton>(find.byType(DsButton).last).onPressed, isNull);
   });
 
   testWidgets('amount above the base is refused, a fair one is accepted', (
@@ -90,7 +90,7 @@ void main() {
     await t.enterText(find.byType(TextField), '5');
     await t.pump();
     expect(find.text('Apply 5.00 off'), findsOneWidget);
-    await t.tap(find.byType(AppButton));
+    await t.tap(find.byType(DsButton).last);
     await t.pumpAndSettle();
     expect(result!.discount, const CartDiscount.amount('5'));
   });

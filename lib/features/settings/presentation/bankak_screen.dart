@@ -1,16 +1,11 @@
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/settings/data/models/update_profile_request_dto.dart';
 import 'package:amana_pos/features/settings/presentation/bloc/settings_bloc.dart';
-import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Set up, change or remove the Bankak account used for Bankak sales.
@@ -101,100 +96,64 @@ class _BankakScreenState extends State<BankakScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: SettingsNavBar(
-          backLabel: tr.mrSettings,
-          actionLabel: tr.save,
-          onAction: _canSave ? () => _submit(_ctrl.text.trim()) : null,
-          saving: _saving,
+    return DsPage.pushed(
+      title: tr.bkTitle,
+      trailing: DsButton.primary(
+        label: tr.save,
+        size: DsButtonSize.md,
+        isLoading: _saving,
+        onPressed: _canSave && !_saving
+            ? () => _submit(_ctrl.text.trim())
+            : null,
+      ),
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(
+          ds.space.md,
+          MediaQuery.paddingOf(context).top + ds.space.md,
+          ds.space.md,
+          ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
         ),
-        child: NavBarScrollInset(
-          child: SingleChildScrollView(
-            clipBehavior: Clip.none,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.fromLTRB(
-              AppDims.s4,
-              0,
-              AppDims.s4,
-              AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.xl,
+          children: [
+            DsFormGroup(
+              footer: tr.bkFoot,
               children: [
-                AppLargeTitle(title: tr.bkTitle),
-                AppFormGroup(
-                  footer: tr.bkFoot,
-                  children: [
-                    AppFormRow(
-                      child: Row(
-                        children: [
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(minWidth: 104),
-                            child: Text.rich(
-                              TextSpan(
-                                text: tr.bkAccountNumber,
-                                children: [
-                                  TextSpan(
-                                    text: '*',
-                                    style: TextStyle(color: colors.danger),
-                                  ),
-                                ],
-                              ),
-                              maxLines: 1,
-                              softWrap: false,
-                              style: TextStyle(
-                                fontSize: 17,
-                                color: colors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: AppDims.s2),
-                          Expanded(
-                            child: AppRowTextField(
-                              controller: _ctrl,
-                              hint: '1234 5678',
-                              numeric: true,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                                LengthLimitingTextInputFormatter(20),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                if (_has) ...[
-                  const SizedBox(height: 22),
-                  AppFormGroup(
-                    children: [
-                      AppFormRow(
-                        onTap: _saving ? null : () => _submit(''),
-                        child: Center(
-                          child: Text(
-                            tr.bkRemove,
-                            style: TextStyle(
-                              fontSize: 17,
-                              height: 1.3,
-                              fontWeight: FontWeight.w500,
-                              color: colors.danger,
-                            ),
-                          ),
-                        ),
-                      ),
+                DsFormRow(
+                  label: '${tr.bkAccountNumber} *',
+                  child: DsRowTextField(
+                    controller: _ctrl,
+                    hint: '1234 5678',
+                    isNumeric: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(20),
                     ],
                   ),
-                ],
+                ),
               ],
             ),
-          ),
+            if (_has)
+              DsFormGroup(
+                children: [
+                  DsFormRow(
+                    onTap: _saving ? null : () => _submit(''),
+                    child: Center(
+                      child: DsText.body(
+                        tr.bkRemove,
+                        color: ds.color.systemNegativeForegroundPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
         ),
       ),
     );

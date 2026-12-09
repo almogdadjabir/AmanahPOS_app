@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/reports_share/widgets/report_widgets.dart';
 import 'package:amana_pos/features/reports_share/widgets/scrub_bar_chart.dart';
@@ -6,12 +7,7 @@ import 'package:amana_pos/features/sales_history/domain/report_analysis.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_text.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/sales_overview.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 /// "What stood out": two or three sentences worked out on the phone.
@@ -40,7 +36,7 @@ class SalesInsightsCard extends StatelessWidget {
     );
     if (lines.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s3),
+      padding: EdgeInsets.only(top: context.ds.space.sm),
       child: ReportCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,13 +64,20 @@ class SalesPaymentsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final c = context.appColors;
+    final ds = context.ds;
+    final c = ds.color;
     double v(PaymentMethodBreakdown p) => money ? p.amount : p.count.toDouble();
     final all = [...report.paymentMethods]
       ..sort((a, b) => v(b).compareTo(v(a)));
     final total = all.fold<double>(0, (a, p) => a + v(p));
     if (total <= 0) return const SizedBox.shrink();
-    final palette = [c.primary, c.warning, c.info, c.success, c.danger];
+    final palette = [
+      ds.brand.brandBackgroundPrimary,
+      c.accentOrangeBackgroundPrimary,
+      c.systemInfoBackgroundPrimary,
+      c.systemPositiveBackgroundPrimary,
+      c.systemNegativeBackgroundPrimary,
+    ];
     final shown = all.length > 5 ? all.take(4).toList() : all;
     final rest = all.length > 5
         ? all.skip(4).toList()
@@ -98,12 +101,12 @@ class SalesPaymentsCard extends StatelessWidget {
               : '${rest.fold<int>(0, (a, p) => a + p.count)}',
           percentText: share(restSum),
           fraction: restSum / total,
-          color: c.textHint,
+          color: c.globalForegroundTertiary,
         ),
     ];
     final unit = report.currency.isEmpty ? tr.shUnit : report.currency;
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s3),
+      padding: EdgeInsets.only(top: context.ds.space.sm),
       child: ReportCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,7 +144,7 @@ class SalesBestSellersCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
+    final ds = context.ds;
     if (report.topProducts.isEmpty) return const SizedBox.shrink();
     final rows = sortProducts(
       report.topProducts,
@@ -150,7 +153,7 @@ class SalesBestSellersCard extends StatelessWidget {
     double v(SalesTopProduct p) => money ? p.grossAmount : p.quantitySold;
     final maxV = v(rows.first);
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s3),
+      padding: EdgeInsets.only(top: context.ds.space.sm),
       child: ReportCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,27 +171,24 @@ class SalesBestSellersCard extends StatelessWidget {
                 sub: money ? tr.rpSold(saleQty(p.quantitySold)) : null,
                 fraction: maxV <= 0 ? 0 : v(p) / maxV,
               ),
-            const SizedBox(height: AppDims.s2),
-            Pressable(
-              onTap: onSeeAll,
+            DsGap.v(ds.space.xs),
+            DsPressable(
+              onPressed: onSeeAll,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppDims.s2),
+                padding: EdgeInsets.symmetric(vertical: ds.space.xs),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
+                      child: DsText.subheadline(
                         tr.rpSeeAllProducts,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: colors.primary,
-                        ),
+                        color: ds.brand.brandForegroundPrimary,
                       ),
                     ),
-                    DirectionalIcon(
-                      icon: PhosphorIconsRegular.caretRight,
+                    DsIcon(
+                      PhosphorIconsRegular.caretRight,
                       size: 16,
-                      color: colors.primary,
+                      color: ds.brand.brandForegroundPrimary,
+                      mirrorInRtl: true,
                     ),
                   ],
                 ),
@@ -221,7 +221,7 @@ class SalesCategoriesCard extends StatelessWidget {
     final top = rows.take(5).toList();
     final maxV = v(top.first);
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s3),
+      padding: EdgeInsets.only(top: context.ds.space.sm),
       child: ReportCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -266,7 +266,7 @@ class SalesPeakHoursCard extends StatelessWidget {
     final p = peakHour(report, money: money);
     if (p == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s3),
+      padding: EdgeInsets.only(top: context.ds.space.sm),
       child: ReportCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,7 +282,7 @@ class SalesPeakHoursCard extends StatelessWidget {
             ScrubBarChart(
               values: values,
               highlight: p.hour,
-              height: 120,
+              height: context.ds.space(120),
               axisLabels: {
                 for (final h in [0, 6, 12, 18, 23]) h: hourLabel(locale, h),
               },
@@ -328,7 +328,7 @@ class SalesDayOfWeekCard extends StatelessWidget {
     }
     if (values[peak] <= 0) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s3),
+      padding: EdgeInsets.only(top: context.ds.space.sm),
       child: ReportCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,7 +342,7 @@ class SalesDayOfWeekCard extends StatelessWidget {
             ScrubBarChart(
               values: values,
               highlight: peak,
-              height: 110,
+              height: context.ds.space(110),
               axisLabels: {
                 for (var i = 0; i < 7; i++)
                   i: DateFormat.E(locale).format(dayOf(i + 1)),

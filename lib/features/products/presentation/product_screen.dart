@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
@@ -10,16 +11,8 @@ import 'package:amana_pos/features/products/presentation/widgets/product_swipe_a
 import 'package:amana_pos/features/products/presentation/widgets/products_filter_bar.dart';
 import 'package:amana_pos/features/products/presentation/widgets/products_states.dart';
 import 'package:amana_pos/features/products/presentation/widgets/sliver_product_collection.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/app_search_field.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -32,7 +25,8 @@ class ProductsScreen extends StatefulWidget {
 }
 
 class _ProductsScreenState extends State<ProductsScreen> {
-  final ScrollController _scrollCtrl = ScrollController();
+  ScrollController? _scrollCtrl;
+  final ScrollController _pushedCtrl = ScrollController();
   final TextEditingController _searchCtrl = TextEditingController();
 
   Timer? _searchDebounce;
@@ -50,23 +44,31 @@ class _ProductsScreenState extends State<ProductsScreen> {
     if (_initialized) return;
     _initialized = true;
     context.read<ProductBloc>().add(const OnProductInitial());
-    _scrollCtrl.addListener(_onScroll);
   }
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
     _loadMoreDebounce?.cancel();
-    _scrollCtrl.removeListener(_onScroll);
-    _scrollCtrl.dispose();
+    _scrollCtrl?.removeListener(_onScroll);
+    _pushedCtrl.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
 
   // ---- loading -----------------------------------------------------------
 
+  /// The page owns the scroll controller (its title fades into the bar as the
+  /// large title scrolls away); load-more listens to the same one.
+  void _bindScroll(ScrollController controller) {
+    if (identical(_scrollCtrl, controller)) return;
+    _scrollCtrl?.removeListener(_onScroll);
+    _scrollCtrl = controller..addListener(_onScroll);
+  }
+
   void _onScroll() {
-    if (!_scrollCtrl.hasClients) return;
+    final ctrl = _scrollCtrl;
+    if (ctrl == null || !ctrl.hasClients) return;
     if (_queryActive) return;
 
     final state = context.read<ProductBloc>().state;
@@ -77,7 +79,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     }
     if (_isRequestingMore) return;
 
-    final position = _scrollCtrl.position;
+    final position = ctrl.position;
     if (position.pixels < position.maxScrollExtent - 260) return;
 
     _isRequestingMore = true;
@@ -174,7 +176,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final tr = context.tr;
     final isRestaurant = context.select<AuthBloc, bool>(
       (b) => b.state.permissions.isRestaurant,
     );
@@ -183,38 +186,50 @@ class _ProductsScreenState extends State<ProductsScreen> {
     );
     final viewBottom = MediaQuery.viewPaddingOf(context).bottom;
     final bottomInset = widget.isWithAppbar
-        ? viewBottom + 24
-        : NavShell.contentHeight + viewBottom + 20;
+        ? viewBottom + ds.space.xl
+        : NavShell.contentHeight + viewBottom + ds.space.lg;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: _NavBar(
-          showBack: widget.isWithAppbar,
-          onAdd: canEditCatalog ? () => openProductForm(context) : null,
+    final actions = _PageActions(
+      onAdd: canEditCatalog ? () => openProductForm(context) : null,
+    );
+
+    Widget body(BuildContext context, ScrollController controller) {
+      _bindScroll(controller);
+      return BlocBuilder<ProductBloc, ProductState>(
+        buildWhen: (prev, curr) =>
+            prev.productStatus != curr.productStatus ||
+            prev.products != curr.products ||
+            prev.categories != curr.categories ||
+            prev.selectedCategoryId != curr.selectedCategoryId ||
+            prev.isGrid != curr.isGrid ||
+            prev.hasMorePages != curr.hasMorePages ||
+            prev.queryStatus != curr.queryStatus ||
+            prev.queryResults != curr.queryResults ||
+            prev.syncMarks != curr.syncMarks,
+        builder: (context, state) => _body(
+          context,
+          state,
+          isRestaurant,
+          bottomInset,
+          canEditCatalog,
+          controller,
         ),
-        child: NavBarScrollInset(
-          child: BlocBuilder<ProductBloc, ProductState>(
-            buildWhen: (prev, curr) =>
-                prev.productStatus != curr.productStatus ||
-                prev.products != curr.products ||
-                prev.categories != curr.categories ||
-                prev.selectedCategoryId != curr.selectedCategoryId ||
-                prev.isGrid != curr.isGrid ||
-                prev.hasMorePages != curr.hasMorePages ||
-                prev.queryStatus != curr.queryStatus ||
-                prev.queryResults != curr.queryResults ||
-                prev.syncMarks != curr.syncMarks,
-            builder: (context, state) => _body(
-              context,
-              state,
-              isRestaurant,
-              bottomInset,
-              canEditCatalog,
-            ),
-          ),
-        ),
-      ),
+      );
+    }
+
+    if (widget.isWithAppbar) {
+      // Pushed from another screen: back button, large title in the content.
+      return DsPage.pushed(
+        title: tr.navProducts,
+        showTitle: false,
+        trailing: actions,
+        child: Builder(builder: (context) => body(context, _pushedCtrl)),
+      );
+    }
+    return DsPage.tab(
+      title: tr.navProducts,
+      trailing: actions,
+      bodyBuilder: body,
     );
   }
 
@@ -224,9 +239,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
     bool isRestaurant,
     double bottomInset,
     bool canEditCatalog,
+    ScrollController controller,
   ) {
     final tr = context.tr;
-    final colors = context.appColors;
+    final ds = context.ds;
     final filtersActive = _inactiveOn || state.selectedCategoryId != null;
 
     final queryLoading =
@@ -305,7 +321,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
     return CustomScrollView(
       clipBehavior: Clip.none,
-      controller: _scrollCtrl,
+      controller: controller,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
@@ -313,25 +329,33 @@ class _ProductsScreenState extends State<ProductsScreen> {
       slivers: [
         CupertinoSliverRefreshControl(onRefresh: _refresh),
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+          padding: EdgeInsets.fromLTRB(
+            ds.space.md,
+            MediaQuery.paddingOf(context).top,
+            ds.space.md,
+            0,
+          ),
           sliver: SliverToBoxAdapter(
-            child: AppLargeTitle(title: tr.navProducts, subtitle: subtitle),
+            child: DsLargeTitle(title: tr.navProducts, subtitle: subtitle),
           ),
         ),
         if (showControls) ...[
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+            padding: EdgeInsets.symmetric(horizontal: ds.space.md),
             sliver: SliverToBoxAdapter(
-              child: AppSearchField(
+              child: DsSearchField(
                 controller: _searchCtrl,
-                hint: tr.pcSearchHint,
+                placeholder: tr.pcSearchHint,
                 onChanged: _onSearchChanged,
                 onSubmitted: (_) {
                   _searchDebounce?.cancel();
                   _dispatchQuery();
                 },
-                actionIcon: PhosphorIconsRegular.scan,
-                onAction: _scan,
+                trailing: DsButton.ghost(
+                  icon: PhosphorIconsRegular.scan,
+                  semanticLabel: tr.pcSearchHint,
+                  onPressed: _scan,
+                ),
               ),
             ),
           ),
@@ -339,7 +363,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
             pinned: false,
             floating: true,
             delegate: ProductsFilterHeaderDelegate(
-              background: colors.background,
+              background: ds.color.globalBackgroundBase,
               child: ProductsFilterBar(
                 filters: _filters(state),
                 onCategory: _pickCategory,
@@ -350,9 +374,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
         ],
         SliverPadding(
           padding: EdgeInsets.fromLTRB(
-            AppDims.s4,
-            showControls ? 2 : AppDims.s2,
-            AppDims.s4,
+            ds.space.md,
+            showControls ? ds.space.xs2 : ds.space.xs,
+            ds.space.md,
             loadingMore ? 0 : bottomInset,
           ),
           sliver: sliverContent ?? SliverToBoxAdapter(child: content),
@@ -360,16 +384,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
         if (loadingMore)
           SliverPadding(
             padding: EdgeInsets.only(bottom: bottomInset),
-            sliver: const SliverToBoxAdapter(
+            sliver: SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: AppDims.s5),
-                child: Center(
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                ),
+                padding: EdgeInsets.symmetric(vertical: ds.space.xl),
+                child: const Center(child: DsSpinner()),
               ),
             ),
           ),
@@ -378,77 +396,46 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 }
 
-class _NavBar extends StatelessWidget {
-  final bool showBack;
-
+/// Trailing actions of the page bar: layout toggle and (owners/managers) add.
+class _PageActions extends StatelessWidget {
   /// Null hides the add button (cashier).
   final VoidCallback? onAdd;
 
-  const _NavBar({required this.showBack, required this.onAdd});
+  const _PageActions({required this.onAdd});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
-    return SizedBox(
-      height: 44,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            if (showBack)
-              Pressable(
-                onTap: () => Navigator.of(context).maybePop(),
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: DirectionalIcon(
-                    icon: PhosphorIconsRegular.caretLeft,
-                    size: 24,
-                    color: colors.primary,
-                  ),
-                ),
-              ),
-            const Spacer(),
-            BlocSelector<ProductBloc, ProductState, bool>(
-              selector: (s) => s.isGrid,
-              builder: (context, isGrid) => Pressable(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  context.read<ProductBloc>().add(
-                    const OnToggleProductLayout(),
-                  );
-                },
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(
-                    isGrid
-                        ? PhosphorIconsRegular.list
-                        : PhosphorIconsRegular.squaresFour,
-                    size: 22,
-                    color: colors.primary,
-                  ),
-                ),
-              ),
-            ),
-            if (onAdd != null)
-              Pressable(
-                key: const ValueKey('products-add'),
-                onTap: onAdd,
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(
-                    PhosphorIconsRegular.plus,
-                    size: 26,
-                    color: colors.primary,
-                  ),
-                ),
-              ),
-          ],
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        BlocSelector<ProductBloc, ProductState, bool>(
+          selector: (s) => s.isGrid,
+          builder: (context, isGrid) => DsButton.neutral(
+            icon: isGrid
+                ? PhosphorIconsRegular.list
+                : PhosphorIconsRegular.squaresFour,
+            semanticLabel: context.tr.navProducts,
+            size: DsButtonSize.md,
+            isElevated: true,
+            onPressed: () {
+              HapticFeedback.selectionClick();
+              context.read<ProductBloc>().add(const OnToggleProductLayout());
+            },
+          ),
         ),
-      ),
+        if (onAdd != null) ...[
+          DsGap.h(ds.space.xs),
+          DsButton.primary(
+            key: const ValueKey('products-add'),
+            icon: PhosphorIconsBold.plus,
+            semanticLabel: context.tr.pcAddProduct,
+            size: DsButtonSize.md,
+            onPressed: onAdd,
+          ),
+        ],
+      ],
     );
   }
 }

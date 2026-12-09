@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart' hide BusinessStatus;
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
@@ -5,8 +6,7 @@ import 'package:amana_pos/features/business/data/models/responses/business_respo
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
 import 'package:amana_pos/features/business/presentation/shop_form_screen.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_confirm_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The business this owner works on: the loaded list first, then the default
@@ -65,11 +65,13 @@ Future<bool> setShopActive(
       : tr.shop;
 
   if (!active) {
-    final confirmed = await showAppConfirmSheet(
+    final confirmed = await showDsConfirmSheet(
       context,
       title: tr.shDeactivateTitle(name),
       message: tr.shDeactivateBody,
       confirmLabel: tr.shDeactivateAction,
+      cancelLabel: tr.cancel,
+      isDestructive: true,
     );
     if (!confirmed) return false;
   }

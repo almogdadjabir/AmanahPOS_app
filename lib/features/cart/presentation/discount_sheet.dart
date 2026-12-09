@@ -1,14 +1,9 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/cart/presentation/discount_preset_chips.dart';
 import 'package:amana_pos/features/pos/domain/cart_discount.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_segmented.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// What the sheet gives back: [discount] null means "remove it". The sheet
 /// itself returns null when it is cancelled.
@@ -25,7 +20,7 @@ Future<DiscountChoice?> showDiscountSheet(
   String? subtitle,
   required BigInt baseCents,
   CartDiscount? initial,
-}) => showAppSheet<DiscountChoice>(
+}) => showDsSheet<DiscountChoice>(
   context,
   builder: (_) => DiscountSheet(
     title: title,
@@ -84,14 +79,13 @@ class _DiscountSheetState extends State<DiscountSheet> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final problem = _typed.isEmpty ? null : _problem;
 
     String? line;
-    Color? fg;
-    Color? bg;
+    var isError = false;
     if (problem != null) {
+      isError = true;
       line = switch (problem) {
         DiscountProblem.notANumber || DiscountProblem.zero => tr.dcErrNumber,
         DiscountProblem.overBase =>
@@ -99,13 +93,9 @@ class _DiscountSheetState extends State<DiscountSheet> {
               ? tr.dcErrPercent
               : tr.dcErrAmount(shiftMoney(widget.baseCents)),
       };
-      fg = colors.danger;
-      bg = colors.dangerContainer;
     } else if (_ready) {
       final cut = _make().cutOf(widget.baseCents);
       line = tr.dcNewTotal(shiftMoney(widget.baseCents - cut));
-      fg = colors.success;
-      bg = colors.successContainer;
     }
 
     final applyLabel = !_ready
@@ -114,62 +104,59 @@ class _DiscountSheetState extends State<DiscountSheet> {
         ? tr.dcApplyPercent(_typed)
         : tr.dcApplyAmount(shiftMoney(_make().cutOf(widget.baseCents)));
 
-    return AppSheet(
+    return DsOverlay(
       title: widget.title,
-      subtitle: widget.subtitle,
-      leadingAction: AppSheetAction(
+      leading: DsButton.ghost(
         label: tr.cancel,
-        onTap: () => Navigator.of(context).pop(),
+        onPressed: () => Navigator.of(context).pop(),
       ),
-      trailingAction: widget.initial == null
+      trailing: widget.initial == null
           ? null
-          : AppSheetAction(
+          : DsButton.ghost(
               label: tr.dcRemove,
-              destructive: true,
-              onTap: () =>
+              isDestructive: true,
+              onPressed: () =>
                   Navigator.of(context).pop(const DiscountChoice(null)),
             ),
-      footer: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppDims.s4,
-          AppDims.s2,
-          AppDims.s4,
-          AppDims.s4,
-        ),
-        child: AppButton.wide(
+      actions: [
+        DsButton.primary(
           label: applyLabel,
           onPressed: _ready
               ? () => Navigator.of(context).pop(DiscountChoice(_make()))
               : null,
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+      ],
+      child: SingleChildScrollView(
+        padding: EdgeInsetsDirectional.symmetric(horizontal: ds.space.md),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.sm,
           children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppDims.s3),
-              child: AppSegmented<DiscountKind>(
-                selected: _kind,
-                onChanged: (v) => setState(() => _kind = v),
-                segments: [
-                  AppSegment(value: DiscountKind.percent, label: tr.dcPercent),
-                  AppSegment(value: DiscountKind.amount, label: tr.dcAmount),
-                ],
+            if (widget.subtitle != null)
+              DsText.subheadline(
+                widget.subtitle!,
+                color: ds.color.globalForegroundTertiary,
+                align: TextAlign.center,
               ),
+            DsSegmentedControl(
+              selectedIndex: _kind == DiscountKind.percent ? 0 : 1,
+              onChanged: (i) => setState(
+                () =>
+                    _kind = i == 0 ? DiscountKind.percent : DiscountKind.amount,
+              ),
+              segments: [DsSegment(tr.dcPercent), DsSegment(tr.dcAmount)],
             ),
-            AppFormGroup(
+            DsFormGroup(
               children: [
-                AppFormRow(
+                DsFormRow(
                   label: _kind == DiscountKind.percent
                       ? tr.dcPercentOff
                       : tr.dcAmountOff,
-                  child: AppRowTextField(
+                  child: DsRowTextField(
                     controller: _value,
                     hint: _kind == DiscountKind.percent ? '10' : '0.00',
-                    numeric: true,
+                    isNumeric: true,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
@@ -178,35 +165,18 @@ class _DiscountSheetState extends State<DiscountSheet> {
                 ),
               ],
             ),
-            if (_kind == DiscountKind.percent) ...[
-              const SizedBox(height: AppDims.s3),
+            if (_kind == DiscountKind.percent)
               DiscountPresetChips(
                 typed: _typed,
                 onPick: (p) => setState(() => _value.text = '$p'),
               ),
-            ],
-            const SizedBox(height: AppDims.s3),
             ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 34),
+              constraints: BoxConstraints(minHeight: ds.space(34)),
               child: line == null
                   ? const SizedBox.shrink()
-                  : Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppDims.s3,
-                        vertical: AppDims.s2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: bg,
-                        borderRadius: BorderRadius.circular(AppDims.s3),
-                      ),
-                      child: Text(
-                        line,
-                        style: text.bodyMedium!.copyWith(
-                          color: fg,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+                  : isError
+                  ? DsInlineAlert.negative(message: line)
+                  : DsInlineAlert.positive(message: line),
             ),
           ],
         ),

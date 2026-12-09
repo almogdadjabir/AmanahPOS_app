@@ -1,10 +1,8 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/sync/sync_state_store.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Shown on the login screen after a revoke / disable that left unsynced
 /// rows on the device (see RevokeSessionPolicy). Renders nothing otherwise.
@@ -42,53 +40,15 @@ class _RevokedPendingNoticeState extends State<RevokedPendingNotice> {
   Widget build(BuildContext context) {
     final m = _marker;
     if (m == null) return const SizedBox.shrink();
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
+
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.all(AppDims.s4),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.dangerContainer,
-            borderRadius: AppDims.borderLg,
-            border: Border.all(color: colors.danger.withValues(alpha: 0.25)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(AppDims.s4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  PhosphorIconsRegular.warningCircle,
-                  size: 22,
-                  color: colors.danger,
-                ),
-                const SizedBox(width: AppDims.s3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.tr.loginRevokedPendingTitle,
-                        style: text.titleSmall!.copyWith(
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        context.tr.loginRevokedPendingBody(m.pendingCount),
-                        style: text.bodyMedium!.copyWith(
-                          color: colors.textSecondary,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        padding: EdgeInsets.all(ds.space.md),
+        child: DsInlineAlert.negative(
+          title: context.tr.loginRevokedPendingTitle,
+          message: context.tr.loginRevokedPendingBody(m.pendingCount),
         ),
       ),
     );

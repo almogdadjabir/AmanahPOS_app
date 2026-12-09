@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/providers/feature_bloc_providers.dart';
@@ -8,18 +9,11 @@ import 'package:amana_pos/features/sales_history/data/models/sale_history_item.d
 import 'package:amana_pos/features/sales_history/domain/usecases/sales_history_usecase.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_detail/sale_detail_parts.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_confirm_sheet.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/material.dart' show MaterialPageRoute;
+import 'package:flutter/services.dart' show TextInputAction;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Return flow for one sale: tick lines, set quantities, confirm, done.
@@ -75,9 +69,10 @@ class _ReturnBodyState extends State<_ReturnBody> {
     final tr = context.tr;
     final amount = saleMoney(context, state.refundTotal);
     FocusScope.of(context).unfocus();
-    final ok = await showAppConfirmSheet(
+    final ok = await showDsConfirmSheet(
       context,
       title: tr.rtConfirmTitle(amount),
+      cancelLabel: tr.cancel,
       message: _isCash
           ? tr.rtConfirmBodyCash(amount)
           : tr.rtConfirmBodyOther(
@@ -129,7 +124,7 @@ class _ReturnBodyState extends State<_ReturnBody> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final sale = widget.sale;
 
@@ -142,177 +137,92 @@ class _ReturnBodyState extends State<_ReturnBody> {
         final hasSel = state.hasSelection;
         final customer = sale.customerName?.trim() ?? '';
 
-        return Scaffold(
-          backgroundColor: colors.background,
-          body: AppNavBarOverlay(
-            navBar: _TopBar(
-              title: tr.rtTitle,
-              cancel: tr.cancel,
-              onCancel: loading ? null : () => Navigator.of(context).maybePop(),
+        return DsPage.pushed(
+          title: tr.rtTitle,
+          onBack: loading ? () {} : null,
+          dock: DsDock(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: ds.space.xs,
+              children: [
+                if (hasSel)
+                  DsText.footnote(
+                    tr.rtFooter,
+                    align: TextAlign.center,
+                    color: ds.color.globalForegroundTertiary,
+                  ),
+                DsButton.primary(
+                  label: hasSel
+                      ? tr.rtRefundButton(saleMoney(context, state.refundTotal))
+                      : tr.rtPickItems,
+                  isLoading: loading,
+                  onPressed: hasSel && !loading ? () => _refund(state) : null,
+                ),
+              ],
             ),
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: () => FocusScope.of(context).unfocus(),
-              child: Column(
+          ),
+          child: ListView(
+            clipBehavior: Clip.none,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            padding: EdgeInsets.fromLTRB(
+              ds.space.md,
+              MediaQuery.paddingOf(context).top,
+              ds.space.md,
+              ds.space.md,
+            ),
+            children: [
+              _MiniSale(
+                sale: sale,
+                subtitle: customer.isEmpty
+                    ? saleWhen(context, sale.createdAt)
+                    : '${saleWhen(context, sale.createdAt)} · $customer',
+              ),
+              _SectionRow(
+                title: tr.rtItemsToReturn,
+                action: hasSel ? tr.rtClear : tr.rtSelectAll,
+                onAction: () {
+                  if (hasSel) {
+                    // Clear everything that is selected.
+                    for (final id in state.selected.keys.toList()) {
+                      bloc.add(ReturnsLineToggled(id));
+                    }
+                  } else {
+                    bloc.add(const ReturnsAllToggled());
+                  }
+                },
+              ),
+              ReturnLinesCard(
+                lines: sale.items,
+                selected: state.selected,
+                onToggle: (id) => bloc.add(ReturnsLineToggled(id)),
+                onQuantity: (id, q) => bloc.add(ReturnsQuantityChanged(id, q)),
+              ),
+              DsGap.v(ds.space.xl),
+              DsFormGroup(
                 children: [
-                  Expanded(
-                    child: NavBarScrollInset(
-                      child: ListView(
-                        clipBehavior: Clip.none,
-                        physics: const BouncingScrollPhysics(
-                          parent: AlwaysScrollableScrollPhysics(),
-                        ),
-                        padding: const EdgeInsets.fromLTRB(
-                          AppDims.s4,
-                          4,
-                          AppDims.s4,
-                          AppDims.s4,
-                        ),
-                        children: [
-                          _MiniSale(
-                            sale: sale,
-                            subtitle: customer.isEmpty
-                                ? saleWhen(context, sale.createdAt)
-                                : '${saleWhen(context, sale.createdAt)} · $customer',
-                          ),
-                          _SectionRow(
-                            title: tr.rtItemsToReturn,
-                            action: hasSel ? tr.rtClear : tr.rtSelectAll,
-                            onAction: () {
-                              HapticFeedback.selectionClick();
-                              if (hasSel) {
-                                // Clear everything that is selected.
-                                for (final id in state.selected.keys.toList()) {
-                                  bloc.add(ReturnsLineToggled(id));
-                                }
-                              } else {
-                                bloc.add(const ReturnsAllToggled());
-                              }
-                            },
-                          ),
-                          ReturnLinesCard(
-                            lines: sale.items,
-                            selected: state.selected,
-                            onToggle: (id) => bloc.add(ReturnsLineToggled(id)),
-                            onQuantity: (id, q) =>
-                                bloc.add(ReturnsQuantityChanged(id, q)),
-                          ),
-                          const SizedBox(height: 29),
-                          AppFormGroup(
-                            children: [
-                              AppFormRow(
-                                label: tr.rtReason,
-                                labelWidth: 90,
-                                child: AppRowTextField(
-                                  controller: _reason,
-                                  hint: tr.rtOptional,
-                                  textInputAction: TextInputAction.done,
-                                ),
-                              ),
-                              SaleKvRow(
-                                label: tr.rtPayBack,
-                                value: salePaymentName(
-                                  context,
-                                  sale.paymentMethod,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                      ),
+                  DsFormRow(
+                    label: tr.rtReason,
+                    labelWidth: 90,
+                    child: DsRowTextField(
+                      controller: _reason,
+                      hint: tr.rtOptional,
+                      textInputAction: TextInputAction.done,
                     ),
                   ),
-                  SaleDock(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (hasSel)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Text(
-                              tr.rtFooter,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: colors.textHint,
-                              ),
-                            ),
-                          ),
-                        AppButton.wide(
-                          label: hasSel
-                              ? tr.rtRefundButton(
-                                  saleMoney(context, state.refundTotal),
-                                )
-                              : tr.rtPickItems,
-                          isLoading: loading,
-                          onPressed: hasSel && !loading
-                              ? () => _refund(state)
-                              : null,
-                        ),
-                      ],
-                    ),
+                  SaleKvRow(
+                    label: tr.rtPayBack,
+                    value: salePaymentName(context, sale.paymentMethod),
                   ),
                 ],
               ),
-            ),
+              DsGap.v(ds.space.md),
+            ],
           ),
         );
       },
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  final String title;
-  final String cancel;
-  final VoidCallback? onCancel;
-
-  const _TopBar({
-    required this.title,
-    required this.cancel,
-    required this.onCancel,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return SizedBox(
-      height: 44,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 96,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Pressable(
-                onTap: onCancel,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 18, end: 10),
-                  child: Text(
-                    cancel,
-                    style: TextStyle(fontSize: 17, color: colors.primary),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: colors.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(width: 96),
-        ],
-      ),
     );
   }
 }
@@ -325,59 +235,47 @@ class _MiniSale extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppDims.borderLg,
-        border: Border.all(color: colors.border),
+        color: ds.color.globalBackgroundElevated,
+        borderRadius: BorderRadius.circular(ds.radius.lg),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: EdgeInsets.symmetric(
+          horizontal: ds.space.md,
+          vertical: ds.space.sm,
+        ),
         child: Row(
+          spacing: ds.space.sm,
           children: [
             SalePaymentTile(method: sale.paymentMethod, size: 40),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Directionality(
                     textDirection: TextDirection.ltr,
-                    child: Text(
+                    child: DsText.callout(
                       sale.displayRef,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                        color: colors.textPrimary,
-                        fontFeatures: AppTextStyles.tabularFigures,
-                      ),
                     ),
                   ),
-                  const SizedBox(height: 1),
-                  Text(
+                  DsText.footnote(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13, color: colors.textHint),
+                    color: ds.color.globalForegroundTertiary,
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                saleMoney(context, sale.total),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
-                  fontFeatures: AppTextStyles.tabularFigures,
-                ),
-              ),
+            DsAmount(
+              value: saleNumber(sale.total),
+              unit: context.tr.shUnit,
+              size: DsAmountSize.body,
+              singleLine: true,
             ),
           ],
         ),
@@ -399,28 +297,29 @@ class _SectionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 7),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        ds.space.lg,
+        ds.space.lg,
+        ds.space.lg,
+        ds.space.xs,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
           Expanded(
-            child: Text(
+            child: DsText.footnote(
               title,
-              style: TextStyle(fontSize: 13, color: colors.textHint),
+              color: ds.color.globalForegroundTertiary,
             ),
           ),
-          Pressable(
-            onTap: onAction,
-            child: Text(
+          DsPressable(
+            onPressed: onAction,
+            child: DsText.subheadline(
               action,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-                color: colors.primary,
-              ),
+              color: ds.brand.brandForegroundPrimary,
             ),
           ),
         ],

@@ -6,7 +6,7 @@ import 'package:amana_pos/features/shifts/presentation/shift_action_sheet.dart';
 import 'package:amana_pos/features/shifts/presentation/shifts_cubit.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
-import 'package:amana_pos/widgets/app_button.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -123,8 +123,8 @@ void main() {
 
     expect(find.text('1,285.00'), findsOneWidget);
     // The action button is off until an amount is typed.
-    final btn = find.byType(AppButton);
-    expect(t.widget<AppButton>(btn).onPressed, isNull);
+    final btn = find.byType(DsButton).last;
+    expect(t.widget<DsButton>(btn).onPressed, isNull);
 
     await t.enterText(find.byType(TextField).first, '1280');
     await t.pump();
@@ -143,7 +143,7 @@ void main() {
     await pumpSheet(t, ShiftSheetMode.close, expected: c('100'));
     await t.enterText(find.byType(TextField).first, '98');
     await t.pump();
-    await t.tap(find.byType(AppButton));
+    await t.tap(find.byType(DsButton).last);
     await settle(t);
 
     final rows = await t.runAsync(() => f.db.query('shifts'));
@@ -165,7 +165,7 @@ void main() {
       find.text('This is more than the drawer should hold. You can continue.'),
       findsOneWidget,
     );
-    await t.tap(find.byType(AppButton));
+    await t.tap(find.byType(DsButton).last);
     await settle(t);
     final m = await t.runAsync(() => f.db.query('cash_movements'));
     expect(m!.single['amount'], '2000.00');
@@ -177,7 +177,7 @@ void main() {
     await pumpSheet(t, ShiftSheetMode.payOut, expected: c('100'));
     await t.enterText(find.byType(TextField).at(0), '5');
     await t.pump();
-    expect(t.widget<AppButton>(find.byType(AppButton)).onPressed, isNull);
+    expect(t.widget<DsButton>(find.byType(DsButton).last).onPressed, isNull);
   });
 
   testWidgets('open is pre-filled from the last count', (t) async {

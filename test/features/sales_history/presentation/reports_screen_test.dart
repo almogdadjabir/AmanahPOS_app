@@ -5,8 +5,8 @@ import 'package:amana_pos/features/sales_history/presentation/bloc/sales_report_
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_report_state.dart';
 import 'package:amana_pos/features/sales_history/presentation/reports_screen.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/theme/app_theme.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -89,7 +89,10 @@ void main() {
     t,
   ) async {
     await pump(t, _state(), money: true);
-    expect(find.text('Reports'), findsOneWidget);
+    // DsPage.tab keeps an invisible copy of the title in its nav bar until
+    // the body scrolls past the large title, so this can legitimately
+    // match twice.
+    expect(find.text('Reports'), findsAtLeastNWidgets(1));
     expect(find.text('Net sales this week'), findsOneWidget);
     expect(find.textContaining('56,800', findRichText: true), findsWidgets);
     expect(find.text('vs last week'), findsOneWidget);
@@ -146,7 +149,10 @@ void main() {
 
   testWidgets('Arabic at text scale 2.0 lays out without overflow', (t) async {
     await pump(t, _state(), money: true, locale: 'ar', textScale: 2);
-    expect(find.text('التقارير'), findsOneWidget);
+    // DsPage.tab keeps an invisible copy of the title in its nav bar until
+    // the body scrolls past the large title, so this can legitimately
+    // match twice.
+    expect(find.text('التقارير'), findsAtLeastNWidgets(1));
     expect(
       find.textContaining('صافي المبيعات', findRichText: true),
       findsOneWidget,
@@ -184,7 +190,10 @@ void main() {
     await t.ensureVisible(find.text('See all products'));
     await t.tap(find.text('See all products'));
     await t.pumpAndSettle();
-    expect(find.text('All products'), findsOneWidget);
+    // DsPage.tab keeps an invisible copy of the title in its nav bar until
+    // the body scrolls past the large title, so this can legitimately
+    // match twice.
+    expect(find.text('All products'), findsAtLeastNWidgets(1));
     expect(find.text('By value'), findsOneWidget);
     expect(find.text('Slow movers'), findsOneWidget);
     // First row by value: Brown sugar. Slow movers: Rice 5 kg first.

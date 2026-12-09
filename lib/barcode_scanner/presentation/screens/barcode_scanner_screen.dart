@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/barcode_scanner/presentation/bloc/barcode_scanner_bloc.dart';
 import 'package:amana_pos/barcode_scanner/presentation/widgets/camera_scanner_view.dart';
 import 'package:amana_pos/barcode_scanner/presentation/widgets/permission_view.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -54,10 +56,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
     )..repeat(reverse: true);
 
     _scanLineAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeInOutCubic,
-      ),
+      CurvedAnimation(parent: _animationController, curve: DsMotion.sheet),
     );
 
     context.read<BarcodeScannerBloc>().add(const BarcodeScannerStarted());
@@ -128,9 +127,14 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
         Navigator.of(context).pop(state.scannedCode);
       },
       builder: (context, state) {
-        return Scaffold(
-          backgroundColor: Colors.black,
-          body: SafeArea(top: false, bottom: false, child: _buildBody(state)),
+        return DsPage.pushed(
+          title: context.tr.invHeroScan,
+          trailing: DsButton.ghost(
+            icon: PhosphorIconsRegular.lightning,
+            semanticLabel: context.tr.scanTorch,
+            onPressed: () => _controller.toggleTorch(),
+          ),
+          child: _buildBody(state),
         );
       },
     );
@@ -144,12 +148,10 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
 
       case BarcodeScannerStatus.permissionDenied:
         return PermissionView(
-          title: 'Camera permission needed',
-          message:
-              state.errorMessage ??
-              'Please allow camera permission to scan product barcodes.',
-          buttonText: 'Allow Camera',
-          secondaryButtonText: 'Close',
+          title: context.tr.scanPermissionNeededTitle,
+          message: state.errorMessage ?? context.tr.scanPermissionNeededMessage,
+          buttonText: context.tr.scanAllowCamera,
+          secondaryButtonText: context.tr.close,
           onPressed: () {
             context.read<BarcodeScannerBloc>().add(
               const BarcodeScannerPermissionRequested(),
@@ -160,12 +162,11 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
 
       case BarcodeScannerStatus.permissionPermanentlyDenied:
         return PermissionView(
-          title: 'Camera permission disabled',
+          title: context.tr.scanPermissionDisabledTitle,
           message:
-              state.errorMessage ??
-              'Open settings and enable camera permission for AmanaPOS.',
-          buttonText: 'Open Settings',
-          secondaryButtonText: 'Close',
+              state.errorMessage ?? context.tr.scanPermissionDisabledMessage,
+          buttonText: context.tr.prnOpenSettings,
+          secondaryButtonText: context.tr.close,
           onPressed: () {
             context.read<BarcodeScannerBloc>().add(
               const BarcodeScannerOpenSettingsRequested(),
@@ -176,12 +177,10 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
 
       case BarcodeScannerStatus.permissionRestricted:
         return PermissionView(
-          title: 'Camera restricted',
-          message:
-              state.errorMessage ??
-              'Camera access is restricted on this device.',
-          buttonText: 'Open Settings',
-          secondaryButtonText: 'Close',
+          title: context.tr.scanRestrictedTitle,
+          message: state.errorMessage ?? context.tr.scanRestrictedMessage,
+          buttonText: context.tr.prnOpenSettings,
+          secondaryButtonText: context.tr.close,
           onPressed: () {
             context.read<BarcodeScannerBloc>().add(
               const BarcodeScannerOpenSettingsRequested(),
@@ -198,8 +197,6 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
           controller: _controller,
           scanLineAnimation: _scanLineAnimation,
           onDetect: _onDetect,
-          onBackPressed: () => Navigator.of(context).pop(),
-          onTorchPressed: () => _controller.toggleTorch(),
         );
     }
   }
@@ -210,12 +207,7 @@ class _LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: Colors.black,
-      child: Center(
-        child: CircularProgressIndicator(color: Colors.greenAccent),
-      ),
-    );
+    return const Center(child: DsSpinner());
   }
 }
 

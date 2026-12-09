@@ -1,9 +1,8 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/devices/domain/printer_error.dart';
 import 'package:amana_pos/features/devices/presentation/bloc/printer_bloc.dart';
-import 'package:amana_pos/theme/app_colors.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Maps printer connection states to localized labels and accent colors.
 extension PrinterStatusL10n on PrinterStatus {
@@ -21,13 +20,15 @@ extension PrinterStatusL10n on PrinterStatus {
   }
 
   Color color(BuildContext context) {
+    final colors = context.ds.color;
     return switch (this) {
-      PrinterStatus.notConnected => context.appColors.textHint,
-      PrinterStatus.connecting || PrinterStatus.printing => AppColors.warning,
+      PrinterStatus.notConnected => colors.globalForegroundTertiary,
+      PrinterStatus.connecting ||
+      PrinterStatus.printing => colors.systemWarningForegroundPrimary,
       PrinterStatus.connected ||
-      PrinterStatus.printSuccess => AppColors.success,
+      PrinterStatus.printSuccess => colors.systemPositiveForegroundPrimary,
       PrinterStatus.connectionFailed ||
-      PrinterStatus.printFailed => AppColors.danger,
+      PrinterStatus.printFailed => colors.systemNegativeForegroundPrimary,
     };
   }
 }

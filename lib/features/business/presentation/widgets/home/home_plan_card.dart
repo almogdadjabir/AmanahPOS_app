@@ -1,11 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_card.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_format.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Slim subscription row: plan name, price, time-left bar and badge.
 class HomePlanCard extends StatelessWidget {
@@ -15,8 +14,7 @@ class HomePlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final tr = context.tr;
     final sub = data.activeSubscription;
 
@@ -26,20 +24,21 @@ class HomePlanCard extends StatelessWidget {
     final isExpired = hasSub && !isFree && daysLeft <= 0;
     final soon = hasSub && !isFree && daysLeft > 0 && daysLeft <= 7;
 
-    final accent = !hasSub
-        ? colors.warning
+    final badgeType = !hasSub || soon
+        ? DsBadgeType.warning
         : isExpired
-        ? colors.danger
-        : soon
-        ? colors.warning
-        : colors.primary;
-    final tint = !hasSub
-        ? colors.warningContainer
-        : isExpired
-        ? colors.dangerContainer
-        : soon
-        ? colors.warningContainer
-        : colors.primaryContainer;
+        ? DsBadgeType.negative
+        : DsBadgeType.brand;
+    final accent = badgeType == DsBadgeType.warning
+        ? ds.color.systemWarningForegroundPrimary
+        : badgeType == DsBadgeType.negative
+        ? ds.color.systemNegativeForegroundPrimary
+        : ds.brand.brandBackgroundPrimary;
+    final tint = badgeType == DsBadgeType.warning
+        ? ds.color.systemWarningBackgroundSecondary
+        : badgeType == DsBadgeType.negative
+        ? ds.color.systemNegativeBackgroundSecondary
+        : ds.brand.brandBackgroundSecondary;
 
     final title = sub?.name ?? tr.homePlanNone;
     final subtitle = !hasSub
@@ -65,107 +64,94 @@ class HomePlanCard extends StatelessWidget {
         : (daysLeft / _cycleDays(sub)).clamp(0.0, 1.0);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
+      padding: EdgeInsets.only(top: ds.space.lg),
       child: HomeCard(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: EdgeInsets.symmetric(
+                horizontal: ds.space.md,
+                vertical: ds.space.sm,
+              ),
               child: Row(
+                spacing: ds.space.sm,
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: ds.space(40),
+                    height: ds.space(40),
                     decoration: BoxDecoration(
                       color: tint,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(ds.radius.md),
                     ),
-                    child: Icon(
-                      isFree && hasSub
-                          ? PhosphorIconsRegular.gift
-                          : PhosphorIconsRegular.medal,
-                      size: 20,
-                      color: accent,
+                    child: Center(
+                      child: DsIcon(
+                        isFree && hasSub
+                            ? PhosphorIconsRegular.gift
+                            : PhosphorIconsRegular.medal,
+                        size: ds.space(20),
+                        color: accent,
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        DsText.headline(
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: text.bodyLarge!.copyWith(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w500,
-                            color: colors.textPrimary,
-                          ),
                         ),
-                        Text(
+                        DsText.footnote(
                           subtitle,
+                          color: ds.color.globalForegroundTertiary,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall!.copyWith(
-                            fontSize: 13,
-                            color: colors.textHint,
-                          ),
                         ),
-                        const SizedBox(height: 7),
+                        DsGap.v(ds.space.xs),
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(99),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 6,
-                            backgroundColor: colors.surfaceSoft,
-                            valueColor: AlwaysStoppedAnimation<Color>(accent),
+                          borderRadius: BorderRadius.circular(ds.radius.full),
+                          child: SizedBox(
+                            height: ds.space.xs2,
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: ColoredBox(
+                                    color: ds.color.globalBackgroundMuted,
+                                  ),
+                                ),
+                                FractionallySizedBox(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  widthFactor: progress,
+                                  child: ColoredBox(color: accent),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tint,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      badge,
-                      style: text.labelMedium!.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: accent,
-                      ),
-                    ),
-                  ),
+                  DsBadge.text(badge, type: badgeType),
                 ],
               ),
             ),
             if (hasSub) ...[
-              const HomeHairline(),
+              const DsDivider(),
               Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
+                padding: EdgeInsets.symmetric(
+                  horizontal: ds.space.md,
+                  vertical: ds.space.sm,
                 ),
                 child: SizedBox(
                   width: double.infinity,
-                  child: Text(
+                  child: DsText.footnote(
                     tr.homePlanLimits(
                       _limit(sub.maxShops, tr.homePlanUnlimited),
                       _limit(sub.maxProducts, tr.homePlanUnlimited),
                       _limit(sub.maxUsers, tr.homePlanUnlimited),
                     ),
-                    style: text.bodySmall!.copyWith(
-                      fontSize: 13,
-                      color: colors.textHint,
-                    ),
+                    color: ds.color.globalForegroundTertiary,
                   ),
                 ),
               ),

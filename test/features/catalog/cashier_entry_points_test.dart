@@ -2,6 +2,7 @@
 // only, so a cashier gets no add / edit / delete entry point on the
 // products list, product detail, categories list, category detail and the
 // vendors sheet. The services refuse cashiers too (bloc tests).
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/core/permissions/app_permissions.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
@@ -20,8 +21,6 @@ import 'package:amana_pos/features/products/presentation/product_detail_screen.d
 import 'package:amana_pos/features/products/presentation/product_screen.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_swipe_actions.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -128,8 +127,8 @@ void main() {
   );
 
   List<String> swipeLabels(WidgetTester tester) => [
-    for (final w in tester.widgetList<AppSwipeActions>(
-      find.byType(AppSwipeActions),
+    for (final w in tester.widgetList<DsSwipeActions>(
+      find.byType(DsSwipeActions),
     ))
       for (final a in w.actions) a.label,
   ];
@@ -184,11 +183,13 @@ void main() {
         await tester.pumpWidget(app(CategoryDetailScreen(category: _category)));
         await tester.pump();
         expect(
-          find.byIcon(PhosphorIconsRegular.plus),
+          find.byIcon(PhosphorIconsBold.plus),
           canEdit ? findsOneWidget : findsNothing,
         );
-        final menus = find.byWidgetPredicate((w) => w is PopupMenuButton);
-        expect(menus, canEdit ? findsOneWidget : findsNothing);
+        expect(
+          find.byIcon(PhosphorIconsBold.dotsThree),
+          canEdit ? findsOneWidget : findsNothing,
+        );
       });
 
       testWidgets('vendors sheet: add and edit/deactivate '
@@ -213,7 +214,7 @@ void main() {
           canEdit ? findsOneWidget : findsNothing,
         );
         expect(
-          find.byWidgetPredicate((w) => w is PopupMenuButton),
+          find.byType(DsSwipeActions),
           canEdit ? findsOneWidget : findsNothing,
         );
       });

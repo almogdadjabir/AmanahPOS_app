@@ -1,6 +1,6 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:flutter/widgets.dart';
 
 enum ProductStockLevel { untracked, ok, low, out }
@@ -65,10 +65,10 @@ String? productStockText(
 }
 
 Color productStockColor(BuildContext context, ProductStockLevel level) {
-  final colors = context.appColors;
+  final colors = context.ds.color;
   return switch (level) {
-    ProductStockLevel.out => colors.danger,
-    ProductStockLevel.low => colors.warning,
-    _ => colors.textHint,
+    ProductStockLevel.out => colors.systemNegativeForegroundPrimary,
+    ProductStockLevel.low => colors.systemWarningForegroundPrimary,
+    _ => colors.globalForegroundTertiary,
   };
 }

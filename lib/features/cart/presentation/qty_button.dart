@@ -1,6 +1,5 @@
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_design_system/amana_design_system.dart';
+import 'package:flutter/widgets.dart';
 
 class QtyButton extends StatelessWidget {
   const QtyButton({super.key, required this.icon, required this.onTap});
@@ -10,19 +9,22 @@ class QtyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final enabled = onTap != null;
+    final ds = context.ds;
 
-    return Pressable(
-      onTap: onTap,
-      haptic: true,
-      scale: 0.9,
+    return DsPressable(
+      onPressed: onTap,
       child: Opacity(
-        opacity: enabled ? 1 : 0.38,
+        opacity: onTap != null ? 1 : DsOpacity.o40,
         child: SizedBox(
-          width: 34,
-          height: 32,
-          child: Icon(icon, size: 16, color: colors.textSecondary),
+          width: ds.space(34),
+          height: ds.space(32),
+          child: Center(
+            child: DsIcon(
+              icon,
+              size: 16,
+              color: ds.color.globalForegroundSecondary,
+            ),
+          ),
         ),
       ),
     );

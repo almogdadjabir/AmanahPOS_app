@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
@@ -11,17 +12,9 @@ import 'package:amana_pos/features/products/presentation/product_form_screen.dar
 import 'package:amana_pos/features/products/presentation/widgets/product_swipe_actions.dart';
 import 'package:amana_pos/features/products/presentation/widgets/products_states.dart';
 import 'package:amana_pos/features/products/presentation/widgets/sliver_product_collection.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/app_search_field.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 enum _MenuAction { edit, delete }
@@ -136,9 +129,50 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     }
   }
 
+  Future<void> _openMenu(CategoryData category) async {
+    final tr = context.tr;
+    final action = await showDsSheet<_MenuAction>(
+      context,
+      builder: (sheetContext) => DsOverlay(
+        title: tr.moreActions,
+        trailing: DsButton.neutral(
+          onPressed: () => Navigator.of(sheetContext).pop(),
+          icon: PhosphorIconsBold.x,
+          semanticLabel: tr.cancel,
+          size: DsButtonSize.md,
+        ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: sheetContext.ds.space.md),
+          child: DsList(
+            hasDivider: true,
+            children: [
+              DsListItem(
+                onTap: () => Navigator.of(sheetContext).pop(_MenuAction.edit),
+                leading: const DsListLeading.glyph(
+                  PhosphorIconsRegular.pencilSimple,
+                ),
+                child: DsListText.oneLine(tr.pfEditCategory),
+              ),
+              DsListItem(
+                onTap: () => Navigator.of(sheetContext).pop(_MenuAction.delete),
+                leading: const DsListLeading.glyph(PhosphorIconsRegular.trash),
+                child: DsListText.oneLine(
+                  tr.ctDelete,
+                  state: DsListTextState.destructive,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (action == null || !mounted) return;
+    _onMenu(action, category);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final isRestaurant = context.select<AuthBloc, bool>(
       (b) => b.state.permissions.isRestaurant,
@@ -163,59 +197,79 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
           _loadCategoryProducts();
         }
       },
-      child: Scaffold(
-        backgroundColor: colors.background,
-        body: AppNavBarOverlay(
-          navBar: _NavBar(
-            backLabel: tr.fbCategoriesTitle,
-            isGrid: _isGrid,
-            onToggleLayout: () {
-              HapticFeedback.selectionClick();
-              setState(() => _isGrid = !_isGrid);
-            },
-            // Catalog writes are owner/manager only.
-            onAdd: canEdit ? () => _addProduct(category) : null,
-            onMenu: canEdit ? (a) => _onMenu(a, category) : null,
-          ),
-          child: NavBarScrollInset(
-            child: BlocBuilder<CategoryBloc, CategoryState>(
-              buildWhen: (prev, curr) =>
-                  prev.productsStatus != curr.productsStatus ||
-                  prev.products != curr.products ||
-                  prev.productsQuery != curr.productsQuery ||
-                  prev.hasMorePages != curr.hasMorePages ||
-                  prev.productSyncMarks != curr.productSyncMarks ||
-                  prev.productsFromCache != curr.productsFromCache,
-              builder: (context, state) => CustomScrollView(
-                clipBehavior: Clip.none,
-                controller: _scrollCtrl,
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
-                slivers: [
-                  CupertinoSliverRefreshControl(onRefresh: _refresh),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      0,
-                      AppDims.s4,
-                      MediaQuery.viewPaddingOf(context).bottom + 24,
-                    ),
-                    sliver: SliverMainAxisGroup(
-                      slivers: _content(
-                        context,
-                        state,
-                        category,
-                        isRestaurant,
-                        canEdit,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+      child: DsPage.pushed(
+        title: tr.fbCategoriesTitle,
+        showTitle: false,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DsButton.neutral(
+              icon: _isGrid
+                  ? PhosphorIconsRegular.list
+                  : PhosphorIconsRegular.squaresFour,
+              semanticLabel: tr.navProducts,
+              size: DsButtonSize.md,
+              isElevated: true,
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                setState(() => _isGrid = !_isGrid);
+              },
             ),
+            // Catalog writes are owner/manager only.
+            if (canEdit) ...[
+              DsGap.h(ds.space.xs),
+              DsButton.primary(
+                icon: PhosphorIconsBold.plus,
+                semanticLabel: tr.pcAddProduct,
+                size: DsButtonSize.md,
+                onPressed: () => _addProduct(category),
+              ),
+              DsGap.h(ds.space.xs),
+              DsButton.neutral(
+                icon: PhosphorIconsBold.dotsThree,
+                semanticLabel: tr.moreActions,
+                size: DsButtonSize.md,
+                isElevated: true,
+                onPressed: () => _openMenu(category),
+              ),
+            ],
+          ],
+        ),
+        child: BlocBuilder<CategoryBloc, CategoryState>(
+          buildWhen: (prev, curr) =>
+              prev.productsStatus != curr.productsStatus ||
+              prev.products != curr.products ||
+              prev.productsQuery != curr.productsQuery ||
+              prev.hasMorePages != curr.hasMorePages ||
+              prev.productSyncMarks != curr.productSyncMarks ||
+              prev.productsFromCache != curr.productsFromCache,
+          builder: (context, state) => CustomScrollView(
+            clipBehavior: Clip.none,
+            controller: _scrollCtrl,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            slivers: [
+              CupertinoSliverRefreshControl(onRefresh: _refresh),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  ds.space.md,
+                  MediaQuery.paddingOf(context).top,
+                  ds.space.md,
+                  MediaQuery.viewPaddingOf(context).bottom + ds.space.xl,
+                ),
+                sliver: SliverMainAxisGroup(
+                  slivers: _content(
+                    context,
+                    state,
+                    category,
+                    isRestaurant,
+                    canEdit,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -231,7 +285,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     bool canEdit,
   ) {
     final tr = context.tr;
-    final colors = context.appColors;
+    final ds = context.ds;
 
     final name = category.name?.trim();
     final description = category.description?.trim();
@@ -248,7 +302,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       if (count != null) tr.pcCount('$count'),
     ];
 
-    final title = AppLargeTitle(
+    final title = DsLargeTitle(
       title: name?.isNotEmpty == true ? name! : tr.category,
       subtitle: subtitleParts.isEmpty ? null : subtitleParts.join(' · '),
     );
@@ -285,32 +339,15 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     } else {
       if (state.productsFromCache) {
         cacheNote = Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-          child: Row(
-            children: [
-              Icon(
-                PhosphorIconsRegular.wifiSlash,
-                size: 16,
-                color: colors.warning,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                tr.pcShowingSaved,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: colors.warning,
-                ),
-              ),
-            ],
-          ),
+          padding: EdgeInsets.only(bottom: ds.space.sm),
+          child: DsInlineAlert.warning(message: tr.pcShowingSaved),
         );
       }
       search = Padding(
-        padding: const EdgeInsets.only(bottom: AppDims.s2),
-        child: AppSearchField(
+        padding: EdgeInsets.only(bottom: ds.space.xs),
+        child: DsSearchField(
           controller: _searchCtrl,
-          hint: tr.pcSearchHint,
+          placeholder: tr.pcSearchHint,
           onChanged: (q) =>
               context.read<CategoryBloc>().add(OnCategoryProductsSearch(q)),
         ),
@@ -342,165 +379,12 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       ?dataSliver,
       if (body != null) SliverToBoxAdapter(child: body),
       if (state.productsStatus == CategoryProductsStatus.loadingMore)
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.symmetric(vertical: AppDims.s5),
-            child: Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            ),
+            padding: EdgeInsets.symmetric(vertical: ds.space.xl),
+            child: const Center(child: DsSpinner()),
           ),
         ),
     ];
-  }
-}
-
-class _NavBar extends StatelessWidget {
-  final String backLabel;
-  final bool isGrid;
-  final VoidCallback onToggleLayout;
-
-  /// Null hides the add-product button and the edit/delete menu (cashier).
-  final VoidCallback? onAdd;
-  final ValueChanged<_MenuAction>? onMenu;
-
-  const _NavBar({
-    required this.backLabel,
-    required this.isGrid,
-    required this.onToggleLayout,
-    required this.onAdd,
-    required this.onMenu,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final tr = context.tr;
-
-    Widget iconButton(IconData icon, VoidCallback onTap, {double size = 22}) {
-      return Pressable(
-        onTap: onTap,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(icon, size: size, color: colors.primary),
-        ),
-      );
-    }
-
-    return SizedBox(
-      height: 44,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            Pressable(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: SizedBox(
-                height: 44,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(width: 4),
-                    DirectionalIcon(
-                      icon: PhosphorIconsRegular.caretLeft,
-                      size: 24,
-                      color: colors.primary,
-                    ),
-                    Text(
-                      backLabel,
-                      style: TextStyle(fontSize: 17, color: colors.primary),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ),
-              ),
-            ),
-            const Spacer(),
-            iconButton(
-              isGrid
-                  ? PhosphorIconsRegular.list
-                  : PhosphorIconsRegular.squaresFour,
-              onToggleLayout,
-            ),
-            if (onAdd != null)
-              iconButton(PhosphorIconsRegular.plus, onAdd!, size: 26),
-            if (onMenu != null)
-              PopupMenuButton<_MenuAction>(
-                tooltip: tr.moreActions,
-                position: PopupMenuPosition.under,
-                color: colors.surface,
-                surfaceTintColor: Colors.transparent,
-                elevation: 8,
-                shadowColor: colors.shadow,
-                constraints: const BoxConstraints(minWidth: 246),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  side: BorderSide(color: colors.border),
-                ),
-                onOpened: () => HapticFeedback.selectionClick(),
-                onSelected: onMenu!,
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: _MenuAction.edit,
-                    height: 46,
-                    child: _MenuRow(
-                      label: tr.pfEditCategory,
-                      icon: PhosphorIconsRegular.pencilSimple,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  const PopupMenuDivider(height: 0.5),
-                  PopupMenuItem(
-                    value: _MenuAction.delete,
-                    height: 46,
-                    child: _MenuRow(
-                      label: tr.ctDelete,
-                      icon: PhosphorIconsRegular.trash,
-                      color: colors.danger,
-                    ),
-                  ),
-                ],
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(
-                    PhosphorIconsRegular.dotsThree,
-                    size: 24,
-                    color: colors.primary,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-
-  const _MenuRow({
-    required this.label,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(label, style: TextStyle(fontSize: 17, color: color)),
-        ),
-        Icon(icon, size: 20, color: color),
-      ],
-    );
   }
 }

@@ -1,0 +1,32 @@
+Group 8 (shared). English literals that already existed hardcoded and were kept
+(not regressions); they should become l10n keys (en, ar):
+
+lib/common/widgets/image_upload_box.dart
+  'New image selected'
+  'Current image'
+  'Change'
+  'Remove image'                      (semantic label, new)
+  'Choose from gallery'
+  'Take photo'
+  'Camera permission is required to take a photo.'
+  'Photo permission is required to choose an image.'
+  'Camera Access Needed'
+  'Photo Access Needed'
+  'Please enable camera access in Settings so you can take product and category photos.'
+  'Please enable photo access in Settings so you can upload product and category images.'
+  'Could not open image picker. Please try again.'
+
+lib/barcode_scanner/presentation/screens/barcode_scanner_screen.dart
+  'Torch'                             (semantic label, new)
+  'Camera permission needed'
+  'Please allow camera permission to scan product barcodes.'
+  'Allow Camera'
+  'Close'
+  'Camera permission disabled'
+  'Open settings and enable camera permission for AmanaPOS.'
+  'Open Settings'
+  'Camera restricted'
+  'Camera access is restricted on this device.'
+
+lib/barcode_scanner/presentation/widgets/camera_scanner_view.dart
+  'Place the barcode inside the frame'

@@ -1,20 +1,12 @@
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
-import 'package:amana_pos/features/products/presentation/widgets/product_form_widgets.dart';
 import 'package:amana_pos/features/users/presentation/bloc/users_bloc.dart';
 import 'package:amana_pos/features/users/presentation/widgets/user_actions.dart';
 import 'package:amana_pos/features/users/presentation/widgets/user_format.dart';
 import 'package:amana_pos/features/users/presentation/widgets/user_pickers.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_segmented.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 const _dial = '+249';
@@ -133,172 +125,86 @@ class _UserFormScreenState extends State<_UserFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final multiShop = hasMultipleShops(context);
     final shops = activeShops(context);
 
-    Widget label(String text) => ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 104),
-      child: Text.rich(
-        TextSpan(
-          text: text,
-          children: [
-            TextSpan(
-              text: ' *',
-              style: TextStyle(color: colors.danger),
-            ),
-          ],
-        ),
-        maxLines: 1,
-        softWrap: false,
-        style: TextStyle(fontSize: 17, height: 1.3, color: colors.textPrimary),
+    return DsPage.pushed(
+      title: tr.tmNew,
+      trailing: DsButton.primary(
+        label: tr.save,
+        size: DsButtonSize.md,
+        isLoading: _saving,
+        onPressed: _canSave && !_saving ? _save : null,
       ),
-    );
-
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: FormNavBar(
-          title: tr.tmNew,
-          onCancel: () => Navigator.of(context).maybePop(),
-          onSave: _canSave ? _save : null,
-          saving: _saving,
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(
+          ds.space.md,
+          MediaQuery.paddingOf(context).top + ds.space.md,
+          ds.space.md,
+          ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
         ),
-        child: NavBarScrollInset(
-          child: SingleChildScrollView(
-            clipBehavior: Clip.none,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.fromLTRB(
-              AppDims.s4,
-              AppDims.s4,
-              AppDims.s4,
-              AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.xl,
+          children: [
+            DsFormGroup(
+              footer: tr.tmSignFoot,
               children: [
-                AppFormGroup(
-                  footer: tr.tmSignFoot,
-                  children: [
-                    AppFormRow(
-                      child: Row(
-                        children: [
-                          label(tr.tmFullName),
-                          const SizedBox(width: AppDims.s2),
-                          Expanded(
-                            child: AppRowTextField(
-                              controller: _nameCtrl,
-                              hint: tr.tmFullName,
-                              textCapitalization: TextCapitalization.words,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    AppFormRow(
-                      child: Row(
-                        children: [
-                          label(tr.tmPhone),
-                          const SizedBox(width: AppDims.s2),
-                          Expanded(
-                            child: AppRowTextField(
-                              controller: _phoneCtrl,
-                              numeric: true,
-                              keyboardType: TextInputType.phone,
-                              textInputAction: TextInputAction.done,
-                              inputFormatters: [_PhoneFormatter()],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 7),
-                  child: Text(
-                    tr.tmRole,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.3,
-                      color: colors.textHint,
-                    ),
+                DsFormRow(
+                  label: '${tr.tmFullName} *',
+                  child: DsRowTextField(
+                    controller: _nameCtrl,
+                    hint: tr.tmFullName,
+                    textCapitalization: TextCapitalization.words,
                   ),
                 ),
-                AppSegmented<String>(
-                  segments: [
-                    AppSegment(value: 'cashier', label: tr.tmRoleCashier),
-                    AppSegment(value: 'manager', label: tr.tmRoleManager),
-                  ],
-                  selected: _role,
-                  onChanged: (r) => setState(() => _role = r),
-                ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
-                  child: Text(
-                    userRoleDesc(context, _role),
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 18 / 13,
-                      color: colors.textHint,
-                    ),
+                DsFormRow(
+                  label: '${tr.tmPhone} *',
+                  child: DsRowTextField(
+                    controller: _phoneCtrl,
+                    isNumeric: true,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [_PhoneFormatter()],
                   ),
                 ),
-                if (multiShop) ...[
-                  const SizedBox(height: 22),
-                  AppFormGroup(
-                    children: [
-                      Pressable(
-                        onTap: _pickBranch,
-                        scale: 1,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 50),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppDims.s4,
-                            ),
-                            child: Row(
-                              children: [
-                                Text(
-                                  tr.tmBranch,
-                                  style: TextStyle(
-                                    fontSize: 17,
-                                    height: 1.3,
-                                    color: colors.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(width: AppDims.s3),
-                                Expanded(
-                                  child: Text(
-                                    shopName(shops, _shopId) ?? '-',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    textAlign: TextAlign.end,
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      height: 1.3,
-                                      color: colors.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: AppDims.s2),
-                                DirectionalIcon(
-                                  icon: PhosphorIconsRegular.caretRight,
-                                  size: 18,
-                                  color: colors.borderStrong,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ],
             ),
-          ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: ds.space.xs,
+              children: [
+                DsListHeader(title: tr.tmRole),
+                DsSegmentedControl(
+                  segments: [
+                    DsSegment(tr.tmRoleCashier),
+                    DsSegment(tr.tmRoleManager),
+                  ],
+                  selectedIndex: _role == 'manager' ? 1 : 0,
+                  onChanged: (i) =>
+                      setState(() => _role = i == 1 ? 'manager' : 'cashier'),
+                ),
+                DsText.footnote(
+                  userRoleDesc(context, _role),
+                  color: ds.color.globalForegroundTertiary,
+                ),
+              ],
+            ),
+            if (multiShop)
+              DsFormGroup(
+                children: [
+                  DsFormRow(
+                    label: tr.tmBranch,
+                    onTap: _pickBranch,
+                    hasChevron: true,
+                    child: DsRowValue(shopName(shops, _shopId) ?? '-'),
+                  ),
+                ],
+              ),
+          ],
         ),
       ),
     );

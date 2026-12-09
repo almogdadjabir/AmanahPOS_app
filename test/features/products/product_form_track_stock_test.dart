@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
@@ -9,9 +10,7 @@ import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart'
 import 'package:amana_pos/features/products/presentation/product_form_screen.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,10 +108,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Finder trackSwitch() => find.widgetWithText(AppSwitchRow, 'Track stock');
+  Finder trackSwitch() => find.widgetWithText(DsSwitchRow, 'Track stock');
 
   bool switchValue(WidgetTester tester) =>
-      tester.widget<CupertinoSwitch>(find.byType(CupertinoSwitch)).value;
+      tester.widget<DsSwitch>(find.byType(DsSwitch)).value;
 
   testWidgets('new product: tracked by default, off hides starting stock', (
     tester,
@@ -123,7 +122,7 @@ void main() {
     expect(switchValue(tester), isTrue);
     expect(find.text('Starting stock'), findsOneWidget);
 
-    await tester.tap(find.byType(CupertinoSwitch));
+    await tester.tap(find.byType(DsSwitch));
     await tester.pumpAndSettle();
 
     expect(switchValue(tester), isFalse);
@@ -137,7 +136,7 @@ void main() {
     expect(switchValue(tester), isTrue);
     expect(find.text('Low stock alert'), findsOneWidget);
 
-    await tester.tap(find.byType(CupertinoSwitch));
+    await tester.tap(find.byType(DsSwitch));
     await tester.pumpAndSettle();
 
     expect(find.text('Low stock alert'), findsNothing);
@@ -162,7 +161,7 @@ void main() {
     expect(switchValue(tester), isFalse);
     expect(find.text('Low stock alert'), findsNothing);
 
-    await tester.tap(find.byType(CupertinoSwitch));
+    await tester.tap(find.byType(DsSwitch));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pump();

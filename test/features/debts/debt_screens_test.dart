@@ -9,7 +9,7 @@ import 'package:amana_pos/features/debts/presentation/debts_screen.dart';
 import 'package:amana_pos/features/shifts/domain/cash_expectation.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
-import 'package:amana_pos/widgets/app_button.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -153,7 +153,7 @@ void main() {
     await t.enterText(find.byType(EditableText).first, '1600');
     await t.pump();
     expect(find.textContaining('More than the customer owes'), findsOneWidget);
-    final b = t.widget<AppButton>(find.byType(AppButton));
+    final b = t.widget<DsButton>(find.byType(DsButton).last);
     expect(b.onPressed, isNull);
   });
 
@@ -163,7 +163,7 @@ void main() {
     await openSheet(t, DebtSheetMode.receive);
     await t.enterText(find.byType(EditableText).first, '500');
     await t.pump();
-    await t.tap(find.byType(AppButton));
+    await t.tap(find.byType(DsButton).last);
     await settle(t);
     final rows = await t.runAsync(() => f.db.query('debt_entries'));
     expect(rows!.single['amount'], '500.00');
@@ -266,7 +266,7 @@ void main() {
     await settle(t);
     await t.enterText(find.byType(EditableText).first, 'Nada');
     await t.pump();
-    await t.tap(find.byType(AppButton));
+    await t.tap(find.byType(DsButton).last);
     await settle(t);
     expect(picked!.name, 'Nada');
     final rows = await t.runAsync(

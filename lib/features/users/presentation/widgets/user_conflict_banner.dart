@@ -1,12 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/users/data/models/responses/user_response_dto.dart';
 import 'package:amana_pos/features/users/presentation/bloc/users_bloc.dart';
 import 'package:amana_pos/features/users/presentation/widgets/user_actions.dart';
 import 'package:amana_pos/features/users/presentation/widgets/user_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// A refused team change the owner has to decide on. Nothing is applied
 /// without a tap: "Apply mine again" re-sends it against the member's
@@ -40,7 +38,7 @@ class _UserConflictBannerState extends State<UserConflictBanner> {
     final user = widget.user;
     final c = user.conflict;
     if (c == null) return const SizedBox.shrink();
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final shops = activeShops(context);
     final String body;
@@ -65,82 +63,40 @@ class _UserConflictBannerState extends State<UserConflictBanner> {
           : tr.userChangeRefused(reason);
     }
 
-    Widget action(String label, Color color, UserEvent event) => Pressable(
-      onTap: _busy ? null : () => _run(event),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: EdgeInsets.only(bottom: ds.space.xl),
+      child: Container(
+        padding: EdgeInsets.all(ds.space.md),
+        decoration: BoxDecoration(
+          color: ds.color.systemNegativeBackgroundSecondary,
+          borderRadius: BorderRadius.circular(ds.radius.lg),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: ds.space.xs,
           children: [
-            if (_running.runtimeType == event.runtimeType) ...[
-              SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(strokeWidth: 2, color: color),
-              ),
-              const SizedBox(width: 6),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: _busy ? color.withValues(alpha: 0.5) : color,
-              ),
+            DsText.headline(
+              tr.userConflictTitle,
+              color: ds.color.systemNegativeForegroundSecondary,
+            ),
+            DsText.subheadline(body),
+            Row(
+              children: [
+                if (c.isVersionConflict)
+                  DsButton.ghost(
+                    label: tr.userConflictApplyMine,
+                    isLoading: _running is OnApplyUserConflict,
+                    onPressed: () => _run(OnApplyUserConflict(c.mutationId)),
+                  ),
+                const Spacer(),
+                DsButton.ghost(
+                  label: tr.userConflictDismiss,
+                  isLoading: _running is OnDismissUserConflict,
+                  onPressed: () => _run(OnDismissUserConflict(c.mutationId)),
+                ),
+              ],
             ),
           ],
-        ),
-      ),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.dangerContainer,
-          borderRadius: AppDims.borderLg,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppDims.s4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tr.userConflictTitle,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: colors.danger,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                body,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.35,
-                  color: colors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  if (c.isVersionConflict)
-                    action(
-                      tr.userConflictApplyMine,
-                      colors.primary,
-                      OnApplyUserConflict(c.mutationId),
-                    ),
-                  const Spacer(),
-                  action(
-                    tr.userConflictDismiss,
-                    colors.textSecondary,
-                    OnDismissUserConflict(c.mutationId),
-                  ),
-                ],
-              ),
-            ],
-          ),
         ),
       ),
     );

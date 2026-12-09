@@ -1,22 +1,13 @@
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/core/responsive/layout_metrics.dart';
-import 'package:amana_pos/features/category/presentation/widgets/category_states.dart';
 import 'package:amana_pos/features/devices/domain/entities/printer_device.dart';
 import 'package:amana_pos/features/devices/domain/printer_error.dart';
 import 'package:amana_pos/features/devices/presentation/bloc/printer_bloc.dart';
 import 'package:amana_pos/features/devices/presentation/printer_l10n.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -59,90 +50,28 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom + 24;
+    final ds = context.ds;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: context.maxContentWidth),
-            child: const _NavBar(),
+    return DsPage.pushed(
+      title: context.tr.printerScreenTitle,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: DsMetrics.maxContentWidth,
           ),
-        ),
-        child: NavBarScrollInset(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: context.maxContentWidth),
-              child: BlocConsumer<PrinterBloc, PrinterState>(
-                listenWhen: (p, c) => p.status != c.status,
-                listener: _onStateChanged,
-                builder: (context, state) => ListView(
-                  clipBehavior: Clip.none,
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  padding: EdgeInsets.fromLTRB(
-                    AppDims.s4,
-                    0,
-                    AppDims.s4,
-                    bottomInset,
-                  ),
-                  children: [
-                    AppLargeTitle(title: context.tr.printerScreenTitle),
-                    _Body(state: state),
-                  ],
-                ),
+          child: BlocConsumer<PrinterBloc, PrinterState>(
+            listenWhen: (p, c) => p.status != c.status,
+            listener: _onStateChanged,
+            builder: (context, state) => ListView(
+              padding: EdgeInsetsDirectional.fromSTEB(
+                ds.space.md,
+                MediaQuery.paddingOf(context).top + ds.space.md,
+                ds.space.md,
+                MediaQuery.viewPaddingOf(context).bottom + ds.space.xl,
               ),
+              children: [_Body(state: state)],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavBar extends StatelessWidget {
-  const _NavBar();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return SizedBox(
-      height: 44,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            Pressable(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: SizedBox(
-                height: 44,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(width: 4),
-                    DirectionalIcon(
-                      icon: PhosphorIconsRegular.caretLeft,
-                      size: 24,
-                      color: colors.primary,
-                    ),
-                    Text(
-                      context.tr.back,
-                      style: TextStyle(
-                        fontSize: 17,
-                        height: 1.3,
-                        color: colors.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -155,14 +84,14 @@ bool _isPermissionError(PrinterError? e) =>
 // ── Body ─────────────────────────────────────────────────────────────────────
 
 class _Body extends StatelessWidget {
-  final PrinterState state;
-
   const _Body({required this.state});
+
+  final PrinterState state;
 
   Future<void> _addByIp(BuildContext context) async {
     final bloc = context.read<PrinterBloc>();
     final tr = context.tr;
-    final device = await showAppSheet<PrinterDevice>(
+    final device = await showDsSheet<PrinterDevice>(
       context,
       builder: (_) => const _NetworkPrinterSheet(),
     );
@@ -175,6 +104,7 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
+    final ds = context.ds;
     final error = state.error;
     final permError = _isPermissionError(error) && !state.isScanning;
     final otherError = error != null && !permError && !state.isScanning;
@@ -189,28 +119,22 @@ class _Body extends StatelessWidget {
 
     final ipRow = _IconRow(
       icon: PhosphorIconsRegular.plus,
-      tone: _BadgeTone.indigo,
+      tone: DsBeautifulIconTone.violet,
       title: tr.prnAddByIp,
-      titleColor: context.appColors.textPrimary,
-      trailing: DirectionalIcon(
-        icon: PhosphorIconsRegular.caretRight,
-        size: 18,
-        color: context.appColors.borderStrong,
-      ),
+      hasChevron: true,
       onTap: () => _addByIp(context),
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.md,
       children: [
         if (permError) ...[
-          const SizedBox(height: 6),
-          _Banner(
-            icon: PhosphorIconsRegular.bluetooth,
+          DsInlineAlert.negative(
             title: tr.prnBtOffTitle,
-            body: tr.prnBtOffBody,
+            message: tr.prnBtOffBody,
           ),
-          AppFormGroup(
+          DsFormGroup(
             children: [
               _ActionRow(
                 label: tr.prnOpenSettings,
@@ -218,49 +142,36 @@ class _Body extends StatelessWidget {
               ),
             ],
           ),
-          if (state.hasSavedPrinter) ...[
-            const SizedBox(height: 12),
-            _SavedCard(state: state),
-            const SizedBox(height: 22),
-          ],
+          if (state.hasSavedPrinter) _SavedCard(state: state),
         ] else ...[
-          if (otherError) ...[
-            const SizedBox(height: 6),
-            _Banner(
-              icon: PhosphorIconsRegular.info,
-              body: printerErrorMessage(context, error),
+          if (otherError)
+            DsInlineAlert.negative(
+              message: printerErrorMessage(context, error),
             ),
-          ],
-          if (state.hasSavedPrinter) ...[
-            _SavedCard(state: state),
-            const SizedBox(height: 22),
-          ],
+          if (state.hasSavedPrinter) _SavedCard(state: state),
         ],
         if (showEmpty) ...[
-          const SizedBox(height: 12),
-          CategoryStateCard(
+          DsEmptyView(
             icon: PhosphorIconsRegular.printer,
             title: tr.prnNoPrinterTitle,
-            body: tr.prnNoPrinterBody,
+            message: tr.prnNoPrinterBody,
             actionLabel: tr.prnSearchNearby,
             onAction: () =>
                 context.read<PrinterBloc>().add(const PrinterScanRequested()),
           ),
-          const SizedBox(height: 22),
-          AppFormGroup(footer: tr.prnIpFoot, children: [ipRow]),
-        ] else if (permError && !state.hasSavedPrinter) ...[
-          const SizedBox(height: 22),
-          AppFormGroup(footer: tr.prnIpFoot, children: [ipRow]),
-        ] else ...[
-          AppFormGroup(
+          DsFormGroup(footer: tr.prnIpFoot, children: [ipRow]),
+        ] else if (permError && !state.hasSavedPrinter)
+          DsFormGroup(footer: tr.prnIpFoot, children: [ipRow])
+        else
+          DsFormGroup(
             header: tr.prnOther,
             footer: state.isScanning ? tr.prnNearFoot : tr.prnIpFoot,
             children: [
               if (!permError)
                 _IconRow(
                   icon: PhosphorIconsRegular.magnifyingGlass,
-                  tone: _BadgeTone.brand,
-                  spinner: state.isScanning,
+                  tone: DsBeautifulIconTone.brand,
+                  isBusy: state.isScanning,
                   title: state.isScanning
                       ? tr.prnSearching
                       : tr.prnSearchNearby,
@@ -274,7 +185,6 @@ class _Body extends StatelessWidget {
               ipRow,
             ],
           ),
-        ],
       ],
     );
   }
@@ -283,18 +193,20 @@ class _Body extends StatelessWidget {
 // ── Saved printer card ───────────────────────────────────────────────────────
 
 class _SavedCard extends StatelessWidget {
-  final PrinterState state;
-
   const _SavedCard({required this.state});
+
+  final PrinterState state;
 
   Future<void> _forget(BuildContext context) async {
     final tr = context.tr;
     final bloc = context.read<PrinterBloc>();
-    final ok = await showAppConfirmSheet(
+    final ok = await showDsConfirmSheet(
       context,
       title: tr.printerForgetConfirmTitle,
       message: tr.printerForgetConfirmBody,
       confirmLabel: tr.prnForget,
+      cancelLabel: tr.cancel,
+      isDestructive: true,
     );
     if (ok) bloc.add(const PrinterForgotten());
   }
@@ -309,220 +221,148 @@ class _SavedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final colors = ds.color;
     final tr = context.tr;
-    final text = Theme.of(context).textTheme;
     final printer = state.savedPrinter!;
     final status = state.status;
     final connected = status.isConnected;
     final busy = status.isBusy;
     final statusColor = busy
-        ? colors.warning
+        ? colors.systemWarningForegroundPrimary
         : connected
-        ? colors.success
-        : colors.textHint;
+        ? colors.systemPositiveForegroundPrimary
+        : colors.globalForegroundTertiary;
     final statusLabel = busy
         ? status.label(context)
         : connected
         ? tr.printerStatusConnected
         : tr.printerStatusNotConnected;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppDims.borderLg,
-        border: Border.all(color: colors.border),
-      ),
-      child: ClipRRect(
-        borderRadius: AppDims.borderLg,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: connected
-                          ? colors.primaryContainer
-                          : colors.surfaceSoft,
-                      borderRadius: BorderRadius.circular(14),
+    return DsFormGroup(
+      children: [
+        Padding(
+          padding: EdgeInsets.all(ds.space.md),
+          child: Row(
+            spacing: ds.space.sm,
+            children: [
+              DsBeautifulIcon(
+                PhosphorIconsRegular.printer,
+                tone: connected
+                    ? DsBeautifulIconTone.brand
+                    : DsBeautifulIconTone.info,
+                size: DsBeautifulIconSize.lg,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: ds.space.xs2,
+                  children: [
+                    DsText.headline(
+                      printer.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    child: Icon(
-                      PhosphorIconsRegular.printer,
-                      size: 28,
-                      color: connected ? colors.primary : colors.textHint,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          printer.name,
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: DsText.footnote(
+                          printer.displayAddress,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: text.titleLarge!.copyWith(
-                            fontSize: 19,
-                            height: 1.3,
-                            fontWeight: FontWeight.w600,
-                            color: colors.textPrimary,
+                          color: colors.globalForegroundTertiary,
+                        ),
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: ds.space.xs,
+                      children: [
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: statusColor,
+                            shape: BoxShape.circle,
                           ),
+                          child: SizedBox.square(dimension: ds.space(7)),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 1),
-                          child: Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                printer.displayAddress,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  height: 1.3,
-                                  color: colors.textHint,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: statusColor,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              statusLabel,
-                              style: TextStyle(
-                                fontSize: 13,
-                                height: 1.3,
-                                fontWeight: FontWeight.w600,
-                                color: statusColor,
-                              ),
-                            ),
-                          ],
-                        ),
+                        DsText.footnote(statusLabel, color: statusColor),
                       ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            Divider(height: 0.5, thickness: 0.5, color: colors.border),
-            if (connected)
-              _ActionRow(
-                label: tr.prnTestReceipt,
-                icon: PhosphorIconsRegular.receipt,
-                onTap: busy ? null : () => _testPrint(context),
-              )
-            else
-              _ActionRow(
-                label: tr.printerConnect,
-                spinner: busy,
-                onTap: busy
-                    ? null
-                    : () => context.read<PrinterBloc>().add(
-                        const PrinterConnectRequested(),
-                      ),
-              ),
-            Divider(
-              height: 0.5,
-              thickness: 0.5,
-              indent: AppDims.s4,
-              color: colors.border,
-            ),
-            _ActionRow(
-              label: tr.prnForget,
-              destructive: true,
-              onTap: busy ? null : () => _forget(context),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
+        if (connected)
+          _ActionRow(
+            label: tr.prnTestReceipt,
+            icon: PhosphorIconsRegular.receipt,
+            onTap: busy ? null : () => _testPrint(context),
+          )
+        else
+          _ActionRow(
+            label: tr.printerConnect,
+            isBusy: busy,
+            onTap: busy
+                ? null
+                : () => context.read<PrinterBloc>().add(
+                    const PrinterConnectRequested(),
+                  ),
+          ),
+        _ActionRow(
+          label: tr.prnForget,
+          isDestructive: true,
+          onTap: busy ? null : () => _forget(context),
+        ),
+      ],
     );
   }
 }
 
-/// Centered 50px row button (Test receipt / Connect / Forget / Open Settings).
+/// Centred row button (Test receipt / Connect / Forget / Open Settings).
 class _ActionRow extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-  final bool destructive;
-  final bool spinner;
-  final VoidCallback? onTap;
-
   const _ActionRow({
     required this.label,
     required this.onTap,
     this.icon,
-    this.destructive = false,
-    this.spinner = false,
+    this.isDestructive = false,
+    this.isBusy = false,
   });
 
+  final String label;
+  final IconData? icon;
+  final bool isDestructive;
+  final bool isBusy;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final color = destructive ? colors.danger : colors.primary;
+    final ds = context.ds;
+    final colors = ds.color;
+    final color = isDestructive
+        ? colors.systemNegativeForegroundPrimary
+        : ds.brand.brandForegroundPrimary;
 
-    return Pressable(
+    return DsFormRow(
       onTap: onTap,
-      scale: 1,
-      child: SizedBox(
-        height: 50,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (spinner) ...[
-              _Spinner(size: 18, color: color),
-              const SizedBox(width: 8),
-            ] else if (icon != null) ...[
-              Icon(icon, size: 20, color: color),
-              const SizedBox(width: 8),
-            ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 17,
-                height: 1.3,
-                fontWeight: FontWeight.w500,
-                color: onTap == null && !spinner ? colors.disabled : color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Spinner extends StatelessWidget {
-  final double size;
-  final Color color;
-
-  const _Spinner({required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CircularProgressIndicator(
-        strokeWidth: 2.4,
-        color: color,
-        backgroundColor: context.appColors.surfaceSoft,
+      minHeight: 50,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: ds.space.xs,
+        children: [
+          if (isBusy)
+            DsSpinner(color: color)
+          else if (icon != null)
+            DsIcon(icon!, color: color),
+          DsText.headline(
+            label,
+            color: onTap == null && !isBusy
+                ? colors.globalForegroundDisabled
+                : color,
+          ),
+        ],
       ),
     );
   }
@@ -530,233 +370,104 @@ class _Spinner extends StatelessWidget {
 
 // ── Rows ─────────────────────────────────────────────────────────────────────
 
-enum _BadgeTone { neutral, brand, indigo }
-
 class _IconRow extends StatelessWidget {
-  final IconData icon;
-  final _BadgeTone tone;
-  final String title;
-  final Color? titleColor;
-  final bool spinner;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
   const _IconRow({
     required this.icon,
     required this.tone,
     required this.title,
     required this.onTap,
-    this.titleColor,
-    this.spinner = false,
-    this.trailing,
+    this.isBusy = false,
+    this.hasChevron = false,
   });
 
+  final IconData icon;
+  final DsBeautifulIconTone tone;
+  final String title;
+  final bool isBusy;
+  final bool hasChevron;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final (bg, fg) = switch (tone) {
-      _BadgeTone.neutral => (colors.surfaceSoft, colors.textSecondary),
-      _BadgeTone.brand => (colors.primaryContainer, colors.primary),
-      _BadgeTone.indigo => (colors.digitalTint, colors.digitalInk),
-    };
+    final ds = context.ds;
 
-    return Pressable(
+    return DsFormRow(
       onTap: onTap,
-      scale: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-          child: Row(
-            children: [
-              _Badge(
-                bg: bg,
-                child: spinner
-                    ? _Spinner(size: 18, color: colors.primary)
-                    : Icon(icon, size: 20, color: fg),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 17,
-                    height: 1.3,
-                    fontWeight: FontWeight.w500,
-                    color: titleColor ?? colors.primary,
-                  ),
-                ),
-              ),
-              ?trailing,
-            ],
+      hasChevron: hasChevron,
+      minHeight: 54,
+      child: Row(
+        spacing: ds.space.sm,
+        children: [
+          isBusy ? const DsSpinner() : DsBeautifulIcon(icon, tone: tone),
+          Expanded(
+            child: DsText.body(
+              title,
+              color: hasChevron
+                  ? ds.color.globalForegroundPrimary
+                  : ds.brand.brandForegroundPrimary,
+            ),
           ),
-        ),
+        ],
       ),
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  final Color bg;
-  final Widget child;
-
-  const _Badge({required this.bg, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 36,
-      height: 36,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: child,
     );
   }
 }
 
 class _DeviceRow extends StatelessWidget {
-  final PrinterDevice device;
-
   const _DeviceRow({required this.device});
+
+  final PrinterDevice device;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final network = device.isNetwork;
-    final tone = network ? _BadgeTone.indigo : _BadgeTone.neutral;
-    final (bg, fg) = tone == _BadgeTone.indigo
-        ? (colors.digitalTint, colors.digitalInk)
-        : (colors.surfaceSoft, colors.textSecondary);
 
-    return Pressable(
+    return DsFormRow(
       onTap: () {
         context.read<PrinterBloc>().add(PrinterDeviceSelected(device));
         GlobalSnackBar.showSuccess(message: tr.printerSavedAsDefault);
       },
-      scale: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 64),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-          child: Row(
-            children: [
-              _Badge(
-                bg: bg,
-                child: Icon(
-                  network
-                      ? PhosphorIconsRegular.wifiHigh
-                      : PhosphorIconsRegular.bluetooth,
-                  size: 20,
-                  color: fg,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      device.name.isEmpty ? device.address : device.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 17,
-                        height: 1.3,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          device.displayAddress,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.3,
-                            color: colors.textHint,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                tr.printerConnect,
-                style: TextStyle(
-                  fontSize: 17,
-                  height: 1.3,
-                  fontWeight: FontWeight.w500,
-                  color: colors.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Banner ───────────────────────────────────────────────────────────────────
-
-class _Banner extends StatelessWidget {
-  final IconData icon;
-  final String? title;
-  final String body;
-
-  const _Banner({required this.icon, required this.body, this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: BoxDecoration(
-        color: colors.dangerContainer,
-        borderRadius: BorderRadius.circular(14),
-      ),
+      minHeight: 64,
       child: Row(
-        crossAxisAlignment: title != null
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.start,
+        spacing: ds.space.sm,
         children: [
-          Icon(icon, size: 22, color: colors.danger),
-          const SizedBox(width: 10),
+          DsBeautifulIcon(
+            network
+                ? PhosphorIconsRegular.wifiHigh
+                : PhosphorIconsRegular.bluetooth,
+            tone: network
+                ? DsBeautifulIconTone.violet
+                : DsBeautifulIconTone.info,
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (title != null)
-                  Text(
-                    title!,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 20 / 15,
-                      fontWeight: FontWeight.w600,
-                      color: colors.danger,
+                DsText.body(
+                  device.name.isEmpty ? device.address : device.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: DsText.footnote(
+                      device.displayAddress,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      color: ds.color.globalForegroundTertiary,
                     ),
-                  ),
-                Text(
-                  body,
-                  style: TextStyle(
-                    fontSize: 15,
-                    height: 20 / 15,
-                    color: colors.danger,
                   ),
                 ),
               ],
             ),
+          ),
+          DsText.headline(
+            tr.printerConnect,
+            color: ds.brand.brandForegroundPrimary,
           ),
         ],
       ),
@@ -815,80 +526,58 @@ class _NetworkPrinterSheetState extends State<_NetworkPrinterSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final tr = context.tr;
+    final ds = context.ds;
 
-    return AppSheet(
+    return DsOverlay(
       title: tr.prnNetworkTitle,
-      leadingAction: AppSheetAction(
-        label: tr.cancel,
-        onTap: () => Navigator.of(context).pop(),
+      leading: DsButton.neutral(
+        icon: PhosphorIconsRegular.x,
+        semanticLabel: tr.cancel,
+        size: DsButtonSize.md,
+        onPressed: () => Navigator.of(context).pop(),
       ),
-      trailingAction: AppSheetAction(
+      trailing: DsButton.primary(
         label: tr.save,
-        emphasized: true,
-        onTap: _ipValid && _portValid ? _submit : null,
+        size: DsButtonSize.md,
+        onPressed: _ipValid && _portValid ? _submit : null,
       ),
-      child: AppFormGroup(
-        footer: tr.prnIpFoot,
-        children: [
-          AppFormRow(
-            label: tr.prnName,
-            child: AppRowTextField(
-              controller: _nameController,
-              hint: tr.fmOptional,
-              onChanged: (_) => setState(() {}),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+        child: DsFormGroup(
+          footer: tr.prnIpFoot,
+          children: [
+            DsFormRow(
+              label: tr.prnName,
+              child: DsRowTextField(
+                controller: _nameController,
+                hint: tr.fmOptional,
+                onChanged: (_) => setState(() {}),
+              ),
             ),
-          ),
-          AppFormRow(
-            child: Row(
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 104),
-                  child: Text.rich(
-                    TextSpan(
-                      text: tr.printerIpAddress,
-                      children: [
-                        TextSpan(
-                          text: '*',
-                          style: TextStyle(color: colors.danger),
-                        ),
-                      ],
-                    ),
-                    maxLines: 1,
-                    softWrap: false,
-                    style: TextStyle(
-                      fontSize: 17,
-                      height: 1.3,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppDims.s2),
-                Expanded(
-                  child: AppRowTextField(
-                    controller: _ipController,
-                    hint: '192.168.1.50',
-                    numeric: true,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-              ],
+            DsFormRow(
+              label: '${tr.printerIpAddress} *',
+              child: DsRowTextField(
+                controller: _ipController,
+                hint: '192.168.1.50',
+                isNumeric: true,
+                keyboardType: TextInputType.number,
+                onChanged: (_) => setState(() {}),
+              ),
             ),
-          ),
-          AppFormRow(
-            label: tr.printerPort,
-            child: AppRowTextField(
-              controller: _portController,
-              numeric: true,
-              keyboardType: TextInputType.number,
-              textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _submit(),
+            DsFormRow(
+              label: tr.printerPort,
+              child: DsRowTextField(
+                controller: _portController,
+                isNumeric: true,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _submit(),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

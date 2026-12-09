@@ -1,27 +1,22 @@
-import 'package:amana_pos/core/permissions/discount_access.dart';
-import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.dart';
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/common/motion/motion.dart';
 import 'package:amana_pos/core/features/business_features.dart';
-import 'package:amana_pos/features/cart/presentation/discount_sheet.dart';
-import 'package:amana_pos/features/pos/domain/cart_discount.dart';
-import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/core/offline/presentation/widgets/offline_cached_image.dart';
+import 'package:amana_pos/core/permissions/discount_access.dart';
+import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.dart';
+import 'package:amana_pos/features/cart/presentation/discount_sheet.dart';
 import 'package:amana_pos/features/cart/presentation/qty_stepper.dart';
 import 'package:amana_pos/features/pos/data/model/pos_cart_item.dart';
+import 'package:amana_pos/features/pos/domain/cart_discount.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/pos_screen.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/content_direction.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/format.dart';
-import 'package:amana_pos/widgets/app_amount.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class CartLine extends StatelessWidget {
@@ -95,8 +90,7 @@ class CartLine extends StatelessWidget {
   }
 
   Widget _build(BuildContext context, bool canDiscount) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final productId = item.product.id;
     final imageUrl = item.product.thumbnailUrl ?? item.product.image;
     final productName = _safeText(item.product.name, context.tr.product);
@@ -117,60 +111,56 @@ class CartLine extends StatelessWidget {
           };
 
     final line = Padding(
-      padding: const EdgeInsetsDirectional.symmetric(vertical: AppDims.s3),
+      padding: EdgeInsetsDirectional.symmetric(vertical: ds.space.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: ds.space.sm,
         children: [
           _ProductThumb(
             imageUrl: imageUrl,
             name: productName,
             isCustom: item.isCustom,
           ),
-          const SizedBox(width: AppDims.s3),
           // Name, unit price and the money all live in ONE column, so the
-          // amounts get the full width instead of a fixed 64px gutter.
+          // amounts get the full width instead of a fixed gutter.
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: ds.space.xs2,
               children: [
-                Text(
-                  productName,
+                Directionality(
                   textDirection: productName.contentDirection,
-                  style: text.bodyLarge!.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w500,
-                    height: 1.25,
-                  ),
+                  child: DsText.callout(productName),
                 ),
-                const SizedBox(height: 2),
                 Wrap(
-                  spacing: AppDims.s2,
+                  spacing: ds.space.xs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    AppAmount(
+                    DsAmount(
                       value: context.tr.eachPrice(money(item.price)),
-                      textAlign: TextAlign.start,
-                      style: text.bodySmall!.copyWith(color: colors.textHint),
+                      size: DsAmountSize.footnote,
+                      align: DsAmountAlign.start,
+                      color: ds.color.globalForegroundTertiary,
                     ),
                     if (canDiscount && productId != null)
-                      Pressable(
-                        onTap: () => _openDiscount(context, productName),
+                      DsPressable(
+                        onPressed: () => _openDiscount(context, productName),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Text(
+                          padding: EdgeInsetsDirectional.symmetric(
+                            vertical: ds.space.xs2,
+                          ),
+                          child: DsText.footnote(
                             context.tr.dcDiscount,
-                            style: text.bodySmall!.copyWith(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            color: ds.brand.brandForegroundPrimary,
                           ),
                         ),
                       ),
                   ],
                 ),
-                const SizedBox(height: AppDims.s2),
+                DsGap.v(ds.space.xs2),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: ds.space.sm,
                   children: [
                     QtyStepper(
                       qty: item.quantity,
@@ -181,36 +171,28 @@ class CartLine extends StatelessWidget {
                             ),
                       onPlus: onPlus,
                     ),
-                    const SizedBox(width: AppDims.s3),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (discounted)
-                            AppAmount(
+                            DsAmount(
                               value: money(item.lineGross),
-                              style: text.bodySmall!.copyWith(
-                                color: colors.textHint,
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                              size: DsAmountSize.footnote,
+                              color: ds.color.globalForegroundTertiary,
                             ),
-                          AppAmount(
+                          DsAmount(
                             value: money(item.lineTotal),
-                            style: text.bodyLarge!.copyWith(
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            size: DsAmountSize.body,
                           ),
                           if (discounted)
-                            AppAmount(
+                            DsAmount(
                               value: item.discount!.kind == DiscountKind.percent
                                   ? '−${item.discount!.value}%'
                                   : '−${money(item.lineDiscount)}',
-                              style: text.labelSmall!.copyWith(
-                                color: colors.success,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              size: DsAmountSize.footnote,
+                              color: ds.color.systemPositiveForegroundPrimary,
                             ),
                         ],
                       ),
@@ -227,12 +209,20 @@ class CartLine extends StatelessWidget {
     return RepaintBoundary(
       child: productId == null
           ? line
-          : Dismissible(
+          : DsSwipeActions(
               key: ValueKey('cart-line-$productId'),
-              direction: DismissDirection.endToStart,
-              background: const _DeleteBackground(),
-              onDismissed: (_) => _remove(context, productId, productName),
-              child: ColoredBox(color: colors.surface, child: line),
+              actions: [
+                DsSwipeAction(
+                  label: context.tr.delete,
+                  icon: PhosphorIconsRegular.trash,
+                  tone: DsSwipeTone.negative,
+                  onPressed: () => _remove(context, productId, productName),
+                ),
+              ],
+              child: ColoredBox(
+                color: ds.color.globalBackgroundElevated,
+                child: line,
+              ),
             ),
     );
   }
@@ -285,6 +275,8 @@ class _UndoToastState extends State<_UndoToast> {
   bool _visible = false;
   bool _closing = false;
 
+  static const Duration _slide = Duration(milliseconds: 300);
+
   @override
   void initState() {
     super.initState();
@@ -304,100 +296,27 @@ class _UndoToastState extends State<_UndoToast> {
     if (_closing || !mounted) return;
     _closing = true;
     setState(() => _visible = false);
-    await Future<void>.delayed(Motion.duration(AppDims.medium));
+    await Future<void>.delayed(_slide);
     widget.onClosed();
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final bottom = MediaQuery.viewPaddingOf(context).bottom + 96;
-
     return PositionedDirectional(
-      start: AppDims.s4,
-      end: AppDims.s4,
-      bottom: bottom,
+      start: 0,
+      end: 0,
+      top: 0,
       child: AnimatedSlide(
-        duration: Motion.duration(AppDims.medium),
-        curve: AppDims.soft,
-        offset: _visible ? Offset.zero : const Offset(0, 0.4),
-        child: AnimatedOpacity(
-          duration: Motion.duration(AppDims.medium),
-          opacity: _visible ? 1 : 0,
-          child: Material(
-            color: colors.textPrimary,
-            borderRadius: AppDims.borderMd,
-            child: SizedBox(
-              height: 48,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: AppDims.s4,
-                  end: AppDims.s1,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        widget.message,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodyMedium!.copyWith(
-                          color: colors.background,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    Pressable(
-                      onTap: () {
-                        widget.onUndo();
-                        _close();
-                      },
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: AppDims.s3,
-                          vertical: AppDims.s3,
-                        ),
-                        child: Text(
-                          widget.actionLabel,
-                          style: text.titleSmall!.copyWith(
-                            color: Theme.of(context).colorScheme.inversePrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DeleteBackground extends StatelessWidget {
-  const _DeleteBackground();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final onError = Theme.of(context).colorScheme.onError;
-
-    return ColoredBox(
-      color: colors.danger,
-      child: Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(end: AppDims.s5),
-          child: Text(
-            context.tr.delete,
-            style: Theme.of(context).textTheme.titleSmall!.copyWith(
-              color: onError,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
+        duration: _slide,
+        curve: DsMotion.sheet,
+        offset: _visible ? Offset.zero : const Offset(0, -1),
+        child: DsNotification.notification(
+          message: widget.message,
+          actionLabel: widget.actionLabel,
+          onAction: () {
+            widget.onUndo();
+            _close();
+          },
         ),
       ),
     );
@@ -417,29 +336,30 @@ class _ProductThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final hasImage = imageUrl?.trim().isNotEmpty == true;
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(AppDims.rSm + 2),
+      borderRadius: BorderRadius.circular(ds.radius.md),
       child: SizedBox(
-        width: 40,
-        height: 40,
+        width: ds.space(40),
+        height: ds.space(40),
         child: hasImage
             ? OfflineCachedImage(imageUrl: imageUrl, fit: BoxFit.cover)
             : DecoratedBox(
-                decoration: BoxDecoration(color: colors.surfaceSoft),
+                decoration: BoxDecoration(
+                  color: ds.color.globalBackgroundMuted,
+                ),
                 child: Center(
                   child: isCustom
-                      ? Icon(
+                      ? DsIcon(
                           PhosphorIconsRegular.calculator,
                           size: 20,
-                          color: colors.primary,
+                          color: ds.brand.brandForegroundPrimary,
                         )
-                      : Text(
+                      : DsText.subheadline(
                           AppFormat.initials(name, max: 1),
-                          style: Theme.of(context).textTheme.titleSmall!
-                              .copyWith(color: colors.textHint),
+                          color: ds.color.globalForegroundTertiary,
                         ),
                 ),
               ),

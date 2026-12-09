@@ -1,0 +1,30 @@
+name: amana_design_system
+description: "Generated design tokens, theming, and primitives for the Baraka apps."
+publish_to: "none"
+
+version: 0.1.0
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+  # 3.27 is the floor for Color.r/g/b doubles, used by the contrast test.
+  flutter: ">=3.27.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+
+  phosphoricons_flutter: ^1.0.0
+  flutter_svg: ^2.0.10+1
+  path_parsing: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^4.0.0
+  test: ^1.25.0
+
+flutter:
+  assets:
+    - assets/icons/

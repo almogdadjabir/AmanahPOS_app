@@ -1,5 +1,6 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class RegistrationScreen extends StatelessWidget {
   const RegistrationScreen({super.key});
@@ -7,9 +8,9 @@ class RegistrationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = context.tr.registrationTitle;
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(child: Text(title)),
+    return DsPage.pushed(
+      title: title,
+      child: Center(child: DsText.title2(title)),
     );
   }
 }

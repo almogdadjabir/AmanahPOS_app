@@ -1,5 +1,6 @@
 import 'package:amana_pos/features/registration/presentation/registration_screen.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
+import 'package:amana_pos/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ void main() {
     testWidgets('title is localised (${entry.key})', (t) async {
       await t.pumpWidget(
         MaterialApp(
+          theme: AppTheme.light,
           locale: Locale(entry.key),
           supportedLocales: AppLocalizations.supportedLocales,
           localizationsDelegates: const [

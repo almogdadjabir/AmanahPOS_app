@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/reports_share/widgets/report_widgets.dart';
 import 'package:amana_pos/features/reports_share/widgets/scrub_bar_chart.dart';
@@ -6,20 +7,18 @@ import 'package:amana_pos/features/sales_history/domain/report_analysis.dart';
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_report_state.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_text.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/app_amount.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-/// Chart colours from the app theme.
+/// Chart colours from the design system.
 BarChartColors reportBarColors(BuildContext context) {
-  final c = context.appColors;
+  final ds = context.ds;
   return BarChartColors(
-    bar: c.primary,
-    ink: c.textPrimary,
-    muted: c.textHint,
-    grid: c.border,
-    axis: c.borderStrong,
+    bar: ds.brand.brandBackgroundPrimary,
+    ink: ds.color.globalForegroundPrimary,
+    muted: ds.color.globalForegroundTertiary,
+    grid: ds.color.globalBackgroundMuted,
+    axis: ds.color.globalForegroundDisabled,
+    labelStyle: ds.text.caption2,
   );
 }
 
@@ -57,8 +56,7 @@ class _SalesOverviewState extends State<SalesOverview> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final r = widget.report;
     final money = widget.money;
@@ -111,47 +109,36 @@ class _SalesOverviewState extends State<SalesOverview> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: text.bodyMedium!.copyWith(color: colors.textSecondary),
-            ),
-            const SizedBox(height: 2),
-            AppAmount(
+            DsText.callout(label, color: ds.color.globalForegroundSecondary),
+            DsAmount(
               value: valueText(value, money: money),
               unit: unit,
-              textAlign: TextAlign.start,
-              unitColor: colors.textHint,
-              style: text.displayMedium!.copyWith(
-                fontSize: 36,
-                color: colors.textPrimary,
-              ),
+              size: DsAmountSize.largeTitle,
+              align: DsAmountAlign.start,
+              unitColor: ds.color.globalForegroundTertiary,
             ),
-            const SizedBox(height: 4),
+            DsGap.v(ds.space.xs),
             Wrap(
-              spacing: AppDims.s2,
-              runSpacing: 4,
+              spacing: ds.space.xs,
+              runSpacing: ds.space.xs,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 if (pill != null) ...[
                   DeltaPill(text: pill.text, up: pill.up),
-                  Text(
+                  DsText.footnote(
                     versusLabel(tr, widget.preset),
-                    style: text.bodySmall!.copyWith(
-                      color: colors.textSecondary,
-                    ),
+                    color: ds.color.globalForegroundSecondary,
                   ),
                 ],
-                Text(
-                  sub,
-                  style: text.bodySmall!.copyWith(color: colors.textSecondary),
-                ),
+                DsText.footnote(sub, color: ds.color.globalForegroundSecondary),
               ],
             ),
-            const SizedBox(height: AppDims.s3),
+            DsGap.v(ds.space.sm),
             if (series.values.isNotEmpty)
               ReportCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: ds.space.xs,
                   children: [
                     ScrubBarChart(
                       values: series.values,
@@ -166,18 +153,17 @@ class _SalesOverviewState extends State<SalesOverview> {
                         '${valueText(value, money: money)} $unit, $label',
                       ),
                     ),
-                    const SizedBox(height: AppDims.s2),
                     Wrap(
-                      spacing: AppDims.s3,
-                      runSpacing: 4,
+                      spacing: ds.space.sm,
+                      runSpacing: ds.space.xs2,
                       children: [
                         ReportLegendItem(
-                          color: colors.primary,
+                          color: ds.brand.brandBackgroundPrimary,
                           label: tr.rpLegendThis,
                         ),
                         if (marks != null)
                           ReportLegendItem(
-                            color: colors.textPrimary.withValues(alpha: 0.6),
+                            color: ds.color.globalForegroundSecondary,
                             label: tr.rpLegendLast,
                           ),
                       ],

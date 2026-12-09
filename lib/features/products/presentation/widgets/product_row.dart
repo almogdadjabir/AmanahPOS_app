@@ -1,19 +1,13 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/core/offline/presentation/widgets/offline_cached_image.dart';
 import 'package:amana_pos/core/sync/catalog_sync_marks.dart';
-import 'package:amana_pos/features/sync/presentation/widgets/catalog_sync_pill.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/utils/product_image_url.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:amana_pos/features/sync/presentation/widgets/catalog_sync_pill.dart';
 import 'package:amana_pos/utilities/content_direction.dart';
-import 'package:amana_pos/widgets/app_swipe_actions.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/material.dart';
 
 void openProductDetail(BuildContext context, ProductData product) {
@@ -23,7 +17,8 @@ void openProductDetail(BuildContext context, ProductData product) {
   );
 }
 
-/// Square thumbnail with the first letter as the fallback.
+/// Square thumbnail with the first letter as the fallback. [size] and
+/// [radius] are design-frame values (scaled by the design system).
 class ProductThumb extends StatelessWidget {
   final ProductData product;
   final double size;
@@ -38,29 +33,25 @@ class ProductThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final url = product.listImageUrl;
     final id = product.id;
     final name = product.name?.trim() ?? '';
     final letter = Center(
-      child: Text(
+      child: DsText.headline(
         name.isEmpty ? '·' : name.characters.first,
-        style: TextStyle(
-          fontSize: size * 0.38,
-          fontWeight: FontWeight.w600,
-          color: colors.textSecondary,
-        ),
+        color: ds.color.globalForegroundSecondary,
       ),
     );
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(ds.space(radius)),
       child: SizedBox(
-        width: size,
-        height: size,
+        width: ds.space(size),
+        height: ds.space(size),
         child: ColoredBox(
-          color: colors.surfaceSoft,
-          // A staged (not yet uploaded) image shows first (Task 6).
+          color: ds.color.globalBackgroundMuted,
+          // A staged (not yet uploaded) image shows first.
           child: url != null || (id != null && id.isNotEmpty)
               ? OfflineCachedImage(
                   imageUrl: url,
@@ -72,6 +63,40 @@ class ProductThumb extends StatelessWidget {
               : letter,
         ),
       ),
+    );
+  }
+}
+
+/// A product name in its own reading direction (an Arabic name in an English
+/// app reads right to left, and the other way round).
+class _ProductName extends StatelessWidget {
+  final String name;
+  final Color color;
+  final bool isHeadline;
+
+  const _ProductName({
+    required this.name,
+    required this.color,
+    this.isHeadline = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: name.contentDirection,
+      child: isHeadline
+          ? DsText.headline(
+              name,
+              color: color,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            )
+          : DsText.subheadline(
+              name,
+              color: color,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
     );
   }
 }
@@ -97,9 +122,8 @@ class ProductRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
-    final text = Theme.of(context).textTheme;
 
     final isActive = product.isActive != false;
     final level = productStockLevel(product, isRestaurant: isRestaurant);
@@ -114,133 +138,74 @@ class ProductRow extends StatelessWidget {
       ?stockText,
     ];
     final subtitle = parts.join(' · ');
-    final subtitleColor = productStockColor(context, level);
     final stockHighlight =
         isActive &&
         (level == ProductStockLevel.low || level == ProductStockLevel.out);
 
-    return Pressable(
+    return DsListItem(
       onTap: onTap ?? () => openProductDetail(context, product),
-      scale: 1,
-      child: ColoredBox(
-        color: colors.surface,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDims.s4,
-              vertical: AppDims.s2,
-            ),
-            child: Row(
-              children: [
-                ProductThumb(product: product),
-                const SizedBox(width: AppDims.s3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textDirection: name.contentDirection,
-                              style: text.bodyLarge!.copyWith(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w500,
-                                color: isActive
-                                    ? colors.textPrimary
-                                    : colors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          if (!isActive) ...[
-                            const SizedBox(width: 6),
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: colors.surfaceSoft,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                child: Text(
-                                  tr.inactive,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: colors.textHint,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                          if (syncMark != CatalogSyncMark.synced) ...[
-                            const SizedBox(width: 6),
-                            CatalogSyncPill(mark: syncMark),
-                          ],
-                        ],
-                      ),
-                      if (subtitle.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 1),
-                          child: Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodySmall!.copyWith(
-                              fontSize: 13,
-                              fontWeight: stockHighlight
-                                  ? FontWeight.w500
-                                  : FontWeight.w400,
-                              color: stockHighlight
-                                  ? subtitleColor
-                                  : colors.textHint,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+      leading: ProductThumb(product: product),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DsAmount(
+            value: formatPrice(product.price),
+            size: DsAmountSize.headline,
+            singleLine: true,
+          ),
+          DsGap.h(ds.space.xs),
+          const DsListTrailing(variant: DsListTrailingVariant.chevron),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Flexible(
+                child: _ProductName(
+                  name: name,
+                  color: isActive
+                      ? ds.color.globalForegroundPrimary
+                      : ds.color.globalForegroundSecondary,
                 ),
-                const SizedBox(width: AppDims.s2),
-                Text(
-                  formatPrice(product.price),
-                  maxLines: 1,
-                  textDirection: TextDirection.ltr,
-                  style: text.bodyLarge!
-                      .copyWith(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textPrimary,
-                      )
-                      .tabular,
-                ),
-                const SizedBox(width: AppDims.s2),
-                DirectionalIcon(
-                  icon: PhosphorIconsRegular.caretRight,
-                  size: 16,
-                  color: colors.borderStrong,
+              ),
+              if (!isActive) ...[
+                DsGap.h(ds.space.xs),
+                DsPill(
+                  tr.inactive,
+                  tone: DsPillTone.muted,
+                  size: DsPillSize.sm,
                 ),
               ],
-            ),
+              if (syncMark != CatalogSyncMark.synced) ...[
+                DsGap.h(ds.space.xs),
+                CatalogSyncPill(mark: syncMark),
+              ],
+            ],
           ),
-        ),
+          if (subtitle.isNotEmpty)
+            DsText.footnote(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              color: stockHighlight
+                  ? productStockColor(context, level)
+                  : ds.color.globalForegroundTertiary,
+            ),
+        ],
       ),
     );
   }
 }
 
-/// Inset grouped card of [ProductRow]s with hairlines inset past the
-/// thumbnail. Optional swipe actions per row.
+/// Inset grouped card of [ProductRow]s with dividers. Optional swipe actions
+/// per row.
 class ProductListGroup extends StatelessWidget {
   final List<ProductData> products;
   final bool isRestaurant;
   final bool showCategory;
-  final List<AppSwipeAction> Function(ProductData product)? swipeActions;
+  final List<DsSwipeAction> Function(ProductData product)? swipeActions;
   final CatalogSyncMarks syncMarks;
 
   const ProductListGroup({
@@ -254,58 +219,41 @@ class ProductListGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppDims.borderLg,
-        border: Border.all(color: colors.border),
-      ),
-      child: ClipRRect(
-        borderRadius: AppDims.borderLg,
-        child: Column(
-          children: [
-            for (var i = 0; i < products.length; i++) ...[
-              if (i > 0)
-                Divider(
-                  height: 0.5,
-                  thickness: 0.5,
-                  indent: AppDims.s4 + 44 + AppDims.s3,
-                  color: colors.border,
-                ),
-              _wrap(
-                products[i],
-                ProductRow(
-                  key: ValueKey(products[i].id ?? i),
-                  product: products[i],
-                  isRestaurant: isRestaurant,
-                  showCategory: showCategory,
-                  syncMark: syncMarks.markOf(products[i].id),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return DsList(
+      hasBackground: true,
+      hasDivider: true,
+      spacing: DsSpace.zero,
+      children: [
+        for (var i = 0; i < products.length; i++)
+          _wrap(
+            products[i],
+            ProductRow(
+              key: ValueKey(products[i].id ?? i),
+              product: products[i],
+              isRestaurant: isRestaurant,
+              showCategory: showCategory,
+              syncMark: syncMarks.markOf(products[i].id),
+            ),
+          ),
+      ],
     );
   }
 
   Widget _wrap(ProductData product, Widget row) {
     final actions = swipeActions?.call(product);
     if (actions == null || actions.isEmpty) return row;
-    return AppSwipeActions(actions: actions, child: row);
+    return DsSwipeActions(actions: actions, child: row);
   }
 }
 
 /// Lazy [ProductListGroup]: only the rows near the viewport are built, so a
 /// catalog of thousands of products scrolls and rebuilds in constant time.
-/// Looks the same: one rounded, bordered card with inset hairlines.
+/// One rounded card with dividers.
 class SliverProductListGroup extends StatelessWidget {
   final List<ProductData> products;
   final bool isRestaurant;
   final bool showCategory;
-  final List<AppSwipeAction> Function(ProductData product)? swipeActions;
+  final List<DsSwipeAction> Function(ProductData product)? swipeActions;
   final CatalogSyncMarks syncMarks;
 
   const SliverProductListGroup({
@@ -319,14 +267,14 @@ class SliverProductListGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final last = products.length - 1;
-
-    return SliverList.builder(
+    return DsSliverList.builder(
       itemCount: products.length,
+      hasBackground: true,
+      hasDivider: true,
+      spacing: DsSpace.zero,
       itemBuilder: (context, i) {
         final product = products[i];
-        Widget row = ProductRow(
+        final row = ProductRow(
           key: ValueKey(product.id ?? i),
           product: product,
           isRestaurant: isRestaurant,
@@ -334,108 +282,11 @@ class SliverProductListGroup extends StatelessWidget {
           syncMark: syncMarks.markOf(product.id),
         );
         final actions = swipeActions?.call(product);
-        if (actions != null && actions.isNotEmpty) {
-          row = AppSwipeActions(actions: actions, child: row);
-        }
-        return GroupedCardEdge(
-          first: i == 0,
-          last: i == last,
-          color: colors.border,
-          child: Column(
-            children: [
-              if (i > 0)
-                Divider(
-                  height: 0.5,
-                  thickness: 0.5,
-                  indent: AppDims.s4 + 44 + AppDims.s3,
-                  color: colors.border,
-                ),
-              row,
-            ],
-          ),
-        );
+        if (actions == null || actions.isEmpty) return row;
+        return DsSwipeActions(actions: actions, child: row);
       },
     );
   }
-}
-
-/// One slice of a rounded, bordered card (a row of a lazy grouped list):
-/// clips the corners of the first and
-/// last slice and strokes the card outline across the slices.
-class GroupedCardEdge extends StatelessWidget {
-  final bool first;
-  final bool last;
-  final Color color;
-  final Widget child;
-
-  const GroupedCardEdge({
-    super.key,
-    required this.first,
-    required this.last,
-    required this.color,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = AppDims.borderLg.topLeft;
-    final borderRadius = BorderRadius.vertical(
-      top: first ? radius : Radius.zero,
-      bottom: last ? radius : Radius.zero,
-    );
-    return ClipRRect(
-      borderRadius: borderRadius,
-      child: CustomPaint(
-        foregroundPainter: _CardEdgePainter(
-          color: color,
-          radius: borderRadius,
-          first: first,
-          last: last,
-        ),
-        child: child,
-      ),
-    );
-  }
-}
-
-class _CardEdgePainter extends CustomPainter {
-  final Color color;
-  final BorderRadius radius;
-  final bool first;
-  final bool last;
-
-  const _CardEdgePainter({
-    required this.color,
-    required this.radius,
-    required this.first,
-    required this.last,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // The open top / bottom edge of a middle slice is pushed out of the
-    // canvas, so only the card's outline is visible.
-    final rect = Rect.fromLTRB(
-      0.5,
-      first ? 0.5 : -2,
-      size.width - 0.5,
-      last ? size.height - 0.5 : size.height + 2,
-    );
-    canvas.drawRRect(
-      radius.toRRect(rect),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_CardEdgePainter old) =>
-      old.color != color ||
-      old.first != first ||
-      old.last != last ||
-      old.radius != radius;
 }
 
 /// Lazy 2-column grid of [ProductGridTile]s (sliver, not shrink-wrapped).
@@ -453,16 +304,17 @@ class SliverProductGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width - AppDims.s4 * 2;
-    final tile = (width - AppDims.s3) / 2;
-    final scale = MediaQuery.textScalerOf(context).scale(1);
-    final extent = (tile - 20) / 1.25 + 116 * scale;
+    final ds = context.ds;
+    final gap = ds.space.sm;
+    final width = MediaQuery.sizeOf(context).width - ds.space.md * 2;
+    final tile = (width - gap) / 2;
+    final extent = (tile - ds.space.lg) / 1.25 + ds.space(116);
 
     return SliverGrid.builder(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        crossAxisSpacing: AppDims.s3,
-        mainAxisSpacing: AppDims.s3,
+        crossAxisSpacing: gap,
+        mainAxisSpacing: gap,
         mainAxisExtent: extent,
       ),
       itemCount: products.length,
@@ -477,6 +329,8 @@ class SliverProductGrid extends StatelessWidget {
 }
 
 /// Grid tile for the grid layout.
+const double _tileThumbRadius = 12;
+
 class ProductGridTile extends StatelessWidget {
   final ProductData product;
   final bool isRestaurant;
@@ -493,10 +347,8 @@ class ProductGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
-    final text = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final isActive = product.isActive != false;
     final level = productStockLevel(product, isRestaurant: isRestaurant);
@@ -508,16 +360,21 @@ class ProductGridTile extends StatelessWidget {
         (level == ProductStockLevel.low || level == ProductStockLevel.out);
     final name = productDisplayName(context, product);
 
-    return Pressable(
-      onTap: () => openProductDetail(context, product),
+    return DsPressable(
+      onPressed: () => openProductDetail(context, product),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: AppDims.borderLg,
-          border: isDark ? Border.all(color: colors.border) : null,
+          color: ds.color.globalBackgroundElevated,
+          borderRadius: BorderRadius.circular(ds.radius.lg),
+          boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+          padding: EdgeInsets.fromLTRB(
+            ds.space.xs,
+            ds.space.xs,
+            ds.space.xs,
+            ds.space.sm,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -527,61 +384,46 @@ class ProductGridTile extends StatelessWidget {
                   children: [
                     Positioned.fill(
                       child: Opacity(
-                        opacity: isActive ? 1 : 0.55,
+                        opacity: isActive ? 1 : DsOpacity.o50,
                         child: LayoutBuilder(
                           builder: (context, c) => ProductThumb(
                             product: product,
-                            size: c.maxWidth,
-                            radius: 12,
+                            size: c.maxWidth / ds.metrics.scale,
+                            radius: _tileThumbRadius,
                           ),
                         ),
                       ),
                     ),
                     if (syncMark != CatalogSyncMark.synced)
                       PositionedDirectional(
-                        top: 6,
-                        start: 6,
+                        top: ds.space.xs2,
+                        start: ds.space.xs2,
                         child: CatalogSyncPill(mark: syncMark),
                       ),
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textDirection: name.contentDirection,
-                style: text.bodyMedium!.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
-                  color: colors.textPrimary,
-                ),
+              DsGap.v(ds.space.xs),
+              _ProductName(
+                name: name,
+                color: ds.color.globalForegroundPrimary,
+                isHeadline: false,
               ),
               if (stockText != null)
-                Text(
+                DsText.footnote(
                   stockText,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall!.copyWith(
-                    fontSize: 13,
-                    fontWeight: highlight ? FontWeight.w500 : FontWeight.w400,
-                    color: highlight
-                        ? productStockColor(context, level)
-                        : colors.textHint,
-                  ),
+                  color: highlight
+                      ? productStockColor(context, level)
+                      : ds.color.globalForegroundTertiary,
                 ),
-              const SizedBox(height: 6),
-              Text(
-                formatPrice(product.price),
-                textDirection: TextDirection.ltr,
-                style: text.bodyLarge!
-                    .copyWith(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textPrimary,
-                    )
-                    .tabular,
+              DsGap.v(ds.space.xs2),
+              DsAmount(
+                value: formatPrice(product.price),
+                size: DsAmountSize.headline,
+                singleLine: true,
+                align: DsAmountAlign.start,
               ),
             ],
           ),

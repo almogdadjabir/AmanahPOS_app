@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(Future<RevokeMarker?> Function() loader) => MaterialApp(
-  theme: AppTheme.light,
+  theme: AppTheme.withDs(AppTheme.light, isDark: false, isBigFont: false),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: Scaffold(body: RevokedPendingNotice(loader: loader)),

@@ -1,95 +1,57 @@
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:amana_design_system/amana_design_system.dart';
+import 'package:flutter/widgets.dart';
 
-/// Fixed-fill tile colours of the More screen (30px tile, glyph in surface).
+/// Tile colour of a More row (maps onto the design system's icon tones).
 enum SettingsTile { teal, indigo, slate, red, green, amber, blue }
 
-(Color, Color) _tileColors(AppThemeColors c, SettingsTile t) {
-  final fill = switch (t) {
-    SettingsTile.teal => c.primary,
-    SettingsTile.indigo => c.digitalInk,
-    SettingsTile.slate => c.textSecondary,
-    SettingsTile.red => c.danger,
-    SettingsTile.green => c.success,
-    SettingsTile.amber => c.cashInk,
-    SettingsTile.blue => c.info,
-  };
-  final glyph = t == SettingsTile.teal ? c.onPrimary : c.surface;
-  return (fill, glyph);
-}
+DsBeautifulIconTone _tone(SettingsTile t) => switch (t) {
+  SettingsTile.teal => DsBeautifulIconTone.brand,
+  SettingsTile.indigo => DsBeautifulIconTone.violet,
+  SettingsTile.slate => DsBeautifulIconTone.brown,
+  SettingsTile.red => DsBeautifulIconTone.negative,
+  SettingsTile.green => DsBeautifulIconTone.positive,
+  SettingsTile.amber => DsBeautifulIconTone.warning,
+  SettingsTile.blue => DsBeautifulIconTone.info,
+};
 
-/// Section label (13, hint), rounded card with hairlines inset past the tile,
-/// and an optional footer, like iOS Settings.
+/// How a [SettingsRow] value is coloured.
+enum SettingsValueTone { normal, positive, warning, muted }
+
+/// Section header, rounded card of rows with hairlines, and an optional
+/// footer, like iOS Settings.
 class SettingsGroup extends StatelessWidget {
   final String? header;
   final String? footer;
   final List<Widget> children;
-  final double dividerInset;
 
   const SettingsGroup({
     super.key,
     required this.children,
     this.header,
     this.footer,
-    this.dividerInset = 60,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.xs,
       children: [
-        if (header != null)
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 7),
-            child: Text(
-              header!,
-              style: TextStyle(fontSize: 13, color: colors.textHint),
-            ),
-          ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: AppDims.borderLg,
-            border: Border.all(color: colors.border),
-          ),
-          child: ClipRRect(
-            borderRadius: AppDims.borderLg,
-            child: Column(
-              children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  children[i],
-                  if (i < children.length - 1)
-                    Divider(
-                      height: 0.5,
-                      thickness: 0.5,
-                      indent: dividerInset,
-                      endIndent: 0,
-                      color: colors.border,
-                    ),
-                ],
-              ],
-            ),
-          ),
+        DsList(
+          header: header == null ? null : DsListHeader(title: header!),
+          hasBackground: true,
+          hasDivider: true,
+          spacing: DsSpace.zero,
+          children: children,
         ),
         if (footer != null)
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
-            child: Text(
+            padding: EdgeInsets.symmetric(horizontal: ds.space.sm),
+            child: DsText.footnote(
               footer!,
-              style: TextStyle(
-                fontSize: 13,
-                height: 18 / 13,
-                color: colors.textHint,
-              ),
+              color: ds.color.globalForegroundTertiary,
             ),
           ),
       ],
@@ -97,13 +59,13 @@ class SettingsGroup extends StatelessWidget {
   }
 }
 
-/// One More row: 30px tile, 17px title, value and chevron at the end.
+/// One More row: icon tile, title, value and chevron at the end.
 class SettingsRow extends StatelessWidget {
   final SettingsTile tile;
   final IconData icon;
   final String title;
   final String? value;
-  final Color? valueColor;
+  final SettingsValueTone valueTone;
   final bool dot;
   final Widget? trailing;
   final bool chevron;
@@ -115,7 +77,7 @@ class SettingsRow extends StatelessWidget {
     required this.icon,
     required this.title,
     this.value,
-    this.valueColor,
+    this.valueTone = SettingsValueTone.normal,
     this.dot = false,
     this.trailing,
     this.chevron = true,
@@ -124,85 +86,55 @@ class SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final (fill, glyph) = _tileColors(colors, tile);
+    final ds = context.ds;
+    final toneColor = switch (valueTone) {
+      SettingsValueTone.normal => ds.color.globalForegroundSecondary,
+      SettingsValueTone.positive => ds.color.systemPositiveForegroundPrimary,
+      SettingsValueTone.warning => ds.color.systemWarningForegroundPrimary,
+      SettingsValueTone.muted => ds.color.globalForegroundDisabled,
+    };
 
-    final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-        child: Row(
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: fill,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, size: 18, color: glyph),
-            ),
-            const SizedBox(width: AppDims.s3),
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 17, color: colors.textPrimary),
-              ),
-            ),
-            if (trailing != null)
-              trailing!
-            else ...[
-              if (value != null) ...[
-                const SizedBox(width: AppDims.s3),
-                if (dot) ...[
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: valueColor ?? colors.success,
-                      shape: BoxShape.circle,
-                    ),
+    return DsListItem(
+      onTap: onTap,
+      leading: DsBeautifulIcon(icon, tone: _tone(tile)),
+      trailing:
+          trailing ??
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: ds.space.xs,
+            children: [
+              if (dot)
+                Container(
+                  width: ds.space.xs,
+                  height: ds.space.xs,
+                  decoration: BoxDecoration(
+                    color: toneColor,
+                    shape: BoxShape.circle,
                   ),
-                  const SizedBox(width: 6),
-                ],
+                ),
+              if (value != null)
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * 0.5,
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.4,
                   ),
-                  child: Text(
+                  child: DsText.body(
                     value!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17,
-                      color: dot
-                          ? colors.textSecondary
-                          : valueColor ?? colors.textSecondary,
-                      fontWeight: !dot && valueColor != null
-                          ? FontWeight.w500
-                          : FontWeight.w400,
-                    ),
+                    color: dot ? ds.color.globalForegroundSecondary : toneColor,
                   ),
                 ),
-              ],
-              if (chevron && onTap != null) ...[
-                const SizedBox(width: AppDims.s2),
-                DirectionalIcon(
-                  icon: PhosphorIconsRegular.caretRight,
-                  size: 16,
-                  color: colors.borderStrong,
+              if (chevron && onTap != null)
+                DsIcon(
+                  PhosphorIconsRegular.caretRight,
+                  size: ds.space.md,
+                  mirrorInRtl: true,
+                  color: ds.color.globalForegroundDisabled,
                 ),
-              ],
             ],
-          ],
-        ),
-      ),
+          ),
+      child: DsListText.oneLine(title),
     );
-
-    if (onTap == null) return row;
-    return Pressable(onTap: onTap, scale: 1, child: row);
   }
 }
 
@@ -210,29 +142,27 @@ class SettingsRow extends StatelessWidget {
 class SettingsSwitch extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
+  final String? semanticLabel;
 
   const SettingsSwitch({
     super.key,
     required this.value,
     required this.onChanged,
+    this.semanticLabel,
   });
 
   @override
-  Widget build(BuildContext context) {
-    return CupertinoSwitch(
-      value: value,
-      activeTrackColor: context.appColors.primary,
-      onChanged: (v) {
-        HapticFeedback.selectionClick();
-        onChanged(v);
-      },
-    );
-  }
+  Widget build(BuildContext context) => DsSwitch(
+    value: value,
+    onChanged: onChanged,
+    semanticLabel: semanticLabel,
+  );
 }
 
-/// 44px nav bar: back arrow with a label, optional trailing text action.
+/// 44-high bar row for screens that still use the legacy nav overlay: back
+/// button, optional trailing text action or [trailing] widget. New screens use
+/// `DsPage`; this goes away once the last legacy overlay screen is converted.
 class SettingsNavBar extends StatelessWidget {
-  final String backLabel;
   final VoidCallback? onBack;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -242,9 +172,12 @@ class SettingsNavBar extends StatelessWidget {
   /// both are given.
   final Widget? trailing;
 
+  /// Kept so existing call sites compile; the back button carries no label.
+  final String? backLabel;
+
   const SettingsNavBar({
     super.key,
-    required this.backLabel,
+    this.backLabel,
     this.onBack,
     this.actionLabel,
     this.onAction,
@@ -254,74 +187,25 @@ class SettingsNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
     return SizedBox(
-      height: 44,
+      height: ds.space(44),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: EdgeInsets.symmetric(horizontal: ds.space.sm),
         child: Row(
           children: [
-            Pressable(
-              onTap: onBack ?? () => Navigator.of(context).maybePop(),
-              child: SizedBox(
-                height: 44,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(width: 4),
-                    DirectionalIcon(
-                      icon: PhosphorIconsRegular.caretLeft,
-                      size: 24,
-                      color: colors.primary,
-                    ),
-                    Text(
-                      backLabel,
-                      style: TextStyle(
-                        fontSize: 17,
-                        height: 1.3,
-                        color: colors.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ),
-              ),
+            DsBackButton(
+              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
             ),
             const Spacer(),
             if (actionLabel == null && trailing != null) trailing!,
             if (actionLabel != null)
-              Pressable(
-                onTap: saving ? null : onAction,
-                scale: 1,
-                child: SizedBox(
-                  height: 44,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Center(
-                      child: saving
-                          ? SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: colors.primary,
-                              ),
-                            )
-                          : Text(
-                              actionLabel!,
-                              style: TextStyle(
-                                fontSize: 17,
-                                height: 1.3,
-                                fontWeight: FontWeight.w600,
-                                color: onAction == null
-                                    ? colors.disabled
-                                    : colors.primary,
-                              ),
-                            ),
-                    ),
-                  ),
-                ),
+              DsButton.primary(
+                label: actionLabel,
+                size: DsButtonSize.md,
+                isLoading: saving,
+                onPressed: onAction == null || saving ? null : onAction,
               ),
           ],
         ),

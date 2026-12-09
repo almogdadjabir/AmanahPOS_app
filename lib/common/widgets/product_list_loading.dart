@@ -1,7 +1,5 @@
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/shimmer.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_design_system/amana_design_system.dart';
+import 'package:flutter/widgets.dart';
 
 /// Skeleton for the grouped product list while products load.
 class ProductListLoading extends StatelessWidget {
@@ -11,62 +9,40 @@ class ProductListLoading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
-    return AppSkeleton(
-      child: ListView.builder(
+    return DsSkeletonScope(
+      child: ListView.separated(
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppDims.s4,
+        padding: EdgeInsetsDirectional.fromSTEB(
+          ds.space.md,
           0,
-          AppDims.s4,
-          AppDims.s6,
+          ds.space.md,
+          ds.space.xl,
         ),
         itemCount: itemCount,
-        itemBuilder: (_, index) {
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.vertical(
-                top: index == 0
-                    ? const Radius.circular(AppDims.rLg)
-                    : Radius.zero,
-                bottom: index == itemCount - 1
-                    ? const Radius.circular(AppDims.rLg)
-                    : Radius.zero,
+        separatorBuilder: (_, _) => DsGap.v(ds.space.sm),
+        itemBuilder: (_, _) => Row(
+          spacing: ds.space.sm,
+          children: [
+            DsSkeleton(
+              height: ds.space(40),
+              width: ds.space(40),
+              radius: ds.radius.md,
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: ds.space.xs,
+                children: [
+                  DsSkeleton.line(width: ds.space(140)),
+                  DsSkeleton.line(width: ds.space(80)),
+                ],
               ),
             ),
-            child: const SizedBox(
-              height: 60,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: AppDims.s3,
-                  vertical: AppDims.s2 + 2,
-                ),
-                child: Row(
-                  children: [
-                    Shimmer(width: 40, height: 40, radius: 10),
-                    SizedBox(width: AppDims.s3),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Shimmer(width: 140, height: 14, radius: 6),
-                          SizedBox(height: 6),
-                          Shimmer(width: 80, height: 10, radius: 5),
-                        ],
-                      ),
-                    ),
-                    Shimmer(width: 44, height: 14, radius: 6),
-                    SizedBox(width: AppDims.s3),
-                    Shimmer(width: 32, height: 32, radius: 16),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
+            DsSkeleton.line(width: ds.space(44)),
+          ],
+        ),
       ),
     );
   }

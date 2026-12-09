@@ -1,46 +1,64 @@
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 /// Shared layout for the PIN screens: optional header (avatar or mark), title,
-/// one line of subtitle that turns into the error message, the dots, and the
-/// pad sitting in thumb reach. Hardware-keyboard digits and backspace work too.
+/// one line of subtitle (red during a lockout), the PIN field, and the pad
+/// sitting in thumb reach. Hardware-keyboard digits and backspace work too.
 class PinScaffold extends StatefulWidget {
   const PinScaffold({
     super.key,
     required this.title,
     required this.subtitle,
-    required this.dots,
-    required this.keypad,
+    required this.entered,
     required this.onDigit,
     required this.onBackspace,
+    this.length = 4,
     this.header,
     this.errorText,
+    this.isSuccess = false,
+    this.isEnabled = true,
     this.subtitleIsError = false,
     this.footer,
     this.onCancel,
     this.cancelLabel,
+    this.actionIcon,
+    this.onAction,
+    this.actionLabel,
+    this.deleteLabel,
   });
 
   final Widget? header;
   final String title;
   final String subtitle;
-  final Widget dots;
-  final Widget keypad;
+
+  /// The digits typed so far.
+  final String entered;
+  final int length;
   final ValueChanged<String> onDigit;
   final VoidCallback onBackspace;
 
-  /// Replaces the subtitle, in the error colour, while non-null.
+  /// Shown in the PIN field's error banner; the field shakes while non-null.
   final String? errorText;
+  final bool isSuccess;
+
+  /// Keys do nothing while false (lockout, success).
+  final bool isEnabled;
 
   /// Shows [subtitle] in the error colour (used for the lockout countdown).
   final bool subtitleIsError;
   final Widget? footer;
 
-  /// Shows a Cancel text button at the top for screens opened on top of
-  /// another one (change PIN).
+  /// Shows a Cancel button at the top for screens opened on top of another
+  /// one (change PIN).
   final VoidCallback? onCancel;
   final String? cancelLabel;
+
+  /// Bottom-left key (Face ID / fingerprint). Null leaves it empty.
+  final IconData? actionIcon;
+  final VoidCallback? onAction;
+  final String? actionLabel;
+  final String? deleteLabel;
 
   @override
   State<PinScaffold> createState() => _PinScaffoldState();
@@ -71,13 +89,12 @@ class _PinScaffoldState extends State<PinScaffold> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final isError = widget.errorText != null || widget.subtitleIsError;
+    final ds = context.ds;
+    final enabled = widget.isEnabled && !widget.isSuccess;
+    final hasAction = widget.actionIcon != null && widget.onAction != null;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: Focus(
+    return DsScreen(
+      child: Focus(
         focusNode: _focusNode,
         autofocus: true,
         onKeyEvent: _onKey,
@@ -88,68 +105,73 @@ class _PinScaffoldState extends State<PinScaffold> {
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: IntrinsicHeight(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    padding: EdgeInsets.symmetric(horizontal: ds.space.xl),
                     child: Column(
                       children: [
                         if (widget.onCancel != null)
                           Align(
                             alignment: AlignmentDirectional.centerStart,
-                            child: TextButton(
-                              onPressed: widget.onCancel,
-                              child: Text(
-                                widget.cancelLabel ?? '',
-                                style: text.bodyLarge!.copyWith(
-                                  color: colors.primary,
-                                ),
-                              ),
+                            child: DsButton.ghost(
+                              label: widget.cancelLabel ?? '',
+                              onPressed: widget.onCancel!,
                             ),
                           ),
-                        SizedBox(
-                          height: widget.onCancel != null
-                              ? 2
+                        DsGap.v(
+                          widget.onCancel != null
+                              ? ds.space.xs2
                               : widget.header == null
-                              ? 46
-                              : 34,
+                              ? ds.space(46)
+                              : ds.space.xl3,
                         ),
                         if (widget.header != null) ...[
                           widget.header!,
-                          const SizedBox(height: 18),
+                          DsGap.v(ds.space.md),
                         ],
-                        Text(
-                          widget.title,
-                          textAlign: TextAlign.center,
-                          style: text.headlineSmall,
-                        ),
-                        const SizedBox(height: 6),
+                        DsText.title2(widget.title, align: TextAlign.center),
+                        DsGap.v(ds.space.xs),
                         SizedBox(
-                          height: 20,
+                          height: ds.space(22),
                           child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 150),
-                            child: Text(
-                              widget.errorText ?? widget.subtitle,
-                              key: ValueKey(
-                                widget.errorText ?? widget.subtitle,
-                              ),
-                              textAlign: TextAlign.center,
-                              style: text.bodyMedium!.copyWith(
-                                fontSize: 15,
-                                height: 20 / 15,
-                                color: isError
-                                    ? colors.danger
-                                    : colors.textSecondary,
+                            duration: DsDuration.quick,
+                            child: KeyedSubtree(
+                              key: ValueKey(widget.subtitle),
+                              child: DsText.subheadline(
+                                widget.subtitle,
+                                align: TextAlign.center,
+                                color: widget.subtitleIsError
+                                    ? ds.color.systemNegativeForegroundPrimary
+                                    : ds.color.globalForegroundSecondary,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 30),
-                        widget.dots,
+                        DsGap.v(ds.space.xl),
+                        DsPinField(
+                          value: widget.entered,
+                          length: widget.length,
+                          isSuccess: widget.isSuccess,
+                          errorText: widget.errorText,
+                        ),
                         const Spacer(),
-                        widget.keypad,
+                        DsKeypad(
+                          onDigit: enabled ? widget.onDigit : null,
+                          onBackspace: enabled && widget.entered.isNotEmpty
+                              ? widget.onBackspace
+                              : null,
+                          backspaceSemanticLabel: widget.deleteLabel,
+                          action: hasAction && enabled
+                              ? widget.actionIcon
+                              : null,
+                          onAction: hasAction && enabled
+                              ? widget.onAction
+                              : null,
+                          actionSemanticLabel: widget.actionLabel,
+                        ),
                         SizedBox(
-                          height: 64,
+                          height: ds.space(64),
                           child: Center(child: widget.footer),
                         ),
-                        const SizedBox(height: 16),
+                        DsGap.v(ds.space.md),
                       ],
                     ),
                   ),

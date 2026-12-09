@@ -1,9 +1,10 @@
-import 'package:amana_pos/theme/app_colors.dart';
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
+import 'package:amana_pos/features/receipt/presentation/receipt_view.dart';
 import 'package:amana_pos/features/returns/presentation/return_items_screen.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_history_bloc.dart';
@@ -13,19 +14,9 @@ import 'package:amana_pos/features/sales_history/presentation/widgets/sales_filt
 import 'package:amana_pos/features/sales_history/presentation/widgets/sales_filter_sheets.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sales_row.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sales_states.dart';
-import 'package:amana_pos/features/receipt/presentation/receipt_view.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/app_search_field.dart';
-import 'package:amana_pos/widgets/app_swipe_actions.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/material.dart' show MaterialPageRoute;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class SalesHistoryScreen extends StatefulWidget {
@@ -40,14 +31,12 @@ class SalesHistoryScreen extends StatefulWidget {
 }
 
 class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
-  final ScrollController _scrollCtrl = ScrollController();
   final TextEditingController _searchCtrl = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
 
   @override
   void initState() {
     super.initState();
-    _scrollCtrl.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       context.read<SalesHistoryBloc>().add(const SalesHistoryStarted());
@@ -57,25 +46,21 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
 
   @override
   void dispose() {
-    _scrollCtrl
-      ..removeListener(_onScroll)
-      ..dispose();
     _searchCtrl.dispose();
     _searchFocus.dispose();
     super.dispose();
   }
 
-  void _onScroll() {
-    if (!_scrollCtrl.hasClients) return;
-    final position = _scrollCtrl.position;
-    if (position.pixels < position.maxScrollExtent * 0.82) return;
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+    if (n.metrics.pixels < n.metrics.maxScrollExtent * 0.82) return false;
     final state = context.read<SalesHistoryBloc>().state;
-    if (!state.hasMore || state.isLoading || state.items.isEmpty) return;
+    if (!state.hasMore || state.isLoading || state.items.isEmpty) return false;
     context.read<SalesHistoryBloc>().add(const SalesHistoryLoadMore());
+    return false;
   }
 
   Future<void> _refresh() async {
-    HapticFeedback.selectionClick();
     final bloc = context.read<SalesHistoryBloc>()
       ..add(const SalesHistoryRefreshed());
     await bloc.stream
@@ -124,7 +109,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     }
     final bloc = context.read<SalesHistoryBloc>();
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => BlocProvider.value(
           value: bloc,
           child: SaleDetailScreen(item: sale),
@@ -144,23 +129,21 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
   Future<void> _shareReceipt(SaleHistoryItem sale) =>
       showReceiptSheet(context, sale.clientSaleId);
 
-  List<AppSwipeAction> _swipeActions(SaleHistoryItem sale) {
-    final colors = context.appColors;
+  List<DsSwipeAction> _swipeActions(SaleHistoryItem sale) {
     final tr = context.tr;
     return [
       if (sale.canBeReturned)
-        AppSwipeAction(
+        DsSwipeAction(
           label: tr.shSwipeReturn,
           icon: PhosphorIconsRegular.arrowUUpLeft,
-          color: colors.primary,
-          onTap: () => _startReturn(sale),
+          tone: DsSwipeTone.brand,
+          onPressed: () => _startReturn(sale),
         ),
-      AppSwipeAction(
+      DsSwipeAction(
         label: tr.shSwipeReceipt,
         icon: PhosphorIconsRegular.receipt,
-        // Fixed slate so the white glyph stays readable in light and dark.
-        color: AppColors.swipeSlate,
-        onTap: () => _shareReceipt(sale),
+        tone: DsSwipeTone.neutral,
+        onPressed: () => _shareReceipt(sale),
       ),
     ];
   }
@@ -169,31 +152,40 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final tr = context.tr;
     final isOwner = context.select<AuthBloc, bool>(
       (b) => b.state.permissions.canAccessReports,
     );
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom + 24;
+    final showReports = isOwner && !widget.pickMode;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: _NavBar(
-          pickMode: widget.pickMode,
-          showReports: isOwner && !widget.pickMode,
-        ),
-        child: NavBarScrollInset(
-          child: BlocBuilder<SalesHistoryBloc, SalesHistoryState>(
-            builder: (context, state) => _body(context, state, bottomInset),
-          ),
+    return DsPage.pushed(
+      title: widget.pickMode ? tr.rtPickTitle : tr.shTitle,
+      showTitle: false,
+      trailing: showReports
+          ? DsPressable(
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(RouteStrings.reportsScreen),
+              child: DsIcon(
+                PhosphorIconsRegular.chartBar,
+                size: 24,
+                color: context.ds.brand.brandForegroundPrimary,
+                semanticLabel: tr.rpTitle,
+              ),
+            )
+          : null,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: BlocBuilder<SalesHistoryBloc, SalesHistoryState>(
+          builder: (context, state) => _body(context, state),
         ),
       ),
     );
   }
 
-  Widget _body(BuildContext context, SalesHistoryState state, double bottom) {
+  Widget _body(BuildContext context, SalesHistoryState state) {
+    final ds = context.ds;
     final tr = context.tr;
-    final colors = context.appColors;
+    final bottom = MediaQuery.viewPaddingOf(context).bottom + ds.space.xl;
 
     final loading =
         state.items.isEmpty &&
@@ -210,7 +202,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       content = const SalesSkeleton();
     } else if (failed) {
       content = Padding(
-        padding: const EdgeInsets.only(top: AppDims.s3),
+        padding: EdgeInsets.only(top: ds.space.sm),
         child: SalesStateCard(
           icon: PhosphorIconsRegular.wifiSlash,
           tone: SalesStateTone.danger,
@@ -224,7 +216,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       );
     } else if (empty) {
       content = Padding(
-        padding: const EdgeInsets.only(top: AppDims.s3),
+        padding: EdgeInsets.only(top: ds.space.sm),
         child: SalesStateCard(
           icon: PhosphorIconsRegular.receipt,
           title: tr.shEmptyTitle,
@@ -240,32 +232,35 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
 
     final showCount = !loading && !failed;
     final count = state.totalCount ?? state.items.length;
+    final gutter = EdgeInsets.symmetric(horizontal: ds.space.md);
 
     return CustomScrollView(
       clipBehavior: Clip.none,
-      controller: _scrollCtrl,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
-        CupertinoSliverRefreshControl(onRefresh: _refresh),
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          sliver: CupertinoSliverRefreshControl(onRefresh: _refresh),
+        ),
+        SliverPadding(
+          padding: gutter,
           sliver: SliverToBoxAdapter(
-            child: AppLargeTitle(
+            child: DsLargeTitle(
               title: widget.pickMode ? tr.rtPickTitle : tr.shTitle,
               subtitle: widget.pickMode ? tr.rtPickSubtitle : null,
             ),
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+          padding: gutter,
           sliver: SliverToBoxAdapter(
-            child: AppSearchField(
+            child: DsSearchField(
               controller: _searchCtrl,
               focusNode: _searchFocus,
-              hint: tr.shSearchHint,
+              placeholder: tr.shSearchHint,
               onChanged: (q) => context.read<SalesHistoryBloc>().add(
                 SalesHistorySearchChanged(q),
               ),
@@ -273,10 +268,10 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
           ),
         ),
         SliverPersistentHeader(
-          pinned: false,
           floating: true,
           delegate: SalesFilterHeaderDelegate(
-            background: colors.background,
+            extent: ds.space(54),
+            background: ds.color.globalBackgroundBase,
             child: SalesFilterBar(
               filters: state.filters,
               unsyncedCount: unsynced,
@@ -294,16 +289,16 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
         ),
         if (showCount && !widget.pickMode)
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              AppDims.s4 + 4,
-              2,
-              AppDims.s4 + 4,
-              10,
+            padding: EdgeInsets.fromLTRB(
+              ds.space.xl,
+              ds.space.xs2 / 2,
+              ds.space.xl,
+              ds.space.xs,
             ),
             sliver: SliverToBoxAdapter(
-              child: Text(
+              child: DsText.subheadline(
                 tr.shCount(empty ? 0 : count),
-                style: TextStyle(fontSize: 15, color: colors.textSecondary),
+                color: ds.color.globalForegroundSecondary,
               ),
             ),
           ),
@@ -311,7 +306,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
           // Day groups build lazily: a long history no longer lays out every
           // row of every loaded page at once.
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+            padding: gutter,
             sliver: SliverList.builder(
               itemCount: g.length,
               itemBuilder: (context, i) => SalesDayGroup(
@@ -324,27 +319,22 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
               ),
             ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.only(
-                top: state.isLoadingMore ? AppDims.s5 : 0,
-                bottom: state.isLoadingMore ? AppDims.s5 : 0,
+          if (state.isLoadingMore)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: ds.space.lg),
+                child: const Center(child: DsSpinner()),
               ),
-              child: state.isLoadingMore
-                  ? const Center(
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : null,
             ),
-          ),
           SliverToBoxAdapter(child: SizedBox(height: bottom)),
         ] else
           SliverPadding(
-            padding: EdgeInsets.fromLTRB(AppDims.s4, 2, AppDims.s4, bottom),
+            padding: EdgeInsets.fromLTRB(
+              ds.space.md,
+              ds.space.xs2 / 2,
+              ds.space.md,
+              bottom,
+            ),
             sliver: SliverToBoxAdapter(child: content),
           ),
       ],
@@ -368,83 +358,4 @@ class _DayGroup {
   final String label;
   final List<SaleHistoryItem> sales = [];
   _DayGroup(this.label);
-}
-
-class _NavBar extends StatelessWidget {
-  final bool pickMode;
-  final bool showReports;
-
-  const _NavBar({required this.pickMode, required this.showReports});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return SizedBox(
-      height: 44,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            if (pickMode)
-              Pressable(
-                onTap: () => Navigator.of(context).maybePop(),
-                child: SizedBox(
-                  height: 44,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Align(
-                      alignment: Alignment.center,
-                      child: Text(
-                        context.tr.cancel,
-                        style: TextStyle(fontSize: 17, color: colors.primary),
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            else if (Navigator.of(context).canPop())
-              Pressable(
-                onTap: () => Navigator.of(context).maybePop(),
-                child: SizedBox(
-                  height: 44,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        DirectionalIcon(
-                          icon: PhosphorIconsRegular.caretLeft,
-                          size: 22,
-                          color: colors.primary,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          context.tr.navHome,
-                          style: TextStyle(fontSize: 17, color: colors.primary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            const Spacer(),
-            if (showReports)
-              Pressable(
-                onTap: () =>
-                    Navigator.of(context).pushNamed(RouteStrings.reportsScreen),
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(
-                    PhosphorIconsRegular.chartBar,
-                    size: 24,
-                    color: colors.primary,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }

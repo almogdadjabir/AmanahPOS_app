@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/features/cart/presentation/cart_peek.dart';
 import 'package:amana_pos/features/cart/presentation/expanded_cart.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class CartPanel extends StatelessWidget {
@@ -19,7 +19,7 @@ class CartPanel extends StatelessWidget {
   void _openCart(BuildContext context) {
     final posBloc = context.read<PosBloc>();
 
-    showAppSheet<void>(
+    showDsSheet<void>(
       context,
       builder: (sheetCtx) {
         final size = MediaQuery.sizeOf(sheetCtx);

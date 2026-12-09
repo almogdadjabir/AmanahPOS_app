@@ -1,8 +1,5 @@
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/shimmer.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_design_system/amana_design_system.dart';
+import 'package:flutter/widgets.dart';
 
 enum CustomerStateTone { brand, danger }
 
@@ -27,57 +24,24 @@ class CustomerStateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final (bg, fg) = tone == CustomerStateTone.danger
-        ? (colors.dangerContainer, colors.danger)
-        : (colors.primaryContainer, colors.primary);
+    final isDanger = tone == CustomerStateTone.danger;
 
-    return SizedBox(
-      width: double.infinity,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: AppDims.borderLg,
-          border: Border.all(color: colors.border),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 34, 28, 30),
-          child: Column(
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Icon(icon, size: 30, color: fg),
-              ),
-              const SizedBox(height: AppDims.s4),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: text.titleLarge!.copyWith(color: colors.textPrimary),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                body,
-                textAlign: TextAlign.center,
-                style: text.bodyMedium!.copyWith(
-                  fontSize: 15,
-                  height: 1.4,
-                  color: colors.textSecondary,
-                ),
-              ),
-              if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: AppDims.s5),
-                AppButton(label: actionLabel!, onPressed: onAction!),
-              ],
-            ],
-          ),
-        ),
-      ),
+    if (isDanger) {
+      return DsErrorView(
+        title: title,
+        message: body,
+        icon: icon,
+        retryLabel: actionLabel,
+        onRetry: onAction,
+      );
+    }
+
+    return DsEmptyView(
+      icon: icon,
+      title: title,
+      message: body,
+      actionLabel: actionLabel,
+      onAction: onAction,
     );
   }
 }
@@ -90,63 +54,42 @@ class CustomerSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
-    return AppSkeleton(
-      child: DecoratedBox(
+    return DsSkeletonScope(
+      child: Container(
         decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: AppDims.borderLg,
-          border: Border.all(color: colors.border),
+          color: ds.color.globalBackgroundElevated,
+          borderRadius: BorderRadius.circular(ds.radius.xl3),
         ),
-        child: LayoutBuilder(
-          builder: (context, c) {
-            final textWidth = c.maxWidth - 32 - 44 - 12;
-            return Column(
-              children: [
-                for (var i = 0; i < rows; i++) ...[
-                  if (i > 0)
-                    Divider(
-                      height: 0.5,
-                      thickness: 0.5,
-                      indent: 68,
-                      color: colors.border,
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                    child: SizedBox(
-                      height: 64,
-                      child: Row(
+        child: Column(
+          children: [
+            for (var i = 0; i < rows; i++) ...[
+              if (i > 0) const DsDivider(),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: ds.space.md,
+                  vertical: ds.space.sm,
+                ),
+                child: Row(
+                  children: [
+                    DsSkeleton.circle(size: ds.space(44)),
+                    DsGap.h(ds.space.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Shimmer(width: 44, height: 44, radius: 22),
-                          const SizedBox(width: AppDims.s3),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Shimmer(
-                                  width: textWidth * 0.44,
-                                  height: 15,
-                                  radius: 8,
-                                ),
-                                const SizedBox(height: 8),
-                                Shimmer(
-                                  width: textWidth * 0.62,
-                                  height: 11,
-                                  radius: 8,
-                                ),
-                              ],
-                            ),
-                          ),
+                          DsSkeleton.line(width: ds.space(120)),
+                          DsGap.v(ds.space.xs),
+                          DsSkeleton.line(width: ds.space(170)),
                         ],
                       ),
                     ),
-                  ),
-                ],
-              ],
-            );
-          },
+                  ],
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

@@ -1,17 +1,12 @@
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/pairing/domain/pairing_service.dart';
-import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 enum _Phase {
   intro,
@@ -188,8 +183,8 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
+    final colors = ds.color;
 
     Widget digits({bool dim = false}) {
       final code = _code?.code ?? '';
@@ -197,23 +192,27 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
         textDirection: TextDirection.ltr,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
+          spacing: ds.space.xs2,
           children: [
             for (final ch in code.split(''))
-              Container(
-                width: 40,
-                height: 52,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                alignment: Alignment.center,
+              DecoratedBox(
                 decoration: BoxDecoration(
-                  color: dim ? colors.surfaceSoft : colors.surface,
-                  borderRadius: BorderRadius.circular(AppDims.s3),
-                  border: Border.all(color: colors.border),
+                  color: dim
+                      ? colors.globalBackgroundMuted
+                      : colors.globalBackgroundElevated,
+                  borderRadius: BorderRadius.circular(ds.radius.md),
+                  border: Border.all(color: colors.globalBackgroundMuted),
                 ),
-                child: Text(
-                  ch,
-                  style: text.headlineSmall!.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: dim ? colors.textSecondary : colors.textPrimary,
+                child: SizedBox(
+                  width: ds.space(40),
+                  height: ds.space(52),
+                  child: Center(
+                    child: DsText.title2(
+                      ch,
+                      color: dim
+                          ? colors.globalForegroundSecondary
+                          : colors.globalForegroundPrimary,
+                    ),
                   ),
                 ),
               ),
@@ -222,35 +221,16 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
       );
     }
 
-    Widget note(String msg, Color fg, Color bg) => Container(
-      padding: const EdgeInsets.all(AppDims.s3),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AppDims.s3),
-      ),
-      child: Text(
-        msg,
-        style: text.bodyMedium!.copyWith(
-          color: fg,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-
     Widget message(String title, String body) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppDims.s6),
+      padding: EdgeInsets.symmetric(vertical: ds.space.xl),
       child: Column(
+        spacing: ds.space.xs,
         children: [
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: text.titleLarge!.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: AppDims.s2),
-          Text(
+          DsText.title3(title, align: TextAlign.center),
+          DsText.callout(
             body,
-            textAlign: TextAlign.center,
-            style: text.bodyMedium!.copyWith(color: colors.textSecondary),
+            align: TextAlign.center,
+            color: colors.globalForegroundSecondary,
           ),
         ],
       ),
@@ -264,129 +244,135 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
           message(tr.plIntro, tr.plIntroSub),
           for (final s in [tr.plStep1, tr.plStep2, tr.plStep3])
             Padding(
-              padding: const EdgeInsets.only(bottom: AppDims.s2),
-              child: Text(s, style: text.bodyMedium),
+              padding: EdgeInsets.only(bottom: ds.space.xs),
+              child: DsText.callout(s),
             ),
-          const SizedBox(height: AppDims.s4),
-          AppButton.wide(label: tr.plScan, onPressed: _scan),
-          const SizedBox(height: AppDims.s2),
-          AppButton.wide(
-            label: tr.plShow,
-            variant: AppButtonVariant.outline,
-            onPressed: _make,
-          ),
+          DsGap.v(ds.space.md),
+          DsButton.primary(label: tr.plScan, onPressed: _scan),
+          DsGap.v(ds.space.xs),
+          DsButton.secondary(label: tr.plShow, onPressed: _make),
         ];
       case _Phase.loading:
-        body = [
-          const SizedBox(height: AppDims.s8),
-          Center(child: CircularProgressIndicator(color: colors.primary)),
-        ];
+        body = [DsGap.v(ds.space.xl2), const Center(child: DsSpinner())];
       case _Phase.code:
       case _Phase.choosing:
         final total = _code?.ttlSeconds ?? 300;
         body = [
-          const SizedBox(height: AppDims.s4),
+          DsGap.v(ds.space.md),
           digits(dim: _phase == _Phase.choosing),
-          const SizedBox(height: AppDims.s3),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppDims.s2),
-            child: LinearProgressIndicator(
-              value: (_left / total).clamp(0.0, 1.0),
-              minHeight: 6,
-              color: _left < 60 ? colors.warning : colors.primary,
-              backgroundColor: colors.border,
-            ),
+          DsGap.v(ds.space.sm),
+          _CountdownBar(
+            fraction: (_left / total).clamp(0.0, 1.0),
+            isWarning: _left < 60,
           ),
-          const SizedBox(height: AppDims.s2),
-          Text(
+          DsGap.v(ds.space.xs),
+          DsText.footnote(
             tr.plExpiresIn(formatCountdown(_left)),
-            textAlign: TextAlign.center,
-            style: text.bodySmall!.copyWith(color: colors.textSecondary),
+            align: TextAlign.center,
+            color: colors.globalForegroundSecondary,
           ),
-          const SizedBox(height: AppDims.s4),
+          DsGap.v(ds.space.md),
           if (_phase == _Phase.code)
-            note(tr.plWaiting, colors.info, colors.infoContainer)
+            DsInlineAlert.info(message: tr.plWaiting)
           else
-            note(
-              '${tr.plChoosing}: ${tr.plChoosingBody(name)}',
-              colors.info,
-              colors.infoContainer,
+            DsInlineAlert.info(
+              title: tr.plChoosing,
+              message: tr.plChoosingBody(name),
             ),
-          const SizedBox(height: AppDims.s4),
-          AppButton.wide(
-            label: tr.plNewCode,
-            variant: AppButtonVariant.outline,
-            onPressed: _make,
-          ),
+          DsGap.v(ds.space.md),
+          DsButton.secondary(label: tr.plNewCode, onPressed: _make),
         ];
       case _Phase.linked:
         body = [
           message(tr.plLinked(name), tr.plLinkedBody),
-          AppButton.wide(
+          DsButton.primary(
             label: tr.done,
             onPressed: () => Navigator.of(context).maybePop(),
           ),
-          const SizedBox(height: AppDims.s2),
-          AppButton.wide(
-            label: tr.plLinkAnother,
-            variant: AppButtonVariant.outline,
-            onPressed: _make,
-          ),
+          DsGap.v(ds.space.xs),
+          DsButton.secondary(label: tr.plLinkAnother, onPressed: _make),
         ];
       case _Phase.expired:
       case _Phase.replaced:
         body = [
-          const SizedBox(height: AppDims.s4),
+          DsGap.v(ds.space.md),
           digits(dim: true),
-          const SizedBox(height: AppDims.s4),
-          note(
-            _phase == _Phase.expired ? tr.plExpired : tr.plReplaced,
-            colors.warning,
-            colors.warningContainer,
+          DsGap.v(ds.space.md),
+          DsInlineAlert.warning(
+            message: _phase == _Phase.expired ? tr.plExpired : tr.plReplaced,
           ),
-          const SizedBox(height: AppDims.s4),
-          AppButton.wide(label: tr.plNewCode, onPressed: _make),
+          DsGap.v(ds.space.md),
+          DsButton.primary(label: tr.plNewCode, onPressed: _make),
         ];
       case _Phase.rateLimited:
         body = [
           message(tr.plTooMany, tr.plTooManyBody),
-          AppButton.wide(
+          DsButton.secondary(
             label: tr.back,
-            variant: AppButtonVariant.outline,
             onPressed: () => Navigator.of(context).maybePop(),
           ),
         ];
       case _Phase.offline:
         body = [
           message(tr.plOffline, tr.plOfflineBody),
-          AppButton.wide(label: tr.plTryAgain, onPressed: _make),
+          DsButton.primary(label: tr.plTryAgain, onPressed: _make),
         ];
       case _Phase.forbidden:
         body = [message(tr.plTitle, tr.plForbidden)];
       case _Phase.failed:
         body = [
           message(tr.plTitle, tr.plError),
-          AppButton.wide(label: tr.plTryAgain, onPressed: _make),
+          DsButton.primary(label: tr.plTryAgain, onPressed: _make),
         ];
     }
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: SettingsNavBar(backLabel: tr.back),
-        child: NavBarScrollInset(
-          child: ListView(
-            clipBehavior: Clip.none,
-            padding: EdgeInsets.fromLTRB(
-              AppDims.s4,
-              0,
-              AppDims.s4,
-              MediaQuery.viewPaddingOf(context).bottom + AppDims.s4,
+    return DsPage.pushed(
+      title: tr.plTitle,
+      child: ListView(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          ds.space.md,
+          MediaQuery.paddingOf(context).top + ds.space.md,
+          ds.space.md,
+          MediaQuery.viewPaddingOf(context).bottom + ds.space.md,
+        ),
+        children: body,
+      ),
+    );
+  }
+}
+
+/// Time left on the code: a thin track that turns to the warning colour in
+/// the last minute.
+class _CountdownBar extends StatelessWidget {
+  const _CountdownBar({required this.fraction, required this.isWarning});
+
+  final double fraction;
+  final bool isWarning;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final height = ds.space.xs;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(ds.radius.full),
+      child: SizedBox(
+        height: height,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: ds.color.globalBackgroundMuted),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FractionallySizedBox(
+              widthFactor: fraction,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: isWarning
+                      ? ds.color.systemWarningForegroundPrimary
+                      : ds.brand.brandBackgroundPrimary,
+                ),
+                child: SizedBox(height: height),
+              ),
             ),
-            children: [
-              AppLargeTitle(title: tr.plTitle),
-              ...body,
-            ],
           ),
         ),
       ),

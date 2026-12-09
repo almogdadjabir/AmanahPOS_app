@@ -1,10 +1,8 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/app_sheet_list.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class LocationSwitcherSheet extends StatelessWidget {
@@ -19,46 +17,73 @@ class LocationSwitcherSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ds = context.ds;
     final shops =
         business.shops
             ?.where((shop) => shop.id != null && (shop.isActive ?? true))
             .toList() ??
         [];
 
-    return AppSheet(
-      title: context.tr.lsSwitchLocation,
-      subtitle: business.name ?? 'Workspace',
-      trailingAction: AppSheetAction(
-        label: context.tr.done,
-        emphasized: true,
-        onTap: () => Navigator.of(context).pop(),
-      ),
-      keyboardSafe: false,
-      child: AppSheetList(
-        dividerIndent: AppSheetList.iconIndent,
-        children: [
-          for (final shop in shops)
-            AppSheetRow(
-              icon: PhosphorIconsRegular.storefront,
-              title: shop.name ?? 'Shop',
-              selected: shop.id == selectedShopId,
-              onTap: shop.id == selectedShopId
-                  ? null
-                  : () {
-                      final shopId = shop.id;
-                      if (shopId == null || shopId.isEmpty) return;
-
-                      context.read<PosBloc>().add(
-                        PosShopSelected(
-                          shopId: shopId,
-                          shopName: shop.name ?? 'Shop',
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.all(ds.space.md),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: ds.color.globalBackgroundElevated,
+            borderRadius: BorderRadius.circular(ds.radius.xl3),
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(ds.space.md),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: ds.space.sm,
+              children: [
+                DsListHeader(
+                  title: context.tr.lsSwitchLocation,
+                  size: DsListHeaderSize.big,
+                  bigType: DsListHeaderBigType.titleWithSubtitleAndLabel,
+                  subtitle: business.name ?? context.tr.selectBranch,
+                ),
+                DsList(
+                  hasDivider: true,
+                  children: [
+                    for (final shop in shops)
+                      DsListItem(
+                        leading: DsListLeading.glyph(
+                          PhosphorIconsRegular.storefront,
                         ),
-                      );
+                        state: shop.id == selectedShopId
+                            ? DsListItemState.selected
+                            : DsListItemState.normal,
+                        onTap: shop.id == selectedShopId
+                            ? null
+                            : () {
+                                final shopId = shop.id;
+                                if (shopId == null || shopId.isEmpty) return;
 
-                      Navigator.of(context).pop();
-                    },
+                                context.read<PosBloc>().add(
+                                  PosShopSelected(
+                                    shopId: shopId,
+                                    shopName: shop.name ?? '',
+                                  ),
+                                );
+
+                                Navigator.of(context).pop();
+                              },
+                        child: DsListText.oneLine(shop.name ?? context.tr.shop),
+                      ),
+                  ],
+                ),
+                DsButton.neutral(
+                  label: context.tr.done,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
             ),
-        ],
+          ),
+        ),
       ),
     );
   }

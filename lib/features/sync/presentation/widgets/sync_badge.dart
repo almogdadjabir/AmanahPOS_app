@@ -1,10 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/sync/sync_engine.dart';
 import 'package:amana_pos/core/sync/sync_flags.dart';
 import 'package:amana_pos/features/sync/presentation/bloc/sync_badge_cubit.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Unsynced count + engine phase. Renders nothing with the sync engine off.
@@ -48,45 +48,42 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final st = state.status;
     final (label, color) = st.needsLogin
-        ? (tr.syOxNeedsLogin, colors.danger)
+        ? (tr.syOxNeedsLogin, ds.color.systemNegativeForegroundPrimary)
         : !st.serverReachable && state.unsynced > 0
-        ? (tr.syOxServerUnreachable, colors.warning)
+        ? (tr.syOxServerUnreachable, ds.color.systemWarningForegroundPrimary)
         : switch (st.phase) {
-            SyncPhase.pinging ||
-            SyncPhase.pushing ||
-            SyncPhase.pulling => (tr.syOxSyncing, colors.primary),
+            SyncPhase.pinging || SyncPhase.pushing || SyncPhase.pulling => (
+              tr.syOxSyncing,
+              ds.brand.brandForegroundPrimary,
+            ),
             _ when state.unsynced > 0 => (
               tr.syOxUnsynced(state.unsynced),
-              st.rejected > 0 ? colors.danger : colors.textSecondary,
+              st.rejected > 0
+                  ? ds.color.systemNegativeForegroundPrimary
+                  : ds.color.globalForegroundSecondary,
             ),
-            _ => (tr.syOxAllSynced, colors.success),
+            _ => (tr.syOxAllSynced, ds.color.systemPositiveForegroundPrimary),
           };
-    final text = Theme.of(context).textTheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
+      spacing: ds.space.xs,
       children: [
-        Container(
-          width: 7,
-          height: 7,
+        DecoratedBox(
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: SizedBox.square(dimension: ds.space.xs),
         ),
-        const SizedBox(width: 6),
         Flexible(
-          child: Text(
+          child: DsText.footnote(
             state.unsynced > 0 && label != tr.syOxUnsynced(state.unsynced)
                 ? '$label · ${tr.syOxUnsynced(state.unsynced)}'
                 : label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: text.labelMedium!.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
+            color: color,
           ),
         ),
       ],

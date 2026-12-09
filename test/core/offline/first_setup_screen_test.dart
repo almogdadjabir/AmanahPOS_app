@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
+import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/core/offline/presentation/bloc/offline_status_bloc.dart';
 import 'package:amana_pos/core/offline/presentation/first_setup_screen.dart';
 import 'package:amana_pos/core/sync/sync_engine.dart' show SyncBlockReason;
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
+import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -58,7 +60,10 @@ void main() {
   testWidgets('running: step N of M, rows, current step highlighted, no '
       'retry', (tester) async {
     await pump(tester, wrap(running));
-    expect(find.text('Setting up your business'), findsOneWidget);
+    // DsPage.tab keeps an invisible copy of the title in its nav bar
+    // (faded out via AnimatedOpacity) until the body scrolls past the
+    // large title, so the string can legitimately match twice.
+    expect(find.text('Setting up your business'), findsAtLeastNWidgets(1));
     expect(find.textContaining('Step 4 of 15'), findsOneWidget);
     expect(find.textContaining('120 records saved'), findsOneWidget);
     // product belongs to the catalog step.
@@ -180,7 +185,10 @@ void main() {
       expect(dir, TextDirection.rtl);
     }
     await pump(tester, wrap(running, locale: const Locale('ar')));
-    expect(find.text('تجهيز نشاطك التجاري'), findsOneWidget);
+    // DsPage.tab keeps an invisible copy of the title in its nav bar
+    // (faded out via AnimatedOpacity) until the body scrolls past the
+    // large title, so the string can legitimately match twice.
+    expect(find.text('تجهيز نشاطك التجاري'), findsAtLeastNWidgets(1));
   });
 
   testWidgets('small phone (320x568) fits every state', (tester) async {
@@ -239,6 +247,7 @@ void main() {
     });
 
     Widget body() => MaterialApp(
+      navigatorKey: Constants.navigatorKey,
       theme: AppTheme.light,
       locale: const Locale('en'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -276,6 +285,7 @@ void main() {
       await pump(tester, body());
       await tester.pump();
       expect(find.text('gate says no'), findsOneWidget);
+      GlobalSnackBar.dismiss();
     });
   });
 

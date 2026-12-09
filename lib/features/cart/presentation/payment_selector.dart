@@ -1,13 +1,8 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/app_amount.dart';
-import 'package:amana_pos/widgets/app_segmented.dart';
-import 'package:amana_pos/widgets/pressable.dart';
 import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/features/debts/data/debt_reader.dart';
 import 'package:amana_pos/features/debts/presentation/customer_picker_sheet.dart';
@@ -17,24 +12,14 @@ import 'package:amana_pos/features/pos/domain/split_payment.dart';
 import 'package:amana_pos/features/shifts/domain/cash_expectation.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 
 class PaymentSelector extends StatelessWidget {
-  const PaymentSelector({
-    super.key,
-    required this.paymentMethod,
-    this.padding = const EdgeInsetsDirectional.fromSTEB(
-      AppDims.s4,
-      AppDims.s4,
-      AppDims.s4,
-      0,
-    ),
-  });
+  const PaymentSelector({super.key, required this.paymentMethod, this.padding});
 
   final String paymentMethod;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? padding;
 
   Future<void> _pickCustomer(
     BuildContext context, {
@@ -81,7 +66,7 @@ class PaymentSelector extends StatelessWidget {
   }
 
   Widget _build(BuildContext context, bool splitOn, bool accountOn) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final isBankak = paymentMethod == 'bankak';
     final isSplit = paymentMethod == 'split';
     final isCredit = paymentMethod == 'credit';
@@ -99,26 +84,42 @@ class PaymentSelector extends StatelessWidget {
       return account == null || account.isEmpty ? null : account;
     });
 
+    final methods = <(String, String, IconData)>[
+      ('cash', context.tr.cash, PhosphorIconsRegular.wallet),
+      ('bankak', context.tr.bankak, PhosphorIconsRegular.creditCard),
+      if (splitOn)
+        ('split', context.tr.spOption, PhosphorIconsRegular.arrowsLeftRight),
+      if (accountOn)
+        ('credit', context.tr.dtAccount, PhosphorIconsRegular.notebook),
+    ];
+    final selected = isSplit && splitOn
+        ? 'split'
+        : isCredit && accountOn
+        ? 'credit'
+        : (isBankak ? 'bankak' : 'cash');
+
     return Padding(
-      padding: padding,
+      padding:
+          padding ??
+          EdgeInsetsDirectional.fromSTEB(
+            ds.space.md,
+            ds.space.md,
+            ds.space.md,
+            0,
+          ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ds.space.sm,
         children: [
-          Text(
+          DsText.subheadline(
             context.tr.payment,
-            style: Theme.of(context).textTheme.labelLarge!.copyWith(
-              color: colors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
+            color: ds.color.globalForegroundSecondary,
+            weight: 600,
           ),
-          const SizedBox(height: AppDims.s2),
-          AppSegmented<String>(
-            selected: isSplit && splitOn
-                ? 'split'
-                : isCredit && accountOn
-                ? 'credit'
-                : (isBankak ? 'bankak' : 'cash'),
-            onChanged: (value) {
+          DsSegmentedControl(
+            selectedIndex: methods.indexWhere((m) => m.$1 == selected),
+            onChanged: (index) {
+              final value = methods[index].$1;
               if (value == 'split') {
                 _openSplit(
                   context,
@@ -137,98 +138,25 @@ class PaymentSelector extends StatelessWidget {
                 context.read<PosBloc>().add(PosPaymentMethodChanged(value));
               }
             },
-            segments: [
-              AppSegment(
-                value: 'cash',
-                label: context.tr.cash,
-                leading: _MethodChip(
-                  icon: PhosphorIconsRegular.wallet,
-                  background: colors.cashTint,
-                  foreground: colors.cashInk,
-                ),
-              ),
-              AppSegment(
-                value: 'bankak',
-                label: context.tr.bankak,
-                leading: _MethodChip(
-                  icon: PhosphorIconsRegular.creditCard,
-                  background: colors.digitalTint,
-                  foreground: colors.digitalInk,
-                ),
-              ),
-              if (splitOn)
-                AppSegment(
-                  value: 'split',
-                  label: context.tr.spOption,
-                  leading: _MethodChip(
-                    icon: PhosphorIconsRegular.arrowsLeftRight,
-                    background: colors.surfaceSoft,
-                    foreground: colors.textSecondary,
-                  ),
-                ),
-              if (accountOn)
-                AppSegment(
-                  value: 'credit',
-                  label: context.tr.dtAccount,
-                  leading: _MethodChip(
-                    icon: PhosphorIconsRegular.notebook,
-                    background: colors.warningContainer,
-                    foreground: colors.warning,
-                  ),
-                ),
-            ],
+            segments: [for (final m in methods) DsSegment(m.$2, icon: m.$3)],
           ),
-          if (accountOn) ...[
-            const SizedBox(height: AppDims.s3),
-            _CustomerRow(onPick: () => _pickCustomer(context)),
-          ],
-          if (isCredit && accountOn) ...[
-            const SizedBox(height: AppDims.s3),
-            const _OwesLine(),
-          ] else if (isSplit && splitOn) ...[
-            const SizedBox(height: AppDims.s3),
+          if (accountOn) _CustomerRow(onPick: () => _pickCustomer(context)),
+          if (isCredit && accountOn)
+            const _OwesLine()
+          else if (isSplit && splitOn)
             _SplitSummary(
               onEdit: () => _openSplit(
                 context,
                 bankakReady: bankakAccount != null,
                 accountOn: accountOn,
               ),
-            ),
-          ] else if (isBankak) ...[
-            const SizedBox(height: AppDims.s3),
+            )
+          else if (isBankak)
             if (bankakAccount != null)
               _BankakReadyRow(account: bankakAccount)
             else
               const _BankakSetupRow(),
-          ],
         ],
-      ),
-    );
-  }
-}
-
-class _MethodChip extends StatelessWidget {
-  const _MethodChip({
-    required this.icon,
-    required this.background,
-    required this.foreground,
-  });
-
-  final IconData icon;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: SizedBox(
-        width: 22,
-        height: 22,
-        child: Icon(icon, size: 14, color: foreground),
       ),
     );
   }
@@ -241,22 +169,24 @@ class _BankakReadyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
     return Row(
+      spacing: ds.space.xs,
       children: [
-        Icon(PhosphorIconsRegular.checkCircle, size: 16, color: colors.success),
-        const SizedBox(width: AppDims.s2),
+        DsIcon(
+          PhosphorIconsRegular.checkCircle,
+          size: 16,
+          color: ds.color.systemPositiveForegroundPrimary,
+        ),
         Expanded(
           child: Directionality(
             textDirection: TextDirection.ltr,
-            child: Text(
+            child: DsText.footnote(
               context.tr.bankakReadyAccount(account),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall!.copyWith(color: colors.textHint).tabular,
+              color: ds.color.globalForegroundTertiary,
             ),
           ),
         ),
@@ -270,39 +200,11 @@ class _BankakSetupRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return Pressable(
-      onTap: () => Navigator.of(context).pushNamed(RouteStrings.settingsScreen),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.warningContainer,
-          borderRadius: AppDims.borderMd,
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.all(AppDims.s3),
-          child: Row(
-            children: [
-              Icon(
-                PhosphorIconsRegular.warning,
-                size: 18,
-                color: colors.warning,
-              ),
-              const SizedBox(width: AppDims.s2),
-              Expanded(
-                child: Text(
-                  context.tr.bankakAccountSetupBanner,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                    color: colors.textPrimary,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+    return DsPressable(
+      onPressed: () =>
+          Navigator.of(context).pushNamed(RouteStrings.settingsScreen),
+      child: DsInlineAlert.warning(
+        message: context.tr.bankakAccountSetupBanner,
       ),
     );
   }
@@ -315,8 +217,7 @@ class _SplitSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final tr = context.tr;
     final state = context.watch<PosBloc>().state;
     final total = Cents.parse(state.total.toStringAsFixed(2));
@@ -333,40 +234,33 @@ class _SplitSummary extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: stale ? colors.warningContainer : colors.surfaceSoft,
-        borderRadius: AppDims.borderMd,
+        color: stale
+            ? ds.color.systemWarningBackgroundSecondary
+            : ds.color.globalBackgroundMuted,
+        borderRadius: BorderRadius.circular(ds.radius.md),
       ),
       child: Padding(
-        padding: const EdgeInsetsDirectional.all(AppDims.s3),
+        padding: EdgeInsetsDirectional.all(ds.space.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.xs,
           children: [
             if (stale)
-              Text(
-                tr.spMismatch,
-                style: text.bodyMedium!.copyWith(color: colors.textPrimary),
-              )
+              DsText.subheadline(tr.spMismatch)
             else
               for (final p in state.splitParts)
-                AppAmountRow(
+                DsAmountRow(
                   label: name(p),
                   value: shiftMoney(Cents.parse(p.amount) ?? BigInt.zero),
-                  amountStyle: text.bodyMedium!.copyWith(
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  size: DsAmountSize.subheadline,
                 ),
-            const SizedBox(height: AppDims.s2),
             Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: Pressable(
-                onTap: onEdit,
-                child: Text(
+              child: DsPressable(
+                onPressed: onEdit,
+                child: DsText.footnote(
                   tr.spEdit,
-                  style: text.labelLarge!.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  color: ds.brand.brandForegroundPrimary,
                 ),
               ),
             ),
@@ -384,40 +278,35 @@ class _CustomerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final tr = context.tr;
     final name = context.select<PosBloc, String?>((b) => b.state.customerName);
 
     return Row(
+      spacing: ds.space.md,
       children: [
         Expanded(
-          child: Text(
+          child: DsText.subheadline(
             name == null ? tr.dtCustomer : '${tr.dtCustomer}: $name',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: text.bodyMedium!.copyWith(color: colors.textSecondary),
+            color: ds.color.globalForegroundSecondary,
           ),
         ),
-        if (name != null) ...[
-          Pressable(
-            onTap: () =>
+        if (name != null)
+          DsPressable(
+            onPressed: () =>
                 context.read<PosBloc>().add(const PosCustomerCleared()),
-            child: Text(
+            child: DsText.footnote(
               tr.dtClear,
-              style: text.labelLarge!.copyWith(color: colors.textSecondary),
+              color: ds.color.globalForegroundSecondary,
             ),
           ),
-          const SizedBox(width: AppDims.s4),
-        ],
-        Pressable(
-          onTap: onPick,
-          child: Text(
+        DsPressable(
+          onPressed: onPick,
+          child: DsText.footnote(
             name == null ? tr.dtAddOptional : tr.dtChange,
-            style: text.labelLarge!.copyWith(
-              color: colors.primary,
-              fontWeight: FontWeight.w600,
-            ),
+            color: ds.brand.brandForegroundPrimary,
           ),
         ),
       ],
@@ -431,7 +320,6 @@ class _OwesLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final tr = context.tr;
     final id = context.select<PosBloc, String?>((b) => b.state.customerId);
     final total = Cents.parse(
@@ -444,20 +332,8 @@ class _OwesLine extends StatelessWidget {
       builder: (context, snap) {
         final now = snap.data;
         if (now == null) return const SizedBox.shrink();
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.infoContainer,
-            borderRadius: AppDims.borderMd,
-          ),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.all(AppDims.s3),
-            child: Text(
-              tr.dtOwesNowAfter(shiftMoney(now), shiftMoney(now + total)),
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium!.copyWith(color: colors.info),
-            ),
-          ),
+        return DsInlineAlert.info(
+          message: tr.dtOwesNowAfter(shiftMoney(now), shiftMoney(now + total)),
         );
       },
     );

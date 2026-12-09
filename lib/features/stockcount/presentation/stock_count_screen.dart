@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/core/sync/decimal3.dart';
@@ -9,21 +10,14 @@ import 'package:amana_pos/features/reports_share/widgets/report_widgets.dart'
 import 'package:amana_pos/features/stockcount/presentation/bloc/stock_count_cubit.dart';
 import 'package:amana_pos/features/stockcount/presentation/stock_count_share_doc.dart';
 import 'package:amana_pos/features/inventory/domain/stock_service.dart';
-import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_pos/utilities/content_direction.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_confirm_sheet.dart';
-import 'package:amana_pos/widgets/app_filter_chip.dart';
-import 'package:amana_pos/widgets/app_floating_header.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/app_search_field.dart';
+import 'dart:async' show Timer;
+
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Count what is on the shelf; the app works out the differences. Nothing is
@@ -46,10 +40,12 @@ class StockCountScreen extends StatefulWidget {
 }
 
 class _StockCountScreenState extends State<StockCountScreen> {
+  /// Height of one count line, in design-frame units.
   static const double _extent = 76;
 
   final _search = TextEditingController();
   late final StockCountCubit _cubit;
+  Timer? _debounce;
 
   @override
   void initState() {
@@ -63,9 +59,19 @@ class _StockCountScreenState extends State<StockCountScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _cubit.close();
     _search.dispose();
     super.dispose();
+  }
+
+  /// The cubit gets the query after a short pause, not on each keystroke.
+  void _onChanged(String q) {
+    _debounce?.cancel();
+    _debounce = Timer(
+      const Duration(milliseconds: 250),
+      () => _cubit.setQuery(q),
+    );
   }
 
   /// A scan or Enter on an exact code counts one more of that product.
@@ -102,11 +108,13 @@ class _StockCountScreenState extends State<StockCountScreen> {
   Future<bool> _confirmLeave() async {
     if (!_cubit.state.dirty) return true;
     final tr = context.tr;
-    return showAppConfirmSheet(
+    return showDsConfirmSheet(
       context,
       title: tr.scDiscardTitle,
       message: tr.scDiscardBody,
       confirmLabel: tr.scDiscard,
+      cancelLabel: tr.cancel,
+      isDestructive: true,
     );
   }
 
@@ -141,7 +149,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
         added += d;
       }
     }
-    final ok = await showAppConfirmSheet(
+    final ok = await showDsConfirmSheet(
       context,
       title: tr.scConfirmTitle,
       message:
@@ -152,6 +160,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
       confirmLabel: changing.length == 1
           ? tr.scApplyOne
           : tr.scApply('${changing.length}'),
+      cancelLabel: tr.cancel,
     );
     if (!ok || !mounted) return false;
     if (!await ensureOwnerApproval(context, what: tr.oaWhatCount) || !mounted) {
@@ -168,29 +177,26 @@ class _StockCountScreenState extends State<StockCountScreen> {
   }
 
   Widget _empty(BuildContext context, String text) {
-    final colors = context.appColors;
+    final ds = context.ds;
     return SliverFillRemaining(
       hasScrollBody: false,
       child: Center(
-        child: Text(
-          text,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: colors.textSecondary),
-        ),
+        child: DsText.body(text, color: ds.color.globalForegroundSecondary),
       ),
     );
   }
 
   Widget _list(BuildContext context, StockCountState s) {
     final tr = context.tr;
+    final ds = context.ds;
+    final extent = ds.space(_extent);
     if (s.fromEntries) {
       final list = _cubit.entryList;
       if (list.isEmpty) return _empty(context, tr.skCountNone);
       return SliverPadding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
         sliver: SliverFixedExtentList.builder(
-          itemExtent: _extent,
+          itemExtent: extent,
           itemCount: list.length,
           itemBuilder: (_, i) => _CountTile(
             key: ValueKey(list[i].row.id),
@@ -208,13 +214,13 @@ class _StockCountScreenState extends State<StockCountScreen> {
       );
     }
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+      padding: EdgeInsets.symmetric(horizontal: ds.space.md),
       sliver: SliverFixedExtentList.builder(
-        itemExtent: _extent,
+        itemExtent: extent,
         itemCount: _cubit.windowReady ? _cubit.windowCount : 6,
         itemBuilder: (_, i) {
           final row = _cubit.windowItem(i);
-          if (row == null) return const SizedBox(height: _extent);
+          if (row == null) return SizedBox(height: extent);
           return _CountTile(
             key: ValueKey(row.id),
             row: row,
@@ -228,8 +234,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
 
     return BlocProvider.value(
       value: _cubit,
@@ -242,117 +247,85 @@ class _StockCountScreenState extends State<StockCountScreen> {
             final nav = Navigator.of(context);
             if (await _confirmLeave()) nav.pop();
           },
-          child: Scaffold(
-            backgroundColor: colors.background,
-            body: Column(
-              children: [
-                Expanded(
-                  child: AppNavBarOverlay(
-                    navBar: SettingsNavBar(
-                      backLabel: tr.cancel,
-                      onBack: () async {
-                        final nav = Navigator.of(context);
-                        if (await _confirmLeave()) nav.pop();
-                      },
-                      trailing:
-                          BlocSelector<StockCountCubit, StockCountState, int>(
-                            selector: (s) => s.changing,
-                            builder: (context, changing) => ReportShareButton(
-                              onTap: changing > 0
-                                  ? () => _share(context)
-                                  : null,
-                            ),
-                          ),
-                    ),
-                    // The title scrolls away; search + chips hide on scroll
-                    // down and return on any scroll up. The Apply bar stays.
-                    child: NavBarScrollInset(
-                      child: CustomScrollView(
-                        clipBehavior: Clip.none,
-                        physics: const BouncingScrollPhysics(
-                          parent: AlwaysScrollableScrollPhysics(),
+          child: DsPage.pushed(
+            title: tr.scTitle,
+            showTitle: false,
+            trailing: BlocSelector<StockCountCubit, StockCountState, int>(
+              selector: (s) => s.changing,
+              builder: (context, changing) => ReportShareButton(
+                onTap: changing > 0 ? () => _share(context) : null,
+              ),
+            ),
+            dock: DsDock(child: _ApplyBar(onApply: _apply)),
+            child: CustomScrollView(
+              clipBehavior: Clip.none,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    ds.space.md,
+                    MediaQuery.paddingOf(context).top,
+                    ds.space.md,
+                    0,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: DsLargeTitle(title: tr.scTitle),
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    ds.space.md,
+                    0,
+                    ds.space.md,
+                    ds.space.sm,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        DsSearchField(
+                          controller: _search,
+                          placeholder: tr.pcSearchHint,
+                          onChanged: _onChanged,
+                          onSubmitted: _onSubmit,
                         ),
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        slivers: [
-                          SliverPadding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppDims.s4,
-                            ),
-                            sliver: SliverToBoxAdapter(
-                              child: AppLargeTitle(title: tr.scTitle),
-                            ),
-                          ),
-                          SliverPersistentHeader(
-                            pinned: false,
-                            floating: true,
-                            delegate: AppFloatingHeaderDelegate(
-                              background: colors.background,
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  AppDims.s4,
-                                  0,
-                                  AppDims.s4,
-                                  AppDims.s2,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    AppSearchField(
-                                      controller: _search,
-                                      hint: tr.pcSearchHint,
-                                      debounce: const Duration(
-                                        milliseconds: 250,
-                                      ),
-                                      onChanged: _cubit.setQuery,
-                                      onSubmitted: _onSubmit,
-                                    ),
-                                    const SizedBox(height: AppDims.s3),
-                                    const _Chips(),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          SliverToBoxAdapter(
-                            child:
-                                BlocSelector<
-                                  StockCountCubit,
-                                  StockCountState,
-                                  String?
-                                >(
-                                  selector: (s) => s.message,
-                                  builder: (context, message) => message == null
-                                      ? const SizedBox.shrink()
-                                      : Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                            AppDims.s4,
-                                            0,
-                                            AppDims.s4,
-                                            AppDims.s2,
-                                          ),
-                                          child: Text(
-                                            message,
-                                            style: text.bodyMedium!.copyWith(
-                                              color: colors.danger,
-                                            ),
-                                          ),
-                                        ),
-                                ),
-                          ),
-                          BlocBuilder<StockCountCubit, StockCountState>(
-                            buildWhen: (p, c) =>
-                                p.listVersion != c.listVersion ||
-                                p.filter != c.filter ||
-                                p.query != c.query,
-                            builder: _list,
-                          ),
-                        ],
-                      ),
+                        DsGap.v(ds.space.sm),
+                        const _Chips(),
+                      ],
                     ),
                   ),
                 ),
-                _ApplyBar(onApply: _apply),
+                SliverToBoxAdapter(
+                  child:
+                      BlocSelector<StockCountCubit, StockCountState, String?>(
+                        selector: (s) => s.message,
+                        builder: (context, message) => message == null
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  ds.space.md,
+                                  0,
+                                  ds.space.md,
+                                  ds.space.xs,
+                                ),
+                                child: DsText.callout(
+                                  message,
+                                  color:
+                                      ds.color.systemNegativeForegroundPrimary,
+                                ),
+                              ),
+                      ),
+                ),
+                BlocBuilder<StockCountCubit, StockCountState>(
+                  buildWhen: (p, c) =>
+                      p.listVersion != c.listVersion ||
+                      p.filter != c.filter ||
+                      p.query != c.query,
+                  builder: _list,
+                ),
               ],
             ),
           ),
@@ -375,37 +348,33 @@ class _Chips extends StatelessWidget {
           p.changing != c.changing,
       builder: (context, s) {
         final cubit = context.read<StockCountCubit>();
-        const gap = SizedBox(width: AppDims.s2);
+        final gap = DsGap.h(context.ds.space.sm);
+        String withCount(String l, int n) => n > 0 ? '$l · $n' : l;
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              AppFilterChip(
-                label: tr.skAll,
+              DsChip.common(
+                tr.skAll,
                 selected: s.filter == CountFilter.all,
                 onTap: () => cubit.setFilter(CountFilter.all),
               ),
               gap,
-              AppFilterChip(
-                label: tr.skFilterCounted,
+              DsChip.common(
+                withCount(tr.skFilterCounted, s.counted),
                 selected: s.filter == CountFilter.counted,
-                count: s.counted,
                 onTap: () => cubit.setFilter(CountFilter.counted),
               ),
               gap,
-              AppFilterChip(
-                label: tr.skFilterNotCounted,
+              DsChip.common(
+                tr.skFilterNotCounted,
                 selected: s.filter == CountFilter.notCounted,
                 onTap: () => cubit.setFilter(CountFilter.notCounted),
               ),
               gap,
-              AppFilterChip(
-                label: tr.skFilterDifferent,
+              DsChip.common(
+                withCount(tr.skFilterDifferent, s.changing),
                 selected: s.filter == CountFilter.different,
-                count: s.changing,
-                tone: s.changing > 0
-                    ? AppChipTone.warning
-                    : AppChipTone.neutral,
                 onTap: () => cubit.setFilter(CountFilter.different),
               ),
             ],
@@ -434,22 +403,15 @@ class _ApplyBar extends StatelessWidget {
       builder: (context, s) {
         final changing = s.changing;
         final busy = s.saving || s.applying;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppDims.s4,
-            AppDims.s2,
-            AppDims.s4,
-            MediaQuery.viewPaddingOf(context).bottom + AppDims.s4,
-          ),
-          child: AppButton.wide(
-            label: changing == 0
-                ? tr.scApplyNone
-                : changing == 1
-                ? tr.scApplyOne
-                : tr.scApply('$changing'),
-            isLoading: busy,
-            onPressed: changing > 0 && !s.anyInvalid && !busy ? onApply : null,
-          ),
+        return DsButton.primary(
+          label: changing == 0
+              ? tr.scApplyNone
+              : changing == 1
+              ? tr.scApplyOne
+              : tr.scApply('$changing'),
+          size: DsButtonSize.lg,
+          isLoading: busy,
+          onPressed: changing > 0 && !s.anyInvalid && !busy ? onApply : null,
         );
       },
     );
@@ -501,8 +463,7 @@ class _CountTileState extends State<_CountTile> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
 
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(
@@ -516,91 +477,87 @@ class _CountTileState extends State<_CountTile> {
           Color noteColor;
           if (e != null && e.invalid) {
             note = tr.scErrNegative;
-            noteColor = colors.danger;
+            noteColor = ds.color.systemNegativeForegroundPrimary;
           } else if (d == null) {
             note = tr.scNotCounted;
-            noteColor = colors.textHint;
+            noteColor = ds.color.globalForegroundTertiary;
           } else if (d == BigInt.zero) {
             note = tr.scMatches;
-            noteColor = colors.success;
+            noteColor = ds.color.systemPositiveForegroundPrimary;
           } else {
             note = '${d.isNegative ? '−' : '+'}${Decimal3.format(d.abs())}';
-            noteColor = d.isNegative ? colors.danger : colors.warning;
+            noteColor = d.isNegative
+                ? ds.color.systemNegativeForegroundPrimary
+                : ds.color.systemWarningForegroundPrimary;
           }
           final system = e?.system ?? widget.row.units;
 
-          return Container(
-            margin: const EdgeInsets.only(bottom: AppDims.s2),
-            padding: const EdgeInsets.symmetric(horizontal: AppDims.s3),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(AppDims.s3),
-              border: Border.all(
-                color: (e?.invalid ?? false) ? colors.danger : colors.border,
+          return Padding(
+            padding: EdgeInsets.only(bottom: ds.space.xs),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: ds.color.globalBackgroundElevated,
+                borderRadius: BorderRadius.circular(ds.radius.md),
               ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.row.product.name ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodyLarge!.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(
-                        note,
-                        textDirection: TextDirection.ltr,
-                        style: text.bodySmall!.copyWith(
-                          color: noteColor,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: ds.space.sm),
+                child: Row(
                   children: [
-                    Text(
-                      tr.scSystem,
-                      style: text.labelSmall!.copyWith(color: colors.textHint),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Directionality(
+                            textDirection: (widget.row.product.name ?? '')
+                                .contentDirection,
+                            child: DsText.headline(
+                              widget.row.product.name ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: DsText.footnote(note, color: noteColor),
+                          ),
+                        ],
+                      ),
                     ),
-                    Text(
-                      Decimal3.format(system),
-                      textDirection: TextDirection.ltr,
-                      style: text.bodyMedium,
+                    Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        DsText.caption1(
+                          tr.scSystem,
+                          color: ds.color.globalForegroundTertiary,
+                        ),
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: DsText.callout(Decimal3.format(system)),
+                        ),
+                      ],
+                    ),
+                    DsGap.h(ds.space.sm),
+                    SizedBox(
+                      width: ds.space(96),
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: DsTextInput(
+                          controller: _ctrl,
+                          onChanged: widget.onChanged,
+                          label: tr.scCountedCol,
+                          isClearable: false,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          errorText: (e?.invalid ?? false) ? ' ' : null,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-                const SizedBox(width: AppDims.s3),
-                SizedBox(
-                  width: 84,
-                  child: TextField(
-                    controller: _ctrl,
-                    onChanged: widget.onChanged,
-                    textAlign: TextAlign.end,
-                    textDirection: TextDirection.ltr,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: tr.scCountedCol,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(AppDims.s2),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           );
         },

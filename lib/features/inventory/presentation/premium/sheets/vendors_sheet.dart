@@ -1,23 +1,22 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/core/sync/catalog_sync_marks.dart';
-import 'package:amana_pos/features/sync/presentation/widgets/catalog_sync_pill.dart';
 import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
+import 'package:amana_pos/core/sync/catalog_sync_marks.dart';
 import 'package:amana_pos/features/inventory/data/models/requests/create_vendor_request_dto.dart';
 import 'package:amana_pos/features/inventory/data/models/requests/update_vendor_request_dto.dart';
 import 'package:amana_pos/features/inventory/data/models/responses/vendor_response_dto.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/vendors_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/premium/premium_colors.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/app_sheet_list.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_pos/features/sync/presentation/widgets/catalog_sync_pill.dart';
+import 'package:amana_pos/utilities/global_snackbar.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 
 void showVendorsSheet(BuildContext context) {
-  context.read<VendorsBloc>().add(const OnVendorsStarted());
+  context.read<VendorsBloc>()
+    ..add(const OnVendorsStarted())
+    ..add(const OnVendorsSyncRequested());
   showAdaptivePanel<void>(
     context,
     builder: (_) => BlocProvider.value(
@@ -49,23 +48,10 @@ class _VendorsSheet extends StatelessWidget {
 
   void _addVendor(BuildContext context) => showVendorFormSheet(context);
 
-  /// Pull to refresh: re-read SQLite and ask the server for changes.
-  Future<void> _refresh(BuildContext context) async {
-    final bloc = context.read<VendorsBloc>()
-      ..add(const OnVendorsStarted())
-      ..add(const OnVendorsSyncRequested());
-    try {
-      await bloc.stream
-          .firstWhere((s) => s.status != VendorsStatus.loading)
-          .timeout(const Duration(seconds: 1));
-    } catch (_) {
-      // An unchanged list emits nothing.
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final tr = context.tr;
     // Vendor writes are owner/manager only (BE `forbidden` otherwise).
     final canEdit = context.select<AuthBloc, bool>(
       (b) => b.state.permissions.canEditCatalog,
@@ -74,257 +60,134 @@ class _VendorsSheet extends StatelessWidget {
       listenWhen: (prev, curr) => prev.submitStatus != curr.submitStatus,
       listener: (context, state) {
         if (state.submitStatus == VendorsSubmitStatus.success) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(context.tr.invVendorSaved)));
+          GlobalSnackBar.showSuccess(message: tr.invVendorSaved);
         } else if (state.submitStatus == VendorsSubmitStatus.failure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.submitError ?? context.tr.invVendorFailed),
-              backgroundColor: Colors.red,
-            ),
+          GlobalSnackBar.showError(
+            message: state.submitError ?? tr.invVendorFailed,
           );
         }
       },
-      child: DraggableScrollableSheet(
-        initialChildSize: 0.85,
-        minChildSize: 0.5,
-        maxChildSize: 0.98,
-        builder: (_, scrollController) {
-          return Container(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ds.space.md,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: DsText.title3(tr.invVendors),
+                ),
               ),
-            ),
-            child: Column(
-              children: [
-                const SizedBox(height: 12),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.textSecondary.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+              if (canEdit)
+                DsButton.secondary(
+                  key: const ValueKey('vendors-add'),
+                  label: tr.add,
+                  icon: PhosphorIconsRegular.plusCircle,
+                  size: DsButtonSize.md,
+                  onPressed: () => _addVendor(context),
                 ),
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                  child: Row(
-                    children: [
-                      Text(
-                        context.tr.invVendors,
-                        style: AppTextStyles.bs400(context).copyWith(
-                          fontWeight: FontWeight.w900,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      const Spacer(),
-                      if (canEdit)
-                        TextButton.icon(
-                          key: const ValueKey('vendors-add'),
-                          onPressed: () => _addVendor(context),
-                          icon: const Icon(
-                            PhosphorIconsRegular.plusCircle,
-                            size: 18,
-                          ),
-                          label: Text(context.tr.add),
-                          style: TextButton.styleFrom(
-                            foregroundColor: goldDeep,
-                          ),
-                        ),
-                      IconButton(
-                        icon: Icon(
-                          PhosphorIconsRegular.xCircle,
-                          color: colors.textSecondary,
-                        ),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: BlocBuilder<VendorsBloc, VendorsState>(
-                    builder: (context, state) {
-                      if (state.status == VendorsStatus.loading) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      if (state.status == VendorsStatus.failure &&
-                          state.vendors.isEmpty) {
-                        return Center(
-                          key: const ValueKey('vendors-error'),
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppDims.s4),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  PhosphorIconsRegular.wifiSlash,
-                                  size: 48,
-                                  color: colors.textSecondary.withValues(
-                                    alpha: 0.4,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  context.tr.pcErrorTitle,
-                                  style: TextStyle(
-                                    color: colors.textPrimary,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  context.tr.pcErrorBody,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: colors.textSecondary,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                TextButton(
-                                  key: const ValueKey('vendors-retry'),
-                                  onPressed: () => context
-                                      .read<VendorsBloc>()
-                                      .add(const OnVendorsStarted()),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: goldDeep,
-                                  ),
-                                  child: Text(context.tr.retry),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }
-                      if (state.vendors.isEmpty) {
-                        return Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                PhosphorIconsRegular.storefront,
-                                size: 48,
-                                color: colors.textSecondary.withValues(
-                                  alpha: 0.4,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                context.tr.invNoVendorsYet,
-                                style: TextStyle(
-                                  color: colors.textSecondary,
-                                  fontSize: 15,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              if (canEdit)
-                                TextButton(
-                                  onPressed: () => _addVendor(context),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: goldDeep,
-                                  ),
-                                  child: Text(context.tr.invAddFirstVendor),
-                                ),
-                            ],
-                          ),
-                        );
-                      }
-                      return RefreshIndicator(
-                        onRefresh: () => _refresh(context),
-                        child: ListView.separated(
-                          controller: scrollController,
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.all(AppDims.s4),
-                          itemCount: state.vendors.length,
-                          separatorBuilder: (_, _) => const AppSheetDivider(
-                            indent: AppSheetList.iconIndent,
-                          ),
-                          itemBuilder: (context, i) {
-                            final vendor = state.vendors[i];
-                            return AppSheetRow(
-                              leading: CircleAvatar(
-                                backgroundColor: goldDeep.withValues(
-                                  alpha: 0.10,
-                                ),
-                                child: Text(
-                                  vendor.name.isNotEmpty
-                                      ? vendor.name[0].toUpperCase()
-                                      : '?',
-                                  style: const TextStyle(
-                                    color: goldDeep,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                              title: vendor.name,
-                              subtitle: vendor.phone,
-                              trailing: _vendorTrailing(
-                                context,
-                                vendor,
-                                state,
-                                canEdit,
-                              ),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+            ],
+          ),
+          BlocBuilder<VendorsBloc, VendorsState>(
+            builder: (context, state) {
+              if (state.status == VendorsStatus.loading) {
+                return Padding(
+                  padding: EdgeInsets.all(ds.space.xl),
+                  child: const Center(child: DsSpinner()),
+                );
+              }
+              if (state.status == VendorsStatus.failure &&
+                  state.vendors.isEmpty) {
+                return DsErrorView(
+                  key: const ValueKey('vendors-error'),
+                  title: tr.pcErrorTitle,
+                  message: tr.pcErrorBody,
+                  retryLabel: tr.retry,
+                  icon: PhosphorIconsRegular.wifiSlash,
+                  onRetry: () =>
+                      context.read<VendorsBloc>().add(const OnVendorsStarted()),
+                );
+              }
+              if (state.vendors.isEmpty) {
+                return DsEmptyView(
+                  icon: PhosphorIconsRegular.storefront,
+                  title: tr.invNoVendorsYet,
+                  actionLabel: canEdit ? tr.invAddFirstVendor : null,
+                  onAction: canEdit ? () => _addVendor(context) : null,
+                );
+              }
+              return DsList(
+                hasBackground: true,
+                hasDivider: true,
+                children: [
+                  for (final vendor in state.vendors)
+                    _VendorRow(vendor: vendor, state: state, canEdit: canEdit),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Row trailing: the offline-sync pill (when not synced) and the edit menu.
-Widget? _vendorTrailing(
-  BuildContext context,
-  VendorData vendor,
-  VendorsState state,
-  bool canEdit,
-) {
-  final mark = state.syncMarks.markOf(vendor.id);
-  final pill = mark != CatalogSyncMark.synced;
-  if (!pill && !canEdit) return null;
+class _VendorRow extends StatelessWidget {
+  const _VendorRow({
+    required this.vendor,
+    required this.state,
+    required this.canEdit,
+  });
 
-  return Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (pill) CatalogSyncPill(mark: mark),
-      if (canEdit)
-        PopupMenuButton<String>(
-          onSelected: (value) {
-            if (value == 'edit') {
-              showVendorFormSheet(context, existing: vendor);
-            } else if (value == 'deactivate') {
-              context.read<VendorsBloc>().add(
-                OnVendorUpdate(
-                  vendor.id,
-                  const UpdateVendorRequestDto(isActive: false),
-                ),
-              );
-            }
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(value: 'edit', child: Text(context.tr.edit)),
-            PopupMenuItem(
-              value: 'deactivate',
-              child: Text(context.tr.invVendorDeactivate),
+  final VendorData vendor;
+  final VendorsState state;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = context.tr;
+    final mark = state.syncMarks.markOf(vendor.id);
+    final showPill = mark != CatalogSyncMark.synced;
+    final phone = vendor.phone;
+
+    final row = DsListItem(
+      leading: DsAvatar(vendor.name),
+      trailing: showPill ? CatalogSyncPill(mark: mark) : null,
+      child: phone == null || phone.isEmpty
+          ? DsListText.oneLine(vendor.name)
+          : DsListText.twoLine(
+              vendor.name,
+              twoLineType: DsListTextTwoLineType.labelText,
+              subtitle: phone,
             ),
-          ],
+    );
+    if (!canEdit) return row;
+
+    return DsSwipeActions(
+      actions: [
+        DsSwipeAction(
+          label: tr.edit,
+          icon: PhosphorIconsRegular.pencilSimple,
+          tone: DsSwipeTone.info,
+          onPressed: () => showVendorFormSheet(context, existing: vendor),
         ),
-    ],
-  );
+        DsSwipeAction(
+          label: tr.invVendorDeactivate,
+          icon: PhosphorIconsRegular.prohibit,
+          tone: DsSwipeTone.negative,
+          onPressed: () => context.read<VendorsBloc>().add(
+            OnVendorUpdate(
+              vendor.id,
+              const UpdateVendorRequestDto(isActive: false),
+            ),
+          ),
+        ),
+      ],
+      child: row,
+    );
+  }
 }
 
 class _VendorFormSheet extends StatefulWidget {
@@ -336,7 +199,6 @@ class _VendorFormSheet extends StatefulWidget {
 }
 
 class _VendorFormSheetState extends State<_VendorFormSheet> {
-  final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _phone;
   late final TextEditingController _email;
@@ -349,7 +211,10 @@ class _VendorFormSheetState extends State<_VendorFormSheet> {
     _phone = TextEditingController(text: widget.existing?.phone);
     _email = TextEditingController(text: widget.existing?.email);
     _notes = TextEditingController(text: widget.existing?.notes);
+    _name.addListener(_onNameChanged);
   }
+
+  void _onNameChanged() => setState(() {});
 
   @override
   void dispose() {
@@ -360,28 +225,35 @@ class _VendorFormSheetState extends State<_VendorFormSheet> {
     super.dispose();
   }
 
+  String? _optional(TextEditingController c) {
+    final v = c.text.trim();
+    return v.isEmpty ? null : v;
+  }
+
   void _submit() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    if (widget.existing != null) {
-      context.read<VendorsBloc>().add(
+    if (_name.text.trim().isEmpty) return;
+    final bloc = context.read<VendorsBloc>();
+    final existing = widget.existing;
+    if (existing != null) {
+      bloc.add(
         OnVendorUpdate(
-          widget.existing!.id,
+          existing.id,
           UpdateVendorRequestDto(
             name: _name.text.trim(),
-            phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
-            email: _email.text.trim().isEmpty ? null : _email.text.trim(),
-            notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+            phone: _optional(_phone),
+            email: _optional(_email),
+            notes: _optional(_notes),
           ),
         ),
       );
     } else {
-      context.read<VendorsBloc>().add(
+      bloc.add(
         OnVendorCreate(
           CreateVendorRequestDto(
             name: _name.text.trim(),
-            phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
-            email: _email.text.trim().isEmpty ? null : _email.text.trim(),
-            notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+            phone: _optional(_phone),
+            email: _optional(_email),
+            notes: _optional(_notes),
           ),
         ),
       );
@@ -391,84 +263,58 @@ class _VendorFormSheetState extends State<_VendorFormSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final tr = context.tr;
     final isEdit = widget.existing != null;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: Container(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.md,
+      children: [
+        Semantics(
+          header: true,
+          child: DsText.title3(isEdit ? tr.invEditVendor : tr.invAddVendor),
         ),
-        padding: const EdgeInsets.all(AppDims.s4),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                isEdit ? context.tr.invEditVendor : context.tr.invAddVendor,
-                style: AppTextStyles.bs400(context).copyWith(
-                  fontWeight: FontWeight.w900,
-                  color: colors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: AppDims.s3),
-              TextFormField(
+        DsFormGroup(
+          children: [
+            DsFormRow(
+              label: tr.invVendorNameLabel,
+              child: DsRowTextField(
                 controller: _name,
-                decoration: InputDecoration(
-                  labelText: context.tr.invVendorNameLabel,
-                ),
-                validator: (v) => (v == null || v.trim().isEmpty)
-                    ? context.tr.nameRequired
-                    : null,
+                hint: tr.nameRequired,
+                textInputAction: TextInputAction.next,
               ),
-              const SizedBox(height: AppDims.s2),
-              TextFormField(
+            ),
+            DsFormRow(
+              label: tr.fieldPhone,
+              child: DsRowTextField(
                 controller: _phone,
-                decoration: InputDecoration(labelText: context.tr.fieldPhone),
                 keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                isNumeric: true,
               ),
-              const SizedBox(height: AppDims.s2),
-              TextFormField(
+            ),
+            DsFormRow(
+              label: tr.fieldEmail,
+              child: DsRowTextField(
                 controller: _email,
-                decoration: InputDecoration(labelText: context.tr.fieldEmail),
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.none,
               ),
-              const SizedBox(height: AppDims.s2),
-              TextFormField(
-                controller: _notes,
-                decoration: InputDecoration(labelText: context.tr.fieldNotes),
-                maxLines: 2,
-              ),
-              const SizedBox(height: AppDims.s4),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: goldDeep,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppDims.rMd),
-                    ),
-                  ),
-                  child: Text(
-                    isEdit ? context.tr.saveChanges : context.tr.invAddVendor,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppDims.s2),
-            ],
-          ),
+            ),
+            DsFormRow(
+              label: tr.fieldNotes,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              child: DsRowTextField(controller: _notes, maxLines: 2),
+            ),
+          ],
         ),
-      ),
+        DsButton.primary(
+          label: isEdit ? tr.saveChanges : tr.invAddVendor,
+          onPressed: _name.text.trim().isEmpty ? null : _submit,
+        ),
+      ],
     );
   }
 }

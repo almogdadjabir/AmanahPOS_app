@@ -1,10 +1,7 @@
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_design_system/amana_design_system.dart';
+import 'package:flutter/widgets.dart';
 
-/// The Nile Ledger card every report section sits in.
+/// The card every report section sits in.
 class ReportCard extends StatelessWidget {
   const ReportCard({super.key, required this.child});
 
@@ -12,14 +9,14 @@ class ReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(AppDims.s4),
+      padding: EdgeInsets.all(ds.space.md),
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
+        color: ds.color.globalBackgroundElevated,
+        borderRadius: BorderRadius.circular(ds.radius.lg),
+        boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
       ),
       child: child,
     );
@@ -34,25 +31,15 @@ class ReportCardTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppDims.s2),
+      padding: EdgeInsets.only(bottom: ds.space.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: text.titleSmall!.copyWith(
-              fontWeight: FontWeight.w600,
-              color: colors.textPrimary,
-            ),
-          ),
+          DsText.headline(title),
           if (sub != null)
-            Text(
-              sub!,
-              style: text.bodySmall!.copyWith(color: colors.textSecondary),
-            ),
+            DsText.footnote(sub!, color: ds.color.globalForegroundSecondary),
         ],
       ),
     );
@@ -68,25 +55,23 @@ class ReportLegendItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     return Row(
       mainAxisSize: MainAxisSize.min,
+      spacing: ds.space.xs2,
       children: [
         Container(
-          width: 8,
-          height: 8,
+          width: ds.space.xs,
+          height: ds.space.xs,
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(ds.radius.xs / 2),
           ),
         ),
-        const SizedBox(width: 4),
         Flexible(
-          child: Text(
+          child: DsText.footnote(
             label,
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall!.copyWith(color: colors.textSecondary),
+            color: ds.color.globalForegroundSecondary,
           ),
         ),
       ],
@@ -103,38 +88,43 @@ class DeltaPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final c = ds.color;
     final (bg, fg) = switch (up) {
-      true => (colors.successContainer, colors.success),
-      false => (colors.dangerContainer, colors.danger),
-      null => (colors.chartTrack, colors.textSecondary),
+      true => (
+        c.systemPositiveBackgroundSecondary,
+        c.systemPositiveForegroundPrimary,
+      ),
+      false => (
+        c.systemNegativeBackgroundSecondary,
+        c.systemNegativeForegroundPrimary,
+      ),
+      null => (c.globalBackgroundMuted, c.globalForegroundSecondary),
     };
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(6, 3, 10, 3),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        ds.space.xs,
+        ds.space.xs2 / 2,
+        ds.space.sm,
+        ds.space.xs2 / 2,
+      ),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(ds.radius.full),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: ds.space.xs2,
         children: [
           if (up != null)
-            Icon(
-              up! ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded,
-              size: 20,
+            DsIcon(
+              up! ? PhosphorIconsFill.caretUp : PhosphorIconsFill.caretDown,
+              size: 14,
               color: fg,
             ),
-          if (up == null) const SizedBox(width: 4),
           Directionality(
             textDirection: TextDirection.ltr,
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: fg,
-              ),
-            ),
+            child: DsText.footnote(text, color: fg),
           ),
         ],
       ),
@@ -143,7 +133,7 @@ class DeltaPill extends StatelessWidget {
 }
 
 /// One line of "What stood out": a tinted icon and a sentence whose first
-/// words are bold.
+/// words lead.
 class InsightLine {
   const InsightLine({
     required this.icon,
@@ -165,48 +155,36 @@ class InsightList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
+    final c = ds.color;
     return Column(
+      spacing: ds.space.sm,
       children: [
-        for (var i = 0; i < lines.length; i++)
-          Padding(
-            padding: EdgeInsets.only(bottom: i == lines.length - 1 ? 0 : 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: lines[i].warn
-                        ? colors.warningContainer
-                        : colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Icon(
-                    lines[i].icon,
-                    size: 18,
-                    color: lines[i].warn ? colors.warning : colors.primary,
-                  ),
+        for (final line in lines)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: ds.space.sm,
+            children: [
+              Container(
+                width: ds.space(32),
+                height: ds.space(32),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: line.warn
+                      ? c.systemWarningBackgroundSecondary
+                      : ds.brand.brandBackgroundSecondary,
+                  borderRadius: BorderRadius.circular(ds.radius.sm),
                 ),
-                const SizedBox(width: AppDims.s3),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: lines[i].bold,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        TextSpan(text: lines[i].text),
-                      ],
-                    ),
-                    style: text.bodyMedium!.copyWith(color: colors.textPrimary),
-                  ),
+                child: DsIcon(
+                  line.icon,
+                  size: 18,
+                  color: line.warn
+                      ? c.systemWarningForegroundPrimary
+                      : ds.brand.brandForegroundPrimary,
                 ),
-              ],
-            ),
+              ),
+              Expanded(child: DsText.callout('${line.bold}${line.text}')),
+            ],
           ),
       ],
     );
@@ -239,81 +217,65 @@ class StackedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final live = segments.where((s) => s.fraction > 0).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: ds.space.xs,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(ds.radius.xs),
           child: SizedBox(
-            height: 14,
+            height: ds.space(14),
             child: Row(
+              spacing: ds.space.xs2 / 2,
               children: [
-                for (var i = 0; i < live.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 2),
+                for (final s in live)
                   Expanded(
-                    flex: (live[i].fraction * 1000).round().clamp(1, 1000),
-                    child: ColoredBox(color: live[i].color),
+                    flex: (s.fraction * 1000).round().clamp(1, 1000),
+                    child: ColoredBox(color: s.color),
                   ),
-                ],
               ],
             ),
           ),
         ),
-        const SizedBox(height: AppDims.s3),
         for (final s in segments)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: s.color,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
+          Row(
+            spacing: ds.space.xs,
+            children: [
+              Container(
+                width: ds.space(10),
+                height: ds.space(10),
+                decoration: BoxDecoration(
+                  color: s.color,
+                  borderRadius: BorderRadius.circular(ds.radius.xs / 2),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    s.label,
+              ),
+              Expanded(
+                child: DsText.callout(
+                  s.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: DsText.callout(s.percentText),
+              ),
+              SizedBox(
+                width: ds.space(72),
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: DsText.footnote(
+                    s.valueText,
+                    align: TextAlign.end,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: text.bodyMedium!.copyWith(color: colors.textPrimary),
+                    color: ds.color.globalForegroundSecondary,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    s.percentText,
-                    style: text.bodyMedium!.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                SizedBox(
-                  width: 72,
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      s.valueText,
-                      textAlign: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall!.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
       ],
     );
@@ -341,53 +303,45 @@ class HBarRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final f = fraction.isNaN ? 0.0 : fraction.clamp(0.0, 1.0);
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s2),
+      padding: EdgeInsets.only(top: ds.space.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: ds.space.xs2,
         children: [
           Row(
+            spacing: ds.space.xs,
             children: [
               Expanded(
-                child: Text(
+                child: DsText.callout(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodyMedium!.copyWith(color: colors.textPrimary),
                 ),
               ),
-              const SizedBox(width: AppDims.s2),
               Directionality(
                 textDirection: TextDirection.ltr,
-                child: Text(
-                  valueText,
-                  style: text.bodyMedium!.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
-                  ),
-                ),
+                child: DsText.callout(valueText),
               ),
             ],
           ),
           if (sub != null)
-            Text(sub!, style: text.bodySmall!.copyWith(color: colors.textHint)),
-          const SizedBox(height: 4),
+            DsText.footnote(sub!, color: ds.color.globalForegroundTertiary),
           Container(
-            height: 8,
+            height: ds.space.xs,
             alignment: AlignmentDirectional.centerStart,
             decoration: BoxDecoration(
-              color: colors.chartTrack,
-              borderRadius: BorderRadius.circular(4),
+              color: ds.color.globalBackgroundMuted,
+              borderRadius: BorderRadius.circular(ds.radius.xs),
             ),
             child: FractionallySizedBox(
               widthFactor: f,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colors.primary,
-                  borderRadius: BorderRadius.circular(4),
+                  color: ds.brand.brandBackgroundPrimary,
+                  borderRadius: BorderRadius.circular(ds.radius.xs),
                 ),
               ),
             ),
@@ -398,8 +352,8 @@ class HBarRow extends StatelessWidget {
   }
 }
 
-/// The Share icon at the end of a report's nav bar (same look as the one on
-/// the sale detail). Greyed out while [onTap] is null.
+/// The Share icon at the end of a report's nav bar. Greyed out while [onTap]
+/// is null.
 class ReportShareButton extends StatelessWidget {
   const ReportShareButton({super.key, required this.onTap});
 
@@ -407,19 +361,15 @@ class ReportShareButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Pressable(
-      onTap: onTap,
-      child: SizedBox(
-        width: 44,
-        height: 44,
-        child: Center(
-          child: Icon(
-            PhosphorIconsRegular.export,
-            size: 24,
-            color: onTap == null ? colors.disabled : colors.primary,
-          ),
-        ),
+    final ds = context.ds;
+    return DsPressable(
+      onPressed: onTap,
+      child: DsIcon(
+        PhosphorIconsRegular.export,
+        size: 24,
+        color: onTap == null
+            ? ds.color.globalForegroundDisabled
+            : ds.brand.brandForegroundPrimary,
       ),
     );
   }

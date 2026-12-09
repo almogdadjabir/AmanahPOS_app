@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart' show DsRadius;
 import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ class BarChartColors {
     required this.muted,
     required this.grid,
     required this.axis,
+    required this.labelStyle,
   });
 
   final Color bar;
@@ -18,6 +20,9 @@ class BarChartColors {
   final Color muted;
   final Color grid;
   final Color axis;
+
+  /// Axis and value labels (a design-system caption style).
+  final TextStyle labelStyle;
 }
 
 /// Thin rounded bars on ONE axis (a top gridline with its value and a
@@ -155,8 +160,6 @@ class _Painter extends CustomPainter {
   final TextScaler scaler;
   final BarChartColors colors;
 
-  static const double _fs = 10;
-
   Color _barColor(int i) {
     final c = barColors;
     return c != null && i < c.length ? c[i] : colors.bar;
@@ -165,7 +168,7 @@ class _Painter extends CustomPainter {
   TextPainter _text(String s) => TextPainter(
     text: TextSpan(
       text: s,
-      style: TextStyle(fontSize: _fs, color: colors.muted),
+      style: colors.labelStyle.copyWith(color: colors.muted),
     ),
     textDirection: TextDirection.ltr,
     textScaler: scaler,
@@ -214,7 +217,7 @@ class _Painter extends CustomPainter {
         ..strokeWidth = 1,
     );
 
-    final r = Radius.circular(barW / 2 < 3 ? barW / 2 : 3);
+    final r = Radius.circular(barW / 2 < DsRadius.xs ? barW / 2 : DsRadius.xs);
     for (var i = 0; i < n; i++) {
       final v = values[i];
       if (v <= 0 || maxV <= 0) continue;

@@ -1,4 +1,4 @@
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/users/data/models/responses/user_response_dto.dart';
 import 'package:amana_pos/features/users/presentation/bloc/users_bloc.dart';
@@ -7,15 +7,7 @@ import 'package:amana_pos/features/users/presentation/widgets/user_conflict_bann
 import 'package:amana_pos/features/users/presentation/widgets/user_format.dart';
 import 'package:amana_pos/features/users/presentation/widgets/user_pickers.dart';
 import 'package:amana_pos/features/users/presentation/widgets/user_row.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/cupertino.dart' show CupertinoSwitch;
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class UserDetailScreen extends StatelessWidget {
@@ -25,7 +17,7 @@ class UserDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
 
     // Live from the bloc, falling back to the user the screen was opened with.
@@ -38,25 +30,19 @@ class UserDetailScreen extends StatelessWidget {
         }) ??
         user;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: _NavBar(backLabel: tr.tmTitle),
-        child: NavBarScrollInset(
-          child: SingleChildScrollView(
-            clipBehavior: Clip.none,
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            padding: EdgeInsets.fromLTRB(
-              AppDims.s4,
-              6,
-              AppDims.s4,
-              MediaQuery.viewPaddingOf(context).bottom + 24,
-            ),
-            child: _Body(user: live),
-          ),
+    return DsPage.pushed(
+      title: tr.tmTitle,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
         ),
+        padding: EdgeInsets.fromLTRB(
+          ds.space.md,
+          MediaQuery.paddingOf(context).top + ds.space.xs,
+          ds.space.md,
+          MediaQuery.viewPaddingOf(context).bottom + ds.space.xl,
+        ),
+        child: _Body(user: live),
       ),
     );
   }
@@ -107,7 +93,7 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final multiShop = hasMultipleShops(context);
     final shops = activeShops(context);
@@ -117,78 +103,63 @@ class _Body extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.xl,
       children: [
         UserConflictBanner(user: user),
         Column(
+          spacing: ds.space.sm,
           children: [
-            UserAvatar(user: user, size: 84),
-            const SizedBox(height: 14),
-            Text(
-              user.displayName,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 26,
-                height: 31 / 26,
-                fontWeight: FontWeight.w700,
-                color: colors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              formatUserPhone(user.phone),
+            UserAvatar(user: user, isHero: true),
+            DsText.title2(user.displayName, align: TextAlign.center),
+            Directionality(
               textDirection: TextDirection.ltr,
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.3,
-                color: colors.textSecondary,
+              child: DsText.callout(
+                formatUserPhone(user.phone),
+                color: ds.color.globalForegroundSecondary,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 22),
-        AppFormGroup(
+        DsFormGroup(
           children: [
-            _KvRow(
+            DsFormRow(
               label: tr.tmRole,
-              value: userRoleLabel(context, user.role),
               onTap: editable ? () => _pickRole(context) : null,
+              hasChevron: editable,
+              child: _Value(userRoleLabel(context, user.role)),
             ),
             if (multiShop)
-              _KvRow(
+              DsFormRow(
                 label: tr.tmBranch,
-                value: shopName(shops, user.defaultShopId) ?? '-',
                 onTap: editable ? () => _pickBranch(context) : null,
+                hasChevron: editable,
+                child: _Value(shopName(shops, user.defaultShopId) ?? '-'),
               ),
           ],
         ),
-        const SizedBox(height: 22),
-        AppFormGroup(
+        DsFormGroup(
           children: [
-            _KvRow(
+            DsFormRow(
               label: tr.tmLastSignIn,
-              value: last != null
-                  ? userLastSignInLong(context, last)
-                  : tr.tmNever,
+              child: _Value(
+                last != null ? userLastSignInLong(context, last) : tr.tmNever,
+              ),
             ),
             if (joined != null)
-              _KvRow(label: tr.tmJoined, value: userJoined(context, joined)),
+              DsFormRow(
+                label: tr.tmJoined,
+                child: _Value(userJoined(context, joined)),
+              ),
           ],
         ),
-        if (editable) const SizedBox(height: 22),
         if (editable)
-          AppFormGroup(
+          DsFormGroup(
             footer: tr.tmCanSignInFoot,
             children: [
-              _KvRow(
-                label: tr.tmCanSignIn,
-                trailing: CupertinoSwitch(
-                  value: user.isActiveUser,
-                  activeTrackColor: colors.primary,
-                  onChanged: (v) {
-                    HapticFeedback.selectionClick();
-                    _toggleActive(context, v);
-                  },
-                ),
+              DsSwitchRow(
+                title: tr.tmCanSignIn,
+                value: user.isActiveUser,
+                onChanged: (v) => _toggleActive(context, v),
               ),
             ],
           ),
@@ -197,114 +168,16 @@ class _Body extends StatelessWidget {
   }
 }
 
-/// Label on the start side, value (or [trailing]) on the end side.
-class _KvRow extends StatelessWidget {
-  final String label;
-  final String? value;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-
-  const _KvRow({required this.label, this.value, this.trailing, this.onTap});
+class _Value extends StatelessWidget {
+  final String text;
+  const _Value(this.text);
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 50),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-        child: Row(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 17,
-                height: 1.3,
-                color: colors.textPrimary,
-              ),
-            ),
-            const SizedBox(width: AppDims.s3),
-            Expanded(
-              child: trailing != null
-                  ? Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: trailing,
-                    )
-                  : Text(
-                      value ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        fontSize: 17,
-                        height: 1.3,
-                        color: colors.textSecondary,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-            ),
-            if (onTap != null) ...[
-              const SizedBox(width: AppDims.s2),
-              DirectionalIcon(
-                icon: PhosphorIconsRegular.caretRight,
-                size: 18,
-                color: colors.borderStrong,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-
-    if (onTap == null) return row;
-    return Pressable(onTap: onTap, scale: 1, child: row);
-  }
-}
-
-class _NavBar extends StatelessWidget {
-  final String backLabel;
-  const _NavBar({required this.backLabel});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return SizedBox(
-      height: 44,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            Pressable(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: SizedBox(
-                height: 44,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(width: 4),
-                    DirectionalIcon(
-                      icon: PhosphorIconsRegular.caretLeft,
-                      size: 24,
-                      color: colors.primary,
-                    ),
-                    Text(
-                      backLabel,
-                      style: TextStyle(
-                        fontSize: 17,
-                        height: 1.3,
-                        color: colors.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DsText.body(
+    text,
+    color: context.ds.color.globalForegroundSecondary,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    align: TextAlign.end,
+  );
 }

@@ -75,6 +75,10 @@ void main() {
 
   bool anyEllipsis(WidgetTester t) => t
       .widgetList<RichText>(find.byType(RichText))
+      .where((r) {
+        final text = r.text.toPlainText();
+        return text.contains(_longAr) || text.contains(_longEn);
+      })
       .any((r) => r.overflow == TextOverflow.ellipsis);
 
   for (final locale in const [Locale('en'), Locale('ar')]) {

@@ -1,12 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../data/debt_reader.dart';
@@ -116,8 +114,7 @@ class _Content extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final owes = balance > BigInt.zero;
     final locale = Localizations.localeOf(context).toLanguageTag();
     final fmt = DateFormat.yMMMd(locale).add_Hm();
@@ -130,149 +127,112 @@ class _Content extends StatelessWidget {
       DebtLedgerKind.writeoff => tr.dtLedgerWriteOff,
     };
 
+    Color amountColor(DebtLedgerEntry e) => e.rejected
+        ? ds.color.globalForegroundTertiary
+        : e.adds
+        ? ds.color.systemNegativeForegroundPrimary
+        : ds.color.systemPositiveForegroundPrimary;
+
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s4),
+      padding: EdgeInsetsDirectional.only(top: ds.space.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ds.space.sm,
         children: [
-          Container(
-            padding: const EdgeInsets.all(AppDims.s4),
+          DecoratedBox(
             decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(AppDims.s4),
-              border: Border.all(color: colors.border),
+              color: ds.color.globalBackgroundElevated,
+              borderRadius: BorderRadius.circular(ds.radius.xl),
+              boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr.dtOwesNow,
-                  style: text.labelLarge!.copyWith(color: colors.textSecondary),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  shiftMoney(balance),
-                  textDirection: TextDirection.ltr,
-                  style: text.headlineMedium!.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: owes ? colors.danger : colors.success,
+            child: Padding(
+              padding: EdgeInsetsDirectional.all(ds.space.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: ds.space.xs2,
+                children: [
+                  DsText.subheadline(
+                    tr.dtOwesNow,
+                    color: ds.color.globalForegroundSecondary,
                   ),
-                ),
-                Text(
-                  tr.dtFromPhone,
-                  style: text.bodySmall!.copyWith(color: colors.textHint),
-                ),
-                if (owes) ...[
-                  const SizedBox(height: AppDims.s3),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppButton(
-                          label: tr.dtReceive,
-                          onPressed: () => showDebtActionSheet(
-                            context,
-                            service: buildDebtService(context),
-                            mode: DebtSheetMode.receive,
-                            customerId: customerId,
-                            balance: balance,
-                          ),
-                        ),
-                      ),
-                      if (canWriteOff) ...[
-                        const SizedBox(width: AppDims.s2),
+                  DsAmount(
+                    value: shiftMoney(balance),
+                    size: DsAmountSize.title2,
+                    align: DsAmountAlign.start,
+                    color: owes
+                        ? ds.color.systemNegativeForegroundPrimary
+                        : ds.color.systemPositiveForegroundPrimary,
+                  ),
+                  DsText.footnote(
+                    tr.dtFromPhone,
+                    color: ds.color.globalForegroundTertiary,
+                  ),
+                  if (owes) ...[
+                    DsGap.v(ds.space.xs),
+                    Row(
+                      spacing: ds.space.xs,
+                      children: [
                         Expanded(
-                          child: AppButton(
-                            label: tr.dtWriteOff,
-                            variant: AppButtonVariant.secondary,
+                          child: DsButton.primary(
+                            label: tr.dtReceive,
+                            size: DsButtonSize.md,
                             onPressed: () => showDebtActionSheet(
                               context,
                               service: buildDebtService(context),
-                              mode: DebtSheetMode.writeOff,
+                              mode: DebtSheetMode.receive,
                               customerId: customerId,
                               balance: balance,
                             ),
                           ),
                         ),
+                        if (canWriteOff)
+                          Expanded(
+                            child: DsButton.secondary(
+                              label: tr.dtWriteOff,
+                              size: DsButtonSize.md,
+                              onPressed: () => showDebtActionSheet(
+                                context,
+                                service: buildDebtService(context),
+                                mode: DebtSheetMode.writeOff,
+                                customerId: customerId,
+                                balance: balance,
+                              ),
+                            ),
+                          ),
                       ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
-          if (ledger.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.only(
-                top: AppDims.s4,
-                bottom: AppDims.s2,
-              ),
-              child: Text(
-                tr.dtHistory,
-                style: text.labelLarge!.copyWith(color: colors.textSecondary),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(AppDims.s4),
-                border: Border.all(color: colors.border),
-              ),
-              child: Column(
-                children: [
-                  for (final e in ledger)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: AppDims.s3),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  label(e),
-                                  style: text.bodyMedium!.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  e.rejected
-                                      ? tr.dtRejected
-                                      : fmt.format(
-                                          getIt<BusinessClock>()
-                                              .toBusinessWallTime(e.at),
-                                        ),
-                                  style: text.bodySmall!.copyWith(
-                                    color: e.rejected
-                                        ? colors.danger
-                                        : colors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            '${e.adds ? '+' : '-'}${shiftMoney(e.amount)}',
-                            textDirection: TextDirection.ltr,
-                            style: text.bodyMedium!.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: e.rejected
-                                  ? colors.textHint
-                                  : e.adds
-                                  ? colors.danger
-                                  : colors.success,
-                              decoration: e.rejected
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                            ),
-                          ),
-                        ],
+          if (ledger.isNotEmpty)
+            DsList(
+              header: DsListHeader(title: tr.dtHistory),
+              hasBackground: true,
+              hasDivider: true,
+              children: [
+                for (final e in ledger)
+                  DsListItem(
+                    trailing: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: DsText.callout(
+                        '${e.adds ? '+' : '-'}${shiftMoney(e.amount)}',
+                        color: amountColor(e),
                       ),
                     ),
-                ],
-              ),
+                    child: DsListText.twoLine(
+                      label(e),
+                      twoLineType: DsListTextTwoLineType.labelText,
+                      subtitle: e.rejected
+                          ? tr.dtRejected
+                          : fmt.format(
+                              getIt<BusinessClock>().toBusinessWallTime(e.at),
+                            ),
+                    ),
+                  ),
+              ],
             ),
-          ],
         ],
       ),
     );

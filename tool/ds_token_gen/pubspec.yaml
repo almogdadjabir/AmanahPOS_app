@@ -1,0 +1,12 @@
+name: ds_token_gen
+description: "Generates the Amana design-system token layer from a Figma variables export."
+publish_to: "none"
+
+version: 0.1.0
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^4.0.0

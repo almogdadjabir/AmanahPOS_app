@@ -1,5 +1,5 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
-import 'package:amana_pos/common/motion/motion.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
@@ -12,14 +12,12 @@ import 'package:amana_pos/features/pos/presentation/widgets/category_bar.dart';
 import 'package:amana_pos/features/pos/presentation/widgets/pos_search_section.dart';
 import 'package:amana_pos/features/pos/presentation/widgets/pos_keypad_view.dart';
 import 'package:amana_pos/features/pos/presentation/widgets/pos_product_list.dart';
-import 'package:amana_pos/widgets/app_segmented.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_error_view.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show RefreshIndicator;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class PosScreen extends StatefulWidget {
@@ -33,19 +31,9 @@ class _PosScreenState extends State<PosScreen> {
   final _searchCtrl = TextEditingController();
   bool _keypad = false;
   final _pages = PageController(initialPage: 1);
-  final _progress = ValueNotifier<double>(1);
-
-  void _syncProgress() {
-    if (_pages.hasClients && _pages.position.haveDimensions) {
-      _progress.value = (_pages.page ?? 1).clamp(0.0, 1.0);
-    }
-  }
-
   @override
   void initState() {
     super.initState();
-    _pages.addListener(_syncProgress);
-
     final productState = context.read<ProductBloc>().state;
     if (productState.products.isEmpty) {
       context.read<ProductBloc>().add(const OnProductInitial());
@@ -94,7 +82,6 @@ class _PosScreenState extends State<PosScreen> {
   @override
   void dispose() {
     _pages.dispose();
-    _progress.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -257,147 +244,146 @@ class _PosScreenState extends State<PosScreen> {
           },
         ),
       ],
-      child: Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: BlocBuilder<PosBloc, PosState>(
-            buildWhen: (prev, curr) => prev.cartExpanded != curr.cartExpanded,
-            builder: (context, posState) {
-              final productPane = Column(
-                children: [
-                  const _SellHeader(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      0,
-                      AppDims.s4,
-                      AppDims.s3,
-                    ),
-                    child: AppSegmented<bool>(
-                      segments: [
-                        AppSegment(value: true, label: context.tr.posKeypad),
-                        AppSegment(value: false, label: context.tr.posItems),
-                      ],
-                      selected: _keypad,
-                      progress: _progress,
-                      onChanged: (v) {
-                        FocusScope.of(context).unfocus();
-                        _pages.animateToPage(
-                          v ? 0 : 1,
-                          duration: Motion.duration(AppDims.sheet),
-                          curve: AppDims.sheetCurve,
-                        );
-                      },
-                    ),
+      child: DsPage.tab(
+        title: context.tr.navSell,
+        bodyBuilder: (context, _) => BlocBuilder<PosBloc, PosState>(
+          buildWhen: (prev, curr) => prev.cartExpanded != curr.cartExpanded,
+          builder: (context, posState) {
+            final ds = context.ds;
+            final productPane = Column(
+              children: [
+                SizedBox(height: MediaQuery.paddingOf(context).top),
+                DsLargeTitle(title: context.tr.navSell),
+                Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    ds.space.md,
+                    0,
+                    ds.space.md,
+                    ds.space.sm,
                   ),
-                  Expanded(
-                    child: PageView(
-                      controller: _pages,
-                      onPageChanged: (i) {
-                        FocusScope.of(context).unfocus();
-                        setState(() => _keypad = i == 0);
-                      },
-                      children: [
-                        const PosKeypadView(),
-                        Column(
-                          children: [
-                            PosSearchSection(searchCtrl: _searchCtrl),
-                            const CategoryBar(),
-                            Expanded(
-                              child: BlocBuilder<ProductBloc, ProductState>(
-                                buildWhen: (prev, curr) =>
-                                    prev.productStatus != curr.productStatus ||
-                                    prev.products != curr.products ||
-                                    prev.categories != curr.categories,
-                                builder: (context, productState) {
-                                  if (productState.productStatus ==
-                                          ProductStatus.loading ||
-                                      productState.productStatus ==
-                                          ProductStatus.initial) {
-                                    return const ProductsLoadingGrid();
-                                  }
+                  child: DsSegmentedControl(
+                    segments: [
+                      DsSegment(context.tr.posKeypad),
+                      DsSegment(context.tr.posItems),
+                    ],
+                    selectedIndex: _keypad ? 0 : 1,
+                    onChanged: (i) {
+                      FocusScope.of(context).unfocus();
+                      _pages.animateToPage(
+                        i,
+                        duration: const Duration(milliseconds: 350),
+                        curve: DsMotion.sheet,
+                      );
+                    },
+                  ),
+                ),
+                Expanded(
+                  child: PageView(
+                    controller: _pages,
+                    onPageChanged: (i) {
+                      FocusScope.of(context).unfocus();
+                      setState(() => _keypad = i == 0);
+                    },
+                    children: [
+                      const PosKeypadView(),
+                      Column(
+                        children: [
+                          PosSearchSection(searchCtrl: _searchCtrl),
+                          const CategoryBar(),
+                          Expanded(
+                            child: BlocBuilder<ProductBloc, ProductState>(
+                              buildWhen: (prev, curr) =>
+                                  prev.productStatus != curr.productStatus ||
+                                  prev.products != curr.products ||
+                                  prev.categories != curr.categories,
+                              builder: (context, productState) {
+                                if (productState.productStatus ==
+                                        ProductStatus.loading ||
+                                    productState.productStatus ==
+                                        ProductStatus.initial) {
+                                  return const ProductsLoadingGrid();
+                                }
 
-                                  if (productState.productStatus ==
-                                      ProductStatus.failure) {
-                                    return ProductErrorView(
-                                      message: productState.responseError,
-                                    );
-                                  }
-
-                                  return BlocBuilder<PosBloc, PosState>(
-                                    buildWhen: (prev, curr) =>
-                                        prev.searchQuery != curr.searchQuery ||
-                                        prev.selectedCategoryId !=
-                                            curr.selectedCategoryId,
-                                    builder: (context, posState) {
-                                      final products = _filterProducts(
-                                        productState.products,
-                                        posState,
-                                      );
-                                      if (products.isEmpty) {
-                                        return ProductsEmpty(
-                                          query: posState.searchQuery,
-                                        );
-                                      }
-                                      return PosProductList(products: products);
-                                    },
+                                if (productState.productStatus ==
+                                    ProductStatus.failure) {
+                                  return ProductErrorView(
+                                    message: productState.responseError,
                                   );
-                                },
-                              ),
+                                }
+
+                                return BlocBuilder<PosBloc, PosState>(
+                                  buildWhen: (prev, curr) =>
+                                      prev.searchQuery != curr.searchQuery ||
+                                      prev.selectedCategoryId !=
+                                          curr.selectedCategoryId,
+                                  builder: (context, posState) {
+                                    final products = _filterProducts(
+                                      productState.products,
+                                      posState,
+                                    );
+                                    if (products.isEmpty) {
+                                      return ProductsEmpty(
+                                        query: posState.searchQuery,
+                                      );
+                                    }
+                                    return PosProductList(products: products);
+                                  },
+                                );
+                              },
                             ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+
+            return RefreshIndicator(
+              color: ds.brand.brandBackgroundPrimary,
+              notificationPredicate: (n) =>
+                  n.metrics.axis == Axis.vertical && !posState.cartExpanded,
+              onRefresh: posState.cartExpanded
+                  ? () async {}
+                  : () async {
+                      context.read<ProductBloc>().add(
+                        const OnProductInitial(force: true),
+                      );
+                      context.read<BusinessBloc>().add(OnBusinessInitial());
+                      _searchCtrl.clear();
+                      context.read<PosBloc>().add(const PosSearchChanged(''));
+                      context.read<PosBloc>().add(
+                        const PosCategoryChanged(null),
+                      );
+                      await Future<void>.delayed(
+                        const Duration(milliseconds: 450),
+                      );
+                      if (!mounted || !context.mounted) return;
+
+                      final shopId =
+                          _autoSelectShop() ??
+                          context.read<PosBloc>().state.selectedShopId;
+
+                      context.read<DashboardSummaryBloc>().add(
+                        OnDashboardSummaryRefreshRequested(
+                          shopId: shopId,
+                          topSellersLimit: 10,
                         ),
-                      ],
-                    ),
+                      );
+                    },
+              child: Column(
+                children: [
+                  Expanded(child: productPane),
+                  BlocBuilder<PosBloc, PosState>(
+                    buildWhen: (prev, curr) => prev.isEmpty != curr.isEmpty,
+                    builder: (context, state) =>
+                        SizedBox(height: state.isEmpty ? 0 : ds.space(88)),
                   ),
                 ],
-              );
-
-              return RefreshIndicator(
-                color: context.appColors.primary,
-                notificationPredicate: (n) =>
-                    n.metrics.axis == Axis.vertical && !posState.cartExpanded,
-                onRefresh: posState.cartExpanded
-                    ? () async {}
-                    : () async {
-                        context.read<ProductBloc>().add(
-                          const OnProductInitial(force: true),
-                        );
-                        context.read<BusinessBloc>().add(OnBusinessInitial());
-                        _searchCtrl.clear();
-                        context.read<PosBloc>().add(const PosSearchChanged(''));
-                        context.read<PosBloc>().add(
-                          const PosCategoryChanged(null),
-                        );
-                        await Future<void>.delayed(
-                          const Duration(milliseconds: 450),
-                        );
-                        if (!mounted || !context.mounted) return;
-
-                        final shopId =
-                            _autoSelectShop() ??
-                            context.read<PosBloc>().state.selectedShopId;
-
-                        context.read<DashboardSummaryBloc>().add(
-                          OnDashboardSummaryRefreshRequested(
-                            shopId: shopId,
-                            topSellersLimit: 10,
-                          ),
-                        );
-                      },
-                child: Column(
-                  children: [
-                    Expanded(child: productPane),
-                    BlocBuilder<PosBloc, PosState>(
-                      buildWhen: (prev, curr) => prev.isEmpty != curr.isEmpty,
-                      builder: (context, state) =>
-                          SizedBox(height: state.isEmpty ? 0 : 88),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -420,37 +406,6 @@ class _PosScreenState extends State<PosScreen> {
           (product.barcode?.toLowerCase().contains(query) ?? false);
       return matchesCategory && matchesSearch;
     }).toList();
-  }
-}
-
-class _SellHeader extends StatelessWidget {
-  const _SellHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppDims.s4,
-        AppDims.s1,
-        AppDims.s4,
-        AppDims.s3,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              context.tr.navSell,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: text.displayMedium!.copyWith(color: colors.textPrimary),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

@@ -1,15 +1,9 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/pos/domain/sale.dart';
 import 'package:amana_pos/features/pos/domain/split_payment.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:amana_pos/widgets/app_amount.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Collects the parts of one split sale (cash and Bankak). Returns the parts
 /// when confirmed, null when cancelled. The sheet never writes a sale: the
@@ -21,7 +15,7 @@ Future<List<SalePaymentPart>?> showSplitPaymentSheet(
   bool accountEnabled = false,
   String? accountCustomer,
   List<SalePaymentPart> initial = const [],
-}) => showAppSheet<List<SalePaymentPart>>(
+}) => showDsSheet<List<SalePaymentPart>>(
   context,
   builder: (_) => SplitPaymentSheet(
     total: total,
@@ -113,176 +107,148 @@ class _SplitPaymentSheetState extends State<SplitPaymentSheet> {
     );
   }
 
+  Widget _amountRow(
+    String row,
+    TextEditingController controller,
+    bool canFill,
+    DsTokens ds,
+    String fillLabel,
+  ) => Row(
+    spacing: ds.space.xs,
+    children: [
+      DsPressable(
+        onPressed: canFill ? () => _fill(row) : null,
+        child: DsText.footnote(
+          fillLabel,
+          color: canFill
+              ? ds.brand.brandForegroundPrimary
+              : ds.color.globalForegroundTertiary,
+        ),
+      ),
+      Expanded(
+        child: DsRowTextField(
+          controller: controller,
+          hint: '0.00',
+          isNumeric: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => setState(() {}),
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final e = _eval;
 
-    final (String label, Color fg, Color bg) = switch (e.status) {
-      SplitStatus.exact => (tr.spPaid, colors.success, colors.successContainer),
-      SplitStatus.over => (tr.spOver, colors.danger, colors.dangerContainer),
-      SplitStatus.invalid => (
-        tr.spInvalid,
-        colors.danger,
-        colors.dangerContainer,
-      ),
-      SplitStatus.incomplete => (tr.spLeft, colors.info, colors.infoContainer),
+    final String label = switch (e.status) {
+      SplitStatus.exact => tr.spPaid,
+      SplitStatus.over => tr.spOver,
+      SplitStatus.invalid => tr.spInvalid,
+      SplitStatus.incomplete => tr.spLeft,
+    };
+    final Color fg = switch (e.status) {
+      SplitStatus.exact => ds.color.systemPositiveForegroundPrimary,
+      SplitStatus.over ||
+      SplitStatus.invalid => ds.color.systemNegativeForegroundPrimary,
+      SplitStatus.incomplete => ds.color.systemInfoForegroundPrimary,
+    };
+    final Color bg = switch (e.status) {
+      SplitStatus.exact => ds.color.systemPositiveBackgroundSecondary,
+      SplitStatus.over ||
+      SplitStatus.invalid => ds.color.systemNegativeBackgroundSecondary,
+      SplitStatus.incomplete => ds.color.systemInfoBackgroundSecondary,
     };
     final canFill = e.status == SplitStatus.incomplete;
 
-    Widget fill(String row, bool enabled) => Pressable(
-      onTap: enabled ? () => _fill(row) : null,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: AppDims.s2),
-        child: Text(
-          tr.spFillRest,
-          style: text.labelMedium!.copyWith(
-            color: enabled ? colors.primary : colors.textHint,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-    );
-
-    return AppSheet(
+    return DsOverlay(
       title: tr.spTitle,
-      leadingAction: AppSheetAction(
+      leading: DsButton.ghost(
         label: tr.cancel,
-        onTap: () => Navigator.of(context).pop(),
+        onPressed: () => Navigator.of(context).pop(),
       ),
-      footer: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppDims.s4,
-          AppDims.s2,
-          AppDims.s4,
-          AppDims.s4,
-        ),
-        child: AppButton.wide(
+      actions: [
+        DsButton.primary(
           label: tr.spConfirm,
           onPressed: e.status == SplitStatus.exact
               ? () => Navigator.of(context).pop(e.parts)
               : null,
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+      ],
+      child: SingleChildScrollView(
+        padding: EdgeInsetsDirectional.symmetric(horizontal: ds.space.md),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.sm,
           children: [
-            AppFormGroup(
+            DsFormGroup(
               children: [
-                AppFormRow(
+                DsFormRow(
                   label: tr.spTotal,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: AppAmount(
-                      value: shiftMoney(widget.total),
-                      style: text.titleMedium!.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                  child: DsAmount(
+                    value: shiftMoney(widget.total),
+                    size: DsAmountSize.headline,
                   ),
                 ),
-                AppFormRow(
+                DsFormRow(
                   label: tr.cash,
-                  child: Row(
-                    children: [
-                      fill('cash', canFill),
-                      Expanded(
-                        child: AppRowTextField(
-                          controller: _cash,
-                          hint: '0.00',
-                          numeric: true,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: _amountRow('cash', _cash, canFill, ds, tr.spFillRest),
                 ),
-                AppFormRow(
+                DsFormRow(
                   label: tr.bankak,
                   child: widget.bankakReady
-                      ? Row(
-                          children: [
-                            fill('bankak', canFill),
-                            Expanded(
-                              child: AppRowTextField(
-                                controller: _bankak,
-                                hint: '0.00',
-                                numeric: true,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
-                                    ),
-                                onChanged: (_) => setState(() {}),
-                              ),
-                            ),
-                          ],
+                      ? _amountRow(
+                          'bankak',
+                          _bankak,
+                          canFill,
+                          ds,
+                          tr.spFillRest,
                         )
-                      : Text(
+                      : DsText.footnote(
                           tr.spBankakSetup,
-                          style: text.bodySmall!.copyWith(
-                            color: colors.warning,
-                          ),
+                          color: ds.color.systemWarningForegroundPrimary,
                         ),
                 ),
                 if (widget.accountEnabled)
-                  AppFormRow(
+                  DsFormRow(
                     label: widget.accountCustomer == null
                         ? tr.dtOnAccount
                         : '${tr.dtOnAccount} · ${widget.accountCustomer}',
                     child: widget.accountCustomer != null
-                        ? Row(
-                            children: [
-                              fill('credit', canFill),
-                              Expanded(
-                                child: AppRowTextField(
-                                  controller: _account,
-                                  hint: '0.00',
-                                  numeric: true,
-                                  keyboardType:
-                                      const TextInputType.numberWithOptions(
-                                        decimal: true,
-                                      ),
-                                  onChanged: (_) => setState(() {}),
-                                ),
-                              ),
-                            ],
+                        ? _amountRow(
+                            'credit',
+                            _account,
+                            canFill,
+                            ds,
+                            tr.spFillRest,
                           )
-                        : Text(
+                        : DsText.footnote(
                             tr.dtNeedCustomer,
-                            style: text.bodySmall!.copyWith(
-                              color: colors.warning,
-                            ),
+                            color: ds.color.systemWarningForegroundPrimary,
                           ),
                   ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppDims.s3),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppDims.s3,
-                  vertical: AppDims.s2,
-                ),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(AppDims.s3),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(ds.radius.md),
+              ),
+              child: Padding(
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: ds.space.sm,
+                  vertical: ds.space.xs,
                 ),
                 child: e.status == SplitStatus.invalid
-                    ? Text(label, style: _statusStyle(text, fg))
-                    : AppAmountRow(
+                    ? DsText.subheadline(label, color: fg, weight: 600)
+                    : DsAmountRow(
                         label: label,
-                        labelStyle: _statusStyle(text, fg),
                         value: shiftMoney(e.left),
-                        amountStyle: _statusStyle(text, fg),
+                        size: DsAmountSize.subheadline,
+                        color: fg,
                       ),
               ),
             ),
@@ -292,6 +258,3 @@ class _SplitPaymentSheetState extends State<SplitPaymentSheet> {
     );
   }
 }
-
-TextStyle _statusStyle(TextTheme text, Color fg) =>
-    text.bodyMedium!.copyWith(color: fg, fontWeight: FontWeight.w600);

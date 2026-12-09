@@ -64,7 +64,7 @@ Widget _app(AppUserRole role, OwnerApprovalService svc, ValueSetter<bool> got) {
   return BlocProvider<AuthBloc>.value(
     value: auth,
     child: MaterialApp(
-      theme: AppTheme.light,
+      theme: AppTheme.withDs(AppTheme.light, isDark: false, isBigFont: false),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
         AppLocalizations.delegate,
@@ -135,7 +135,7 @@ void main() {
     await t.pumpWidget(_app(AppUserRole.cashier, _service(), (v) => got = v));
     await t.tap(find.text('go'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Cancel'));
+    await t.tap(find.bySemanticsLabel('Cancel'));
     await t.pumpAndSettle();
     expect(got, isFalse);
   });

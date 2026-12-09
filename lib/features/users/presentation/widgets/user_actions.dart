@@ -1,10 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/users/data/models/responses/user_response_dto.dart';
 import 'package:amana_pos/features/users/presentation/bloc/users_bloc.dart';
 import 'package:amana_pos/features/users/presentation/widgets/user_format.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_confirm_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Waits for the next finished submit on [bloc] (success or failure).
@@ -54,11 +54,13 @@ Future<bool> confirmDeactivateUser(BuildContext context, UserData user) async {
   if (id == null || id.isEmpty) return false;
   final name = user.displayName;
 
-  final confirmed = await showAppConfirmSheet(
+  final confirmed = await showDsConfirmSheet(
     context,
     title: tr.tmDeactivateTitle(name),
     message: tr.tmDeactivateBody(name),
     confirmLabel: tr.tmDeactivateConfirm,
+    cancelLabel: tr.cancel,
+    isDestructive: true,
   );
   if (!confirmed || !context.mounted) return false;
 

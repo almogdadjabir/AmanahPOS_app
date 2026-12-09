@@ -1,15 +1,8 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_amount.dart';
-import 'package:amana_pos/widgets/app_swipe_actions.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Sale is returnable from the Returns entry.
 bool saleIsReturnable(SaleHistoryItem sale) => sale.canBeReturned;
@@ -30,9 +23,8 @@ class SaleRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
-    final text = Theme.of(context).textTheme;
 
     final dim = pickMode && !saleIsReturnable(sale);
     final customer = (sale.customerName?.trim().isNotEmpty ?? false)
@@ -58,82 +50,65 @@ class SaleRow extends StatelessWidget {
 
     final pill = pickMode ? null : SaleStatusPill.forSale(context, sale);
 
-    return Pressable(
-      onTap: onTap,
-      scale: 1,
+    return DsPressable(
+      onPressed: onTap,
       child: ColoredBox(
-        color: colors.surface,
+        color: ds.color.globalBackgroundElevated,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
+          constraints: BoxConstraints(minHeight: ds.space(64)),
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDims.s4,
-              vertical: AppDims.s2,
+            padding: EdgeInsets.symmetric(
+              horizontal: ds.space.md,
+              vertical: ds.space.xs,
             ),
             child: Row(
+              spacing: ds.space.sm,
               children: [
                 SalePaymentTile(method: sale.paymentMethod, dimmed: dim),
-                const SizedBox(width: AppDims.s3),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: DsText.body(
                           sale.displayRef,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          textDirection: TextDirection.ltr,
-                          style: text.bodyLarge!
-                              .copyWith(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w500,
-                                color: colors.textPrimary,
-                              )
-                              .tabular,
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(top: 1),
-                        child: Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall!.copyWith(
-                            fontSize: 13,
-                            color: colors.textHint,
-                          ),
-                        ),
+                      DsText.footnote(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        color: ds.color.globalForegroundTertiary,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: AppDims.s2),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   mainAxisSize: MainAxisSize.min,
+                  spacing: ds.space.xs2 / 2,
                   children: [
-                    AppAmount(
+                    DsAmount(
                       value: saleNumber(sale.total),
                       unit: tr.shUnit,
-                      style: text.bodyLarge!.copyWith(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: dim ? colors.textSecondary : colors.textPrimary,
-                      ),
+                      size: DsAmountSize.body,
+                      color: dim
+                          ? ds.color.globalForegroundSecondary
+                          : ds.color.globalForegroundPrimary,
                     ),
-                    if (pill != null) ...[const SizedBox(height: 3), pill],
+                    ?pill,
                   ],
                 ),
-                if (!dim) ...[
-                  const SizedBox(width: AppDims.s2),
-                  DirectionalIcon(
-                    icon: PhosphorIconsRegular.caretRight,
+                if (!dim)
+                  DsIcon(
+                    PhosphorIconsRegular.caretRight,
                     size: 16,
-                    color: colors.borderStrong,
+                    color: ds.color.globalForegroundDisabled,
+                    mirrorInRtl: true,
                   ),
-                ],
               ],
             ),
           ),
@@ -150,7 +125,7 @@ class SalesDayGroup extends StatelessWidget {
   final bool pickMode;
   final bool first;
   final ValueChanged<SaleHistoryItem> onTap;
-  final List<AppSwipeAction> Function(SaleHistoryItem sale)? swipeActions;
+  final List<DsSwipeAction> Function(SaleHistoryItem sale)? swipeActions;
 
   const SalesDayGroup({
     super.key,
@@ -164,35 +139,38 @@ class SalesDayGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final radius = BorderRadius.circular(ds.radius.lg);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsetsDirectional.fromSTEB(20, first ? 4 : 22, 20, 7),
-          child: Text(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            ds.space.lg,
+            first ? ds.space.xs2 : ds.space.lg,
+            ds.space.lg,
+            ds.space.xs,
+          ),
+          child: DsText.footnote(
             label,
-            style: TextStyle(fontSize: 13, color: colors.textHint),
+            color: ds.color.globalForegroundTertiary,
           ),
         ),
         DecoratedBox(
           decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: AppDims.borderLg,
-            border: Border.all(color: colors.border),
+            color: ds.color.globalBackgroundElevated,
+            borderRadius: radius,
           ),
           child: ClipRRect(
-            borderRadius: AppDims.borderLg,
+            borderRadius: radius,
             child: Column(
               children: [
                 for (var i = 0; i < sales.length; i++) ...[
                   if (i > 0)
-                    Divider(
-                      height: 0.5,
-                      thickness: 0.5,
-                      indent: 68,
-                      color: colors.border,
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(start: ds.space(68)),
+                      child: const DsDivider(),
                     ),
                   _wrap(
                     sales[i],
@@ -217,6 +195,6 @@ class SalesDayGroup extends StatelessWidget {
   Widget _wrap(SaleHistoryItem sale, Widget row) {
     final actions = swipeActions?.call(sale);
     if (actions == null || actions.isEmpty) return row;
-    return AppSwipeActions(actions: actions, child: row);
+    return DsSwipeActions(actions: actions, child: row);
   }
 }

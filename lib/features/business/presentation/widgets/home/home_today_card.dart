@@ -1,13 +1,11 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_card.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_format.dart';
 import 'package:amana_pos/features/dashboard/domain/entities/dashboard_summary.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/app_amount.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:flutter/widgets.dart';
 
 /// Hero: gross sales, hourly bars, then sales / average / refunds.
 class HomeTodayCard extends StatelessWidget {
@@ -17,8 +15,7 @@ class HomeTodayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final tr = context.tr;
     final s = summary;
     final today = s?.today;
@@ -30,32 +27,32 @@ class HomeTodayCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
+            padding: EdgeInsets.fromLTRB(
+              ds.space.md,
+              ds.space.md,
+              ds.space.md,
+              0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                DsText.subheadline(
                   tr.homeGrossSales,
-                  style: text.bodyMedium!.copyWith(
-                    fontSize: 15,
-                    color: colors.textSecondary,
-                  ),
+                  color: ds.color.globalForegroundSecondary,
                 ),
-                const SizedBox(height: 6),
-                AppAmount(
+                DsGap.v(ds.space.xs2),
+                DsAmount(
                   value: homeMoney(today?.grossSalesAmount ?? 0),
                   unit: s?.currency ?? 'SDG',
-                  textAlign: TextAlign.start,
+                  size: DsAmountSize.largeTitle,
+                  align: DsAmountAlign.start,
                   singleLine: true,
-                  unitColor: colors.textHint,
-                  style: text.displayLarge!.copyWith(
-                    fontSize: 46,
-                    height: 1.08,
-                    letterSpacing: -1.2,
-                    color: isEmpty ? colors.disabled : colors.textPrimary,
-                  ),
+                  unitColor: ds.color.globalForegroundTertiary,
+                  color: isEmpty
+                      ? ds.color.globalForegroundDisabled
+                      : ds.color.globalForegroundPrimary,
                 ),
-                const SizedBox(height: 16),
+                DsGap.v(ds.space.md),
                 HourlyBars(
                   points: s?.sparkline.points ?? const [],
                   firstSaleHour: s?.sparkline.firstSaleHour,
@@ -63,12 +60,12 @@ class HomeTodayCard extends StatelessWidget {
                       today != null &&
                       today.date == getIt<BusinessClock>().today().iso,
                 ),
-                const SizedBox(height: 14),
+                DsGap.v(ds.space.sm),
               ],
             ),
           ),
           if (!isEmpty) ...[
-            const HomeHairline(),
+            const DsDivider(),
             IntrinsicHeight(
               child: Row(
                 children: [
@@ -76,22 +73,12 @@ class HomeTodayCard extends StatelessWidget {
                     value: today.salesCount.toString(),
                     label: tr.homeStatSales,
                   ),
-                  const VerticalDivider(
-                    width: 0.5,
-                    thickness: 0.5,
-                    indent: 12,
-                    endIndent: 14,
-                  ),
+                  const _StatDivider(),
                   _Stat(
                     value: homeMoney(today.averageSaleAmount),
                     label: tr.homeStatAverage,
                   ),
-                  const VerticalDivider(
-                    width: 0.5,
-                    thickness: 0.5,
-                    indent: 12,
-                    endIndent: 14,
-                  ),
+                  const _StatDivider(),
                   _Stat(
                     value: today.refundCount.toString(),
                     label: tr.homeStatRefunds,
@@ -106,6 +93,23 @@ class HomeTodayCard extends StatelessWidget {
   }
 }
 
+class _StatDivider extends StatelessWidget {
+  const _StatDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: ds.space.sm),
+      child: SizedBox(
+        width: ds.space(1),
+        child: ColoredBox(color: ds.color.globalBackgroundMuted),
+      ),
+    );
+  }
+}
+
 class _Stat extends StatelessWidget {
   final String value;
   final String label;
@@ -114,32 +118,25 @@ class _Stat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
 
     return Expanded(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+        padding: EdgeInsets.symmetric(
+          horizontal: ds.space.md,
+          vertical: ds.space.sm,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AppAmount(
-                value: value,
-                textAlign: TextAlign.start,
-                singleLine: true,
-                style: text.titleLarge!.copyWith(color: colors.textPrimary),
-              ),
+            DsAmount(
+              value: value,
+              size: DsAmountSize.title3,
+              align: DsAmountAlign.start,
+              singleLine: true,
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: text.bodyMedium!.copyWith(
-                fontSize: 13,
-                color: colors.textHint,
-              ),
-            ),
+            DsGap.v(ds.space.xs2),
+            DsText.caption1(label, color: ds.color.globalForegroundTertiary),
           ],
         ),
       ),
@@ -165,20 +162,16 @@ class HourlyBars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
+    final barsHeight = ds.space(height);
 
     if (points.isEmpty) {
-      return Column(
-        children: [
-          SizedBox(
-            height: height,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Divider(height: 0.5, thickness: 0.5, color: colors.border),
-            ),
-          ),
-        ],
+      return SizedBox(
+        height: barsHeight,
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: const DsDivider(),
+        ),
       );
     }
 
@@ -194,8 +187,8 @@ class HourlyBars extends StatelessWidget {
     final peak = maxV > 0 ? shown.indexWhere((p) => p.amount == maxV) : -1;
     final nowIndex = isToday ? shown.length - 1 : -1;
 
-    final base = colors.primaryContainer;
-    final peakColor = Color.lerp(base, colors.primary, 0.38)!;
+    final base = ds.brand.brandBackgroundSecondary;
+    final peakColor = Color.lerp(base, ds.brand.brandBackgroundPrimary, 0.38)!;
 
     final hours = [for (final p in shown) _hour(p.label)];
     final ticks = shown.length >= 4
@@ -210,45 +203,42 @@ class HourlyBars extends StatelessWidget {
       child: Column(
         children: [
           SizedBox(
-            height: height,
+            height: barsHeight,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: ds.space.xs2,
               children: [
-                for (var i = 0; i < shown.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 5),
+                for (var i = 0; i < shown.length; i++)
                   Expanded(
                     child: Container(
                       height: maxV <= 0
-                          ? 3
-                          : (shown[i].amount / maxV * height).clamp(3, height),
+                          ? ds.space(3)
+                          : (shown[i].amount / maxV * barsHeight).clamp(
+                              ds.space(3),
+                              barsHeight,
+                            ),
                       decoration: BoxDecoration(
                         color: i == nowIndex
-                            ? colors.primary
+                            ? ds.brand.brandBackgroundPrimary
                             : i == peak
                             ? peakColor
                             : base,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(4),
-                          bottom: Radius.circular(2),
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(ds.radius.xs),
+                          bottom: Radius.circular(ds.radius.xs / 2),
                         ),
                       ),
                     ),
                   ),
-                ],
               ],
             ),
           ),
-          const SizedBox(height: 6),
+          DsGap.v(ds.space.xs),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               for (final h in ticks)
-                Text(
-                  '$h',
-                  style: text.bodySmall!
-                      .copyWith(color: colors.textHint)
-                      .tabular,
-                ),
+                DsText.caption2('$h', color: ds.color.globalForegroundTertiary),
             ],
           ),
         ],

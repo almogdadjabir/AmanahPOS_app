@@ -1,16 +1,11 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/common/motion/motion.dart';
+import 'package:amana_pos/features/login/domain/login_country.dart';
 import 'package:amana_pos/features/login/presentation/bloc/login_bloc.dart';
 import 'package:amana_pos/features/login/presentation/widgets/country_sheet.dart';
-import 'package:amana_pos/features/login/presentation/widgets/login_phone_row.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/amana_logo.dart';
-import 'package:amana_pos/widgets/login_country.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_pos/features/login/presentation/widgets/phone_group_formatter.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Sign in: large title, one inset row for the number, Continue docked above
@@ -61,9 +56,7 @@ class _LoginFormState extends State<LoginForm> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final ds = context.ds;
 
     return BlocListener<LoginBloc, LoginState>(
       listenWhen: (p, c) => p.mobileError == null && c.mobileError != null,
@@ -76,10 +69,6 @@ class _LoginFormState extends State<LoginForm> {
             prev.country != curr.country,
         builder: (context, state) {
           final hasError = state.mobileError != null;
-          final linkStyle = TextStyle(
-            color: colors.primary,
-            fontWeight: FontWeight.w500,
-          );
 
           return Column(
             children: [
@@ -87,117 +76,71 @@ class _LoginFormState extends State<LoginForm> {
                 child: SingleChildScrollView(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(
-                    AppDims.s6,
-                    MediaQuery.paddingOf(context).top + 34,
-                    AppDims.s6,
-                    AppDims.s4,
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    ds.space.xl,
+                    MediaQuery.paddingOf(context).top + ds.space.xl3,
+                    ds.space.xl,
+                    ds.space.md,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Hero(
-                        tag: amanaMarkHeroTag,
-                        child: AmanaPosLogoMark(size: 44),
+                      Hero(
+                        tag: dsAmanaMarkHeroTag,
+                        child: DsAmanaMark(size: ds.space(44)),
                       ),
-                      const SizedBox(height: 18),
-                      Text(
-                        tr.signInTitle,
-                        style: text.displayMedium!.copyWith(
-                          letterSpacing: arabic ? 0 : -0.75,
-                        ),
-                      ),
-                      const SizedBox(height: AppDims.s2),
-                      Text(
+                      DsGap.v(ds.space.md),
+                      DsText.largeTitle(tr.signInTitle),
+                      DsGap.v(ds.space.xs),
+                      DsText.body(
                         tr.signInSubtitle,
-                        style: text.bodyLarge!.copyWith(
-                          fontSize: 17,
-                          height: 24 / 17,
-                          color: colors.textSecondary,
-                        ),
+                        color: ds.color.globalForegroundSecondary,
                       ),
-                      const SizedBox(height: 26),
-                      LoginPhoneRow(
+                      DsGap.v(ds.space.xl),
+                      DsPhoneField(
                         controller: _phone,
                         focusNode: _focus,
-                        country: state.country,
-                        error: hasError,
+                        flag: state.country.flag,
+                        dialCode: state.country.dialCode,
+                        hint: PhoneGroupFormatter.group(state.country.hint),
+                        errorText: hasError ? tr.signInInvalidNumber : null,
+                        inputFormatters: const [PhoneGroupFormatter()],
                         onCountryTap: () => _pickCountry(state.country),
                         onSubmitted: _submit,
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: AnimatedSwitcher(
-                          duration: Motion.duration(AppDims.medium),
-                          child: hasError
-                              ? Row(
-                                  key: const ValueKey('error'),
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 1),
-                                      child: Icon(
-                                        PhosphorIconsRegular.warningCircle,
-                                        size: 16,
-                                        color: colors.danger,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        tr.signInInvalidNumber,
-                                        style: text.bodySmall!.copyWith(
-                                          fontSize: 13,
-                                          height: 18 / 13,
-                                          color: colors.danger,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Text.rich(
-                                  key: const ValueKey('terms'),
-                                  TextSpan(
-                                    style: text.bodySmall!.copyWith(
-                                      fontSize: 13,
-                                      height: 18 / 13,
-                                      color: colors.textHint,
-                                    ),
-                                    children: [
-                                      TextSpan(text: tr.loginTermsPrefix),
-                                      TextSpan(
-                                        text: tr.loginTermsLink,
-                                        style: linkStyle,
-                                      ),
-                                      TextSpan(text: tr.loginTermsSeparator),
-                                      TextSpan(
-                                        text: tr.loginPrivacyLink,
-                                        style: linkStyle,
-                                      ),
-                                      const TextSpan(text: '.'),
-                                    ],
-                                  ),
-                                ),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          tr.signInNeedAccess,
-                          style: text.bodyMedium!.copyWith(
-                            fontSize: 15,
-                            height: 20 / 15,
-                            color: colors.textSecondary,
+                      if (!hasError) ...[
+                        DsGap.v(ds.space.sm),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: ds.space.md,
                           ),
+                          child: DsRichText(
+                            role: DsRichTextRole.footnote,
+                            color: ds.color.globalForegroundTertiary,
+                            spans: [
+                              DsTextSpan(tr.loginTermsPrefix),
+                              DsTextSpan(tr.loginTermsLink, isAccent: true),
+                              DsTextSpan(tr.loginTermsSeparator),
+                              DsTextSpan(tr.loginPrivacyLink, isAccent: true),
+                              const DsTextSpan('.'),
+                            ],
+                          ),
+                        ),
+                      ],
+                      DsGap.v(ds.space.xl),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+                        child: DsText.callout(
+                          tr.signInNeedAccess,
+                          color: ds.color.globalForegroundSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-              _Dock(
-                child: AppButton.wide(
+              DsDock(
+                child: DsButton.primary(
                   label: tr.loginContinue,
                   isLoading: state.isLoading,
                   onPressed: state.isMobileValid ? _submit : null,
@@ -206,35 +149,6 @@ class _LoginFormState extends State<LoginForm> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-/// Primary action bar that rides on the keyboard: translucent, hairline on top.
-class _Dock extends StatelessWidget {
-  const _Dock({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final keyboardUp = MediaQuery.viewInsetsOf(context).bottom > 0;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.background,
-        border: Border(top: BorderSide(color: colors.border, width: 0.5)),
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          AppDims.s4,
-          10,
-          AppDims.s4,
-          keyboardUp ? 12 : MediaQuery.paddingOf(context).bottom + 12,
-        ),
-        child: child,
       ),
     );
   }

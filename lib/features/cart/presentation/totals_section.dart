@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/core/permissions/discount_access.dart';
 import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
@@ -8,27 +9,15 @@ import 'package:amana_pos/features/cart/presentation/total_row.dart';
 import 'package:amana_pos/features/pos/domain/cart_discount.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/pos_screen.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class TotalsSection extends StatelessWidget {
-  const TotalsSection({
-    super.key,
-    required this.state,
-    this.padding = const EdgeInsetsDirectional.fromSTEB(
-      AppDims.s4,
-      AppDims.s3,
-      AppDims.s4,
-      0,
-    ),
-  });
+  const TotalsSection({super.key, required this.state, this.padding});
 
   final PosState state;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? padding;
 
   DiscountAccess _access(BuildContext context, BusinessFeatures? f) =>
       discountAccess(
@@ -71,7 +60,7 @@ class TotalsSection extends StatelessWidget {
   }
 
   Widget _build(BuildContext context, bool canDiscount) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final taxed = state.taxConfig.isActive && state.taxAmount > 0;
     final lineDisc = state.lineDiscountTotal;
@@ -84,30 +73,28 @@ class TotalsSection extends StatelessWidget {
 
     final discountRows = <Widget>[
       if (lineDisc > 0) ...[
-        const SizedBox(height: AppDims.s1),
+        DsGap.v(ds.space.xs2),
         TotalRow(label: tr.dcLineDiscounts, value: '−${money(lineDisc)}'),
       ],
       if (saleDisc > 0) ...[
-        const SizedBox(height: AppDims.s1),
-        Pressable(
-          onTap: canDiscount ? () => _openSaleDiscount(context) : null,
+        DsGap.v(ds.space.xs2),
+        DsPressable(
+          onPressed: canDiscount ? () => _openSaleDiscount(context) : null,
           child: TotalRow(label: saleLabel, value: '−${money(saleDisc)}'),
         ),
       ],
       if (canDiscount && saleDisc <= 0 && state.items.isNotEmpty) ...[
-        const SizedBox(height: AppDims.s1),
+        DsGap.v(ds.space.xs2),
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: Pressable(
-            onTap: () => _openSaleDiscount(context),
+          child: DsPressable(
+            onPressed: () => _openSaleDiscount(context),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(
+              padding: EdgeInsetsDirectional.symmetric(vertical: ds.space.xs2),
+              child: DsText.subheadline(
                 tr.dcAddDiscount,
-                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w600,
-                ),
+                color: ds.brand.brandForegroundPrimary,
+                weight: 600,
               ),
             ),
           ),
@@ -117,13 +104,22 @@ class TotalsSection extends StatelessWidget {
 
     return RepaintBoundary(
       child: Padding(
-        padding: padding,
+        padding:
+            padding ??
+            EdgeInsetsDirectional.fromSTEB(
+              ds.space.md,
+              ds.space.sm,
+              ds.space.md,
+              0,
+            ),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: colors.border)),
+            border: Border(
+              top: BorderSide(color: ds.color.globalBackgroundMuted),
+            ),
           ),
           child: Padding(
-            padding: const EdgeInsetsDirectional.only(top: AppDims.s3),
+            padding: EdgeInsetsDirectional.only(top: ds.space.sm),
             child: Column(
               children: [
                 if (taxed && !state.taxConfig.inclusive) ...[
@@ -132,7 +128,7 @@ class TotalsSection extends StatelessWidget {
                     value: money(state.grossSubtotal),
                   ),
                   ...discountRows,
-                  const SizedBox(height: AppDims.s1),
+                  DsGap.v(ds.space.xs2),
                   TotalRow(
                     label: tr.taxWithRate(
                       state.taxConfig.name,
@@ -140,7 +136,7 @@ class TotalsSection extends StatelessWidget {
                     ),
                     value: money(state.taxAmount),
                   ),
-                  const SizedBox(height: AppDims.s2),
+                  DsGap.v(ds.space.xs),
                   TotalRow(
                     label: tr.total,
                     value: money(state.total),
@@ -153,7 +149,7 @@ class TotalsSection extends StatelessWidget {
                       value: money(state.grossSubtotal),
                     ),
                     ...discountRows,
-                    const SizedBox(height: AppDims.s2),
+                    DsGap.v(ds.space.xs),
                   ],
                   TotalRow(
                     label: tr.totalInclTax(
@@ -163,7 +159,7 @@ class TotalsSection extends StatelessWidget {
                     value: money(state.total),
                     isTotal: true,
                   ),
-                  const SizedBox(height: AppDims.s2),
+                  DsGap.v(ds.space.xs),
                   TotalRow(
                     label: tr.taxIncluded,
                     value: money(state.taxAmount),
@@ -174,7 +170,7 @@ class TotalsSection extends StatelessWidget {
                     value: money(state.grossSubtotal),
                   ),
                   ...discountRows,
-                  const SizedBox(height: AppDims.s2),
+                  DsGap.v(ds.space.xs),
                   TotalRow(
                     label: tr.total,
                     value: money(state.total),

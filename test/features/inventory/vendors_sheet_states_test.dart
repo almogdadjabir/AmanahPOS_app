@@ -56,7 +56,11 @@ void main() {
           BlocProvider<VendorsBloc>.value(value: vendors),
         ],
         child: MaterialApp(
-          theme: AppTheme.light,
+          theme: AppTheme.withDs(
+            AppTheme.light,
+            isDark: false,
+            isBigFont: false,
+          ),
           locale: const Locale('en'),
           localizationsDelegates: [
             AppLocalizations.delegate,
@@ -81,7 +85,7 @@ void main() {
     expect(find.text('raw internal text'), findsNothing);
     expect(find.text('No vendors yet'), findsNothing);
 
-    await t.tap(find.byKey(const ValueKey('vendors-retry')));
+    await t.tap(find.text('Retry'));
     await t.pump();
     // Opening the sheet dispatches once, Retry dispatches again.
     verify(() => vendors.add(any(that: isA<OnVendorsStarted>()))).called(2);

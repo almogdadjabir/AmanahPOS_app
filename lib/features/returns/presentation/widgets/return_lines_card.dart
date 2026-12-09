@@ -1,15 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 /// Lines of the sale as tick rows. A selected line grows a stepper row.
 class ReturnLinesCard extends StatelessWidget {
@@ -28,15 +23,15 @@ class ReturnLinesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final radius = BorderRadius.circular(ds.radius.lg);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppDims.borderLg,
-        border: Border.all(color: colors.border),
+        color: ds.color.globalBackgroundElevated,
+        borderRadius: radius,
       ),
       child: ClipRRect(
-        borderRadius: AppDims.borderLg,
+        borderRadius: radius,
         child: Column(
           children: [
             for (var i = 0; i < lines.length; i++) ...[
@@ -47,11 +42,9 @@ class ReturnLinesCard extends StatelessWidget {
                 onQuantity: (q) => onQuantity(lines[i].lineId, q),
               ),
               if (i < lines.length - 1)
-                Divider(
-                  height: 0.5,
-                  thickness: 0.5,
-                  indent: AppDims.s4,
-                  color: colors.border,
+                Padding(
+                  padding: EdgeInsetsDirectional.only(start: ds.space.md),
+                  child: const DsDivider(),
                 ),
             ],
           ],
@@ -81,7 +74,7 @@ class _LineRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final name = line.productName.trim().isEmpty
         ? tr.product
@@ -94,64 +87,39 @@ class _LineRow extends StatelessWidget {
         : tr.rtSold(saleQty(line.quantity));
 
     final row = Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      color: _on ? colors.primaryContainer : null,
-      padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+      constraints: BoxConstraints(minHeight: ds.space(64)),
+      color: _on ? ds.brand.brandBackgroundSecondary : null,
+      padding: EdgeInsets.symmetric(horizontal: ds.space.md),
       child: Row(
+        spacing: ds.space.sm,
         children: [
-          _Tick(on: _on, disabled: _gone),
-          const SizedBox(width: 12),
+          DsCheckbox(value: _on, onChanged: _gone ? null : (_) => onToggle()),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                DsText.callout(
                   name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: colors.textPrimary,
-                  ),
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  sold,
-                  style: TextStyle(fontSize: 13, color: colors.textHint),
-                ),
+                DsText.footnote(sold, color: ds.color.globalForegroundTertiary),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(
-              saleNumber(line.unitPrice),
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: colors.textPrimary,
-                fontFeatures: AppTextStyles.tabularFigures,
-              ),
-            ),
+          DsAmount(
+            value: saleNumber(line.unitPrice),
+            size: DsAmountSize.body,
+            singleLine: true,
           ),
         ],
       ),
     );
 
     final tappable = _gone
-        ? Opacity(opacity: 0.5, child: row)
-        : Pressable(
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onToggle();
-            },
-            scale: 1,
-            behavior: HitTestBehavior.opaque,
-            child: row,
-          );
+        ? Opacity(opacity: DsOpacity.o50, child: row)
+        : DsPressable(onPressed: onToggle, child: row);
 
     if (!_on) return tappable;
 
@@ -162,24 +130,26 @@ class _LineRow extends StatelessWidget {
       children: [
         tappable,
         Container(
-          color: colors.primaryContainer,
-          padding: const EdgeInsetsDirectional.fromSTEB(52, 10, 16, 14),
+          color: ds.brand.brandBackgroundSecondary,
+          padding: EdgeInsetsDirectional.fromSTEB(
+            ds.space(52),
+            ds.space.xs,
+            ds.space.md,
+            ds.space.sm,
+          ),
           child: Row(
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    DsText.subheadline(
                       tr.rtQuantity,
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: colors.textSecondary,
-                      ),
+                      color: ds.color.globalForegroundSecondary,
                     ),
-                    Text(
+                    DsText.footnote(
                       tr.rtUpTo(saleQty(max)),
-                      style: TextStyle(fontSize: 13, color: colors.textHint),
+                      color: ds.color.globalForegroundTertiary,
                     ),
                   ],
                 ),
@@ -207,36 +177,6 @@ class _LineRow extends StatelessWidget {
   }
 }
 
-class _Tick extends StatelessWidget {
-  final bool on;
-  final bool disabled;
-
-  const _Tick({required this.on, required this.disabled});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Opacity(
-      opacity: disabled ? 0.35 : 1,
-      child: Container(
-        width: 24,
-        height: 24,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: on ? colors.primary : Colors.transparent,
-          border: Border.all(
-            color: on ? colors.primary : colors.borderStrong,
-            width: 1.6,
-          ),
-        ),
-        child: on
-            ? Icon(PhosphorIconsBold.check, size: 14, color: colors.onPrimary)
-            : null,
-      ),
-    );
-  }
-}
-
 class _Stepper extends StatelessWidget {
   final double quantity;
   final bool typed;
@@ -258,58 +198,47 @@ class _Stepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
-    Widget btn(IconData icon, bool enabled, VoidCallback onTap) => Pressable(
-      onTap: enabled
-          ? () {
-              HapticFeedback.selectionClick();
-              onTap();
-            }
-          : null,
-      scale: 1,
-      behavior: HitTestBehavior.opaque,
+    Widget btn(IconData icon, bool enabled, VoidCallback onTap) => DsPressable(
+      onPressed: enabled ? onTap : null,
       child: SizedBox(
-        width: 40,
-        height: 36,
-        child: Icon(
-          icon,
-          size: 18,
-          color: enabled ? colors.primary : colors.disabled,
+        width: ds.space(40),
+        height: ds.space(36),
+        child: Center(
+          child: DsIcon(
+            icon,
+            size: 18,
+            color: enabled
+                ? ds.brand.brandForegroundPrimary
+                : ds.color.globalForegroundDisabled,
+          ),
         ),
       ),
     );
 
     return Container(
-      height: 36,
+      height: ds.space(36),
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: colors.border),
+        color: ds.color.globalBackgroundElevated,
+        borderRadius: BorderRadius.circular(ds.radius.full),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           btn(PhosphorIconsRegular.minus, canMinus, onMinus),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: typed ? onTapNumber : null,
+          DsPressable(
+            onPressed: typed ? onTapNumber : null,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 44),
+              constraints: BoxConstraints(minWidth: ds.space(44)),
               child: Directionality(
                 textDirection: TextDirection.ltr,
-                child: Text(
+                child: DsText.headline(
                   saleQty(quantity),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
-                    fontFeatures: AppTextStyles.tabularFigures,
-                    decoration: typed ? TextDecoration.underline : null,
-                    decorationStyle: TextDecorationStyle.dotted,
-                    decorationColor: colors.textPrimary,
-                  ),
+                  align: TextAlign.center,
+                  color: typed
+                      ? ds.brand.brandForegroundPrimary
+                      : ds.color.globalForegroundPrimary,
                 ),
               ),
             ),
@@ -350,41 +279,38 @@ class _QtyEntrySheetState extends State<_QtyEntrySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
-    return AppSheet(
-      title: tr.rtQuantity,
-      subtitle: tr.rtUpTo(saleQty(widget.max)),
-      trailingAction: AppSheetAction(
-        label: tr.done,
-        onTap: _done,
-        emphasized: true,
-      ),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: TextField(
-          controller: _ctrl,
-          autofocus: true,
-          textAlign: TextAlign.center,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-          ],
-          onSubmitted: (_) => _done(),
-          cursorColor: colors.primary,
-          style: TextStyle(
-            fontSize: 40,
-            fontWeight: FontWeight.w700,
-            color: colors.textPrimary,
-            fontFeatures: AppTextStyles.tabularFigures,
+    return Padding(
+      padding: EdgeInsets.all(ds.space.md),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ds.space.sm,
+        children: [
+          DsText.headline(tr.rtQuantity, align: TextAlign.center),
+          DsText.footnote(
+            tr.rtUpTo(saleQty(widget.max)),
+            align: TextAlign.center,
+            color: ds.color.globalForegroundTertiary,
           ),
-          decoration: const InputDecoration(
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            filled: false,
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: DsTextInput(
+              label: tr.rtQuantity,
+              controller: _ctrl,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+              ],
+              onSubmitted: (_) => _done(),
+            ),
           ),
-        ),
+          DsButton.primary(label: tr.done, onPressed: _done),
+        ],
       ),
     );
   }

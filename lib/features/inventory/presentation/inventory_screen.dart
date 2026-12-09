@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
@@ -15,23 +18,12 @@ import 'package:amana_pos/features/inventory/presentation/widgets/stock_widgets.
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
-import 'package:amana_pos/features/products/presentation/widgets/products_filter_bar.dart'
-    show ProductsFilterHeaderDelegate;
-import 'package:amana_pos/features/products/presentation/widgets/products_states.dart';
 import 'package:amana_pos/features/stockcount/presentation/stock_count_screen.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/app_filter_chip.dart';
-import 'package:amana_pos/widgets/app_group.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/app_search_field.dart';
-import 'package:amana_pos/widgets/app_swipe_actions.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+import 'package:flutter/material.dart' show MaterialPageRoute;
+import 'package:flutter/widgets.dart';
 
 /// Stock tab: find a product, add stock, count the shelf. The list is a
 /// bounded window over the local database (any catalog size costs the same);
@@ -49,6 +41,8 @@ class InventoryScreen extends StatefulWidget {
 
 class _InventoryScreenState extends State<InventoryScreen> {
   final _search = TextEditingController();
+  Timer? _debounce;
+  static const Duration _searchDebounce = Duration(milliseconds: 250);
   late final StockListCubit _cubit;
   late final bool _ownsCubit;
 
@@ -75,6 +69,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _search.dispose();
     if (_ownsCubit) _cubit.close();
     super.dispose();
@@ -115,9 +110,19 @@ class _InventoryScreenState extends State<InventoryScreen> {
     _cubit.setQuery(code);
   }
 
+  void _onQuery(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(_searchDebounce, () => _cubit.setQuery(value));
+  }
+
+  void _submitQuery(String value) {
+    _debounce?.cancel();
+    _cubit.setQuery(value);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     if (widget.shopId == null) {
       // Dependencies, so a shop change reaches didChangeDependencies.
       context.select<PosBloc, String?>((b) => b.state.selectedShopId);
@@ -127,64 +132,61 @@ class _InventoryScreenState extends State<InventoryScreen> {
       (b) => b.state.permissions.canUseInventoryInboundReceiving,
     );
     final bottomInset =
-        NavShell.contentHeight + MediaQuery.viewPaddingOf(context).bottom + 20;
+        NavShell.contentHeight +
+        MediaQuery.viewPaddingOf(context).bottom +
+        ds.space.lg;
 
     return BlocProvider.value(
       value: _cubit,
-      child: Scaffold(
-        backgroundColor: colors.background,
-        // No bar of its own: the shell's blurred bar sits above, and the list
-        // scrolls up underneath it.
-        body: NavBarScrollInset(
-          child: _StockList(
-            premium: premium,
-            bottomInset: bottomInset,
-            onShopMaybeChanged: _syncShop,
-            headerSlivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  44,
-                  AppDims.s4,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: _Title(onAdd: _addStock, onCount: _openCount),
-                ),
+      child: DsPage.tab(
+        title: context.tr.navInventory,
+        bodyBuilder: (context, controller) => _StockList(
+          premium: premium,
+          bottomInset: bottomInset,
+          controller: controller,
+          onShopMaybeChanged: _syncShop,
+          headerSlivers: [
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                ds.space.md,
+                MediaQuery.paddingOf(context).top,
+                ds.space.md,
+                0,
               ),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                sliver: SliverToBoxAdapter(
-                  child: AppSearchField(
-                    controller: _search,
-                    hint: context.tr.pcSearchHint,
-                    debounce: const Duration(milliseconds: 250),
-                    onChanged: _cubit.setQuery,
-                    onSubmitted: _cubit.setQuery,
-                    actionIcon: PhosphorIconsRegular.scan,
-                    onAction: _scan,
-                  ),
-                ),
+              sliver: SliverToBoxAdapter(
+                child: _Title(onAdd: _addStock, onCount: _openCount),
               ),
-              // Hides on the way down, returns on any pull back up.
-              SliverPersistentHeader(
-                pinned: false,
-                floating: true,
-                delegate: ProductsFilterHeaderDelegate(
-                  background: colors.background,
-                  child: const Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      AppDims.s3,
-                      AppDims.s4,
-                      AppDims.s2,
+            ),
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+              sliver: SliverToBoxAdapter(
+                child: DsSearchField(
+                  controller: _search,
+                  placeholder: context.tr.pcSearchHint,
+                  onChanged: _onQuery,
+                  onSubmitted: _submitQuery,
+                  trailing: DsPressable(
+                    onPressed: _scan,
+                    child: DsIcon(
+                      PhosphorIconsRegular.scan,
+                      size: ds.space(22),
+                      color: ds.color.globalForegroundSecondary,
+                      semanticLabel: context.tr.pcSearchHint,
                     ),
-                    child: _Chips(),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                ds.space.md,
+                ds.space.sm,
+                ds.space.md,
+                ds.space.xs,
+              ),
+              sliver: const SliverToBoxAdapter(child: _Chips()),
+            ),
+          ],
         ),
       ),
     );
@@ -200,22 +202,26 @@ class _Title extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
+    final ds = context.ds;
     final features = getIt<BusinessFeaturesService>();
     return StreamBuilder<BusinessFeatures>(
       stream: features.changes,
       initialData: features.current,
       builder: (context, snap) {
         final showCount = snap.data?.stockCount ?? true;
-        return AppLargeTitle(
+        return DsLargeTitle(
           title: tr.navInventory,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
+            spacing: ds.space.xs,
             children: [
-              if (showCount) ...[
-                StockPill(label: tr.skCount, onTap: onCount),
-                const SizedBox(width: AppDims.s2),
-              ],
-              StockPill(label: tr.stAddStock, onTap: onAdd, filled: true),
+              if (showCount)
+                DsPill(tr.skCount, tone: DsPillTone.brand, onTap: onCount),
+              DsButton.primary(
+                label: tr.stAddStock,
+                size: DsButtonSize.md,
+                onPressed: onAdd,
+              ),
             ],
           ),
         );
@@ -230,6 +236,7 @@ class _Chips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
+    final ds = context.ds;
     return BlocBuilder<StockListCubit, StockListState>(
       buildWhen: (p, c) =>
           p.filter != c.filter ||
@@ -239,35 +246,26 @@ class _Chips extends StatelessWidget {
       builder: (context, s) {
         final cubit = context.read<StockListCubit>();
         final selected = s.searching ? StockFilter.all : s.filter;
-        int? n(int v) => s.countsLoaded ? v : null;
+        String label(String text, int count) =>
+            s.countsLoaded ? '$text  $count' : text;
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
+            spacing: ds.space.xs,
             children: [
-              AppFilterChip(
-                label: tr.stAttention,
+              DsChip.common(
+                label(tr.stAttention, s.counts.attention),
                 selected: selected == StockFilter.attention,
-                count: n(s.counts.attention),
-                tone: s.counts.attention > 0
-                    ? AppChipTone.warning
-                    : AppChipTone.neutral,
                 onTap: () => cubit.setFilter(StockFilter.attention),
               ),
-              const SizedBox(width: AppDims.s2),
-              AppFilterChip(
-                label: tr.skAll,
+              DsChip.common(
+                label(tr.skAll, s.counts.all),
                 selected: selected == StockFilter.all,
-                count: n(s.counts.all),
                 onTap: () => cubit.setFilter(StockFilter.all),
               ),
-              const SizedBox(width: AppDims.s2),
-              AppFilterChip(
-                label: tr.stExpiring,
+              DsChip.common(
+                label(tr.stExpiring, s.counts.expiring),
                 selected: selected == StockFilter.expiring,
-                count: n(s.counts.expiring),
-                tone: s.counts.expiring > 0
-                    ? AppChipTone.warning
-                    : AppChipTone.neutral,
                 onTap: () => cubit.setFilter(StockFilter.expiring),
               ),
             ],
@@ -282,15 +280,17 @@ class _StockList extends StatefulWidget {
   const _StockList({
     required this.premium,
     required this.bottomInset,
+    required this.controller,
     required this.onShopMaybeChanged,
     required this.headerSlivers,
   });
 
   final bool premium;
   final double bottomInset;
+  final ScrollController controller;
   final VoidCallback onShopMaybeChanged;
 
-  /// Title, search and the floating chips, scrolled with the rows.
+  /// Title, search and the chips, scrolled with the rows.
   final List<Widget> headerSlivers;
 
   @override
@@ -307,6 +307,7 @@ class _StockListState extends State<_StockList> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
+    final ds = context.ds;
     return BlocBuilder<StockListCubit, StockListState>(
       buildWhen: (p, c) => p.version != c.version,
       builder: (context, s) {
@@ -315,19 +316,19 @@ class _StockListState extends State<_StockList> {
 
         Widget? message;
         if (cubit.windowFailed && count <= 40 && cubit.itemAt(0) == null) {
-          message = ProductsStateCard(
-            icon: PhosphorIconsRegular.wifiSlash,
-            tone: ProductsStateTone.danger,
+          message = DsErrorView(
             title: tr.somethingWentWrong,
-            body: tr.pcErrorBody,
-            actionLabel: tr.retry,
-            onAction: cubit.reload,
+            message: tr.pcErrorBody,
+            retryLabel: tr.retry,
+            onRetry: cubit.reload,
+            icon: PhosphorIconsRegular.wifiSlash,
           );
         } else if (cubit.windowEmpty) {
           message = _emptyCard(context, s);
         }
 
         return CustomScrollView(
+          controller: widget.controller,
           clipBehavior: Clip.none,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           physics: const BouncingScrollPhysics(
@@ -337,14 +338,14 @@ class _StockListState extends State<_StockList> {
             ...widget.headerSlivers,
             if (message != null)
               SliverPadding(
-                padding: const EdgeInsets.all(AppDims.s4),
+                padding: EdgeInsets.all(ds.space.md),
                 sliver: SliverToBoxAdapter(child: message),
               )
             else
               SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+                padding: EdgeInsets.symmetric(horizontal: ds.space.md),
                 sliver: SliverFixedExtentList(
-                  itemExtent: kStockRowExtent,
+                  itemExtent: ds.space(kStockRowExtent),
                   delegate: SliverChildBuilderDelegate(
                     (context, i) => _Row(index: i, filter: s.filter),
                     childCount: cubit.windowReady ? count : 6,
@@ -354,30 +355,23 @@ class _StockListState extends State<_StockList> {
             if (s.filter == StockFilter.expiring && !s.searching)
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.all(AppDims.s4),
-                  child: Pressable(
-                    onTap: () {
+                  padding: EdgeInsets.all(ds.space.md),
+                  child: DsButton.secondary(
+                    label: tr.skOpenExpiryReport,
+                    size: DsButtonSize.md,
+                    onPressed: () {
                       final shop = context.read<StockListCubit>().shopId;
                       if (shop != null) openExpiryReport(context, shopId: shop);
                     },
-                    child: Text(
-                      tr.skOpenExpiryReport,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: context.appColors.primary,
-                      ),
-                    ),
                   ),
                 ),
               ),
             if (widget.premium)
-              const SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: AppDims.s4),
-                sliver: SliverToBoxAdapter(child: _MoreGroup()),
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+                sliver: const SliverToBoxAdapter(child: _MoreGroup()),
               ),
-            SliverToBoxAdapter(child: SizedBox(height: widget.bottomInset)),
+            SliverToBoxAdapter(child: DsGap.v(widget.bottomInset)),
           ],
         );
       },
@@ -387,27 +381,24 @@ class _StockListState extends State<_StockList> {
   Widget _emptyCard(BuildContext context, StockListState s) {
     final tr = context.tr;
     if (s.searching) {
-      return ProductsStateCard(
+      return DsEmptyView(
         icon: PhosphorIconsRegular.magnifyingGlass,
         title: tr.skNoMatch,
-        body: '',
       );
     }
     return switch (s.filter) {
-      StockFilter.attention => ProductsStateCard(
+      StockFilter.attention => DsEmptyView(
         icon: PhosphorIconsRegular.checkCircle,
         title: tr.skAllStockedTitle,
-        body: tr.skAllStockedBody,
+        message: tr.skAllStockedBody,
       ),
-      StockFilter.expiring => ProductsStateCard(
+      StockFilter.expiring => DsEmptyView(
         icon: PhosphorIconsRegular.checkCircle,
         title: tr.skNothingExpiring,
-        body: '',
       ),
-      StockFilter.all => ProductsStateCard(
+      StockFilter.all => DsEmptyView(
         icon: PhosphorIconsRegular.package,
         title: tr.skNoProducts,
-        body: '',
       ),
     };
   }
@@ -425,7 +416,7 @@ class _Row extends StatelessWidget {
     final row = cubit.itemAt(index);
     if (row == null) return const StockSkeletonRow();
     final tr = context.tr;
-    final colors = context.appColors;
+    final c = context.ds.color;
     final expiring = filter == StockFilter.expiring && !cubit.state.searching;
 
     String subtitle = '';
@@ -446,26 +437,28 @@ class _Row extends StatelessWidget {
             : days == 0
             ? tr.skExpiresToday
             : tr.skExpiresIn('$days');
-        subColor = days <= 0 ? colors.danger : colors.warning;
+        subColor = days <= 0
+            ? c.systemNegativeForegroundPrimary
+            : c.systemWarningForegroundPrimary;
       }
       qty = formatBatch(row.batchQty);
       caption = tr.skUnits(qty);
     }
 
-    return AppSwipeActions(
+    return DsSwipeActions(
       actions: [
-        AppSwipeAction(
+        DsSwipeAction(
           label: tr.skAdd,
           icon: PhosphorIconsRegular.plus,
-          color: colors.primary,
-          onTap: () => openUpdateStock(context, product: row.product),
+          tone: DsSwipeTone.positive,
+          onPressed: () => openUpdateStock(context, product: row.product),
         ),
         if (getIt<BusinessFeaturesService>().current.stockCount)
-          AppSwipeAction(
+          DsSwipeAction(
             label: tr.skCount,
             icon: PhosphorIconsRegular.list,
-            color: colors.info,
-            onTap: () => openUpdateStock(
+            tone: DsSwipeTone.info,
+            onPressed: () => openUpdateStock(
               context,
               product: row.product,
               mode: UpdateStockMode.count,
@@ -478,7 +471,7 @@ class _Row extends StatelessWidget {
         subtitleColor: subColor,
         qty: expiring ? qty : null,
         caption: expiring ? caption : null,
-        captionColor: expiring ? colors.textHint : null,
+        captionColor: expiring ? c.globalForegroundTertiary : null,
         onTap: () => openProductDetail(context, row.product),
       ),
     );
@@ -497,22 +490,29 @@ class _MoreGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
+    final ds = context.ds;
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
-      child: AppGroup(
-        header: tr.stMore,
+      padding: EdgeInsets.only(top: ds.space.xl),
+      child: DsList(
+        header: DsListHeader(title: tr.stMore),
+        hasBackground: true,
+        hasDivider: true,
         children: [
-          AppGroupRow(
-            icon: PhosphorIconsRegular.users,
-            tint: AppTint.digital,
-            title: tr.stVendors,
+          DsListItem(
+            leading: DsListLeading.glyph(PhosphorIconsRegular.users),
+            trailing: const DsListTrailing(
+              variant: DsListTrailingVariant.chevron,
+            ),
             onTap: () => showVendorsSheet(context),
+            child: DsListText.oneLine(tr.stVendors),
           ),
-          AppGroupRow(
-            icon: PhosphorIconsRegular.receipt,
-            tint: AppTint.neutral,
-            title: tr.stReceipts,
+          DsListItem(
+            leading: DsListLeading.glyph(PhosphorIconsRegular.receipt),
+            trailing: const DsListTrailing(
+              variant: DsListTrailingVariant.chevron,
+            ),
             onTap: () => showInboundHistorySheet(context),
+            child: DsListText.oneLine(tr.stReceipts),
           ),
         ],
       ),

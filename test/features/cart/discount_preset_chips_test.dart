@@ -1,6 +1,6 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/features/cart/presentation/discount_preset_chips.dart';
 import 'package:amana_pos/theme/app_theme.dart';
-import 'package:amana_pos/widgets/app_filter_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,9 +27,8 @@ void main() {
           ),
         ),
       );
-      bool selected(String label) => t
-          .widget<AppFilterChip>(find.widgetWithText(AppFilterChip, label))
-          .selected;
+      bool selected(String label) =>
+          t.widget<DsChip>(find.widgetWithText(DsChip, label)).selected;
 
       expect(selected('10%'), isFalse);
       await t.tap(find.text('10%'));

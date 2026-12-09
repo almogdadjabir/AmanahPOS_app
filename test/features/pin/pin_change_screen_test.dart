@@ -17,7 +17,7 @@ void main() {
     when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.light,
+        theme: AppTheme.withDs(AppTheme.light, isDark: false, isBigFont: false),
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,

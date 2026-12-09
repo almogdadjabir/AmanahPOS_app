@@ -1,16 +1,10 @@
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/features/inventory/data/models/responses/expiry_alert_response_dto.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/expiry_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/widgets/expiry_alert_card.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import 'package:amana_pos/common/motion/motion_animate.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 
 class ExpiryAlertsScreen extends StatefulWidget {
   const ExpiryAlertsScreen({super.key});
@@ -23,327 +17,172 @@ class _ExpiryAlertsScreenState extends State<ExpiryAlertsScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<ExpiryBloc>().add(const OnExpiryAlertsInitial());
+    _load();
   }
 
-  Future<void> _refresh() async {
-    context.read<ExpiryBloc>().add(const OnExpiryAlertsInitial());
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-  }
+  void _load() => context.read<ExpiryBloc>().add(const OnExpiryAlertsInitial());
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final tr = context.tr;
+    final ds = context.ds;
 
-    return Scaffold(
-      // The list scrolls under the bar; the backdrop blurs it.
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        flexibleSpace: const AppNavBarBackdrop(),
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          icon: DirectionalIcon(
-            icon: PhosphorIconsRegular.arrowLeft,
-            color: colors.textPrimary,
-          ),
-        ),
-        title: Text(
-          context.tr.exTitle,
-          style: AppTextStyles.bs600(
-            context,
-          ).copyWith(fontWeight: FontWeight.w900, color: colors.textPrimary),
-        ),
+    return DsPage.pushed(
+      title: tr.exTitle,
+      trailing: DsButton.secondary(
+        icon: PhosphorIconsRegular.arrowsClockwise,
+        semanticLabel: tr.retry,
+        size: DsButtonSize.md,
+        onPressed: _load,
       ),
-      body: NavBarScrollInset(
-        child: BlocBuilder<ExpiryBloc, ExpiryState>(
-          builder: (context, state) {
-            if (state.status == ExpiryStatus.loading ||
-                state.status == ExpiryStatus.initial) {
-              return _LoadingView();
-            }
+      child: BlocBuilder<ExpiryBloc, ExpiryState>(
+        builder: (context, state) {
+          if (state.status == ExpiryStatus.loading ||
+              state.status == ExpiryStatus.initial) {
+            return const _LoadingView();
+          }
 
-            // ── Error ────────────────────────────────────────────────
-            if (state.status == ExpiryStatus.failure) {
-              return _ErrorView(
-                message: state.error ?? context.tr.exLoadFailed,
-                onRetry: () => context.read<ExpiryBloc>().add(
-                  const OnExpiryAlertsInitial(),
-                ),
-              );
-            }
-
-            // ── Empty ────────────────────────────────────────────────
-            if (state.alerts.isEmpty) {
-              return _EmptyView(onRefresh: _refresh);
-            }
-
-            // ── List ─────────────────────────────────────────────────
-            return RefreshIndicator(
-              color: colors.primary,
-              onRefresh: _refresh,
-              child: CustomScrollView(
-                clipBehavior: Clip.none,
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
-                slivers: [
-                  // Expired section
-                  if (state.expired.isNotEmpty) ...[
-                    _SectionHeader(
-                      label: context.tr.invExpiryExpired,
-                      count: state.expired.length,
-                      color: context.appColors.danger,
-                      icon: PhosphorIconsRegular.warningCircle,
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppDims.s4,
-                        0,
-                        AppDims.s4,
-                        AppDims.s2,
-                      ),
-                      sliver: SliverList.separated(
-                        itemCount: state.expired.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppDims.s3),
-                        itemBuilder: (context, i) {
-                          return ExpiryAlertCard(item: state.expired[i]);
-                        },
-                      ),
-                    ),
-                  ],
-
-                  // Expiring soon section
-                  if (state.expiringSoon.isNotEmpty) ...[
-                    _SectionHeader(
-                      label: context.tr.invExpiryExpiringSoon,
-                      count: state.expiringSoon.length,
-                      color: context.appColors.warning,
-                      icon: PhosphorIconsRegular.shieldWarning,
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppDims.s4,
-                        0,
-                        AppDims.s4,
-                        AppDims.s6,
-                      ),
-                      sliver: SliverList.separated(
-                        itemCount: state.expiringSoon.length,
-                        separatorBuilder: (_, _) =>
-                            const SizedBox(height: AppDims.s3),
-                        itemBuilder: (context, i) {
-                          return ExpiryAlertCard(item: state.expiringSoon[i]);
-                        },
-                      ),
-                    ),
-                  ],
-                ],
+          if (state.status == ExpiryStatus.failure) {
+            return Center(
+              child: DsErrorView(
+                title: state.error ?? tr.exLoadFailed,
+                retryLabel: tr.retry,
+                icon: PhosphorIconsRegular.wifiSlash,
+                onRetry: _load,
               ),
             );
-          },
-        ),
+          }
+
+          if (state.alerts.isEmpty) {
+            return Center(
+              child: DsEmptyView(
+                icon: PhosphorIconsRegular.sealCheck,
+                title: tr.exEmptyTitle,
+                message: tr.exEmptyBody,
+              ),
+            );
+          }
+
+          return CustomScrollView(
+            clipBehavior: Clip.none,
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
+            ),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.only(
+                  top: MediaQuery.paddingOf(context).top,
+                ),
+              ),
+              if (state.expired.isNotEmpty) ...[
+                _SectionHeader(
+                  label: tr.invExpiryExpired,
+                  count: state.expired.length,
+                  tone: DsBadgeType.negative,
+                  icon: PhosphorIconsRegular.warningCircle,
+                ),
+                _AlertList(items: state.expired),
+              ],
+              if (state.expiringSoon.isNotEmpty) ...[
+                _SectionHeader(
+                  label: tr.invExpiryExpiringSoon,
+                  count: state.expiringSoon.length,
+                  tone: DsBadgeType.warning,
+                  icon: PhosphorIconsRegular.shieldWarning,
+                ),
+                _AlertList(items: state.expiringSoon),
+              ],
+              SliverToBoxAdapter(
+                child: DsGap.v(
+                  MediaQuery.paddingOf(context).bottom + ds.space.xl,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
-// ── Section header ────────────────────────────────────────────────────────────
+class _AlertList extends StatelessWidget {
+  const _AlertList({required this.items});
+
+  final List<ExpiryAlertData> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    return SliverPadding(
+      padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+      sliver: SliverList.separated(
+        itemCount: items.length,
+        separatorBuilder: (_, _) => DsGap.v(ds.space.sm),
+        itemBuilder: (context, i) => ExpiryAlertCard(item: items[i]),
+      ),
+    );
+  }
+}
 
 class _SectionHeader extends StatelessWidget {
   final String label;
   final int count;
-  final Color color;
+  final DsBadgeType tone;
   final IconData icon;
 
   const _SectionHeader({
     required this.label,
     required this.count,
-    required this.color,
+    required this.tone,
     required this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final color = tone == DsBadgeType.negative
+        ? ds.color.systemNegativeForegroundPrimary
+        : ds.color.systemWarningForegroundPrimary;
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(
-        AppDims.s4,
-        AppDims.s4,
-        AppDims.s4,
-        AppDims.s3,
+      padding: EdgeInsets.fromLTRB(
+        ds.space.md,
+        ds.space.md,
+        ds.space.md,
+        ds.space.sm,
       ),
       sliver: SliverToBoxAdapter(
         child: Row(
+          spacing: ds.space.xs,
           children: [
-            Icon(icon, size: 18, color: color),
-            const SizedBox(width: AppDims.s2),
-            Text(
-              label,
-              style: AppTextStyles.bs600(context).copyWith(
-                fontWeight: FontWeight.w900,
-                color: colors.textPrimary,
-              ),
-            ),
-            const SizedBox(width: AppDims.s2),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '$count',
-                style: AppTextStyles.bs200(
-                  context,
-                ).copyWith(color: color, fontWeight: FontWeight.w900),
-              ),
-            ),
+            DsIcon(icon, size: ds.space(18), color: color),
+            DsText.headline(label),
+            DsBadge.countBasic(count),
           ],
         ),
       ),
     );
   }
 }
-
-// ── Loading skeleton ──────────────────────────────────────────────────────────
 
 class _LoadingView extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(AppDims.s4),
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: 6,
-      separatorBuilder: (_, _) => const SizedBox(height: AppDims.s3),
-      itemBuilder: (_, i) =>
-          Container(
-                height: 90,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(AppDims.rLg),
-                  border: Border.all(color: colors.border),
-                ),
-              )
-              .mAnimate(delay: Duration(milliseconds: i * 40))
-              .shimmer(
-                duration: 1200.ms,
-                color: colors.border.withValues(alpha: 0.6),
-              ),
-    );
-  }
-}
-
-// ── Empty state ───────────────────────────────────────────────────────────────
-
-class _EmptyView extends StatelessWidget {
-  final Future<void> Function() onRefresh;
-  const _EmptyView({required this.onRefresh});
+  const _LoadingView();
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return RefreshIndicator(
-      color: colors.primary,
-      onRefresh: onRefresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(height: MediaQuery.sizeOf(context).height * 0.28),
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    PhosphorIconsRegular.sealCheck,
-                    size: 34,
-                    color: colors.primary,
-                  ),
-                ),
-                const SizedBox(height: AppDims.s4),
-                Text(
-                  context.tr.exEmptyTitle,
-                  style: AppTextStyles.bs400(context).copyWith(
-                    fontWeight: FontWeight.w900,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: AppDims.s2),
-                Text(
-                  context.tr.exEmptyBody,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.bs200(context).copyWith(
-                    color: colors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Error state ───────────────────────────────────────────────────────────────
-
-class _ErrorView extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-  const _ErrorView({required this.message, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDims.s5),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              PhosphorIconsRegular.wifiSlash,
-              size: 44,
-              color: colors.textHint,
-            ),
-            const SizedBox(height: AppDims.s4),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bs200(
-                context,
-              ).copyWith(color: colors.textSecondary),
-            ),
-            const SizedBox(height: AppDims.s4),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 16),
-              label: Text(context.tr.retry),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: colors.primary,
-                side: BorderSide(color: colors.primary.withValues(alpha: 0.4)),
-              ),
-            ),
-          ],
+    final ds = context.ds;
+    return DsSkeletonScope(
+      child: ListView.separated(
+        padding: EdgeInsets.fromLTRB(
+          ds.space.md,
+          MediaQuery.paddingOf(context).top + ds.space.md,
+          ds.space.md,
+          ds.space.md,
         ),
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 6,
+        separatorBuilder: (_, _) => DsGap.v(ds.space.sm),
+        itemBuilder: (_, _) => DsSkeleton(height: 90, radius: ds.radius.xl),
       ),
     );
   }

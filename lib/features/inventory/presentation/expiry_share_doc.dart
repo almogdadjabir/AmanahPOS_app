@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/features/inventory/data/local/expiry_report_store.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/expiry_report_cubit.dart';
 import 'package:amana_pos/features/inventory/presentation/widgets/expiry_chart.dart'
@@ -7,7 +8,6 @@ import 'package:amana_pos/features/products/data/model/response/category_product
 import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
 import 'package:amana_pos/features/reports_share/report_share_doc.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 /// The Expiry report as the shared page. Costs only when [showCost] (owner,
@@ -41,9 +41,12 @@ ReportShareDoc buildExpiryShareDoc({
     final range = chart.range;
     final values = [for (final b in chart.buckets) showCost ? b.cost : b.units];
     final weekBars = (7 / range.bucketDays).ceil();
-    const red = Color(0xFFB3261E);
-    const amber = Color(0xFF9A4508);
-    const teal = Color(0xFF0F766E);
+    // The shared page is drawn off-screen in the light palette.
+    final red = DsColors.light.systemNegativeForegroundPrimary;
+    final amber = DsColors.light.systemWarningForegroundPrimary;
+    final teal = DsBrandColors
+        .table[DsBrand.amana]![DsThemeMode.light]!
+        .brandBackgroundPrimary;
     final n = values.length;
     shareChart = ShareChart(
       values: values,
@@ -62,7 +65,7 @@ ReportShareDoc buildExpiryShareDoc({
               : teal,
       ],
       legend: [tr.xrLegendExpired, tr.xrLegendWeek, tr.xrLegendLater],
-      legendColors: const [red, amber, teal],
+      legendColors: [red, amber, teal],
     );
   }
 

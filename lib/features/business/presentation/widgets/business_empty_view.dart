@@ -1,8 +1,7 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/common/widgets/empty_view.dart';
 import 'package:amana_pos/features/business/presentation/fancy_business_bottom_sheet.dart';
-import 'package:flutter/material.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:flutter/widgets.dart';
 
 class BusinessEmptyView extends StatelessWidget {
   const BusinessEmptyView({super.key});
@@ -10,13 +9,12 @@ class BusinessEmptyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    return AppEmptyView(
+    return DsEmptyView(
       icon: PhosphorIconsRegular.buildings,
       title: tr.noBusinessesYet,
-      subtitle: tr.createFirstBusinessToGetStarted,
-      ctaLabel: tr.addBusiness,
-      ctaIcon: PhosphorIconsRegular.plusCircle,
-      onCta: () => FancyBusinessBottomSheet.show(context),
+      message: tr.createFirstBusinessToGetStarted,
+      actionLabel: tr.addBusiness,
+      onAction: () => FancyBusinessBottomSheet.show(context),
     );
   }
 }

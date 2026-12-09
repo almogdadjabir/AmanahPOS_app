@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/cart/presentation/cart_line.dart';
@@ -6,13 +7,9 @@ import 'package:amana_pos/features/cart/presentation/totals_section.dart';
 import 'package:amana_pos/features/pos/domain/tax_config.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/widgets/sale_receipt_sheet.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
 import 'package:amana_pos/features/shifts/domain/cash_expectation.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class ExpandedCart extends StatelessWidget {
@@ -29,12 +26,13 @@ class ExpandedCart extends StatelessWidget {
     final bloc = context.read<PosBloc>();
     final tr = context.tr;
 
-    final shouldClear = await showAppConfirmSheet(
+    final shouldClear = await showDsConfirmSheet(
       context,
       title: tr.clearCartQuestion,
       message: tr.clearCartDescription,
       confirmLabel: tr.clear,
       cancelLabel: tr.cancel,
+      isDestructive: true,
     );
 
     if (shouldClear) {
@@ -96,60 +94,72 @@ class ExpandedCart extends StatelessWidget {
         builder: (context, state) {
           final isLoading = state.submitStatus == PosSubmitStatus.loading;
 
-          return AppSheet(
+          final ds = context.ds;
+
+          return DsOverlay(
             title: context.tr.cart,
-            subtitle: context.tr.itemCount(state.itemCount),
-            keyboardSafe: false,
-            leadingAction: AppSheetAction(
-              label: context.tr.clear,
-              destructive: true,
-              onTap: isLoading ? null : () => _confirmClearCart(context),
-            ),
-            trailingAction: AppSheetAction(
-              label: context.tr.done,
-              emphasized: true,
-              onTap: onCollapse,
-            ),
-            footer: AppButton.wide(
-              label: state.paymentMethod == 'credit'
-                  ? context.tr.dtChargeAccount(
-                      shiftMoney(
-                        Cents.parse(state.total.toStringAsFixed(2)) ??
-                            BigInt.zero,
-                      ),
-                    )
-                  : context.tr.completeSale,
-              isLoading: isLoading,
-              onPressed: isLoading ? null : onCheckout,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AnimatedSize(
-                  duration: AppDims.medium,
-                  curve: AppDims.soft,
-                  alignment: AlignmentDirectional.topStart,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < state.items.length; i++) ...[
-                        if (i > 0) const _LineDivider(),
-                        CartLine(
-                          key: ValueKey(state.items[i].product.id ?? i),
-                          item: state.items[i],
-                        ),
-                      ],
-                    ],
+            leading: isLoading
+                ? null
+                : DsButton.ghost(
+                    label: context.tr.clear,
+                    isDestructive: true,
+                    onPressed: () => _confirmClearCart(context),
                   ),
-                ),
-                PaymentSelector(
-                  paymentMethod: state.paymentMethod,
-                  padding: const EdgeInsetsDirectional.only(top: AppDims.s4),
-                ),
-                TotalsSection(
-                  state: state,
-                  padding: const EdgeInsetsDirectional.only(top: AppDims.s4),
-                ),
-              ],
+            trailing: DsButton.ghost(
+              label: context.tr.done,
+              onPressed: onCollapse,
+            ),
+            actions: [
+              DsButton.primary(
+                label: state.paymentMethod == 'credit'
+                    ? context.tr.dtChargeAccount(
+                        shiftMoney(
+                          Cents.parse(state.total.toStringAsFixed(2)) ??
+                              BigInt.zero,
+                        ),
+                      )
+                    : context.tr.completeSale,
+                isLoading: isLoading,
+                onPressed: isLoading ? null : onCheckout,
+              ),
+            ],
+            child: SingleChildScrollView(
+              padding: EdgeInsetsDirectional.symmetric(horizontal: ds.space.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DsText.subheadline(
+                    context.tr.itemCount(state.itemCount),
+                    color: ds.color.globalForegroundTertiary,
+                    align: TextAlign.center,
+                  ),
+                  DsGap.v(ds.space.sm),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 250),
+                    curve: DsMotion.fade,
+                    alignment: AlignmentDirectional.topStart,
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < state.items.length; i++) ...[
+                          if (i > 0) const _LineDivider(),
+                          CartLine(
+                            key: ValueKey(state.items[i].product.id ?? i),
+                            item: state.items[i],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  PaymentSelector(
+                    paymentMethod: state.paymentMethod,
+                    padding: EdgeInsetsDirectional.only(top: ds.space.md),
+                  ),
+                  TotalsSection(
+                    state: state,
+                    padding: EdgeInsetsDirectional.only(top: ds.space.md),
+                  ),
+                ],
+              ),
             ),
           );
         },
@@ -163,11 +173,11 @@ class _LineDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Divider(
-      height: 0.5,
-      thickness: 0.5,
-      indent: 52,
-      color: context.appColors.border,
+    final ds = context.ds;
+
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: ds.space(52)),
+      child: const DsDivider(),
     );
   }
 }

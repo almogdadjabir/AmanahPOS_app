@@ -1,7 +1,9 @@
+import 'dart:math' as math;
+
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/features/inventory/data/local/expiry_report_store.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 
 /// Text drawn inside the chart (already translated).
@@ -67,9 +69,9 @@ class ExpiryChartView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final c = ds.color;
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
     final range = data.range;
     final weekBars = (7 / range.bucketDays).ceil();
     final values = [for (final b in data.buckets) byCost ? b.cost : b.units];
@@ -86,8 +88,8 @@ class ExpiryChartView extends StatelessWidget {
       container: true,
       child: ExcludeSemantics(
         child: LayoutBuilder(
-          builder: (context, c) {
-            final w = c.maxWidth;
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
             void at(Offset local) {
               final i = _bucketAt(local.dx, w, rtl);
               if (i != scrub) {
@@ -115,14 +117,16 @@ class ExpiryChartView extends StatelessWidget {
                     scrub: scrub,
                     rtl: rtl,
                     labels: labels,
-                    scaler: scaler,
-                    expired: colors.danger,
-                    soon: colors.warning,
-                    later: colors.primary.withValues(alpha: 0.6),
-                    axis: colors.borderStrong,
-                    grid: colors.border,
-                    ink: colors.textPrimary,
-                    muted: colors.textHint,
+                    labelStyle: ds.text.caption2,
+                    expired: c.systemNegativeForegroundPrimary,
+                    soon: c.systemWarningForegroundPrimary,
+                    later: ds.brand.brandBackgroundPrimary.withValues(
+                      alpha: DsOpacity.o60,
+                    ),
+                    axis: c.globalForegroundTertiary,
+                    grid: c.globalBackgroundMuted,
+                    ink: c.globalForegroundPrimary,
+                    muted: c.globalForegroundTertiary,
                   ),
                 ),
               ),
@@ -142,7 +146,7 @@ class _ChartPainter extends CustomPainter {
     required this.scrub,
     required this.rtl,
     required this.labels,
-    required this.scaler,
+    required this.labelStyle,
     required this.expired,
     required this.soon,
     required this.later,
@@ -158,7 +162,7 @@ class _ChartPainter extends CustomPainter {
   final int? scrub;
   final bool rtl;
   final ExpiryChartLabels labels;
-  final TextScaler scaler;
+  final TextStyle labelStyle;
   final Color expired;
   final Color soon;
   final Color later;
@@ -167,15 +171,14 @@ class _ChartPainter extends CustomPainter {
   final Color ink;
   final Color muted;
 
-  static const double _fs = 10;
+  static const double _maxCorner = 3;
 
   TextPainter _text(String s, Color c) => TextPainter(
     text: TextSpan(
       text: s,
-      style: TextStyle(fontSize: _fs, color: c),
+      style: labelStyle.copyWith(color: c),
     ),
     textDirection: TextDirection.ltr,
-    textScaler: scaler,
     maxLines: 1,
   )..layout();
 
@@ -225,7 +228,8 @@ class _ChartPainter extends CustomPainter {
       };
       final dim = scrub != null && scrub != i;
       final cx = xOf(i) + slot / 2;
-      final r = Radius.circular(barW / 2 < 3 ? barW / 2 : 3);
+      final corner = math.min(barW / 2, _maxCorner);
+      final r = Radius.circular(corner);
       canvas.drawRRect(
         RRect.fromRectAndCorners(
           Rect.fromLTWH(cx - barW / 2, bottom - bh, barW, bh),
@@ -286,7 +290,7 @@ class _ChartPainter extends CustomPainter {
       o.soon != soon ||
       o.later != later ||
       o.labels != labels ||
-      o.scaler != scaler;
+      o.labelStyle != labelStyle;
 }
 
 /// Compact number for an axis ("60k", "1.9M").

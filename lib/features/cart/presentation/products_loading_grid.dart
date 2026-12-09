@@ -1,9 +1,48 @@
-import 'package:amana_pos/common/widgets/product_list_loading.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_design_system/amana_design_system.dart';
+import 'package:flutter/widgets.dart';
 
 class ProductsLoadingGrid extends StatelessWidget {
-  const ProductsLoadingGrid({super.key});
+  const ProductsLoadingGrid({super.key, this.itemCount = 7});
+
+  final int itemCount;
 
   @override
-  Widget build(BuildContext context) => const ProductListLoading();
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+
+    return DsSkeletonScope(
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsetsDirectional.fromSTEB(
+          ds.space.md,
+          0,
+          ds.space.md,
+          ds.space.xl,
+        ),
+        itemCount: itemCount,
+        separatorBuilder: (_, _) => DsGap.v(ds.space.sm),
+        itemBuilder: (_, _) => Row(
+          spacing: ds.space.sm,
+          children: [
+            DsSkeleton(
+              height: ds.space(40),
+              width: ds.space(40),
+              radius: ds.radius.md,
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: ds.space.xs,
+                children: [
+                  DsSkeleton.line(width: ds.space(140)),
+                  DsSkeleton.line(width: ds.space(80)),
+                ],
+              ),
+            ),
+            DsSkeleton.line(width: ds.space(44)),
+          ],
+        ),
+      ),
+    );
+  }
 }

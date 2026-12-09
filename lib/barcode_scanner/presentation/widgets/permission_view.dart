@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:amana_design_system/amana_design_system.dart';
+import 'package:flutter/widgets.dart';
 
 class PermissionView extends StatelessWidget {
   final String title;
@@ -21,70 +21,27 @@ class PermissionView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: Colors.black,
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(22),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      PhosphorIconsRegular.camera,
-                      size: 54,
-                      color: Colors.black87,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.black,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      message,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Colors.black54,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: FilledButton(
-                        onPressed: onPressed,
-                        child: Text(buttonText),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 46,
-                      child: TextButton(
-                        onPressed: onSecondaryPressed,
-                        child: Text(secondaryButtonText),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    final ds = context.ds;
+
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(ds.space.md),
+        child: DsAlertDialog(
+          title: title,
+          description: message,
+          isCentered: true,
+          art: DsBeautifulIcon(
+            PhosphorIconsRegular.camera,
+            tone: DsBeautifulIconTone.brand,
+            size: DsBeautifulIconSize.lg,
           ),
+          actions: [
+            DsButton.primary(label: buttonText, onPressed: onPressed),
+            DsButton.neutral(
+              label: secondaryButtonText,
+              onPressed: onSecondaryPressed,
+            ),
+          ],
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/locale_bloc/locale_bloc.dart';
 import 'package:amana_pos/common/motion/motion.dart';
 import 'package:amana_pos/common/services/app_lock_observer.dart';
@@ -52,8 +53,16 @@ class App extends StatelessWidget {
                   navigatorObservers: [_routeObserver],
                   initialRoute: RouteStrings.splash,
                   onGenerateRoute: _router.onGenerateRoute,
-                  theme: AppTheme.light,
-                  darkTheme: AppTheme.dark,
+                  theme: AppTheme.withDs(
+                    AppTheme.light,
+                    isDark: false,
+                    isBigFont: themeState.isBigFontSize,
+                  ),
+                  darkTheme: AppTheme.withDs(
+                    AppTheme.dark,
+                    isDark: true,
+                    isBigFont: themeState.isBigFontSize,
+                  ),
                   themeMode: themeState.isDarkTheme
                       ? ThemeMode.dark
                       : ThemeMode.light,
@@ -77,7 +86,9 @@ class App extends StatelessWidget {
                         );
                         return MediaQuery(
                           data: data,
-                          child: AppLockObserver(child: child!),
+                          child: DsScaleScope(
+                            child: AppLockObserver(child: child!),
+                          ),
                         );
                       },
                     );

@@ -1,11 +1,7 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../domain/cash_expectation.dart';
 import '../domain/shift.dart';
@@ -25,7 +21,7 @@ Future<void> showShiftActionSheet(
   required ShiftSheetMode mode,
   ShiftInfo? shift,
   BigInt? expected,
-}) => showAppSheet<void>(
+}) => showDsSheet<void>(
   context,
   builder: (_) => ShiftActionSheet(
     cubit: cubit,
@@ -213,157 +209,93 @@ class _ShiftActionSheetState extends State<ShiftActionSheet> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final typed = _typed;
 
     // The one reserved message slot under the amount.
     Widget? slot;
     if (_error != null) {
-      slot = _Note(
-        text: _error!,
-        color: colors.danger,
-        bg: colors.dangerContainer,
-      );
+      slot = DsInlineAlert.negative(message: _error!);
     } else if (_showsExpected && typed != null) {
       final d = CashExpectation.difference(typed, _expected);
       slot = d == BigInt.zero
-          ? _Note(
-              text: tr.sfDiffEven,
-              color: colors.success,
-              bg: colors.successContainer,
-            )
+          ? DsInlineAlert.positive(message: tr.sfDiffEven)
           : d.isNegative
-          ? _Note(
-              text: tr.sfDiffShort(shiftMoney(-d)),
-              color: colors.danger,
-              bg: colors.dangerContainer,
-            )
-          : _Note(
-              text: tr.sfDiffOver(shiftMoney(d)),
-              color: colors.info,
-              bg: colors.infoContainer,
-            );
+          ? DsInlineAlert.negative(message: tr.sfDiffShort(shiftMoney(-d)))
+          : DsInlineAlert.info(message: tr.sfDiffOver(shiftMoney(d)));
     } else if (_mode == ShiftSheetMode.payOut &&
         typed != null &&
         CashExpectation.payOutExceeds(_expected, typed)) {
-      slot = _Note(
-        text: tr.sfOverNote,
-        color: colors.warning,
-        bg: colors.warningContainer,
-      );
+      slot = DsInlineAlert.warning(message: tr.sfOverNote);
     } else if (_mode == ShiftSheetMode.open && _carried) {
-      slot = Text(
+      slot = DsText.footnote(
         tr.sfCarryHint,
-        style: text.bodySmall!.copyWith(color: colors.textSecondary),
+        color: ds.color.globalForegroundSecondary,
       );
     }
 
-    return AppSheet(
+    return DsOverlay(
       title: _title(context),
-      leadingAction: AppSheetAction(
+      leading: DsButton.ghost(
         label: tr.cancel,
-        onTap: _saving ? null : () => Navigator.of(context).pop(),
+        onPressed: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
-      footer: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppDims.s4,
-          AppDims.s2,
-          AppDims.s4,
-          AppDims.s4,
-        ),
-        child: AppButton.wide(
+      actions: [
+        DsButton.primary(
           label: _action(context),
           isLoading: _saving,
           onPressed: _canSubmit ? _submit : null,
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+      ],
+      child: SingleChildScrollView(
+        padding: EdgeInsetsDirectional.symmetric(horizontal: ds.space.md),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.sm,
           children: [
-            AppFormGroup(
+            DsFormGroup(
               children: [
                 if (_showsExpected)
-                  AppFormRow(
+                  DsFormRow(
                     label: tr.sfLExpected,
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Text(
-                        shiftMoney(_expected),
-                        textDirection: TextDirection.ltr,
-                        style: text.titleMedium!.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                    child: DsAmount(
+                      value: shiftMoney(_expected),
+                      size: DsAmountSize.headline,
                     ),
                   ),
-                AppFormRow(
+                DsFormRow(
                   label: _amountLabel(context),
-                  child: AppRowTextField(
+                  child: DsRowTextField(
                     controller: _amount,
                     hint: '0.00',
-                    numeric: true,
+                    isNumeric: true,
                     keyboardType: const TextInputType.numberWithOptions(
                       decimal: true,
                     ),
                   ),
                 ),
                 if (_isMove)
-                  AppFormRow(
+                  DsFormRow(
                     label: tr.sfLReason,
-                    child: AppRowTextField(
+                    child: DsRowTextField(
                       controller: _reason,
                       hint: tr.sfLReason,
                       onChanged: (_) => setState(() => _error = null),
                     ),
                   ),
                 if (_showsExpected)
-                  AppFormRow(
+                  DsFormRow(
                     label: tr.sfLNote,
-                    child: AppRowTextField(controller: _note, hint: tr.sfLNote),
+                    child: DsRowTextField(controller: _note, hint: tr.sfLNote),
                   ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppDims.s3),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 34),
-                child: slot ?? const SizedBox.shrink(),
-              ),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: ds.space(34)),
+              child: slot ?? const SizedBox.shrink(),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Note extends StatelessWidget {
-  const _Note({required this.text, required this.color, required this.bg});
-
-  final String text;
-  final Color color;
-  final Color bg;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDims.s3,
-        vertical: AppDims.s2,
-      ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AppDims.s3),
-      ),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-          color: color,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

@@ -1,15 +1,14 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
-import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_history_bloc.dart';
+import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_range_sheet.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sales_filter_bar.dart';
-import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/app_sheet_list.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show DateTimeRange;
+import 'package:flutter/widgets.dart';
 
-/// Option menu sheet (same look as the Category sheet on Products).
-/// Resolves with a 1-tuple so "All" (a null value) differs from dismissed.
+/// Option menu sheet. Resolves with a 1-tuple so "All" (a null value)
+/// differs from dismissed.
 Future<({T value})?> _showOptions<T>(
   BuildContext context, {
   required String title,
@@ -18,32 +17,52 @@ Future<({T value})?> _showOptions<T>(
 }) {
   return showAdaptivePanel<({T value})>(
     context,
-    showDragHandle: false,
-    builder: (sheetContext) => AppSheet(
-      title: title,
-      maxHeightFactor: 0.8,
-      child: _OptionList<T>(options: options, selected: selected),
-    ),
+    builder: (sheetContext) =>
+        _OptionList<T>(title: title, options: options, selected: selected),
   );
 }
 
 class _OptionList<T> extends StatelessWidget {
+  final String title;
   final List<(T, String)> options;
   final T selected;
 
-  const _OptionList({required this.options, required this.selected});
+  const _OptionList({
+    required this.title,
+    required this.options,
+    required this.selected,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return AppSheetList(
-      children: [
-        for (final (value, label) in options)
-          AppSheetRow(
-            title: label,
-            selected: value == selected,
-            onTap: () => Navigator.of(context).pop((value: value)),
+    final ds = context.ds;
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(ds.space.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ds.space.sm,
+        children: [
+          DsText.headline(title, align: TextAlign.center),
+          DsList(
+            hasDivider: true,
+            spacing: DsSpace.zero,
+            children: [
+              for (final (value, label) in options)
+                DsListItem(
+                  onTap: () => Navigator.of(context).pop((value: value)),
+                  state: value == selected
+                      ? DsListItemState.selected
+                      : DsListItemState.normal,
+                  trailing: DsListTrailing(
+                    variant: DsListTrailingVariant.radio,
+                    selected: value == selected,
+                  ),
+                  child: DsListText.oneLine(label),
+                ),
+            ],
           ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -65,11 +84,9 @@ Future<SalesHistoryFilters?> pickSalesDate(
   if (picked == null || !context.mounted) return null;
 
   if (picked.value == SalesDatePreset.custom) {
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2020),
-      lastDate: getIt<BusinessClock>().today().date,
-      initialDateRange: filters.customFrom != null && filters.customTo != null
+    final range = await showReportRangeSheet(
+      context,
+      initial: filters.customFrom != null && filters.customTo != null
           ? DateTimeRange(start: filters.customFrom!, end: filters.customTo!)
           : null,
     );

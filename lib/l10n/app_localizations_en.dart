@@ -6280,4 +6280,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nfOpen => 'Open';
+
+  @override
+  String get imgNewImageSelected => 'New image selected';
+
+  @override
+  String get imgCurrentImage => 'Current image';
+
+  @override
+  String get imgChange => 'Change';
+
+  @override
+  String get imgRemoveImage => 'Remove image';
+
+  @override
+  String get imgChooseFromGallery => 'Choose from gallery';
+
+  @override
+  String get imgTakePhoto => 'Take photo';
+
+  @override
+  String get imgCameraPermissionRequired =>
+      'Camera permission is required to take a photo.';
+
+  @override
+  String get imgPhotoPermissionRequired =>
+      'Photo permission is required to choose an image.';
+
+  @override
+  String get imgCameraAccessNeededTitle => 'Camera Access Needed';
+
+  @override
+  String get imgPhotoAccessNeededTitle => 'Photo Access Needed';
+
+  @override
+  String get imgCameraAccessNeededMessage =>
+      'Please enable camera access in Settings so you can take product and category photos.';
+
+  @override
+  String get imgPhotoAccessNeededMessage =>
+      'Please enable photo access in Settings so you can upload product and category images.';
+
+  @override
+  String get imgPickerFailed =>
+      'Could not open image picker. Please try again.';
+
+  @override
+  String get scanTorch => 'Torch';
+
+  @override
+  String get scanPermissionNeededTitle => 'Camera permission needed';
+
+  @override
+  String get scanPermissionNeededMessage =>
+      'Please allow camera permission to scan product barcodes.';
+
+  @override
+  String get scanAllowCamera => 'Allow Camera';
+
+  @override
+  String get scanPermissionDisabledTitle => 'Camera permission disabled';
+
+  @override
+  String get scanPermissionDisabledMessage =>
+      'Open settings and enable camera permission for AmanaPOS.';
+
+  @override
+  String get scanRestrictedTitle => 'Camera restricted';
+
+  @override
+  String get scanRestrictedMessage =>
+      'Camera access is restricted on this device.';
+
+  @override
+  String get scanPlaceBarcodeHint => 'Place the barcode inside the frame';
 }

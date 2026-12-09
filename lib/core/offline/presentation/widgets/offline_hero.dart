@@ -1,7 +1,6 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/motion/motion.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:flutter/material.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:flutter/widgets.dart';
 
 class OfflineHero extends StatefulWidget {
   const OfflineHero({super.key});
@@ -12,6 +11,9 @@ class OfflineHero extends StatefulWidget {
 
 class _OfflineHeroState extends State<OfflineHero>
     with SingleTickerProviderStateMixin {
+  static const Duration _period = Duration(milliseconds: 1400);
+  static const double _floatDistance = 6;
+
   late final AnimationController _controller;
   late final Animation<double> _float;
 
@@ -19,19 +21,15 @@ class _OfflineHeroState extends State<OfflineHero>
   void initState() {
     super.initState();
 
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    );
+    _controller = AnimationController(vsync: this, duration: _period);
 
     _float = Tween<double>(
-      begin: -6,
-      end: 6,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+      begin: -_floatDistance,
+      end: _floatDistance,
+    ).animate(CurvedAnimation(parent: _controller, curve: DsMotion.fade));
 
-    // Motion is read once at init — acceptable because the setting changes at
-    // most once per session and the widget is remounted when the screen re-enters
-    // the tree, at which point the latest value is picked up.
+    // Motion is read once at init: the setting changes at most once per
+    // session and the widget is remounted when the screen is re-entered.
     if (Motion.on) {
       _controller.repeat(reverse: true);
     } else {
@@ -48,71 +46,63 @@ class _OfflineHeroState extends State<OfflineHero>
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final outer = ds.space(132);
+    final inner = ds.space(82);
+    final badge = ds.space(30);
 
     return AnimatedBuilder(
       animation: _float,
       builder: (context, child) {
         return Transform.translate(
-          offset: Offset(0, _float.value),
+          offset: Offset(0, ds.space(_float.value)),
           child: child,
         );
       },
       child: Container(
-        width: 132,
-        height: 132,
+        width: outer,
+        height: outer,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              colors.primary.withValues(alpha: 0.18),
-              colors.primaryStrong.withValues(alpha: 0.10),
-              colors.surfaceSoft,
-            ],
-          ),
-          border: Border.all(color: colors.primary.withValues(alpha: 0.20)),
-          boxShadow: [
-            BoxShadow(
-              color: colors.primary.withValues(alpha: 0.12),
-              blurRadius: 32,
-              offset: const Offset(0, 16),
-            ),
-          ],
+          color: ds.brand.brandBackgroundSecondary,
+          boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
         ),
         child: Stack(
           alignment: Alignment.center,
           children: [
             Container(
-              width: 82,
-              height: 82,
+              width: inner,
+              height: inner,
               decoration: BoxDecoration(
-                color: colors.surface,
+                color: ds.color.globalBackgroundElevated,
                 shape: BoxShape.circle,
-                border: Border.all(color: colors.border),
               ),
             ),
-            Icon(
+            DsIcon(
               PhosphorIconsRegular.cloudArrowUp,
               size: 44,
-              color: colors.primary,
+              color: ds.brand.brandForegroundPrimary,
             ),
-            Positioned(
-              right: 26,
-              bottom: 28,
+            PositionedDirectional(
+              end: ds.space(26),
+              bottom: ds.space(28),
               child: Container(
-                width: 30,
-                height: 30,
+                width: badge,
+                height: badge,
                 decoration: BoxDecoration(
-                  color: colors.success,
+                  color: ds.color.systemPositiveBackgroundPrimary,
                   shape: BoxShape.circle,
-                  border: Border.all(color: colors.surface, width: 3),
+                  border: Border.all(
+                    color: ds.color.globalBackgroundElevated,
+                    width: ds.space.xs2 - 1,
+                  ),
                 ),
-                child: const Icon(
-                  PhosphorIconsRegular.lightning,
-                  size: 16,
-                  color: Colors.white,
+                child: Center(
+                  child: DsIcon(
+                    PhosphorIconsRegular.lightning,
+                    size: 16,
+                    color: ds.color.globalForegroundOnAccent,
+                  ),
                 ),
               ),
             ),

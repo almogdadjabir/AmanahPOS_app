@@ -1,18 +1,13 @@
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/category/domain/category_search_filter.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/app_sheet_list.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show TextInputAction;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Result of the picker. [category] null means "General" (no explicit
@@ -32,9 +27,8 @@ Future<CategoryChoice?> showProductCategoryPicker(
   required String? selectedId,
   bool allowGeneral = true,
 }) {
-  return showAdaptivePanel<CategoryChoice>(
+  return showDsSheet<CategoryChoice>(
     context,
-    showDragHandle: false,
     builder: (sheetContext) => BlocProvider.value(
       value: bloc,
       child: _CategoryPickerSheet(
@@ -101,7 +95,7 @@ class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final all = context.select<ProductBloc, List<CategoryData>>(
       (bloc) => bloc.state.categories,
@@ -113,105 +107,78 @@ class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
           CategoryData(name: tr.generalCategory),
         ], _nameCtrl.text).isNotEmpty;
 
-    return AppSheet(
+    return DsOverlay(
       title: tr.category,
-      maxHeightFactor: 0.85,
-      trailingAction: AppSheetAction(
-        label: tr.cancel,
-        onTap: () => Navigator.of(context).pop(),
+      trailing: DsButton.neutral(
+        onPressed: () => Navigator.of(context).pop(),
+        icon: PhosphorIconsBold.x,
+        semanticLabel: tr.cancel,
+        size: DsButtonSize.md,
       ),
-      child: AppSheetList(
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.primaryContainer,
-              borderRadius: AppDims.borderMd,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                child: Row(
-                  children: [
-                    Icon(
-                      PhosphorIconsRegular.plus,
-                      size: 22,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(width: AppDims.s3),
-                    Expanded(
-                      child: TextField(
-                        controller: _nameCtrl,
-                        textInputAction: TextInputAction.done,
-                        textCapitalization: TextCapitalization.sentences,
-                        onSubmitted: (_) => _create(),
-                        cursorColor: colors.primary,
-                        style: TextStyle(
-                          fontSize: 17,
-                          color: colors.textPrimary,
-                        ),
-                        decoration: InputDecoration(
-                          isCollapsed: true,
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          hintText: tr.pfCategoryNameHint,
-                          hintStyle: TextStyle(
-                            fontSize: 17,
-                            color: colors.textHint,
-                          ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DsFormGroup(
+              children: [
+                DsFormRow(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: DsRowTextField(
+                          controller: _nameCtrl,
+                          hint: tr.pfCategoryNameHint,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: (_) => _create(),
                         ),
                       ),
-                    ),
-                    Pressable(
-                      onTap: _canAdd ? _create : null,
-                      scale: 1,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: _creating
-                            ? SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: colors.primary,
-                                ),
-                              )
-                            : Text(
-                                tr.add,
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                  color: _canAdd
-                                      ? colors.primary
-                                      : colors.disabled,
-                                ),
-                              ),
+                      DsButton.ghost(
+                        label: tr.add,
+                        isLoading: _creating,
+                        onPressed: _canAdd ? _create : () {},
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
-          ),
-          if (showGeneral)
-            AppSheetRow(
-              title: tr.generalCategory,
-              subtitle: tr.pfGeneralHint,
-              selected: widget.selectedId == null,
-              onTap: () =>
-                  Navigator.of(context).pop(const CategoryChoice(null)),
+            DsGap.v(ds.space.sm),
+            DsList(
+              hasDivider: true,
+              children: [
+                if (showGeneral)
+                  DsListItem(
+                    onTap: () =>
+                        Navigator.of(context).pop(const CategoryChoice(null)),
+                    trailing: DsListTrailing(
+                      variant: DsListTrailingVariant.radio,
+                      selected: widget.selectedId == null,
+                    ),
+                    child: DsListText.twoLine(
+                      tr.generalCategory,
+                      twoLineType: DsListTextTwoLineType.labelText,
+                      subtitle: tr.pfGeneralHint,
+                    ),
+                  ),
+                for (final category in categories)
+                  DsListItem(
+                    onTap: () =>
+                        Navigator.of(context).pop(CategoryChoice(category)),
+                    trailing: DsListTrailing(
+                      variant: DsListTrailingVariant.radio,
+                      selected: widget.selectedId == category.id,
+                    ),
+                    child: DsListText.oneLine(
+                      category.name?.trim().isNotEmpty == true
+                          ? category.name!.trim()
+                          : tr.category,
+                    ),
+                  ),
+              ],
             ),
-          for (final category in categories)
-            AppSheetRow(
-              title: category.name?.trim().isNotEmpty == true
-                  ? category.name!.trim()
-                  : tr.category,
-              selected: widget.selectedId == category.id,
-              onTap: () => Navigator.of(context).pop(CategoryChoice(category)),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

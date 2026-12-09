@@ -1,14 +1,9 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/format.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -68,25 +63,21 @@ class _PosKeypadViewState extends State<PosKeypadView>
 
   Future<void> _editNote() async {
     final tr = context.tr;
-    // The sheet's TextField is rebuilt while the sheet animates closed, so the
-    // controller must live as long as the sheet widget (see _NoteField), not
-    // be disposed when showAppSheet's future completes.
+    // The field is rebuilt while the sheet animates closed, so the controller
+    // must live as long as the sheet widget (see _NoteField), not be disposed
+    // when showDsSheet's future completes.
     var latest = _note;
-    await showAppSheet<void>(
+    await showDsSheet<void>(
       context,
-      builder: (sheetContext) => AppSheet(
+      builder: (sheetContext) => DsOverlay(
         title: tr.posAddNote,
-        trailingAction: AppSheetAction(
+        trailing: DsButton.ghost(
           label: tr.done,
-          emphasized: true,
-          onTap: () => Navigator.of(sheetContext).pop(),
+          onPressed: () => Navigator.of(sheetContext).pop(),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppDims.s4,
-            AppDims.s2,
-            AppDims.s4,
-            AppDims.s4,
+          padding: EdgeInsetsDirectional.symmetric(
+            horizontal: sheetContext.ds.space.md,
           ),
           child: _NoteField(
             initial: _note,
@@ -121,227 +112,82 @@ class _PosKeypadViewState extends State<PosKeypadView>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
-    final text = Theme.of(context).textTheme;
 
     return LayoutBuilder(
-      builder: (context, constraints) {
-        // Keys shrink on short screens so the whole pad always fits.
-        final keyHeight = constraints.maxHeight < 560 ? 48.0 : 56.0;
-
-        return SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox(height: AppDims.s2),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      _display,
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.fontFamily,
-                        fontSize: 52,
-                        height: 1.1,
-                        fontWeight: FontWeight.w600,
-                        color: _hasValue
-                            ? colors.textPrimary
-                            : colors.textHint.withValues(alpha: 0.55),
-                      ).tabular,
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: ds.space.sm,
+            children: [
+              Padding(
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: ds.space.md,
+                ),
+                child: DsAmount(
+                  value: _display,
+                  size: DsAmountSize.largeTitle,
+                  align: DsAmountAlign.center,
+                  singleLine: true,
+                  color: _hasValue
+                      ? ds.color.globalForegroundPrimary
+                      : ds.color.globalForegroundDisabled,
+                ),
+              ),
+              DsText.subheadline(
+                _hasValue ? AppFormat.currency : tr.posEnterAmount,
+                color: ds.color.globalForegroundTertiary,
+              ),
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 250),
+                opacity: _hasValue ? DsOpacity.o100 : DsOpacity.o0,
+                child: IgnorePointer(
+                  ignoring: !_hasValue,
+                  child: DsChip.common(
+                    _note.isNotEmpty ? _note : tr.posAddNote,
+                    leading: DsIcon(
+                      PhosphorIconsRegular.pencilSimple,
+                      size: 16,
+                      color: ds.color.globalForegroundSecondary,
                     ),
+                    selected: false,
+                    onTap: _editNote,
                   ),
                 ),
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: 20,
-                  child: Text(
-                    _hasValue ? AppFormat.currency : tr.posEnterAmount,
-                    style: text.bodyMedium!.copyWith(color: colors.textHint),
-                  ),
+              ),
+              Padding(
+                padding: EdgeInsetsDirectional.symmetric(
+                  horizontal: ds.space.md,
                 ),
-                const SizedBox(height: AppDims.s3),
-                AnimatedOpacity(
-                  duration: AppDims.medium,
-                  opacity: _hasValue ? 1 : 0,
-                  child: IgnorePointer(
-                    ignoring: !_hasValue,
-                    child: _NoteChip(note: _note, onTap: _editNote),
-                  ),
+                child: DsKeypad(
+                  onDigit: _press,
+                  onBackspace: () => _press('del'),
+                  action: PhosphorIconsBold.dot,
+                  onAction: () => _press('.'),
+                  actionSemanticLabel: '.',
+                  backspaceSemanticLabel: tr.delete,
                 ),
-                const SizedBox(height: AppDims.s4),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Column(
-                      children: [
-                        for (final row in const [
-                          ['1', '2', '3'],
-                          ['4', '5', '6'],
-                          ['7', '8', '9'],
-                          ['.', '0', 'del'],
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: AppDims.s2),
-                            child: Row(
-                              children: [
-                                for (int i = 0; i < row.length; i++) ...[
-                                  if (i > 0) const SizedBox(width: AppDims.s2),
-                                  Expanded(
-                                    child: _Key(
-                                      keyId: row[i],
-                                      height: keyHeight,
-                                      onTap: () => _press(row[i]),
-                                      onClear: row[i] == 'del'
-                                          ? () => setState(() => _raw = '')
-                                          : null,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
+              ),
+              Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  ds.space.md,
+                  0,
+                  ds.space.md,
+                  ds.space.md,
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppDims.s4,
-                    AppDims.s2,
-                    AppDims.s4,
-                    AppDims.s4,
-                  ),
-                  child: Pressable(
-                    onTap: _hasValue ? _add : null,
-                    child: AnimatedContainer(
-                      duration: AppDims.medium,
-                      curve: AppDims.ease,
-                      height: AppDims.buttonHeight,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: _hasValue
-                            ? colors.primaryContainer
-                            : colors.surfaceSoft,
-                        borderRadius: BorderRadius.circular(AppDims.rMd),
-                      ),
-                      child: Text(
-                        _hasValue
-                            ? '${tr.posAddToTicket} · ${AppFormat.money(_value)}'
-                            : tr.posAddToTicket,
-                        style: text.titleMedium!.copyWith(
-                          color: _hasValue ? colors.primary : colors.textHint,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
+                child: DsButton.primary(
+                  label: _hasValue
+                      ? '${tr.posAddToTicket} · ${AppFormat.money(_value)}'
+                      : tr.posAddToTicket,
+                  onPressed: _hasValue ? _add : null,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        );
-      },
-    );
-  }
-}
-
-class _Key extends StatelessWidget {
-  final String keyId;
-  final double height;
-  final VoidCallback onTap;
-  final VoidCallback? onClear;
-
-  const _Key({
-    required this.keyId,
-    required this.height,
-    required this.onTap,
-    this.onClear,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final isFn = keyId == 'del';
-
-    return Pressable(
-      onTap: onTap,
-      onLongPress: onClear,
-      semanticLabel: isFn ? 'Delete' : keyId,
-      child: Container(
-        height: height,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isFn ? Colors.transparent : colors.surface,
-          borderRadius: BorderRadius.circular(AppDims.rLg),
-          border: isFn ? null : Border.all(color: colors.border),
-        ),
-        child: isFn
-            ? Icon(
-                PhosphorIconsRegular.backspace,
-                size: 26,
-                color: colors.textSecondary,
-              )
-            : Text(
-                keyId,
-                style: TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w400,
-                  color: colors.textPrimary,
-                ).tabular,
-              ),
-      ),
-    );
-  }
-}
-
-class _NoteChip extends StatelessWidget {
-  final String note;
-  final VoidCallback onTap;
-
-  const _NoteChip({required this.note, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final has = note.isNotEmpty;
-
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        height: 36,
-        constraints: const BoxConstraints(maxWidth: 260),
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-        decoration: BoxDecoration(
-          color: has ? colors.primaryContainer : colors.surfaceSoft,
-          borderRadius: AppDims.borderPill,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              PhosphorIconsRegular.pencilSimple,
-              size: 16,
-              color: has ? colors.primary : colors.textHint,
-            ),
-            const SizedBox(width: AppDims.s2),
-            Flexible(
-              child: Text(
-                has ? note : context.tr.posAddNote,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                  color: has ? colors.textPrimary : colors.textHint,
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -380,13 +226,13 @@ class _NoteFieldState extends State<_NoteField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return DsTextInput(
+      label: widget.hint,
       controller: _controller,
       autofocus: true,
       maxLength: 120,
       textInputAction: TextInputAction.done,
       textCapitalization: TextCapitalization.sentences,
-      decoration: InputDecoration(hintText: widget.hint),
       onChanged: widget.onChanged,
       onSubmitted: (_) => widget.onSubmitted(),
     );

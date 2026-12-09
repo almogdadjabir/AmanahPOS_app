@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
 import 'package:amana_pos/common/services/image/app_image_picker.dart';
@@ -6,14 +7,9 @@ import 'package:amana_pos/features/category/data/models/responses/category_respo
 import 'package:amana_pos/features/category/presentation/bloc/category_bloc.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_sheet_widgets.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_form_widgets.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_confirm_sheet.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show TextInputAction, TextInputType;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Opens the new / edit category screen. [category] null = new category.
@@ -64,11 +60,13 @@ Future<bool> confirmDeleteCategory(
     return false;
   }
 
-  final confirmed = await showAppConfirmSheet(
+  final confirmed = await showDsConfirmSheet(
     context,
     title: tr.deleteCategoryTitle,
     message: tr.deleteCategoryMessage(displayName),
     confirmLabel: tr.delete,
+    cancelLabel: tr.cancel,
+    isDestructive: true,
   );
   if (!confirmed) return false;
 
@@ -213,7 +211,7 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
 
     final count = context.select<CategoryBloc, int?>((bloc) {
@@ -224,103 +222,86 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
       return widget.category?.productCount;
     });
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: FormNavBar(
-          title: _isEdit ? tr.pfEditCategory : tr.pfNewCategory,
-          onCancel: () => Navigator.of(context).maybePop(),
-          onSave: _canSave ? _save : null,
-          saving: _saving,
+    return DsPage.pushed(
+      title: _isEdit ? tr.pfEditCategory : tr.pfNewCategory,
+      trailing: DsButton.primary(
+        label: tr.save,
+        size: DsButtonSize.md,
+        isLoading: _saving,
+        onPressed: _canSave && !_saving ? _save : null,
+      ),
+      child: SingleChildScrollView(
+        clipBehavior: Clip.none,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(
+          ds.space.md,
+          MediaQuery.paddingOf(context).top + ds.space.md,
+          ds.space.md,
+          ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
         ),
-        child: NavBarScrollInset(
-          child: SingleChildScrollView(
-            clipBehavior: Clip.none,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.fromLTRB(
-              AppDims.s4,
-              AppDims.s4,
-              AppDims.s4,
-              AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Staged locally, uploaded in the background.
+            FormPhotoTile(
+              picked: _image,
+              imageUrl: _existingImageUrl,
+              productId: widget.category?.id,
+              entityType: 'category',
+              onTap: () => ImageUploadBox.showPicker(
+                context,
+                (image) => setState(() => _image = image),
+              ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            DsGap.v(ds.space.md),
+            DsFormGroup(
               children: [
-                // Staged locally, uploaded in the background (Task 7).
-                FormPhotoTile(
-                  picked: _image,
-                  imageUrl: _existingImageUrl,
-                  productId: widget.category?.id,
-                  entityType: 'category',
-                  onTap: () => ImageUploadBox.showPicker(
-                    context,
-                    (image) => setState(() => _image = image),
+                DsFormRow(
+                  label: tr.pfName,
+                  child: DsRowTextField(
+                    controller: _nameCtrl,
+                    hint: tr.categoryNameHint,
                   ),
                 ),
-                const SizedBox(height: AppDims.s4),
-                AppFormGroup(
-                  children: [
-                    AppFormRow(
-                      label: tr.pfName,
-                      child: AppRowTextField(
-                        controller: _nameCtrl,
-                        hint: tr.categoryNameHint,
-                      ),
-                    ),
-                    AppFormRow(
-                      minHeight: 96,
-                      align: CrossAxisAlignment.start,
-                      child: AppRowTextField(
-                        controller: _descCtrl,
-                        hint: tr.ctDescHint,
-                        maxLines: 4,
-                        keyboardType: TextInputType.multiline,
-                        textInputAction: TextInputAction.newline,
-                      ),
-                    ),
-                  ],
-                ),
-                if (_isEdit) ...[
-                  if (count != null) ...[
-                    const SizedBox(height: AppDims.s4),
-                    AppFormGroup(
-                      children: [
-                        AppFormRow(child: AppRowValue(tr.ctInThis('$count'))),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: AppDims.s6),
-                  AppFormGroup(
-                    footer: tr.ctDeleteNote,
-                    children: [
-                      AppFormRow(
-                        onTap: _saving ? null : _delete,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              PhosphorIconsRegular.trash,
-                              size: 20,
-                              color: colors.danger,
-                            ),
-                            const SizedBox(width: AppDims.s2),
-                            Text(
-                              tr.ctDelete,
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w500,
-                                color: colors.danger,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                DsFormRow(
+                  minHeight: 96,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  child: DsRowTextField(
+                    controller: _descCtrl,
+                    hint: tr.ctDescHint,
+                    maxLines: 4,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
                   ),
-                ],
+                ),
               ],
             ),
-          ),
+            if (_isEdit) ...[
+              if (count != null) ...[
+                DsGap.v(ds.space.md),
+                DsFormGroup(
+                  children: [
+                    DsFormRow(child: DsRowValue(tr.ctInThis('$count'))),
+                  ],
+                ),
+              ],
+              DsGap.v(ds.space.xl),
+              DsFormGroup(
+                footer: tr.ctDeleteNote,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.all(ds.space.md),
+                    child: DsButton.secondary(
+                      icon: PhosphorIconsRegular.trash,
+                      label: tr.ctDelete,
+                      isDestructive: true,
+                      onPressed: _saving ? null : _delete,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
         ),
       ),
     );

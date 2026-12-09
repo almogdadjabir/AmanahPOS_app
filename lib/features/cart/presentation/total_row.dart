@@ -1,7 +1,6 @@
-import 'package:amana_pos/theme/app_theme_colors.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/utilities/format.dart';
-import 'package:amana_pos/widgets/app_amount.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class TotalRow extends StatelessWidget {
   const TotalRow({
@@ -17,25 +16,16 @@ class TotalRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
 
-    final labelStyle = isTotal
-        ? text.titleMedium!.copyWith(color: colors.textPrimary)
-        : text.bodyMedium!.copyWith(color: colors.textSecondary, fontSize: 15);
-    final valueStyle = isTotal
-        ? text.headlineMedium!.copyWith(
-            color: colors.textPrimary,
-            fontWeight: FontWeight.w600,
-          )
-        : text.bodyMedium!.copyWith(color: colors.textSecondary, fontSize: 15);
-
-    return AppAmountRow(
+    return DsAmountRow(
       label: label,
       value: value,
       unit: AppFormat.currency,
-      labelStyle: labelStyle,
-      amountStyle: valueStyle,
+      size: isTotal ? DsAmountSize.title3 : DsAmountSize.body,
+      color: isTotal
+          ? ds.color.globalForegroundPrimary
+          : ds.color.globalForegroundSecondary,
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'package:amana_design_system/amana_design_system.dart'
+    show PhosphorIconsRegular;
 import 'package:amana_pos/features/inventory/presentation/widgets/expiry_chart.dart'
     show compactNumber;
 import 'package:amana_pos/features/reports_share/widgets/report_widgets.dart';
@@ -6,7 +8,6 @@ import 'package:amana_pos/features/sales_history/domain/report_analysis.dart';
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_report_state.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 /// Words of the Reports screen and its share page, kept apart from the

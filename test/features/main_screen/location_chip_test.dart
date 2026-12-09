@@ -7,7 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(BusinessData b, String? shopId) => MaterialApp(
-  theme: AppTheme.light,
+  theme: AppTheme.withDs(AppTheme.light, isDark: false, isBigFont: false),
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: const [
     AppLocalizations.delegate,

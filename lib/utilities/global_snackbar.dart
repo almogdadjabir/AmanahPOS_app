@@ -1,14 +1,13 @@
 import 'dart:async';
 import 'dart:developer';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/config/constants.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
 import 'package:amana_pos/utilities/utils.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-/// Ported from Baraka's GlobalSnackBar: a banner docked to the top edge that
-/// slides down, runs under the status bar, has 32pt bottom corners and a solid
-/// tone colour with white centred text. Tap to dismiss.
+/// A banner docked to the top edge that slides down. Rendering is the design
+/// system's [DsNotification]; this class owns the overlay, timing and API.
 class GlobalSnackBar {
   GlobalSnackBar._();
 
@@ -60,9 +59,13 @@ class GlobalSnackBar {
     final entry = OverlayEntry(
       builder: (context) => _SnackbarWidget(
         message: message,
-        isError: isError,
-        isInfo: isInfo,
-        isWarning: isWarning,
+        tone: isError
+            ? DsAlertTone.negative
+            : isWarning
+            ? DsAlertTone.warning
+            : isInfo
+            ? DsAlertTone.info
+            : DsAlertTone.positive,
         onDismissed: dismiss,
       ),
     );
@@ -99,21 +102,15 @@ class GlobalSnackBar {
   }
 }
 
-enum _Tone { negative, positive, warning, info }
-
 class _SnackbarWidget extends StatefulWidget {
   const _SnackbarWidget({
     required this.message,
-    required this.isError,
-    required this.isWarning,
-    required this.isInfo,
+    required this.tone,
     required this.onDismissed,
   });
 
   final String message;
-  final bool isError;
-  final bool isWarning;
-  final bool isInfo;
+  final DsAlertTone tone;
   final VoidCallback onDismissed;
 
   @override
@@ -130,7 +127,7 @@ class _SnackbarWidgetState extends State<_SnackbarWidget>
   );
   late final Animation<double> _progress = CurvedAnimation(
     parent: _controller,
-    curve: Curves.easeOutCubic,
+    curve: DsMotion.sheet,
   );
 
   @override
@@ -149,84 +146,22 @@ class _SnackbarWidgetState extends State<_SnackbarWidget>
     super.dispose();
   }
 
-  _Tone get _tone {
-    if (widget.isError) return _Tone.negative;
-    if (widget.isWarning) return _Tone.warning;
-    if (widget.isInfo) return _Tone.info;
-    return _Tone.positive;
-  }
-
-  // Baraka design-system values: 600 tones on light, 500 on dark.
-  Color _background(bool dark) => switch (_tone) {
-    _Tone.negative => dark ? const Color(0xFFF43F5E) : const Color(0xFFE11D48),
-    _Tone.positive => dark ? const Color(0xFF22C55E) : const Color(0xFF16A34A),
-    _Tone.warning => dark ? const Color(0xFFF97316) : const Color(0xFFEA580C),
-    _Tone.info => dark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB),
-  };
-
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final top = MediaQuery.paddingOf(context).top;
-    final topPadding = top + 8 > 72 ? top + 8 : 72.0;
-
-    return Positioned(
+    return PositionedDirectional(
       top: 0,
-      left: 0,
-      right: 0,
+      start: 0,
+      end: 0,
       child: AnimatedBuilder(
         animation: _progress,
         builder: (context, child) => FractionalTranslation(
           translation: Offset(0, _progress.value - 1),
           child: child,
         ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: const BorderRadius.vertical(
-              bottom: Radius.circular(32),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: dark ? const Color(0x33000000) : const Color(0x33999999),
-                offset: const Offset(0, 6),
-                blurRadius: 16,
-                spreadRadius: -4,
-              ),
-            ],
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Semantics(
-              container: true,
-              liveRegion: true,
-              child: GestureDetector(
-                onTap: widget.onDismissed,
-                child: Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.fromLTRB(24, topPadding, 24, 16),
-                  decoration: BoxDecoration(
-                    color: _background(dark),
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(32),
-                    ),
-                  ),
-                  child: Text(
-                    widget.message,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontFamily: AppTextStyles.fontFamily,
-                      fontFamilyFallback: AppTextStyles.fontFallback,
-                      fontSize: 17,
-                      height: 20 / 17,
-                      letterSpacing: -0.41,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+        child: DsNotification.notification(
+          message: widget.message,
+          tone: widget.tone,
+          onTap: widget.onDismissed,
         ),
       ),
     );

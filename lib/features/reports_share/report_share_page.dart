@@ -1,283 +1,225 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/features/inventory/presentation/widgets/expiry_chart.dart'
     show compactNumber;
 import 'package:amana_pos/features/reports_share/report_share_doc.dart';
 import 'package:amana_pos/features/reports_share/widgets/scrub_bar_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show Theme, ThemeExtension;
+import 'package:flutter/widgets.dart';
 
-/// The branded page that becomes the shared picture and PDF: white, black
-/// ink, brand teal, a fixed width, never following the phone's theme, font
-/// size or zoom (so it looks the same on every phone and in every chat).
+/// The branded page that becomes the shared picture and PDF: light surface,
+/// brand teal, a fixed width, never following the phone's theme, font size or
+/// zoom (so it looks the same on every phone and in every chat). It pins the
+/// design system to its light tokens at scale 1.
 class ReportSharePage extends StatelessWidget {
   const ReportSharePage({super.key, required this.doc});
 
   final ReportShareDoc doc;
 
   static const double width = 390;
-  static const Color ink = Color(0xFF111111);
-  static const Color grey = Color(0xFF5A5A5A);
-  static const Color brand = Color(0xFF0F766E);
-  static const Color rule = Color(0xFFE3E0D8);
-  static const Color good = Color(0xFF0E6B4E);
-  static const Color bad = Color(0xFFB3261E);
-  static const String _font = 'Selawik';
-  static const List<String> _fallback = ['IBMPlexSansArabic'];
-  static const List<Color> palette = [
-    Color(0xFF0F766E),
-    Color(0xFFD97706),
-    Color(0xFF2D5B88),
-    Color(0xFF7C3AED),
-    Color(0xFFDB2777),
-    Color(0xFF64748B),
+
+  static final DsColors _c = DsColors.light;
+  static Color get ink => _c.globalForegroundPrimary;
+  static Color get grey => _c.globalForegroundSecondary;
+  static Color get brand => _c.accentAmanaBackgroundPrimary;
+  static Color get rule => _c.globalBackgroundMuted;
+  static Color get good => _c.systemPositiveForegroundPrimary;
+  static Color get bad => _c.systemNegativeForegroundPrimary;
+  static List<Color> get palette => [
+    _c.accentAmanaBackgroundPrimary,
+    _c.accentOrangeBackgroundPrimary,
+    _c.accentSkyBackgroundPrimary,
+    _c.accentVioletBackgroundPrimary,
+    _c.accentPinkBackgroundPrimary,
+    _c.globalForegroundTertiary,
   ];
 
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.maybeOf(context) ?? const MediaQueryData();
-    final d = doc;
-    final chart = d.chart;
     return MediaQuery(
       data: media.copyWith(textScaler: TextScaler.noScaling),
       child: Directionality(
-        textDirection: d.isRtl ? TextDirection.rtl : TextDirection.ltr,
-        child: DefaultTextStyle(
-          style: const TextStyle(
-            fontFamily: _font,
-            fontFamilyFallback: _fallback,
-            fontSize: 13,
-            color: ink,
-            fontWeight: FontWeight.w400,
-            decoration: TextDecoration.none,
+        textDirection: doc.isRtl ? TextDirection.rtl : TextDirection.ltr,
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            extensions: const <ThemeExtension<dynamic>>[
+              DsTheme(mode: DsThemeMode.light, scale: DsTypeScale.regular),
+            ],
           ),
-          child: Container(
-            width: width,
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (d.businessName.isNotEmpty)
-                  Text(
-                    d.businessName,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: brand,
-                    ),
-                  ),
-                const SizedBox(height: 2),
-                Text(
-                  d.title,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(d.rangeLabel, style: const TextStyle(color: grey)),
-                if (d.headlineValue != null) ...[
-                  const SizedBox(height: 18),
-                  if (d.headlineLabel != null)
-                    Text(d.headlineLabel!, style: const TextStyle(color: grey)),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: d.headlineValue,
-                              style: const TextStyle(
-                                fontSize: 40,
-                                fontWeight: FontWeight.w700,
-                                height: 1.15,
-                              ),
-                            ),
-                            if (d.headlineUnit != null)
-                              TextSpan(
-                                text: ' ${d.headlineUnit}',
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: grey,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (d.deltaText != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            d.deltaText!,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: d.deltaUp == null
-                                  ? grey
-                                  : d.deltaUp!
-                                  ? good
-                                  : bad,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (d.subLine != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        d.subLine!,
-                        style: const TextStyle(color: grey),
-                      ),
-                    ),
-                ],
-                if (chart != null && chart.values.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  ScrubBarChart(
-                    values: chart.values,
-                    marks: chart.marks,
-                    barColors: chart.barColors,
-                    highlight: chart.highlight,
-                    axisLabels: chart.axisLabels,
-                    maxLabel: chart.maxLabel.isEmpty
-                        ? compactNumber(
-                            chart.values.fold<double>(
-                              0,
-                              (a, b) => b > a ? b : a,
-                            ),
-                          )
-                        : chart.maxLabel,
-                    height: 130,
-                    rtl: d.isRtl,
-                    textScaler: TextScaler.noScaling,
-                    colors: const BarChartColors(
-                      bar: brand,
-                      ink: ink,
-                      muted: grey,
-                      grid: rule,
-                      axis: Color(0xFFBDB8AC),
-                    ),
-                  ),
-                  if (chart.legend.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Wrap(
-                        spacing: 12,
-                        runSpacing: 2,
-                        children: [
-                          for (var i = 0; i < chart.legend.length; i++)
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (chart.legendColors != null &&
-                                    i < chart.legendColors!.length) ...[
-                                  Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                      color: chart.legendColors![i],
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                ],
-                                Text(
-                                  chart.legend[i],
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: grey,
-                                  ),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                ],
-                if (d.insights.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  for (final line in d.insights)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.only(top: 6),
-                            child: SizedBox(
-                              width: 6,
-                              height: 6,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: brand,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              line,
-                              style: const TextStyle(height: 1.35),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-                if (d.stacked != null) ...[
-                  const SizedBox(height: 14),
-                  _title(d.stacked!.title),
-                  const SizedBox(height: 8),
-                  _Stacked(segments: d.stacked!.segments),
-                ],
-                for (final s in d.sections) ...[
-                  const SizedBox(height: 16),
-                  _title(s.title),
-                  for (final r in s.rows) _Row(row: r),
-                ],
-                const SizedBox(height: 18),
-                const Divider(height: 1, color: rule),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        d.updatedText,
-                        style: const TextStyle(fontSize: 11, color: grey),
-                      ),
-                    ),
-                    Text(
-                      d.footerText,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: brand,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          child: DsScaleScope.fixed(scale: 1, child: _Page(doc: doc)),
         ),
       ),
     );
   }
+}
 
-  static Widget _title(String t) => Text(
-    t,
-    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-  );
+class _Page extends StatelessWidget {
+  const _Page({required this.doc});
+
+  final ReportShareDoc doc;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final d = doc;
+    final chart = d.chart;
+    final grey = ReportSharePage.grey;
+    return Container(
+      width: ReportSharePage.width,
+      color: ds.color.globalBackgroundElevated,
+      padding: EdgeInsets.fromLTRB(
+        ds.space.lg + ds.space.xs2 / 2,
+        ds.space.xl,
+        ds.space.lg + ds.space.xs2 / 2,
+        ds.space.md + ds.space.xs2 / 2,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (d.businessName.isNotEmpty)
+            DsText.footnote(d.businessName, color: ReportSharePage.brand),
+          DsText.title1(d.title),
+          DsText.footnote(d.rangeLabel, color: grey),
+          if (d.headlineValue != null) ...[
+            DsGap.v(ds.space.md),
+            if (d.headlineLabel != null)
+              DsText.footnote(d.headlineLabel!, color: grey),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: DsAmount(
+                  value: d.headlineValue!,
+                  unit: d.headlineUnit,
+                  size: DsAmountSize.title1,
+                  align: DsAmountAlign.start,
+                  singleLine: true,
+                ),
+              ),
+            ),
+            if (d.deltaText != null)
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: DsText.footnote(
+                    d.deltaText!,
+                    color: d.deltaUp == null
+                        ? grey
+                        : d.deltaUp!
+                        ? ReportSharePage.good
+                        : ReportSharePage.bad,
+                  ),
+                ),
+              ),
+            if (d.subLine != null) DsText.footnote(d.subLine!, color: grey),
+          ],
+          if (chart != null && chart.values.isNotEmpty) ...[
+            DsGap.v(ds.space.md),
+            ScrubBarChart(
+              values: chart.values,
+              marks: chart.marks,
+              barColors: chart.barColors,
+              highlight: chart.highlight,
+              axisLabels: chart.axisLabels,
+              maxLabel: chart.maxLabel.isEmpty
+                  ? compactNumber(
+                      chart.values.fold<double>(0, (a, b) => b > a ? b : a),
+                    )
+                  : chart.maxLabel,
+              height: ds.space(130),
+              rtl: d.isRtl,
+              textScaler: TextScaler.noScaling,
+              colors: BarChartColors(
+                bar: ReportSharePage.brand,
+                ink: ReportSharePage.ink,
+                muted: grey,
+                grid: ReportSharePage.rule,
+                axis: ds.color.globalForegroundDisabled,
+                labelStyle: ds.text.caption2,
+              ),
+            ),
+            if (chart.legend.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: ds.space.xs),
+                child: Wrap(
+                  spacing: ds.space.sm,
+                  runSpacing: ds.space.xs2 / 2,
+                  children: [
+                    for (var i = 0; i < chart.legend.length; i++)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: ds.space.xs2,
+                        children: [
+                          if (chart.legendColors != null &&
+                              i < chart.legendColors!.length)
+                            Container(
+                              width: ds.space.xs,
+                              height: ds.space.xs,
+                              decoration: BoxDecoration(
+                                color: chart.legendColors![i],
+                                borderRadius: BorderRadius.circular(
+                                  ds.radius.xs / 2,
+                                ),
+                              ),
+                            ),
+                          DsText.caption2(chart.legend[i], color: grey),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+          ],
+          if (d.insights.isNotEmpty) ...[
+            DsGap.v(ds.space.md),
+            for (final line in d.insights)
+              Padding(
+                padding: EdgeInsets.only(bottom: ds.space.xs),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: ds.space.xs,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(top: ds.space.xs),
+                      child: Container(
+                        width: ds.space(6),
+                        height: ds.space(6),
+                        decoration: BoxDecoration(
+                          color: ReportSharePage.brand,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                    Expanded(child: DsText.subheadline(line)),
+                  ],
+                ),
+              ),
+          ],
+          if (d.stacked != null) ...[
+            DsGap.v(ds.space.sm),
+            DsText.headline(d.stacked!.title),
+            DsGap.v(ds.space.xs),
+            _Stacked(segments: d.stacked!.segments),
+          ],
+          for (final s in d.sections) ...[
+            DsGap.v(ds.space.md),
+            DsText.headline(s.title),
+            for (final r in s.rows) _Row(row: r),
+          ],
+          DsGap.v(ds.space.md),
+          const DsDivider(),
+          DsGap.v(ds.space.xs),
+          Row(
+            children: [
+              Expanded(child: DsText.caption2(d.updatedText, color: grey)),
+              DsText.caption2(d.footerText, color: ReportSharePage.brand),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Row extends StatelessWidget {
@@ -287,45 +229,42 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ds = context.ds;
     final f = row.fraction;
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: EdgeInsets.only(top: ds.space.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ds.space.xs2 / 2,
         children: [
           Row(
+            spacing: ds.space.xs,
             children: [
-              Expanded(child: Text(row.label)),
-              const SizedBox(width: 8),
+              Expanded(child: DsText.subheadline(row.label)),
               Directionality(
                 textDirection: TextDirection.ltr,
-                child: Text(
-                  row.value,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
+                child: DsText.subheadline(row.value),
               ),
             ],
           ),
-          if (f != null) ...[
-            const SizedBox(height: 3),
+          if (f != null)
             Container(
-              height: 5,
+              height: ds.space(5),
               alignment: AlignmentDirectional.centerStart,
               decoration: BoxDecoration(
-                color: const Color(0xFFEEEBE4),
-                borderRadius: BorderRadius.circular(3),
+                color: ds.color.globalBackgroundMuted,
+                borderRadius: BorderRadius.circular(ds.radius.xs),
               ),
               child: FractionallySizedBox(
                 widthFactor: f.isNaN ? 0 : f.clamp(0.0, 1.0),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: ReportSharePage.brand,
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(ds.radius.xs),
                   ),
                 ),
               ),
             ),
-          ],
         ],
       ),
     );
@@ -339,56 +278,49 @@ class _Stacked extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ds = context.ds;
+    final palette = ReportSharePage.palette;
     final live = segments.where((s) => s.fraction > 0).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.xs,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(ds.radius.xs),
           child: SizedBox(
-            height: 12,
+            height: ds.space(12),
             child: Row(
+              spacing: ds.space.xs2 / 2,
               children: [
-                for (var i = 0; i < live.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 2),
+                for (final s in live)
                   Expanded(
-                    flex: (live[i].fraction * 1000).round().clamp(1, 1000),
+                    flex: (s.fraction * 1000).round().clamp(1, 1000),
                     child: ColoredBox(
-                      color:
-                          ReportSharePage.palette[segments.indexOf(live[i]) %
-                              ReportSharePage.palette.length],
+                      color: palette[segments.indexOf(s) % palette.length],
                     ),
                   ),
-                ],
               ],
             ),
           ),
         ),
         for (var i = 0; i < segments.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              children: [
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: ReportSharePage
-                        .palette[i % ReportSharePage.palette.length],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+          Row(
+            spacing: ds.space.xs,
+            children: [
+              Container(
+                width: ds.space(9),
+                height: ds.space(9),
+                decoration: BoxDecoration(
+                  color: palette[i % palette.length],
+                  borderRadius: BorderRadius.circular(ds.radius.xs / 2),
                 ),
-                const SizedBox(width: 7),
-                Expanded(child: Text(segments[i].label)),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    segments[i].valueText,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
+              ),
+              Expanded(child: DsText.subheadline(segments[i].label)),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: DsText.subheadline(segments[i].valueText),
+              ),
+            ],
           ),
       ],
     );

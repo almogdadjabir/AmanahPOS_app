@@ -117,7 +117,10 @@ class ReceiptContextLoader {
   }
 
   /// The sync feed carries `logo_url`; the older REST row calls it `logo`.
-  static String? _logoUrl(Map<String, dynamic> feed, Map<String, dynamic> legacy) {
+  static String? _logoUrl(
+    Map<String, dynamic> feed,
+    Map<String, dynamic> legacy,
+  ) {
     for (final v in [feed['logo_url'], legacy['logo']]) {
       if (v is String && v.trim().isNotEmpty) return v.trim();
     }

@@ -1,14 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
+import 'package:amana_pos/features/business/presentation/widgets/business_avatar.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/location_switcher_sheet.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/business_avatar.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class LocationChip extends StatelessWidget {
@@ -34,8 +30,7 @@ class LocationChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final hasMultiple =
         (business?.shopCount ?? business?.shops?.length ?? 0) > 1;
 
@@ -52,9 +47,9 @@ class LocationChip extends StatelessWidget {
         ? businessName
         : context.tr.selectBranch;
 
-    return Pressable(
-      onTap: hasMultiple
-          ? () => showAppSheet(
+    return DsPressable(
+      onPressed: hasMultiple
+          ? () => showDsSheet<void>(
               context,
               builder: (_) => BlocProvider.value(
                 value: context.read<PosBloc>(),
@@ -66,42 +61,39 @@ class LocationChip extends StatelessWidget {
             )
           : null,
       child: Container(
-        height: 34,
-        constraints: const BoxConstraints(maxWidth: 180),
-        padding: const EdgeInsetsDirectional.only(
-          start: 3,
-          end: AppDims.s3 - 2,
+        height: ds.space(40),
+        constraints: BoxConstraints(maxWidth: ds.space(190)),
+        padding: EdgeInsetsDirectional.only(
+          start: ds.space.xs2,
+          end: ds.space.sm,
         ),
         decoration: BoxDecoration(
-          color: colors.surfaceSoft,
-          borderRadius: AppDims.borderPill,
+          color: ds.color.globalBackgroundElevated,
+          borderRadius: BorderRadius.circular(ds.radius.full),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          spacing: ds.space.xs,
           children: [
             // The business's own mark, as a small circle at the chip's start.
             BusinessAvatar(
               name: businessName,
               logoUrl: business?.logo,
-              size: 28,
+              size: DsAvatarSize.s,
             ),
-            const SizedBox(width: AppDims.s2),
             Flexible(
-              child: Text(
+              child: DsText.footnote(
                 branchName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: text.labelLarge!.copyWith(color: colors.textPrimary),
               ),
             ),
-            if (hasMultiple) ...[
-              const SizedBox(width: AppDims.s1 + 2),
-              Icon(
+            if (hasMultiple)
+              DsIcon(
                 PhosphorIconsRegular.caretDown,
-                size: 12,
-                color: colors.textHint,
+                size: ds.space(12),
+                color: ds.color.globalForegroundTertiary,
               ),
-            ],
           ],
         ),
       ),

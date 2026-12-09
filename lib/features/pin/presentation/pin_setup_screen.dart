@@ -1,17 +1,12 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/pin/data/biometric_unlock_service.dart';
 import 'package:amana_pos/features/pin/presentation/bloc/pin_bloc.dart';
-import 'package:amana_pos/features/pin/presentation/widgets/pin_dots.dart';
-import 'package:amana_pos/features/pin/presentation/widgets/pin_keypad.dart';
 import 'package:amana_pos/features/pin/presentation/widgets/pin_scaffold.dart';
 import 'package:amana_pos/features/pin/presentation/widgets/pin_texts.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class PinSetupScreen extends StatelessWidget {
@@ -21,7 +16,7 @@ class PinSetupScreen extends StatelessWidget {
     final bloc = context.read<PinBloc>();
     final navigator = Navigator.of(context);
     // Let the dots show their green moment first.
-    await Future<void>.delayed(const Duration(milliseconds: 350));
+    await Future<void>.delayed(DsDuration.settle);
     if (!context.mounted) return;
 
     final userId = bloc.enrollUser?.id;
@@ -39,39 +34,41 @@ class PinSetupScreen extends StatelessWidget {
   Future<bool?> _askBiometric(BuildContext context, BiometricKind kind) {
     final tr = context.tr;
     final method = biometricLabel(tr, kind);
-    return showAppSheet<bool>(
+    return showDsSheet<bool>(
       context,
-      builder: (ctx) => AppSheet(
+      builder: (ctx) => DsOverlay(
         title: tr.pinBiometricEnableTitle(method),
-        subtitle: tr.pinBiometricEnableBody,
-        footer: Column(
-          mainAxisSize: MainAxisSize.min,
+        padBottom: ctx.ds.space.xl,
+        heading: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: ctx.ds.space.xs,
           children: [
-            AppButton.wide(
-              label: tr.pinBiometricEnable(method),
-              onPressed: () => Navigator.of(ctx).pop(true),
-            ),
-            const SizedBox(height: AppDims.s2),
-            AppButton.wide(
-              label: tr.pinBiometricNotNow,
-              variant: AppButtonVariant.ghost,
-              onPressed: () => Navigator.of(ctx).pop(false),
+            DsText.title3(tr.pinBiometricEnableTitle(method)),
+            DsText.subheadline(
+              tr.pinBiometricEnableBody,
+              color: ctx.ds.color.globalForegroundSecondary,
             ),
           ],
         ),
+        actions: [
+          DsButton.primary(
+            label: tr.pinBiometricEnable(method),
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+          DsButton.ghost(
+            label: tr.pinBiometricNotNow,
+            onPressed: () => Navigator.of(ctx).pop(false),
+          ),
+        ],
+        // heightFactor: 1 so this shrinks to the icon's own height instead
+        // of greedily filling the sheet's available space (Center's default
+        // behaviour when its height isn't unbounded).
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: AppDims.s4),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: ctx.appColors.primaryContainer,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: BiometricGlyph(kind: kind, size: 44),
-              ),
-            ),
+          heightFactor: 1,
+          child: DsBeautifulIcon(
+            biometricIcon(kind),
+            tone: DsBeautifulIconTone.brand,
+            size: DsBeautifulIconSize.lg,
           ),
         ),
       ),
@@ -93,25 +90,15 @@ class PinSetupScreen extends StatelessWidget {
         final confirming =
             state.phase == PinPhase.confirming ||
             (state.firstEntry.isNotEmpty && state.phase != PinPhase.mismatch);
-        final hasError =
-            state.phase == PinPhase.mismatch || state.phase == PinPhase.error;
         final bloc = context.read<PinBloc>();
 
         return PinScaffold(
           title: confirming ? tr.pinConfirmTitle : tr.pinCreateTitle,
           subtitle: confirming ? tr.pinConfirmSubtitle : tr.pinCreateSubtitle,
           errorText: pinIssueText(tr, state),
-          dots: PinDots(
-            filledCount: state.entered.length,
-            hasError: hasError,
-            success: state.phase == PinPhase.success,
-          ),
-          keypad: PinKeypad(
-            enabled: state.phase != PinPhase.success,
-            showDelete: state.entered.isNotEmpty,
-            onDigit: (d) => bloc.add(PinDigitPressed(d)),
-            onBackspace: () => bloc.add(const PinBackspace()),
-          ),
+          entered: state.entered,
+          isSuccess: state.phase == PinPhase.success,
+          deleteLabel: tr.delete,
           onDigit: (d) => bloc.add(PinDigitPressed(d)),
           onBackspace: () => bloc.add(const PinBackspace()),
         );

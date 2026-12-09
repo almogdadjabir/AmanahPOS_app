@@ -1,16 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/sales_history/data/models/sales_report_dto.dart';
 import 'package:amana_pos/features/sales_history/domain/report_analysis.dart';
+import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_states.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
-import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/app_filter_chip.dart';
-import 'package:amana_pos/widgets/app_floating_header.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/app_search_field.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Every product the report lists, searchable, with three orders: by value,
 /// by quantity and slow movers. Compares each one with the previous period
@@ -61,146 +55,141 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
+    final ds = context.ds;
     final prevById = {for (final p in widget.previous) p.productId: p};
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: SettingsNavBar(backLabel: tr.rpTitle),
-        child: NavBarScrollInset(
-          // One scroll view: the title scrolls away and the search + chips hide
-          // on scroll down and return on any scroll up.
-          child: ListenableBuilder(
-            listenable: Listenable.merge([_query, _sort]),
-            builder: (context, _) {
-              final sort = _sort.value;
-              final q = _query.value;
-              final rows = sortProducts(widget.products, sort)
-                  .where((p) => q.isEmpty || p.name.toLowerCase().contains(q))
-                  .toList();
-              return CustomScrollView(
-                clipBehavior: Clip.none,
-                physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
+    final gutter = EdgeInsets.symmetric(horizontal: ds.space.md);
+    return DsPage.pushed(
+      title: tr.rpAllProducts,
+      showTitle: false,
+      // One scroll view: the title scrolls away and the search + chips hide
+      // on scroll down and return on any scroll up.
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_query, _sort]),
+        builder: (context, _) {
+          final sort = _sort.value;
+          final q = _query.value;
+          final rows = sortProducts(widget.products, sort)
+              .where((p) => q.isEmpty || p.name.toLowerCase().contains(q))
+              .toList();
+          return CustomScrollView(
+            clipBehavior: Clip.none,
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.only(
+                  top: MediaQuery.paddingOf(context).top,
                 ),
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                slivers: [
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                    sliver: SliverToBoxAdapter(
-                      child: AppLargeTitle(title: tr.rpAllProducts),
-                    ),
+                sliver: SliverPadding(
+                  padding: gutter,
+                  sliver: SliverToBoxAdapter(
+                    child: DsLargeTitle(title: tr.rpAllProducts),
                   ),
-                  SliverPersistentHeader(
-                    pinned: false,
-                    floating: true,
-                    delegate: AppFloatingHeaderDelegate(
-                      background: colors.background,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppDims.s4,
-                          0,
-                          AppDims.s4,
-                          AppDims.s2,
+                ),
+              ),
+              SliverPersistentHeader(
+                floating: true,
+                delegate: ReportChipsHeaderDelegate(
+                  extent: ds.space(108),
+                  background: ds.color.globalBackgroundBase,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      ds.space.md,
+                      0,
+                      ds.space.md,
+                      ds.space.xs,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: ds.space.sm,
+                      children: [
+                        DsSearchField(
+                          controller: _search,
+                          placeholder: tr.rpSearchProducts,
+                          onChanged: (q) =>
+                              _query.value = q.trim().toLowerCase(),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            AppSearchField(
-                              controller: _search,
-                              hint: tr.rpSearchProducts,
-                              debounce: const Duration(milliseconds: 200),
-                              onChanged: (q) =>
-                                  _query.value = q.trim().toLowerCase(),
-                            ),
-                            const SizedBox(height: AppDims.s3),
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  if (widget.money) ...[
-                                    AppFilterChip(
-                                      label: tr.rpSortValue,
-                                      selected: sort == ProductSort.byValue,
-                                      onTap: () =>
-                                          _sort.value = ProductSort.byValue,
-                                    ),
-                                    const SizedBox(width: AppDims.s2),
-                                  ],
-                                  AppFilterChip(
-                                    label: tr.rpSortQty,
-                                    selected: sort == ProductSort.byQuantity,
-                                    onTap: () =>
-                                        _sort.value = ProductSort.byQuantity,
-                                  ),
-                                  const SizedBox(width: AppDims.s2),
-                                  AppFilterChip(
-                                    label: tr.rpSlowMovers,
-                                    selected: sort == ProductSort.slowMovers,
-                                    onTap: () =>
-                                        _sort.value = ProductSort.slowMovers,
-                                  ),
-                                ],
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            spacing: ds.space.xs,
+                            children: [
+                              if (widget.money)
+                                DsChip.common(
+                                  tr.rpSortValue,
+                                  selected: sort == ProductSort.byValue,
+                                  onTap: () =>
+                                      _sort.value = ProductSort.byValue,
+                                ),
+                              DsChip.common(
+                                tr.rpSortQty,
+                                selected: sort == ProductSort.byQuantity,
+                                onTap: () =>
+                                    _sort.value = ProductSort.byQuantity,
                               ),
-                            ),
-                          ],
+                              DsChip.common(
+                                tr.rpSlowMovers,
+                                selected: sort == ProductSort.slowMovers,
+                                onTap: () =>
+                                    _sort.value = ProductSort.slowMovers,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                  if (sort == ProductSort.slowMovers)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppDims.s4,
-                          0,
-                          AppDims.s4,
-                          AppDims.s2,
-                        ),
-                        child: Text(
-                          tr.rpSlowNote,
-                          style: Theme.of(context).textTheme.bodySmall!
-                              .copyWith(color: colors.textHint),
-                        ),
-                      ),
+                ),
+              ),
+              if (sort == ProductSort.slowMovers)
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    ds.space.md,
+                    0,
+                    ds.space.md,
+                    ds.space.xs,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: DsText.footnote(
+                      tr.rpSlowNote,
+                      color: ds.color.globalForegroundTertiary,
                     ),
-                  if (rows.isEmpty)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                        child: Text(
-                          tr.rpNoProductMatch,
-                          style: Theme.of(context).textTheme.bodyMedium!
-                              .copyWith(color: colors.textSecondary),
-                        ),
-                      ),
-                    )
-                  else
-                    SliverPadding(
-                      padding: EdgeInsets.only(
-                        bottom:
-                            MediaQuery.viewPaddingOf(context).bottom +
-                            AppDims.s6,
-                      ),
-                      sliver: SliverList.builder(
-                        itemCount: rows.length,
-                        itemBuilder: (context, i) {
-                          final p = rows[i];
-                          return _ProductRow(
-                            rank: i + 1,
-                            product: p,
-                            previous: prevById[p.productId],
-                            money: widget.money,
-                          );
-                        },
-                      ),
+                  ),
+                ),
+              if (rows.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: DsText.body(
+                      tr.rpNoProductMatch,
+                      color: ds.color.globalForegroundSecondary,
                     ),
-                ],
-              );
-            },
-          ),
-        ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: EdgeInsets.only(
+                    bottom:
+                        MediaQuery.viewPaddingOf(context).bottom + ds.space.xl,
+                  ),
+                  sliver: SliverList.builder(
+                    itemCount: rows.length,
+                    itemBuilder: (context, i) {
+                      final p = rows[i];
+                      return _ProductRow(
+                        rank: i + 1,
+                        product: p,
+                        previous: prevById[p.productId],
+                        money: widget.money,
+                      );
+                    },
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -222,8 +211,7 @@ class _ProductRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final cur = money ? product.grossAmount : product.quantitySold;
     final prev = previous == null
         ? null
@@ -232,62 +220,60 @@ class _ProductRow extends StatelessWidget {
     final r = d?.round();
     final up = r == null || r == 0 ? null : r > 0;
     final deltaColor = up == null
-        ? colors.textHint
-        : (up ? colors.success : colors.danger);
+        ? ds.color.globalForegroundTertiary
+        : (up
+              ? ds.color.systemPositiveForegroundPrimary
+              : ds.color.systemNegativeForegroundPrimary);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppDims.s4, vertical: 6),
+      padding: EdgeInsets.symmetric(
+        horizontal: ds.space.md,
+        vertical: ds.space.xs,
+      ),
       child: Row(
+        spacing: ds.space.xs,
         children: [
           SizedBox(
-            width: 28,
-            child: Text(
-              '$rank',
+            width: ds.space(28),
+            child: Directionality(
               textDirection: TextDirection.ltr,
-              style: text.bodySmall!.copyWith(color: colors.textHint),
+              child: DsText.footnote(
+                '$rank',
+                color: ds.color.globalForegroundTertiary,
+              ),
             ),
           ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                DsText.callout(
                   product.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodyMedium!.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: colors.textPrimary,
-                  ),
                 ),
-                Text(
+                DsText.footnote(
                   tr.rpSold(saleQty(product.quantitySold)),
-                  style: text.bodySmall!.copyWith(color: colors.textHint),
+                  color: ds.color.globalForegroundTertiary,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: AppDims.s2),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               if (money)
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    saleNumber(product.grossAmount),
-                    style: text.bodyMedium!.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colors.textPrimary,
-                    ),
-                  ),
+                DsAmount(
+                  value: saleNumber(product.grossAmount),
+                  size: DsAmountSize.body,
+                  singleLine: true,
                 ),
               Directionality(
                 textDirection: TextDirection.ltr,
-                child: Text(
+                child: DsText.footnote(
                   r == null
                       ? '—'
                       : '${up == null ? '' : (up ? '▲ ' : '▼ ')}${r.abs()}%',
-                  style: text.bodySmall!.copyWith(color: deltaColor),
+                  color: deltaColor,
                 ),
               ),
             ],

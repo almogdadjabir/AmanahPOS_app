@@ -1,8 +1,9 @@
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/constants.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'api_error.dart';
 
@@ -27,9 +28,9 @@ class ApiRetryPrompt {
   static Future<bool> _show(ApiError error) async {
     final context = Constants.navigatorKey.currentContext;
     if (context == null || !context.mounted) return false;
-    final result = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
+    final result = await showDsSheet<bool>(
+      context,
+      isDismissible: false,
       builder: (_) => _RetryDialog(error: error),
     );
     return result ?? false;
@@ -69,39 +70,39 @@ class _RetryDialogState extends State<_RetryDialog> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
+    final ds = context.ds;
     final e = widget.error;
     final details = e.detailsLine;
-    return AlertDialog(
-      title: Text(tr.somethingWentWrong),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Server text online, catalog text offline, then the UI's own line.
-          Text(
-            e.displayMessage ??
-                ApiError.fallbackResolver?.call(e) ??
-                tr.somethingWentWrong,
-          ),
-          if (details != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              '${tr.pcDetails}: $details',
-              style: Theme.of(context).textTheme.bodySmall,
+    // Server text online, catalog text offline, then the UI's own line.
+    final message =
+        e.displayMessage ??
+        ApiError.fallbackResolver?.call(e) ??
+        tr.somethingWentWrong;
+
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.all(ds.space.md),
+        child: DsAlertDialog(
+          title: tr.somethingWentWrong,
+          description: details == null
+              ? message
+              : '$message\n\n${tr.pcDetails}: $details',
+          isCentered: true,
+          actions: [
+            DsButton.primary(
+              label: _left > 0 ? '${tr.retry} ($_left)' : tr.retry,
+              onPressed: _left > 0
+                  ? null
+                  : () => Navigator.of(context).pop(true),
+            ),
+            DsButton.neutral(
+              label: tr.cancel,
+              onPressed: () => Navigator.of(context).pop(false),
             ),
           ],
-        ],
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: Text(tr.cancel),
-        ),
-        FilledButton(
-          onPressed: _left > 0 ? null : () => Navigator.of(context).pop(true),
-          child: Text(_left > 0 ? '${tr.retry} ($_left)' : tr.retry),
-        ),
-      ],
     );
   }
 }

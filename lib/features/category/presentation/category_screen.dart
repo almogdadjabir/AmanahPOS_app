@@ -1,20 +1,13 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/category/presentation/bloc/category_bloc.dart';
 import 'package:amana_pos/features/category/presentation/category_form_screen.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_row.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_states.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class CategoriesScreen extends StatefulWidget {
@@ -29,6 +22,7 @@ class CategoriesScreen extends StatefulWidget {
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
   bool _initialized = false;
+  final ScrollController _pushedCtrl = ScrollController();
 
   @override
   void didChangeDependencies() {
@@ -36,6 +30,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     if (_initialized) return;
     _initialized = true;
     context.read<CategoryBloc>().add(const OnCategoryInitial());
+  }
+
+  @override
+  void dispose() {
+    _pushedCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _refresh() async {
@@ -58,49 +58,70 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final tr = context.tr;
     final canEdit = context.select<AuthBloc, bool>(
       (b) => b.state.permissions.canEditCatalog,
     );
     final bottomInset =
         (widget.isWithAppbar ? 0 : NavShell.contentHeight) +
         MediaQuery.viewPaddingOf(context).bottom +
-        20;
+        ds.space.lg;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: _NavBar(isWithAppbar: widget.isWithAppbar),
-        child: NavBarScrollInset(
-          child: BlocBuilder<CategoryBloc, CategoryState>(
-            buildWhen: (prev, curr) =>
-                prev.categoryStatus != curr.categoryStatus ||
-                prev.categoryList != curr.categoryList ||
-                prev.syncMarks != curr.syncMarks ||
-                prev.responseError != curr.responseError,
-            builder: (context, state) => CustomScrollView(
-              clipBehavior: Clip.none,
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
-              ),
-              slivers: [
-                CupertinoSliverRefreshControl(onRefresh: _refresh),
-                SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppDims.s4,
-                    0,
-                    AppDims.s4,
-                    bottomInset,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: _content(state, canEdit: canEdit),
-                  ),
-                ),
-              ],
-            ),
+    // Catalog writes are owner/manager only.
+    final add = canEdit
+        ? DsButton.primary(
+            key: const ValueKey('categories-add'),
+            icon: PhosphorIconsBold.plus,
+            semanticLabel: tr.pfNewCategory,
+            size: DsButtonSize.md,
+            onPressed: () => openCategoryForm(context),
+          )
+        : null;
+
+    Widget body(BuildContext context, ScrollController controller) {
+      return BlocBuilder<CategoryBloc, CategoryState>(
+        buildWhen: (prev, curr) =>
+            prev.categoryStatus != curr.categoryStatus ||
+            prev.categoryList != curr.categoryList ||
+            prev.syncMarks != curr.syncMarks ||
+            prev.responseError != curr.responseError,
+        builder: (context, state) => CustomScrollView(
+          controller: controller,
+          clipBehavior: Clip.none,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
           ),
+          slivers: [
+            CupertinoSliverRefreshControl(onRefresh: _refresh),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                ds.space.md,
+                MediaQuery.paddingOf(context).top,
+                ds.space.md,
+                bottomInset,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: _content(state, canEdit: canEdit),
+              ),
+            ),
+          ],
         ),
-      ),
+      );
+    }
+
+    if (widget.isWithAppbar) {
+      return DsPage.pushed(
+        title: tr.fbCategoriesTitle,
+        showTitle: false,
+        trailing: add,
+        child: Builder(builder: (context) => body(context, _pushedCtrl)),
+      );
+    }
+    return DsPage.tab(
+      title: tr.fbCategoriesTitle,
+      trailing: add,
+      bodyBuilder: body,
     );
   }
 
@@ -114,7 +135,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppLargeTitle(title: tr.fbCategoriesTitle),
+          DsLargeTitle(title: tr.fbCategoriesTitle),
           const CategorySkeleton(),
         ],
       );
@@ -124,7 +145,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppLargeTitle(title: tr.fbCategoriesTitle),
+          DsLargeTitle(title: tr.fbCategoriesTitle),
           CategoryStateCard(
             icon: PhosphorIconsRegular.wifiSlash,
             tone: CategoryStateTone.danger,
@@ -144,7 +165,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppLargeTitle(title: tr.fbCategoriesTitle),
+          DsLargeTitle(title: tr.fbCategoriesTitle),
           CategoryStateCard(
             icon: PhosphorIconsRegular.stack,
             title: tr.noCategoriesYet,
@@ -159,7 +180,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppLargeTitle(
+        DsLargeTitle(
           title: tr.fbCategoriesTitle,
           subtitle: tr.ctCountTitle('${state.categoryList.length}'),
         ),
@@ -169,72 +190,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           canEdit: canEdit,
         ),
       ],
-    );
-  }
-}
-
-class _NavBar extends StatelessWidget {
-  final bool isWithAppbar;
-  const _NavBar({required this.isWithAppbar});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final tr = context.tr;
-
-    return SizedBox(
-      height: 44,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            Pressable(
-              onTap: () => isWithAppbar
-                  ? Navigator.of(context).maybePop()
-                  : Navigator.of(
-                      context,
-                    ).pushNamed(RouteStrings.settingsScreen),
-              child: SizedBox(
-                height: 44,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(width: 4),
-                    DirectionalIcon(
-                      icon: PhosphorIconsRegular.caretLeft,
-                      size: 24,
-                      color: colors.primary,
-                    ),
-                    Text(
-                      isWithAppbar ? tr.back : tr.navMore,
-                      style: TextStyle(fontSize: 17, color: colors.primary),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ),
-              ),
-            ),
-            const Spacer(),
-            // Catalog writes are owner/manager only.
-            if (context.select<AuthBloc, bool>(
-              (b) => b.state.permissions.canEditCatalog,
-            ))
-              Pressable(
-                key: const ValueKey('categories-add'),
-                onTap: () => openCategoryForm(context),
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(
-                    PhosphorIconsRegular.plus,
-                    size: 26,
-                    color: colors.primary,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

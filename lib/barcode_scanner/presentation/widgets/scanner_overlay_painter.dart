@@ -1,6 +1,16 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class ScannerOverlayPainter extends CustomPainter {
+  const ScannerOverlayPainter({
+    required this.scrim,
+    required this.border,
+    required this.accent,
+  });
+
+  final Color scrim;
+  final Color border;
+  final Color accent;
+
   static const double scanHeight = 180;
   static const double borderRadius = 30;
   static const double cornerLength = 34;
@@ -24,7 +34,7 @@ class ScannerOverlayPainter extends CustomPainter {
     final cutoutPath = Path()..addRRect(rrect);
 
     final overlayPaint = Paint()
-      ..color = Colors.black.withOpacity(0.62)
+      ..color = scrim
       ..style = PaintingStyle.fill;
 
     canvas.drawPath(
@@ -33,14 +43,14 @@ class ScannerOverlayPainter extends CustomPainter {
     );
 
     final softBorderPaint = Paint()
-      ..color = Colors.white.withOpacity(0.22)
+      ..color = border
       ..strokeWidth = 1.2
       ..style = PaintingStyle.stroke;
 
     canvas.drawRRect(rrect, softBorderPaint);
 
     final glowPaint = Paint()
-      ..color = Colors.greenAccent.withOpacity(0.16)
+      ..color = accent.withValues(alpha: 0.16)
       ..strokeWidth = 10
       ..style = PaintingStyle.stroke
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
@@ -48,7 +58,7 @@ class ScannerOverlayPainter extends CustomPainter {
     canvas.drawRRect(rrect, glowPaint);
 
     final cornerPaint = Paint()
-      ..color = Colors.greenAccent
+      ..color = accent
       ..strokeWidth = cornerStroke
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
@@ -121,5 +131,8 @@ class ScannerOverlayPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant ScannerOverlayPainter oldDelegate) =>
+      oldDelegate.scrim != scrim ||
+      oldDelegate.border != border ||
+      oldDelegate.accent != accent;
 }

@@ -6241,4 +6241,75 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get nfOpen => 'فتح';
+
+  @override
+  String get imgNewImageSelected => 'تم اختيار صورة جديدة';
+
+  @override
+  String get imgCurrentImage => 'الصورة الحالية';
+
+  @override
+  String get imgChange => 'تغيير';
+
+  @override
+  String get imgRemoveImage => 'إزالة الصورة';
+
+  @override
+  String get imgChooseFromGallery => 'اختيار من المعرض';
+
+  @override
+  String get imgTakePhoto => 'التقاط صورة';
+
+  @override
+  String get imgCameraPermissionRequired => 'إذن الكاميرا مطلوب لالتقاط صورة.';
+
+  @override
+  String get imgPhotoPermissionRequired => 'إذن الصور مطلوب لاختيار صورة.';
+
+  @override
+  String get imgCameraAccessNeededTitle => 'الوصول إلى الكاميرا مطلوب';
+
+  @override
+  String get imgPhotoAccessNeededTitle => 'الوصول إلى الصور مطلوب';
+
+  @override
+  String get imgCameraAccessNeededMessage =>
+      'يرجى تفعيل إذن الكاميرا من الإعدادات حتى تتمكن من تصوير المنتجات والفئات.';
+
+  @override
+  String get imgPhotoAccessNeededMessage =>
+      'يرجى تفعيل إذن الصور من الإعدادات حتى تتمكن من رفع صور المنتجات والفئات.';
+
+  @override
+  String get imgPickerFailed => 'تعذر فتح أداة اختيار الصور. حاول مرة أخرى.';
+
+  @override
+  String get scanTorch => 'الفلاش';
+
+  @override
+  String get scanPermissionNeededTitle => 'إذن الكاميرا مطلوب';
+
+  @override
+  String get scanPermissionNeededMessage =>
+      'يرجى السماح بإذن الكاميرا لمسح باركود المنتجات.';
+
+  @override
+  String get scanAllowCamera => 'السماح بالكاميرا';
+
+  @override
+  String get scanPermissionDisabledTitle => 'إذن الكاميرا معطّل';
+
+  @override
+  String get scanPermissionDisabledMessage =>
+      'افتح الإعدادات وفعّل إذن الكاميرا لتطبيق أمانة.';
+
+  @override
+  String get scanRestrictedTitle => 'الكاميرا مقيدة';
+
+  @override
+  String get scanRestrictedMessage =>
+      'الوصول إلى الكاميرا مقيّد على هذا الجهاز.';
+
+  @override
+  String get scanPlaceBarcodeHint => 'ضع الباركود داخل الإطار';
 }

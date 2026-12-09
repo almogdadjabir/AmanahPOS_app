@@ -1,8 +1,8 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/core/sync/catalog_sync_marks.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
-import 'package:amana_pos/widgets/app_swipe_actions.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// The product collection every product screen renders: a lazy grouped list
 /// (with optional swipe actions) or a lazy 2-column grid. One place decides
@@ -14,7 +14,7 @@ class SliverProductCollection extends StatelessWidget {
   final bool isRestaurant;
   final bool showCategory;
   final CatalogSyncMarks syncMarks;
-  final List<AppSwipeAction> Function(ProductData product)? swipeActions;
+  final List<DsSwipeAction> Function(ProductData product)? swipeActions;
 
   const SliverProductCollection({
     super.key,

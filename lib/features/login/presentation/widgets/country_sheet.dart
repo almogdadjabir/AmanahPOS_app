@@ -1,9 +1,8 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/features/login/domain/login_country.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/app_sheet_list.dart';
-import 'package:amana_pos/widgets/login_country.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 String countryName(AppLocalizations tr, LoginCountry c) => switch (c) {
   LoginCountry.sudan => tr.countrySudan,
@@ -15,26 +14,39 @@ Future<LoginCountry?> showCountrySheet(
   BuildContext context, {
   required LoginCountry selected,
 }) {
-  return showAppSheet<LoginCountry>(
+  return showDsSheet<LoginCountry>(
     context,
     builder: (ctx) {
       final tr = ctx.tr;
 
-      return AppSheet(
+      return DsOverlay(
         title: tr.countryTitle,
-        keyboardSafe: false,
-        child: AppSheetList(
-          children: [
-            for (final c in LoginCountry.values)
-              AppSheetRow(
-                title: countryName(tr, c),
-                leading: Text(c.flag, style: const TextStyle(fontSize: 24)),
-                value: c.dialCode,
-                valueTextDirection: TextDirection.ltr,
-                selected: c == selected,
-                onTap: () => Navigator.of(ctx).pop(c),
-              ),
-          ],
+        trailing: DsButton.neutral(
+          onPressed: () => Navigator.of(ctx).pop(),
+          icon: PhosphorIconsRegular.x,
+          semanticLabel: tr.close,
+          size: DsButtonSize.md,
+        ),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: ctx.ds.space.md),
+          child: DsList(
+            isTransparent: true,
+            hasDivider: true,
+            children: [
+              for (final c in LoginCountry.values)
+                DsListItem(
+                  onTap: () => Navigator.of(ctx).pop(c),
+                  leading: DsListLeading.glyphChild(DsText.title3(c.flag)),
+                  trailing: DsListTrailing(
+                    variant: DsListTrailingVariant.radio,
+                    selected: c == selected,
+                  ),
+                  child: DsListText.oneLine(
+                    '${countryName(tr, c)}  ${c.dialCode}',
+                  ),
+                ),
+            ],
+          ),
         ),
       );
     },

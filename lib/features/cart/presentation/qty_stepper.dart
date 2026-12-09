@@ -1,9 +1,6 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/features/cart/presentation/qty_button.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:flutter/material.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:flutter/widgets.dart';
 
 class QtyStepper extends StatelessWidget {
   const QtyStepper({
@@ -19,28 +16,22 @@ class QtyStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surfaceSoft,
-        borderRadius: AppDims.borderPill,
+        color: ds.color.globalBackgroundMuted,
+        borderRadius: BorderRadius.circular(ds.radius.full),
       ),
       child: SizedBox(
-        height: 32,
+        height: ds.space(32),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             QtyButton(icon: PhosphorIconsRegular.minus, onTap: onMinus),
             SizedBox(
-              width: 22,
-              child: Text(
-                '$qty',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleSmall!
-                    .copyWith(color: colors.textPrimary)
-                    .tabular,
-              ),
+              width: ds.space(22),
+              child: DsText.headline('$qty', align: TextAlign.center),
             ),
             QtyButton(icon: PhosphorIconsRegular.plus, onTap: onPlus),
           ],

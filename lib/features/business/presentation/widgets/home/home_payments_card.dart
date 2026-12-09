@@ -1,11 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_card.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_format.dart';
 import 'package:amana_pos/features/dashboard/domain/entities/dashboard_summary.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Payment split: one segment and one row per method (cash amber,
 /// Bankak indigo, everything else neutral). Percentages add up to 100.
@@ -16,9 +15,9 @@ class HomePaymentsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
-    final rows = _rows(tr, colors);
+    final rows = _rows(tr, ds.color);
     final percents = _percents(rows.map((r) => r.amount).toList());
 
     return Column(
@@ -26,17 +25,22 @@ class HomePaymentsCard extends StatelessWidget {
       children: [
         HomeSectionLabel(tr.homePayments),
         HomeCard(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          padding: EdgeInsets.fromLTRB(
+            ds.space.md,
+            ds.space.md,
+            ds.space.md,
+            ds.space.xs2,
+          ),
           child: Column(
             children: [
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
+                  borderRadius: BorderRadius.circular(ds.radius.full),
                   child: SizedBox(
-                    height: 10,
+                    height: ds.space.xs,
                     child: percents.every((p) => p == 0)
-                        ? ColoredBox(color: colors.surfaceSoft)
+                        ? ColoredBox(color: ds.color.globalBackgroundMuted)
                         : Row(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -44,7 +48,7 @@ class HomePaymentsCard extends StatelessWidget {
                                 if (percents[i] > 0) ...[
                                   if (i > 0 &&
                                       percents.take(i).any((p) => p > 0))
-                                    const SizedBox(width: 3),
+                                    SizedBox(width: ds.space.xs2),
                                   Expanded(
                                     flex: percents[i],
                                     child: ColoredBox(color: rows[i].color),
@@ -55,9 +59,9 @@ class HomePaymentsCard extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
+              DsGap.v(ds.space.xs),
               for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) const HomeHairline(indent: 22),
+                if (i > 0) HomeHairline(indent: ds.space.lg),
                 _PayRow(
                   color: rows[i].color,
                   label: rows[i].label,
@@ -73,7 +77,7 @@ class HomePaymentsCard extends StatelessWidget {
   }
 
   /// Cash and Bankak always show; other methods only when they have sales.
-  List<_Pay> _rows(AppLocalizations tr, AppThemeColors colors) {
+  List<_Pay> _rows(AppLocalizations tr, DsColors colors) {
     final breakdown = today.paymentBreakdown;
     double of(String m) {
       for (final e in breakdown) {
@@ -83,18 +87,26 @@ class HomePaymentsCard extends StatelessWidget {
     }
 
     final rows = <_Pay>[
-      _Pay(tr.cash, of('cash'), colors.cash),
-      _Pay(tr.bankak, of('bankak'), colors.card),
+      _Pay(tr.cash, of('cash'), colors.accentOrangeBackgroundPrimary),
+      _Pay(tr.bankak, of('bankak'), colors.accentVioletBackgroundPrimary),
     ];
 
     for (final e in breakdown) {
       if (e.method == 'cash' || e.method == 'bankak' || e.amount <= 0) continue;
-      rows.add(_Pay(_label(tr, e.method), e.amount, colors.borderStrong));
+      rows.add(
+        _Pay(_label(tr, e.method), e.amount, colors.globalForegroundTertiary),
+      );
     }
 
     // Older servers send no breakdown: fold the rest into one row.
     if (breakdown.isEmpty && today.otherAmount > 0) {
-      rows.add(_Pay(tr.homePayOther, today.otherAmount, colors.borderStrong));
+      rows.add(
+        _Pay(
+          tr.homePayOther,
+          today.otherAmount,
+          colors.globalForegroundTertiary,
+        ),
+      );
     }
     return rows;
   }
@@ -151,48 +163,28 @@ class _PayRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: EdgeInsets.symmetric(vertical: ds.space.sm),
       child: Row(
+        spacing: ds.space.sm,
         children: [
-          Container(
-            width: 12,
-            height: 12,
+          DecoratedBox(
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            child: SizedBox.square(dimension: ds.space.sm),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              label,
-              style: text.bodyLarge!.copyWith(
-                fontSize: 17,
-                color: colors.textPrimary,
-              ),
-            ),
-          ),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(
-              homeMoney(amount),
-              style: text.titleMedium!
-                  .copyWith(color: colors.textPrimary)
-                  .tabular,
-            ),
-          ),
+          Expanded(child: DsText.body(label)),
+          DsAmount(value: homeMoney(amount), size: DsAmountSize.headline),
           SizedBox(
-            width: 48,
+            width: ds.space(48),
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
               child: Directionality(
                 textDirection: TextDirection.ltr,
-                child: Text(
+                child: DsText.footnote(
                   '$percent%',
-                  style: text.bodySmall!
-                      .copyWith(fontSize: 13, color: colors.textHint)
-                      .tabular,
+                  color: ds.color.globalForegroundTertiary,
                 ),
               ),
             ),

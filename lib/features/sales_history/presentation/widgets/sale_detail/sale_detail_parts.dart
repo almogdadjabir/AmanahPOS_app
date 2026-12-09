@@ -1,60 +1,32 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-/// "Section" caption above a card (HTML .sec: 22pt above, 13pt hint).
+/// "Section" caption above a card.
 class SaleSectionLabel extends StatelessWidget {
   final String text;
-  final double top;
+  final bool isFirst;
 
-  const SaleSectionLabel(this.text, {super.key, this.top = 22});
+  const SaleSectionLabel(this.text, {super.key, this.isFirst = false});
 
   @override
   Widget build(BuildContext context) {
+    final ds = context.ds;
     return Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(20, top, 20, 7),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 13, color: context.appColors.textHint),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        ds.space.lg,
+        isFirst ? ds.space.xs : ds.space.lg,
+        ds.space.lg,
+        ds.space.xs,
       ),
+      child: DsText.footnote(text, color: ds.color.globalForegroundTertiary),
     );
   }
 }
 
-/// Bottom dock (HTML .dock): blurred background, hairline on top.
-class SaleDock extends StatelessWidget {
-  final Widget child;
-
-  const SaleDock({super.key, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppDims.s4,
-        10,
-        AppDims.s4,
-        keyboard ? 10 : MediaQuery.viewPaddingOf(context).bottom + 10,
-      ),
-      decoration: BoxDecoration(
-        color: colors.background.withValues(alpha: 0.92),
-        border: Border(top: BorderSide(color: colors.border, width: 0.5)),
-      ),
-      child: child,
-    );
-  }
-}
-
-/// One label / value row (HTML .kvs): 46pt tall, value in secondary ink.
+/// One label / value row: value in secondary ink.
 class SaleKvRow extends StatelessWidget {
   final String label;
   final String? value;
@@ -77,55 +49,39 @@ class SaleKvRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final valueStyle = TextStyle(
-      fontSize: 17,
-      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-      color: bold
-          ? colors.textPrimary
-          : danger
-          ? colors.danger
-          : colors.textSecondary,
-      fontFeatures: AppTextStyles.tabularFigures,
-    );
+    final ds = context.ds;
+    final color = bold
+        ? ds.color.globalForegroundPrimary
+        : danger
+        ? ds.color.systemNegativeForegroundPrimary
+        : ds.color.globalForegroundSecondary;
 
     Widget v =
         valueWidget ??
-        Text(
+        DsText.body(
           value ?? '',
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.end,
-          style: valueStyle,
+          align: TextAlign.end,
+          color: color,
         );
     if (numeric && valueWidget == null) {
       v = Directionality(textDirection: TextDirection.ltr, child: v);
     }
 
-    final row = ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 46),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-        child: Row(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
-                color: colors.textPrimary,
-              ),
-            ),
-            const SizedBox(width: AppDims.s3),
-            Expanded(
-              child: Align(alignment: AlignmentDirectional.centerEnd, child: v),
-            ),
-          ],
-        ),
+    return DsFormRow(
+      minHeight: 46,
+      onTap: onTap,
+      child: Row(
+        spacing: ds.space.sm,
+        children: [
+          DsText.body(label),
+          Expanded(
+            child: Align(alignment: AlignmentDirectional.centerEnd, child: v),
+          ),
+        ],
       ),
     );
-    if (onTap == null) return row;
-    return Pressable(onTap: onTap, scale: 1, child: row);
   }
 }
 
@@ -137,7 +93,7 @@ class SaleDetailHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final pill =
         SaleStatusPill.forSale(context, sale) ??
@@ -146,46 +102,22 @@ class SaleDetailHero extends StatelessWidget {
             : SaleStatusPill.completed(context));
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
+      padding: EdgeInsets.only(top: ds.space.xs, bottom: ds.space.xs),
       child: Column(
+        spacing: ds.space.xs,
         children: [
           SalePaymentTile(method: sale.paymentMethod, size: 56),
-          const SizedBox(height: 8),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: saleNumber(sale.total),
-                    style: TextStyle(
-                      fontSize: 46,
-                      height: 50 / 46,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -1.4,
-                      color: colors.textPrimary,
-                      fontFeatures: AppTextStyles.tabularFigures,
-                    ),
-                  ),
-                  TextSpan(
-                    text: ' ${tr.shUnit}',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textHint,
-                    ),
-                  ),
-                ],
-              ),
-              maxLines: 1,
-            ),
+          DsAmount(
+            value: saleNumber(sale.total),
+            unit: tr.shUnit,
+            size: DsAmountSize.largeTitle,
+            align: DsAmountAlign.center,
+            singleLine: true,
           ),
-          const SizedBox(height: 8),
           pill,
-          const SizedBox(height: 8),
-          Text(
+          DsText.subheadline(
             saleWhen(context, sale.createdAt),
-            style: TextStyle(fontSize: 15, color: colors.textSecondary),
+            color: ds.color.globalForegroundSecondary,
           ),
         ],
       ),
@@ -193,46 +125,21 @@ class SaleDetailHero extends StatelessWidget {
   }
 }
 
-/// Info / error banner above the cards (HTML .bn).
+/// Info / error banner above the cards.
 class SaleBanner extends StatelessWidget {
   final String text;
   final bool bad;
-  final IconData icon;
 
-  const SaleBanner({
-    super.key,
-    required this.text,
-    this.bad = false,
-    required this.icon,
-  });
+  const SaleBanner({super.key, required this.text, this.bad = false});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final fg = bad ? colors.danger : colors.textSecondary;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: BoxDecoration(
-        color: bad ? colors.dangerContainer : colors.surfaceSoft,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: 20, color: fg),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(fontSize: 15, height: 20 / 15, color: fg),
-            ),
-          ),
-        ],
-      ),
+    final ds = context.ds;
+    return Padding(
+      padding: EdgeInsets.only(bottom: ds.space.sm),
+      child: bad
+          ? DsInlineAlert.negative(message: text)
+          : DsInlineAlert.info(message: text),
     );
   }
 }
@@ -245,7 +152,7 @@ class SaleItemsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
 
     final rows = <Widget>[];
@@ -255,75 +162,45 @@ class SaleItemsCard extends StatelessWidget {
           : line.productName.trim();
       final qtyPrice =
           '${String.fromCharCode(0x202A)}${saleQty(line.quantity)} × ${saleNumber(line.unitPrice)}${String.fromCharCode(0x202C)}';
+      final returned = line.returnedQuantity > 0
+          ? ' · ${tr.shLineReturned(saleQty(line.returnedQuantity))}'
+          : '';
       rows.add(
-        ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 58),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDims.s4,
-              vertical: 8,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 1),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(text: qtyPrice),
-                            if (line.returnedQuantity > 0) ...[
-                              const TextSpan(text: ' · '),
-                              TextSpan(
-                                text: tr.shLineReturned(
-                                  saleQty(line.returnedQuantity),
-                                ),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.danger,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        style: TextStyle(fontSize: 13, color: colors.textHint),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppDims.s3),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    saleNumber(line.subtotal),
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textPrimary,
-                      fontFeatures: AppTextStyles.tabularFigures,
+        DsFormRow(
+          minHeight: 58,
+          child: Row(
+            spacing: ds.space.sm,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DsText.callout(
+                      name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
+                    DsText.footnote(
+                      '$qtyPrice$returned',
+                      color: line.returnedQuantity > 0
+                          ? ds.color.systemNegativeForegroundPrimary
+                          : ds.color.globalForegroundTertiary,
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              DsAmount(
+                value: saleNumber(line.subtotal),
+                size: DsAmountSize.body,
+                singleLine: true,
+              ),
+            ],
           ),
         ),
       );
     }
 
-    return AppFormGroup(children: rows);
+    return DsFormGroup(children: rows);
   }
 }
 
@@ -348,7 +225,7 @@ class SaleTotalsCard extends StatelessWidget {
           : (sale.taxRate > 0 ? '${tr.shTax} $rate%' : tr.shTax);
     }
 
-    return AppFormGroup(
+    return DsFormGroup(
       children: [
         SaleKvRow(
           label: tr.shSubtotal,
@@ -402,81 +279,51 @@ class SaleRefundsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return AppFormGroup(
+    final ds = context.ds;
+    final tr = context.tr;
+    return DsFormGroup(
       children: [
         for (final r in sale.refunds)
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 46),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          r.reference,
-                          style: TextStyle(
-                            fontSize: 17,
-                            color: colors.textPrimary,
-                            fontFeatures: AppTextStyles.tabularFigures,
+          DsFormRow(
+            minHeight: 46,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  spacing: ds.space.sm,
+                  children: [
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: DsText.body(r.reference),
+                    ),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: DsText.body(
+                            '−${saleMoney(context, r.total)}  ${saleTime(r.createdAt)}',
+                            color: r.isRejected
+                                ? ds.color.globalForegroundTertiary
+                                : ds.color.systemNegativeForegroundPrimary,
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: AppDims.s3),
-                      Expanded(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: '−${saleMoney(context, r.total)}',
-                                    style: TextStyle(
-                                      color: colors.danger,
-                                      decoration: r.isRejected
-                                          ? TextDecoration.lineThrough
-                                          : null,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text: '  ${saleTime(r.createdAt)}',
-                                    style: TextStyle(color: colors.textHint),
-                                  ),
-                                ],
-                              ),
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontFeatures: AppTextStyles.tabularFigures,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (r.isPending || r.isRejected)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppDims.s2),
-                      child: Text(
-                        r.isRejected
-                            ? '${context.tr.shRefundRejected}'
-                                  '${(r.errorMessage ?? '').isEmpty ? '' : ': ${r.errorMessage}'}'
-                            : context.tr.shRefundPending,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: r.isRejected ? colors.danger : colors.textHint,
                         ),
                       ),
                     ),
-                ],
-              ),
+                  ],
+                ),
+                if (r.isPending || r.isRejected)
+                  DsText.footnote(
+                    r.isRejected
+                        ? '${tr.shRefundRejected}'
+                              '${(r.errorMessage ?? '').isEmpty ? '' : ': ${r.errorMessage}'}'
+                        : tr.shRefundPending,
+                    color: r.isRejected
+                        ? ds.color.systemNegativeForegroundPrimary
+                        : ds.color.globalForegroundTertiary,
+                  ),
+              ],
             ),
           ),
       ],

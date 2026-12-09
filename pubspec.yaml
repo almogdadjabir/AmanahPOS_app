@@ -15,6 +15,10 @@ dependencies:
 
   cupertino_icons: ^1.0.8
 
+  # Design system (Amana)
+  amana_design_system:
+    path: packages/amana_design_system
+
   # State management
   flutter_bloc: ^9.1.1
   equatable: ^2.0.5
@@ -111,15 +115,6 @@ flutter:
           weight: 400
         - asset: assets/fonts/Selawik-Bold.ttf
           weight: 700
-    - family: Phosphor
-      fonts:
-        - asset: assets/fonts/phosphor/Phosphor-Regular.ttf
-    - family: PhosphorFill
-      fonts:
-        - asset: assets/fonts/phosphor/Phosphor-Fill.ttf
-    - family: PhosphorBold
-      fonts:
-        - asset: assets/fonts/phosphor/Phosphor-Bold.ttf
     - family: IBMPlexSansArabic
       fonts:
         - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf

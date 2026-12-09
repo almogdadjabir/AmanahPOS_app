@@ -11167,6 +11167,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open'**
   String get nfOpen;
+
+  /// No description provided for @imgNewImageSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'New image selected'**
+  String get imgNewImageSelected;
+
+  /// No description provided for @imgCurrentImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Current image'**
+  String get imgCurrentImage;
+
+  /// No description provided for @imgChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get imgChange;
+
+  /// No description provided for @imgRemoveImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove image'**
+  String get imgRemoveImage;
+
+  /// No description provided for @imgChooseFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get imgChooseFromGallery;
+
+  /// No description provided for @imgTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get imgTakePhoto;
+
+  /// No description provided for @imgCameraPermissionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission is required to take a photo.'**
+  String get imgCameraPermissionRequired;
+
+  /// No description provided for @imgPhotoPermissionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo permission is required to choose an image.'**
+  String get imgPhotoPermissionRequired;
+
+  /// No description provided for @imgCameraAccessNeededTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera Access Needed'**
+  String get imgCameraAccessNeededTitle;
+
+  /// No description provided for @imgPhotoAccessNeededTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo Access Needed'**
+  String get imgPhotoAccessNeededTitle;
+
+  /// No description provided for @imgCameraAccessNeededMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enable camera access in Settings so you can take product and category photos.'**
+  String get imgCameraAccessNeededMessage;
+
+  /// No description provided for @imgPhotoAccessNeededMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enable photo access in Settings so you can upload product and category images.'**
+  String get imgPhotoAccessNeededMessage;
+
+  /// No description provided for @imgPickerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open image picker. Please try again.'**
+  String get imgPickerFailed;
+
+  /// No description provided for @scanTorch.
+  ///
+  /// In en, this message translates to:
+  /// **'Torch'**
+  String get scanTorch;
+
+  /// No description provided for @scanPermissionNeededTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission needed'**
+  String get scanPermissionNeededTitle;
+
+  /// No description provided for @scanPermissionNeededMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please allow camera permission to scan product barcodes.'**
+  String get scanPermissionNeededMessage;
+
+  /// No description provided for @scanAllowCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Camera'**
+  String get scanAllowCamera;
+
+  /// No description provided for @scanPermissionDisabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission disabled'**
+  String get scanPermissionDisabledTitle;
+
+  /// No description provided for @scanPermissionDisabledMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings and enable camera permission for AmanaPOS.'**
+  String get scanPermissionDisabledMessage;
+
+  /// No description provided for @scanRestrictedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera restricted'**
+  String get scanRestrictedTitle;
+
+  /// No description provided for @scanRestrictedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is restricted on this device.'**
+  String get scanRestrictedMessage;
+
+  /// No description provided for @scanPlaceBarcodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Place the barcode inside the frame'**
+  String get scanPlaceBarcodeHint;
 }
 
 class _AppLocalizationsDelegate

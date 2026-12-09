@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
 import 'package:amana_pos/config/constants.dart';
@@ -8,12 +9,10 @@ import 'package:amana_pos/features/login/presentation/login_error_text.dart';
 import 'package:amana_pos/features/login/presentation/widgets/login_form.dart';
 import 'package:amana_pos/features/login/presentation/widgets/revoked_pending_notice.dart';
 import 'package:amana_pos/features/pin/data/pin_vault_service.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/utilities/utils.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -33,10 +32,8 @@ class _LoginScreenState extends State<LoginScreen> {
       listenWhen: (prev, curr) =>
           prev.status != curr.status || prev.loginStatus != curr.loginStatus,
       listener: _handleLoginState,
-      child: Scaffold(
-        backgroundColor: context.appColors.background,
-        resizeToAvoidBottomInset: true,
-        body: const Column(
+      child: const DsScreen(
+        child: Column(
           children: [
             RevokedPendingNotice(),
             Expanded(child: LoginForm()),

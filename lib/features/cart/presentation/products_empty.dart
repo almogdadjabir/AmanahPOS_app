@@ -1,7 +1,6 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/common/widgets/empty_view.dart';
-import 'package:flutter/material.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:flutter/widgets.dart';
 
 class ProductsEmpty extends StatelessWidget {
   const ProductsEmpty({super.key, required this.query});
@@ -11,10 +10,10 @@ class ProductsEmpty extends StatelessWidget {
   Widget build(BuildContext context) {
     final trimmed = query.trim();
 
-    return AppEmptyView(
+    return DsEmptyView(
       icon: PhosphorIconsRegular.magnifyingGlass,
       title: context.tr.noProductsFound,
-      subtitle: trimmed.isEmpty
+      message: trimmed.isEmpty
           ? context.tr.tryAnotherCategoryOrAddProducts
           : context.tr.nothingMatchesQuery(trimmed),
     );

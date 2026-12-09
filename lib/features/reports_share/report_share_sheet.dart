@@ -1,18 +1,16 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/offline/offline_db.dart';
 import 'package:amana_pos/features/receipt/services/receipt_export.dart';
 import 'package:amana_pos/features/reports_share/report_share_doc.dart';
 import 'package:amana_pos/features/reports_share/report_share_page.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_group.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/app_sheet_list.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Writes and shares one file (the real one is [shareExportFile]).
 typedef ShareFileFn =
@@ -76,13 +74,9 @@ Future<void> showReportShareSheet(
   required ReportShareDoc doc,
   ShareFileFn shareFile = shareExportFile,
 }) {
-  return showAppSheet<void>(
+  return showAdaptivePanel<void>(
     context,
-    builder: (ctx) => AppSheet(
-      title: ctx.tr.rsTitle,
-      keyboardSafe: false,
-      child: ReportShareView(doc: doc, shareFile: shareFile),
-    ),
+    builder: (ctx) => ReportShareView(doc: doc, shareFile: shareFile),
   );
 }
 
@@ -167,24 +161,41 @@ class _ReportShareViewState extends State<ReportShareView> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
+    final ds = context.ds;
     return ValueListenableBuilder<bool>(
       valueListenable: _busy,
-      builder: (context, busy, _) => AppSheetList(
-        dividerIndent: AppSheetList.iconIndent,
-        children: [
-          AppSheetRow(
-            title: tr.rcShareImage,
-            icon: PhosphorIconsRegular.export,
-            tint: AppTint.success,
-            onTap: busy ? null : _image,
-          ),
-          AppSheetRow(
-            title: tr.rcSharePdf,
-            icon: PhosphorIconsRegular.export,
-            tint: AppTint.neutral,
-            onTap: busy ? null : _pdf,
-          ),
-        ],
+      builder: (context, busy, _) => Padding(
+        padding: EdgeInsets.all(ds.space.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.sm,
+          children: [
+            DsText.headline(tr.rsTitle, align: TextAlign.center),
+            DsList(
+              hasDivider: true,
+              spacing: DsSpace.zero,
+              children: [
+                DsListItem(
+                  onTap: busy ? null : _image,
+                  state: busy
+                      ? DsListItemState.disabled
+                      : DsListItemState.normal,
+                  leading: DsListLeading.glyph(PhosphorIconsRegular.export),
+                  child: DsListText.oneLine(tr.rcShareImage),
+                ),
+                DsListItem(
+                  onTap: busy ? null : _pdf,
+                  state: busy
+                      ? DsListItemState.disabled
+                      : DsListItemState.normal,
+                  leading: DsListLeading.glyph(PhosphorIconsRegular.export),
+                  child: DsListText.oneLine(tr.rcSharePdf),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

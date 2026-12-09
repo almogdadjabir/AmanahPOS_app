@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
@@ -8,11 +9,34 @@ import 'app_theme_colors.dart';
 abstract final class AppTheme {
   AppTheme._();
 
-  static ThemeData get light =>
-      _buildTheme(brightness: Brightness.light, colors: _lightColors);
+  /// Adds the design-system theme extension so `context.ds` works next to the
+  /// legacy colours while screens are converted.
+  static ThemeData withDs(
+    ThemeData base, {
+    required bool isDark,
+    required bool isBigFont,
+  }) {
+    final dsTheme = DsTheme(
+      mode: isDark ? DsThemeMode.dark : DsThemeMode.light,
+      scale: isBigFont ? DsTypeScale.large : DsTypeScale.regular,
+    );
+    final extensions = base.extensions.values
+        .where((e) => e is! DsTheme)
+        .followedBy([dsTheme]);
+    return base.copyWith(extensions: extensions);
+  }
 
-  static ThemeData get dark =>
-      _buildTheme(brightness: Brightness.dark, colors: _darkColors);
+  static ThemeData get light => withDs(
+    _buildTheme(brightness: Brightness.light, colors: _lightColors),
+    isDark: false,
+    isBigFont: false,
+  );
+
+  static ThemeData get dark => withDs(
+    _buildTheme(brightness: Brightness.dark, colors: _darkColors),
+    isDark: true,
+    isBigFont: false,
+  );
 
   static const AppThemeColors _lightColors = AppThemeColors(
     background: AppColors.lightBackground,

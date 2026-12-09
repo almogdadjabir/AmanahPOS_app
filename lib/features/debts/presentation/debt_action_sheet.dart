@@ -1,16 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/shifts/domain/cash_expectation.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_segmented.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../domain/debt_service.dart';
 
@@ -32,7 +26,7 @@ Future<void> showDebtActionSheet(
   required DebtSheetMode mode,
   required String customerId,
   required BigInt balance,
-}) => showAppSheet<void>(
+}) => showDsSheet<void>(
   context,
   builder: (_) => DebtActionSheet(
     service: service,
@@ -152,70 +146,35 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final typed = _typed;
     final over = typed != null && typed > widget.balance;
 
-    String? line;
-    Color? fg;
-    Color? bg;
+    Widget? banner;
     if (_error != null) {
-      line = _error;
-      fg = colors.danger;
-      bg = colors.dangerContainer;
+      banner = DsInlineAlert.negative(message: _error!);
     } else if (over) {
-      line = tr.dtOverBalance(shiftMoney(widget.balance));
-      fg = colors.danger;
-      bg = colors.dangerContainer;
+      banner = DsInlineAlert.negative(
+        message: tr.dtOverBalance(shiftMoney(widget.balance)),
+      );
     } else if (_valid) {
       final left = widget.balance - typed!;
-      line = left == BigInt.zero
-          ? tr.dtAfterZero
-          : tr.dtAfterLeft(shiftMoney(left));
-      fg = left == BigInt.zero ? colors.success : colors.info;
-      bg = left == BigInt.zero ? colors.successContainer : colors.infoContainer;
+      final zero = left == BigInt.zero;
+      banner = zero
+          ? DsInlineAlert.positive(message: tr.dtAfterZero)
+          : DsInlineAlert.info(message: tr.dtAfterLeft(shiftMoney(left)));
     }
 
-    Widget chip(String label, BigInt value) {
-      final on = typed == value;
-      return Pressable(
-        onTap: () => _set(value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDims.s3,
-            vertical: AppDims.s2,
-          ),
-          decoration: BoxDecoration(
-            color: on ? colors.cashTint : colors.surfaceSoft,
-            borderRadius: AppDims.borderPill,
-          ),
-          child: Text(
-            label,
-            textDirection: TextDirection.ltr,
-            style: text.labelLarge!.copyWith(
-              color: on ? colors.cashInk : colors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      );
-    }
-
-    return AppSheet(
+    return DsOverlay(
       title: _receive ? tr.dtReceive : tr.dtWriteOff,
-      leadingAction: AppSheetAction(
+      leading: DsButton.ghost(
         label: tr.cancel,
-        onTap: _saving ? null : () => Navigator.of(context).pop(),
+        onPressed: () {
+          if (!_saving) Navigator.of(context).pop();
+        },
       ),
-      footer: Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-          AppDims.s4,
-          AppDims.s2,
-          AppDims.s4,
-          AppDims.s4,
-        ),
-        child: AppButton.wide(
+      actions: [
+        DsButton.primary(
           label: _valid
               ? (_receive
                     ? tr.dtBtnReceive(shiftMoney(typed!))
@@ -224,85 +183,58 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
           isLoading: _saving,
           onPressed: _valid && !_saving ? _submit : null,
         ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AppFormGroup(
-              children: [
-                AppFormRow(
-                  label: tr.dtAmount,
-                  child: AppRowTextField(
-                    controller: _amount,
-                    hint: '0.00',
-                    numeric: true,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    onChanged: (_) => setState(() => _error = null),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ds.space.sm,
+        children: [
+          DsFormGroup(
+            children: [
+              DsFormRow(
+                label: tr.dtAmount,
+                child: DsRowTextField(
+                  controller: _amount,
+                  hint: '0.00',
+                  isNumeric: true,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                ),
-                if (!_receive)
-                  AppFormRow(
-                    label: tr.dtNote,
-                    child: AppRowTextField(
-                      controller: _note,
-                      hint: tr.dtNoteHint,
-                    ),
-                  ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppDims.s3),
-              child: Row(
-                children: [
-                  chip(tr.dtFull(shiftMoney(widget.balance)), widget.balance),
-                  if (_half != widget.balance) ...[
-                    const SizedBox(width: AppDims.s2),
-                    chip(tr.dtHalf(shiftMoney(_half)), _half),
-                  ],
-                ],
-              ),
-            ),
-            if (_receive)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppDims.s3),
-                child: AppSegmented<String>(
-                  selected: _method,
-                  onChanged: (v) => setState(() => _method = v),
-                  segments: [
-                    AppSegment(value: 'cash', label: tr.cash),
-                    AppSegment(value: 'bankak', label: tr.bankak),
-                  ],
+                  onChanged: (_) => setState(() => _error = null),
                 ),
               ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 34),
-              child: line == null
-                  ? const SizedBox.shrink()
-                  : Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppDims.s3,
-                        vertical: AppDims.s2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: bg,
-                        borderRadius: BorderRadius.circular(AppDims.s3),
-                      ),
-                      child: Text(
-                        line,
-                        style: text.bodyMedium!.copyWith(
-                          color: fg,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+              if (!_receive)
+                DsFormRow(
+                  label: tr.dtNote,
+                  child: DsRowTextField(controller: _note, hint: tr.dtNoteHint),
+                ),
+            ],
+          ),
+          Wrap(
+            spacing: ds.space.xs,
+            children: [
+              DsChip.common(
+                tr.dtFull(shiftMoney(widget.balance)),
+                selected: typed == widget.balance,
+                onTap: () => _set(widget.balance),
+              ),
+              if (_half != widget.balance)
+                DsChip.common(
+                  tr.dtHalf(shiftMoney(_half)),
+                  selected: typed == _half,
+                  onTap: () => _set(_half),
+                ),
+            ],
+          ),
+          if (_receive)
+            DsSegmentedControl(
+              segments: [DsSegment(tr.cash), DsSegment(tr.bankak)],
+              selectedIndex: _method == 'cash' ? 0 : 1,
+              onChanged: (i) =>
+                  setState(() => _method = i == 0 ? 'cash' : 'bankak'),
             ),
-          ],
-        ),
+          ?banner,
+        ],
       ),
     );
   }

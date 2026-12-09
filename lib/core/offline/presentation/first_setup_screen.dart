@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/offline/presentation/bloc/offline_status_bloc.dart';
@@ -5,13 +6,9 @@ import 'package:amana_pos/core/offline/presentation/widgets/offline_hero.dart';
 import 'package:amana_pos/core/sync/bootstrap/bootstrapper.dart';
 import 'package:amana_pos/core/sync/sync_engine.dart' show SyncBlockReason;
 import 'package:amana_pos/l10n/app_localizations.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_group.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_pos/utilities/global_snackbar.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Blocking first-setup host (spec 2026-11-16 phase 2, section 5). Shown by
@@ -20,6 +17,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// dialog-on-root-navigator slot the legacy "preparing offline" screen used.
 class FirstSetupScreen {
   static bool isShowing = false;
+  static const Duration _fade = Duration(milliseconds: 360);
 
   static Future<void> show(BuildContext context) async {
     if (isShowing) return;
@@ -30,13 +28,13 @@ class FirstSetupScreen {
       barrierDismissible: false,
       barrierLabel: context.tr.fsTitle,
       useRootNavigator: true,
-      transitionDuration: AppDims.slow,
+      transitionDuration: _fade,
       pageBuilder: (_, _, _) => BlocProvider.value(
         value: getIt<OfflineStatusBloc>(),
         child: const FirstSetupBody(),
       ),
       transitionBuilder: (_, animation, _, child) => FadeTransition(
-        opacity: CurvedAnimation(parent: animation, curve: AppDims.ease),
+        opacity: CurvedAnimation(parent: animation, curve: DsMotion.fade),
         child: child,
       ),
     );
@@ -78,9 +76,7 @@ class FirstSetupBody extends StatelessWidget {
             (p.authStatus != c.authStatus ||
                 p.responseError != c.responseError),
         listener: (context, state) {
-          ScaffoldMessenger.maybeOf(context)
-            ?..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text(state.responseError!)));
+          GlobalSnackBar.showError(message: state.responseError!);
         },
         child: BlocBuilder<OfflineStatusBloc, OfflineStatusState>(
           buildWhen: (p, c) => p.setupStatus != c.setupStatus,
@@ -175,8 +171,7 @@ class FirstSetupView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final tr = context.tr;
 
     final subtitle = switch (status.phase) {
@@ -186,117 +181,102 @@ class FirstSetupView extends StatelessWidget {
       _ => tr.fsSubRequired,
     };
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppDims.s4,
-            AppDims.s6,
-            AppDims.s4,
-            AppDims.s6,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(child: _Header(phase: status.phase)),
-              const SizedBox(height: AppDims.s5),
-              Text(
-                status.phase == FirstSetupPhase.done
-                    ? tr.fsDoneTitle
-                    : tr.fsTitle,
-                textAlign: TextAlign.center,
-                style: text.titleLarge!.copyWith(color: colors.textPrimary),
-              ),
-              const SizedBox(height: AppDims.s2),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: text.bodyMedium!.copyWith(
-                  color: colors.textSecondary,
-                  height: 1.4,
-                ),
-              ),
-              if (status.phase == FirstSetupPhase.blockedOffline)
-                _Notice(
-                  icon: PhosphorIconsRegular.wifiSlash,
-                  danger: false,
-                  title: tr.fsOfflineTitle,
-                  body: tr.fsOfflineBody,
-                ),
-              if (status.phase == FirstSetupPhase.blockedServer)
-                _Notice(
-                  icon: PhosphorIconsRegular.warningCircle,
-                  danger: true,
-                  title: tr.fsServerTitle,
-                  body: tr.fsServerBody,
-                ),
-              if (status.phase == FirstSetupPhase.blockedAccount)
-                _accountNotice(tr, status.blockReason),
-              const SizedBox(height: AppDims.s5),
-              if (status.isRunning && status.count > 0) ...[
-                ClipRRect(
-                  borderRadius: AppDims.borderPill,
-                  child: LinearProgressIndicator(
-                    value: (status.index / status.count).clamp(0.0, 1.0),
-                    minHeight: 6,
-                    color: colors.primary,
-                    backgroundColor: colors.chartTrack,
-                  ),
-                ),
-                const SizedBox(height: AppDims.s4),
-              ],
-              AppGroup(
-                children: [
-                  for (final (i, step) in FirstSetupStep.values.indexed)
-                    _StepRow(
-                      index: i,
-                      step: step,
-                      state: _stepState(step),
-                      detail: _stepState(step) == _StepState.current
-                          ? '${tr.fsStepOf(status.index + 1, status.count)}'
-                                ' · ${tr.fsRowsSaved(status.rowsApplied)}'
-                          : null,
+    return DsPage.tab(
+      title: tr.fsTitle,
+      dock: DsDock(
+        hasDivider: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: ds.space.xs,
+          children: [
+            if (_canRetry)
+              status.phase == FirstSetupPhase.required
+                  ? DsButton.secondary(
+                      key: retryKey,
+                      label: tr.fsRetry,
+                      icon: PhosphorIconsRegular.arrowsClockwise,
+                      onPressed: onRetry,
+                    )
+                  : DsButton.primary(
+                      key: retryKey,
+                      label: tr.fsRetry,
+                      icon: PhosphorIconsRegular.arrowsClockwise,
+                      onPressed: onRetry,
                     ),
-                ],
+            if (status.blocksApp)
+              DsButton.ghost(
+                key: signOutKey,
+                label: tr.fsSignOut,
+                onPressed: onSignOut,
               ),
-              const SizedBox(height: AppDims.s5),
-              if (_canRetry) ...[
-                AppButton.wide(
-                  key: retryKey,
-                  label: tr.fsRetry,
-                  onPressed: onRetry,
-                  variant: status.phase == FirstSetupPhase.required
-                      ? AppButtonVariant.secondary
-                      : AppButtonVariant.primary,
-                  prefixIcon: const Icon(
-                    PhosphorIconsRegular.arrowsClockwise,
-                    size: 18,
-                  ),
+          ],
+        ),
+      ),
+      bodyBuilder: (context, controller) => ListView(
+        controller: controller,
+        padding: EdgeInsets.fromLTRB(
+          ds.space.md,
+          MediaQuery.paddingOf(context).top + ds.space.md,
+          ds.space.md,
+          ds.space.md,
+        ),
+        children: [
+          Center(child: _Header(phase: status.phase)),
+          DsGap.v(ds.space.xl),
+          DsText.title2(
+            status.phase == FirstSetupPhase.done ? tr.fsDoneTitle : tr.fsTitle,
+            align: TextAlign.center,
+          ),
+          DsGap.v(ds.space.xs),
+          DsText.callout(
+            subtitle,
+            align: TextAlign.center,
+            color: ds.color.globalForegroundSecondary,
+          ),
+          if (status.phase == FirstSetupPhase.blockedOffline)
+            _Notice(
+              isDanger: false,
+              title: tr.fsOfflineTitle,
+              body: tr.fsOfflineBody,
+            ),
+          if (status.phase == FirstSetupPhase.blockedServer)
+            _Notice(
+              isDanger: true,
+              title: tr.fsServerTitle,
+              body: tr.fsServerBody,
+            ),
+          if (status.phase == FirstSetupPhase.blockedAccount)
+            _accountNotice(tr, status.blockReason),
+          DsGap.v(ds.space.xl),
+          if (status.isRunning && status.count > 0) ...[
+            _ProgressBar(value: status.index / status.count),
+            DsGap.v(ds.space.md),
+          ],
+          DsList(
+            hasBackground: true,
+            hasDivider: true,
+            children: [
+              for (final (i, step) in FirstSetupStep.values.indexed)
+                _StepRow(
+                  index: i,
+                  step: step,
+                  state: _stepState(step),
+                  detail: _stepState(step) == _StepState.current
+                      ? '${tr.fsStepOf(status.index + 1, status.count)}'
+                            ' · ${tr.fsRowsSaved(status.rowsApplied)}'
+                      : null,
                 ),
-                const SizedBox(height: AppDims.s4),
-              ],
-              if (status.phase != FirstSetupPhase.done)
-                Text(
-                  tr.fsResumeNote,
-                  textAlign: TextAlign.center,
-                  style: text.bodySmall!.copyWith(color: colors.textHint),
-                ),
-              if (status.blocksApp) ...[
-                const SizedBox(height: AppDims.s2),
-                Center(
-                  child: AppButton(
-                    key: signOutKey,
-                    label: tr.fsSignOut,
-                    onPressed: onSignOut,
-                    variant: AppButtonVariant.ghost,
-                    size: AppButtonSize.small,
-                  ),
-                ),
-              ],
             ],
           ),
-        ),
+          if (status.phase != FirstSetupPhase.done) ...[
+            DsGap.v(ds.space.md),
+            DsText.footnote(
+              tr.fsResumeNote,
+              align: TextAlign.center,
+              color: ds.color.globalForegroundTertiary,
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -317,12 +297,7 @@ Widget _accountNotice(AppLocalizations tr, SyncBlockReason? reason) {
     SyncBlockReason.noSession => (tr.fsNoSessionTitle, tr.fsNoSessionBody),
     _ => (tr.fsTokenExpiredTitle, tr.fsTokenExpiredBody),
   };
-  return _Notice(
-    icon: PhosphorIconsRegular.warningCircle,
-    danger: true,
-    title: title,
-    body: body,
-  );
+  return _Notice(isDanger: true, title: title, body: body);
 }
 
 class _Header extends StatelessWidget {
@@ -332,95 +307,72 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final (IconData? icon, Color bg, Color fg) = switch (phase) {
+    final (IconData? icon, DsBeautifulIconTone tone) = switch (phase) {
       FirstSetupPhase.blockedOffline => (
         PhosphorIconsRegular.wifiSlash,
-        colors.warningContainer,
-        colors.warning,
+        DsBeautifulIconTone.warning,
       ),
       FirstSetupPhase.blockedServer || FirstSetupPhase.blockedAccount => (
         PhosphorIconsRegular.warningCircle,
-        colors.dangerContainer,
-        colors.danger,
+        DsBeautifulIconTone.negative,
       ),
       FirstSetupPhase.done => (
         PhosphorIconsRegular.check,
-        colors.successContainer,
-        colors.success,
+        DsBeautifulIconTone.positive,
       ),
-      _ => (null, colors.primaryContainer, colors.primary),
+      _ => (null, DsBeautifulIconTone.brand),
     };
     if (icon == null) return const OfflineHero();
-    return Container(
-      width: 72,
-      height: 72,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Icon(icon, size: 34, color: fg),
-    );
+    return DsBeautifulIcon(icon, tone: tone, size: DsBeautifulIconSize.lg);
   }
 }
 
 class _Notice extends StatelessWidget {
   const _Notice({
-    required this.icon,
-    required this.danger,
+    required this.isDanger,
     required this.title,
     required this.body,
   });
 
-  final IconData icon;
-  final bool danger;
+  final bool isDanger;
   final String title;
   final String body;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-    final fg = danger ? colors.danger : colors.warning;
-    final bg = danger ? colors.dangerContainer : colors.warningContainer;
-
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s4),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: AppDims.borderLg,
-          border: Border.all(color: fg.withValues(alpha: 0.25)),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppDims.s4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 22, color: fg),
-              const SizedBox(width: AppDims.s3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: text.titleSmall!.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      body,
-                      style: text.bodyMedium!.copyWith(
-                        color: colors.textSecondary,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+      padding: EdgeInsets.only(top: context.ds.space.md),
+      child: isDanger
+          ? DsInlineAlert.negative(title: title, message: body)
+          : DsInlineAlert.warning(title: title, message: body),
+    );
+  }
+}
+
+/// Determinate progress track built from tokens (the design system has no
+/// linear progress component yet).
+class _ProgressBar extends StatelessWidget {
+  const _ProgressBar({required this.value});
+
+  final double value;
+
+  static const double _height = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(ds.radius.full),
+      child: Container(
+        height: ds.space(_height),
+        color: ds.brand.brandBackgroundSecondary,
+        alignment: AlignmentDirectional.centerStart,
+        child: FractionallySizedBox(
+          widthFactor: value.clamp(0.0, 1.0),
+          child: ColoredBox(
+            color: ds.brand.brandBackgroundPrimary,
+            child: const SizedBox.expand(),
           ),
         ),
       ),
@@ -443,38 +395,45 @@ class _StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final row = AppGroupRow(
-      title: step.label(context.tr),
-      subtitle: detail,
-      icon: step.icon,
-      showChevron: false,
-      tint: switch (state) {
-        _StepState.done => AppTint.success,
-        _StepState.current => AppTint.brand,
-        _StepState.waiting => AppTint.neutral,
-      },
+    final ds = context.ds;
+    final title = step.label(context.tr);
+
+    // Not a picker: "selected" would read as a row the user chose. The icon
+    // colour and trailing spinner already say which step is running, so
+    // every row keeps the plain, unselected background.
+    final row = DsListItem(
+      leading: DsListLeading.glyph(
+        step.icon,
+        color: switch (state) {
+          _StepState.done => ds.color.systemPositiveForegroundPrimary,
+          _StepState.current => ds.brand.brandForegroundPrimary,
+          _StepState.waiting => ds.color.globalForegroundTertiary,
+        },
+      ),
       trailing: switch (state) {
-        _StepState.done => Icon(
+        _StepState.done => DsIcon(
           PhosphorIconsRegular.check,
           size: 18,
-          color: colors.success,
+          color: ds.color.systemPositiveForegroundPrimary,
         ),
         _StepState.current => SizedBox(
-          width: 16,
-          height: 16,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: colors.primary,
-          ),
+          width: ds.space(16),
+          height: ds.space(16),
+          child: const DsSpinner(),
         ),
         _StepState.waiting => null,
       },
+      child: detail == null
+          ? DsListText.oneLine(title)
+          : DsListText.twoLine(
+              title,
+              twoLineType: DsListTextTwoLineType.labelText,
+              subtitle: detail,
+            ),
     );
     return switch (state) {
-      _StepState.current => ColoredBox(
+      _StepState.current => KeyedSubtree(
         key: const ValueKey('fs-step-current'),
-        color: colors.primaryContainer.withValues(alpha: 0.45),
         child: row,
       ),
       _StepState.done => KeyedSubtree(

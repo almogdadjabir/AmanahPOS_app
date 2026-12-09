@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/core/offline/offline_db.dart';
@@ -11,15 +12,9 @@ import 'package:amana_pos/features/receipt/presentation/receipt_paper.dart';
 import 'package:amana_pos/features/receipt/services/receipt_export.dart';
 import 'package:amana_pos/features/receipt/services/receipt_raster_encoder.dart';
 import 'package:amana_pos/features/sales_history/data/local/local_sales_history.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_group.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/app_sheet_list.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The receipt of one sale: the paper exactly as it prints, and what to do
@@ -47,7 +42,10 @@ class _ReceiptViewState extends State<ReceiptView> {
     final db = getIt<OfflineDb>();
     final sale = await LocalSalesHistory(db: db).byId(widget.saleId);
     if (sale == null) return null;
-    final ctx = await ReceiptContextLoader(db, logos: BusinessLogoStore()).load(sale);
+    final ctx = await ReceiptContextLoader(
+      db,
+      logos: BusinessLogoStore(),
+    ).load(sale);
     final doc = buildReceiptDoc(
       sale,
       business: ctx.business,
@@ -127,42 +125,43 @@ class _ReceiptViewState extends State<ReceiptView> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
+    final ds = context.ds;
     final rtl = Directionality.of(context) == TextDirection.rtl;
 
     return FutureBuilder<(ReceiptDoc, ReceiptSettings)?>(
       future: _load,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
-          return const Padding(
-            padding: EdgeInsets.all(AppDims.s6),
-            child: Center(child: CircularProgressIndicator()),
+          return Padding(
+            padding: EdgeInsets.all(ds.space.xl),
+            child: Center(
+              child: SizedBox(
+                width: ds.space(24),
+                height: ds.space(24),
+                child: const DsSpinner(),
+              ),
+            ),
           );
         }
         final data = snap.data;
         if (data == null) {
           return Padding(
-            padding: const EdgeInsets.all(AppDims.s6),
-            child: Center(child: Text(tr.rcLoadFailed)),
+            padding: EdgeInsets.all(ds.space.xl),
+            child: Center(child: DsText.body(tr.rcLoadFailed)),
           );
         }
         final (doc, settings) = data;
         _settings = settings;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.md,
           children: [
-            if (widget.showPaper) ...[
+            if (widget.showPaper)
               Center(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    border: Border.all(color: colors.border),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x14000000),
-                        blurRadius: 12,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
+                    border: Border.all(color: ds.color.globalBackgroundMuted),
+                    boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
                   ),
                   child: ReceiptPaper(
                     doc: doc,
@@ -172,23 +171,20 @@ class _ReceiptViewState extends State<ReceiptView> {
                   ),
                 ),
               ),
-              const SizedBox(height: AppDims.s5),
-            ],
-            AppSheetList(
-              dividerIndent: AppSheetList.iconIndent,
+            DsList(
+              hasBackground: true,
+              hasDivider: true,
               children: [
                 _PrintRow(onPrint: _busy ? null : () => _print(doc)),
-                AppSheetRow(
-                  title: tr.rcShareImage,
-                  icon: PhosphorIconsRegular.export,
-                  tint: AppTint.success,
+                DsListItem(
+                  leading: DsListLeading.glyph(PhosphorIconsRegular.export),
                   onTap: _busy ? null : () => _shareImage(doc),
+                  child: DsListText.oneLine(tr.rcShareImage),
                 ),
-                AppSheetRow(
-                  title: tr.rcSharePdf,
-                  icon: PhosphorIconsRegular.export,
-                  tint: AppTint.neutral,
+                DsListItem(
+                  leading: DsListLeading.glyph(PhosphorIconsRegular.export),
                   onTap: _busy ? null : () => _sharePdf(doc),
+                  child: DsListText.oneLine(tr.rcSharePdf),
                 ),
               ],
             ),
@@ -206,7 +202,7 @@ class _PrintRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     return BlocConsumer<PrinterBloc, PrinterState>(
       listenWhen: (a, b) => a.status != b.status,
       listener: (context, state) {
@@ -229,31 +225,31 @@ class _PrintRow extends StatelessWidget {
       },
       builder: (context, state) {
         if (!state.hasSavedPrinter) {
-          return AppSheetRow(
-            title: context.tr.printerSetUp,
-            icon: PhosphorIconsRegular.printer,
-            tint: AppTint.neutral,
+          return DsListItem(
+            leading: DsListLeading.glyph(PhosphorIconsRegular.printer),
             onTap: () => Navigator.of(
               context,
             ).pushNamed(RouteStrings.printerSettingsScreen),
+            child: DsListText.oneLine(context.tr.printerSetUp),
           );
         }
         final isBusy = state.status.isBusy;
-        return AppSheetRow(
-          title: isBusy ? state.status.label(context) : context.tr.rcPrint,
-          icon: PhosphorIconsRegular.printer,
-          tint: AppTint.brand,
+        return DsListItem(
+          leading: DsListLeading.glyph(
+            PhosphorIconsRegular.printer,
+            color: ds.brand.brandForegroundPrimary,
+          ),
           trailing: isBusy
               ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: colors.primary,
-                  ),
+                  width: ds.space(16),
+                  height: ds.space(16),
+                  child: const DsSpinner(),
                 )
               : null,
           onTap: isBusy ? null : onPrint,
+          child: DsListText.oneLine(
+            isBusy ? state.status.label(context) : context.tr.rcPrint,
+          ),
         );
       },
     );
@@ -262,13 +258,19 @@ class _PrintRow extends StatelessWidget {
 
 /// Opens the receipt of [saleId] in a sheet (sale detail, history).
 Future<void> showReceiptSheet(BuildContext context, String saleId) {
-  return showAppSheet<void>(
+  return showDsSheet<void>(
     context,
-    builder: (ctx) => AppSheet(
-      title: ctx.tr.receipt,
-      maxHeightFactor: 0.94,
-      keyboardSafe: false,
-      child: ReceiptView(saleId: saleId),
+    builder: (ctx) => ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(ctx).height * 0.94,
+      ),
+      child: DsOverlay(
+        title: ctx.tr.receipt,
+        child: SingleChildScrollView(
+          padding: EdgeInsetsDirectional.symmetric(horizontal: ctx.ds.space.md),
+          child: ReceiptView(saleId: saleId),
+        ),
+      ),
     ),
   );
 }

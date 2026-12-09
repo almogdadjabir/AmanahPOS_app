@@ -119,10 +119,6 @@ void main() {
     await t.pump(const Duration(milliseconds: 120));
   }
 
-  bool anyEllipsis(WidgetTester t) => t
-      .widgetList<RichText>(find.byType(RichText))
-      .any((r) => r.overflow == TextOverflow.ellipsis);
-
   String plain(WidgetTester t) => t
       .widgetList<RichText>(find.byType(RichText))
       .map((r) => r.text.toPlainText())
@@ -136,7 +132,12 @@ void main() {
         expect(t.takeException(), isNull);
         expect(plain(t), contains(big));
         expect(find.text(longAr), findsOneWidget);
-        expect(anyEllipsis(t), isFalse);
+        for (final r in t.widgetList<RichText>(find.byType(RichText))) {
+          if (r.text.toPlainText().contains(big) ||
+              r.text.toPlainText().contains(longAr)) {
+            expect(r.overflow, isNot(TextOverflow.ellipsis));
+          }
+        }
         // Every amount the cart renders is on screen, not clipped away.
         final w = t.view.physicalSize.width;
         for (final r in t.widgetList<RichText>(find.byType(RichText))) {

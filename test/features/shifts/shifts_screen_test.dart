@@ -7,8 +7,8 @@ import 'package:amana_pos/features/shifts/domain/shift_service.dart';
 import 'package:amana_pos/features/shifts/presentation/shifts_cubit.dart';
 import 'package:amana_pos/features/shifts/presentation/shifts_screen.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/theme/app_theme.dart';
-import 'package:amana_pos/widgets/app_button.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -34,6 +34,9 @@ void main() {
     String role = 'owner',
     Locale locale = const Locale('en'),
   }) async {
+    t.view.physicalSize = const Size(800, 2200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
     await t.runAsync(() async {
       f = await SaleFixture.on(await openTestDb());
       await f.db.insert('synced_entities', {
@@ -129,8 +132,8 @@ void main() {
     await _settle(t);
     expect(find.text('Cash that should be in the drawer'), findsOneWidget);
     expect(find.text('500.00'), findsWidgets);
-    expect(find.widgetWithText(AppButton, 'Pay in'), findsOneWidget);
-    expect(find.widgetWithText(AppButton, 'Pay out'), findsOneWidget);
+    expect(find.widgetWithText(DsButton, 'Pay in'), findsOneWidget);
+    expect(find.widgetWithText(DsButton, 'Pay out'), findsOneWidget);
     expect(find.text('Close shift'), findsOneWidget);
   });
 
@@ -142,7 +145,7 @@ void main() {
     await _settle(t);
     expect(find.text('Current shift'), findsOneWidget);
     expect(find.text('Cash that should be in the drawer'), findsNothing);
-    expect(find.widgetWithText(AppButton, 'Pay in'), findsNothing);
+    expect(find.widgetWithText(DsButton, 'Pay in'), findsNothing);
     expect(find.text('Close shift'), findsOneWidget);
   });
 

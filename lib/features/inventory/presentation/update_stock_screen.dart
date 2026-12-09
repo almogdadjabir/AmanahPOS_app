@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
@@ -11,19 +12,10 @@ import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart'
 import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
 import 'package:amana_pos/features/users/data/models/movement_type.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/app_segmented.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show showDatePicker;
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
@@ -249,11 +241,10 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
 
     final picked = await showAdaptivePanel<String>(
       context,
-      showDragHandle: false,
-      builder: (sheetContext) => AppSheet(
+      builder: (sheetContext) => _ShopPicker(
         title: target ? sheetContext.tr.usTo : sheetContext.tr.shop,
-        maxHeightFactor: 0.7,
-        child: _ShopList(shops: _shops, selectedId: selected),
+        shops: _shops,
+        selectedId: selected,
       ),
     );
     if (picked == null || !mounted) return;
@@ -410,93 +401,59 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final tr = context.tr;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return BlocListener<InventoryBloc, InventoryState>(
       listenWhen: (p, c) => p.submitStatus != c.submitStatus,
       listener: _onInventory,
-      child: Scaffold(
-        backgroundColor: colors.background,
-        body: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: () => FocusScope.of(context).unfocus(),
-          child: Column(
-            children: [
-              Expanded(
-                child: AppNavBarOverlay(
-                  navBar: _TopBar(title: tr.pcUpdateStock),
-                  child: NavBarScrollInset(
-                    child: BlocBuilder<InventoryBloc, InventoryState>(
-                      buildWhen: (p, c) =>
-                          p.stockList != c.stockList || p.status != c.status,
-                      builder: (context, state) => _content(context, state),
-                    ),
-                  ),
-                ),
-              ),
-              BlocBuilder<InventoryBloc, InventoryState>(
-                builder: (context, state) {
-                  final eval = _evaluate(state);
-                  final q = _qty ?? 0;
-                  final qtyText = formatQty(q);
-                  final label = switch (_mode) {
-                    UpdateStockMode.add => tr.usSaveAdd(qtyText),
-                    UpdateStockMode.remove => tr.usSaveRemove(qtyText),
-                    UpdateStockMode.count => tr.usSaveCount(qtyText),
-                    UpdateStockMode.move => tr.usSaveMove(qtyText),
-                  };
-                  final loading =
-                      _submitting ||
-                      state.submitStatus == InventorySubmitStatus.loading;
+      child: DsPage.pushed(
+        title: tr.pcUpdateStock,
+        dock: BlocBuilder<InventoryBloc, InventoryState>(
+          builder: (context, state) {
+            final eval = _evaluate(state);
+            final qtyText = formatQty(_qty ?? 0);
+            final label = switch (_mode) {
+              UpdateStockMode.add => tr.usSaveAdd(qtyText),
+              UpdateStockMode.remove => tr.usSaveRemove(qtyText),
+              UpdateStockMode.count => tr.usSaveCount(qtyText),
+              UpdateStockMode.move => tr.usSaveMove(qtyText),
+            };
+            final loading =
+                _submitting ||
+                state.submitStatus == InventorySubmitStatus.loading;
 
-                  return Container(
-                    padding: EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      10,
-                      AppDims.s4,
-                      keyboard
-                          ? 10
-                          : MediaQuery.viewPaddingOf(context).bottom + 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.background.withValues(alpha: 0.92),
-                      border: Border(
-                        top: BorderSide(color: colors.border, width: 0.5),
-                      ),
-                    ),
-                    child: AppButton.wide(
-                      label: label,
-                      isLoading: loading,
-                      onPressed: eval.valid && !loading ? _submit : null,
-                    ),
-                  );
-                },
+            return DsDock(
+              child: DsButton.primary(
+                label: label,
+                isLoading: loading,
+                onPressed: eval.valid && !loading ? _submit : null,
               ),
-            ],
-          ),
+            );
+          },
+        ),
+        child: BlocBuilder<InventoryBloc, InventoryState>(
+          buildWhen: (p, c) =>
+              p.stockList != c.stockList || p.status != c.status,
+          builder: (context, state) => _content(context, state),
         ),
       ),
     );
   }
 
   Widget _content(BuildContext context, InventoryState state) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
-    final text = Theme.of(context).textTheme;
     final eval = _evaluate(state);
     final cur = _current(state, _shopId);
     final unit = (widget.product.unit?.trim().isNotEmpty ?? false)
         ? widget.product.unit!.trim()
         : tr.pcUnitsShort;
 
-    final modes = <AppSegment<UpdateStockMode>>[
-      AppSegment(value: UpdateStockMode.add, label: tr.usAdd),
-      AppSegment(value: UpdateStockMode.remove, label: tr.usRemove),
-      AppSegment(value: UpdateStockMode.count, label: tr.usCount),
-      if (_shops.length > 1)
-        AppSegment(value: UpdateStockMode.move, label: tr.usMove),
+    final modes = <(UpdateStockMode, String)>[
+      (UpdateStockMode.add, tr.usAdd),
+      (UpdateStockMode.remove, tr.usRemove),
+      (UpdateStockMode.count, tr.usCount),
+      if (_shops.length > 1) (UpdateStockMode.move, tr.usMove),
     ];
 
     final hint = switch (_mode) {
@@ -514,74 +471,66 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
         parent: AlwaysScrollableScrollPhysics(),
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(
-        AppDims.s4,
-        AppDims.s2,
-        AppDims.s4,
-        24,
+      padding: EdgeInsets.fromLTRB(
+        ds.space.md,
+        MediaQuery.paddingOf(context).top + ds.space.xs,
+        ds.space.md,
+        ds.space.xl,
       ),
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: AppDims.borderLg,
-            border: Border.all(color: colors.border),
+        DsSurface(
+          level: DsSurfaceLevel.elevated,
+          padding: EdgeInsets.symmetric(
+            horizontal: ds.space.md,
+            vertical: ds.space.sm,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDims.s4,
-              vertical: 12,
-            ),
-            child: Row(
-              children: [
-                ProductThumb(product: widget.product, size: 40, radius: 10),
-                const SizedBox(width: AppDims.s3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w500,
-                          color: colors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        '${_shopName(_shopId)} · ${formatQty(cur)} $unit',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall!.copyWith(
-                          fontSize: 13,
-                          color: colors.textHint,
-                        ),
-                      ),
-                    ],
-                  ),
+          radius: DsRadius.lg,
+          child: Row(
+            spacing: ds.space.sm,
+            children: [
+              ProductThumb(
+                product: widget.product,
+                size: ds.space(40),
+                radius: ds.radius.sm,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DsText.body(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    DsText.footnote(
+                      '${_shopName(_shopId)} · ${formatQty(cur)} $unit',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      color: ds.color.globalForegroundTertiary,
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: AppDims.s4),
-        AppSegmented<UpdateStockMode>(
-          segments: modes,
-          selected: _mode,
-          onChanged: _setMode,
+        DsGap.v(ds.space.md),
+        DsSegmentedControl(
+          segments: [for (final m in modes) DsSegment(m.$2)],
+          selectedIndex: modes.indexWhere((m) => m.$1 == _mode),
+          onChanged: (i) => _setMode(modes[i].$1),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
-          child: Text(
+          padding: EdgeInsets.fromLTRB(
+            ds.space.xs,
+            ds.space.sm,
+            ds.space.xs,
+            0,
+          ),
+          child: DsText.footnote(
             hint,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              height: 18 / 13,
-              color: colors.textHint,
-            ),
+            align: TextAlign.center,
+            color: ds.color.globalForegroundTertiary,
           ),
         ),
         _Stepper(
@@ -595,62 +544,56 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
           value: '${formatQty(eval.after)} $unit',
           error: eval.error,
         ),
-        const SizedBox(height: AppDims.s4),
+        DsGap.v(ds.space.md),
         if (_mode == UpdateStockMode.move)
-          AppFormGroup(
+          DsFormGroup(
             children: [
-              AppFormRow(
+              DsFormRow(
                 label: tr.usFrom,
-                chevron: _shops.length > 1,
+                hasChevron: _shops.length > 1,
                 onTap: () => _pickShop(target: false),
-                child: AppRowValue(_shopName(_shopId)),
+                child: DsRowValue(_shopName(_shopId)),
               ),
-              AppFormRow(
+              DsFormRow(
                 label: tr.usTo,
-                chevron: _shops.length > 1,
+                hasChevron: _shops.length > 1,
                 onTap: () => _pickShop(target: true),
-                child: AppRowValue(_shopName(_toShopId)),
+                child: DsRowValue(_shopName(_toShopId)),
               ),
             ],
           )
         else
-          AppFormGroup(
+          DsFormGroup(
             children: [
-              AppFormRow(
+              DsFormRow(
                 label: tr.shop,
-                chevron: _shops.length > 1,
+                hasChevron: _shops.length > 1,
                 onTap: _shops.length > 1
                     ? () => _pickShop(target: false)
                     : null,
-                child: AppRowValue(_shopName(_shopId)),
+                child: DsRowValue(_shopName(_shopId)),
               ),
               if (_mode == UpdateStockMode.add)
-                AppFormRow(
+                DsFormRow(
                   label: tr.usExpiryDate,
                   onTap: _pickExpiry,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: AppRowValue(
-                          _expiry == null
-                              ? tr.optional
-                              : DateFormat.yMMMd(
-                                  Localizations.localeOf(context).toString(),
-                                ).format(_expiry!),
-                          placeholder: _expiry == null,
-                        ),
-                      ),
-                      Icon(
-                        PhosphorIconsRegular.calendarBlank,
-                        size: 20,
-                        color: colors.textHint,
-                      ),
-                    ],
+                  child: DsRowValue(
+                    _expiry == null
+                        ? tr.optional
+                        : DateFormat.yMMMd(
+                            Localizations.localeOf(context).toString(),
+                          ).format(_expiry!),
+                    isPlaceholder: _expiry == null,
+                    leading: DsIcon(
+                      PhosphorIconsRegular.calendarBlank,
+                      size: ds.space(20),
+                      color: ds.color.globalForegroundTertiary,
+                    ),
                   ),
                 ),
-              AppFormRow(
+              DsFormRow(
                 label: tr.usNote,
-                child: AppRowTextField(
+                child: DsRowTextField(
                   controller: _noteCtrl,
                   hint: tr.optional,
                   textInputAction: TextInputAction.done,
@@ -659,63 +602,6 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
             ],
           ),
       ],
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  final String title;
-
-  const _TopBar({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return SizedBox(
-      height: 44,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 88,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Pressable(
-                  onTap: () => Navigator.of(context).maybePop(),
-                  child: SizedBox(
-                    height: 44,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Center(
-                        child: Text(
-                          context.tr.cancel,
-                          style: TextStyle(fontSize: 17, color: colors.primary),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: Text(
-                title,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
-                ),
-              ),
-            ),
-            const SizedBox(width: 88),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -735,23 +621,22 @@ class _Stepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 22),
+      padding: EdgeInsets.symmetric(vertical: ds.space.lg),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
+        spacing: ds.space.lg,
         children: [
-          _RoundButton(
+          DsButton.neutral(
             icon: PhosphorIconsRegular.minus,
-            background: colors.surfaceSoft,
-            foreground: colors.textPrimary,
-            onTap: onMinus,
+            semanticLabel: '-',
+            onPressed: onMinus,
           ),
-          const SizedBox(width: 22),
           SizedBox(
-            width: 140,
-            child: TextField(
+            width: ds.space(140),
+            child: EditableText(
               controller: controller,
               focusNode: focusNode,
               textAlign: TextAlign.center,
@@ -762,59 +647,20 @@ class _Stepper extends StatelessWidget {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
               ],
-              cursorColor: colors.primary,
-              style: TextStyle(
-                fontSize: 56,
-                height: 60 / 56,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -1.7,
-                color: colors.textPrimary,
-                fontFeatures: AppTextStyles.tabularFigures,
+              cursorColor: ds.brand.brandBackgroundPrimary,
+              backgroundCursorColor: ds.color.globalBackgroundMuted,
+              style: ds.text.largeTitle.copyWith(
+                color: ds.color.globalForegroundPrimary,
               ),
-              decoration: const InputDecoration(
-                isCollapsed: true,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-              ),
+              onTapOutside: (_) => focusNode.unfocus(),
             ),
           ),
-          const SizedBox(width: 22),
-          _RoundButton(
+          DsButton.primary(
             icon: PhosphorIconsRegular.plus,
-            background: colors.primaryContainer,
-            foreground: colors.primary,
-            onTap: onPlus,
+            semanticLabel: '+',
+            onPressed: onPlus,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _RoundButton extends StatelessWidget {
-  final IconData icon;
-  final Color background;
-  final Color foreground;
-  final VoidCallback onTap;
-
-  const _RoundButton({
-    required this.icon,
-    required this.background,
-    required this.foreground,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        width: 56,
-        height: 56,
-        decoration: BoxDecoration(color: background, shape: BoxShape.circle),
-        child: Icon(icon, size: 24, color: foreground),
       ),
     );
   }
@@ -833,22 +679,22 @@ class _AfterLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
     if (error != null) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
+        spacing: ds.space.xs,
         children: [
-          Icon(
+          DsIcon(
             PhosphorIconsRegular.warningCircle,
-            size: 16,
-            color: colors.danger,
+            size: ds.space(16),
+            color: ds.color.systemNegativeForegroundPrimary,
           ),
-          const SizedBox(width: 6),
           Flexible(
-            child: Text(
+            child: DsText.subheadline(
               error!,
-              style: TextStyle(fontSize: 15, color: colors.danger),
+              color: ds.color.systemNegativeForegroundPrimary,
             ),
           ),
         ],
@@ -857,89 +703,61 @@ class _AfterLine extends StatelessWidget {
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
+      spacing: ds.space.xs,
       children: [
-        Text(
-          label,
-          style: TextStyle(fontSize: 15, color: colors.textSecondary),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          value,
+        DsText.subheadline(label, color: ds.color.globalForegroundSecondary),
+        Directionality(
           textDirection: TextDirection.ltr,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: colors.textPrimary,
-          ),
+          child: DsText.headline(value),
         ),
       ],
     );
   }
 }
 
-class _ShopList extends StatelessWidget {
+class _ShopPicker extends StatelessWidget {
+  final String title;
   final List<ShopData> shops;
   final String? selectedId;
 
-  const _ShopList({required this.shops, required this.selectedId});
+  const _ShopPicker({
+    required this.title,
+    required this.shops,
+    required this.selectedId,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppDims.borderLg,
-        border: Border.all(color: colors.border),
-      ),
-      child: ClipRRect(
-        borderRadius: AppDims.borderLg,
-        child: Column(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.md,
+      children: [
+        Semantics(header: true, child: DsText.title3(title)),
+        DsList(
+          hasBackground: true,
+          hasDivider: true,
           children: [
-            for (var i = 0; i < shops.length; i++) ...[
-              Pressable(
-                scale: 1,
-                onTap: () => Navigator.of(context).pop(shops[i].id),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 54),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            shops[i].name ?? context.tr.shop,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 17,
-                              color: colors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        if (shops[i].id == selectedId)
-                          Icon(
-                            PhosphorIconsRegular.check,
-                            size: 22,
-                            color: colors.primary,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+            for (final shop in shops)
+              DsListItem(
+                state: shop.id == selectedId
+                    ? DsListItemState.selected
+                    : DsListItemState.normal,
+                trailing: shop.id == selectedId
+                    ? DsIcon(
+                        PhosphorIconsBold.check,
+                        size: ds.space(22),
+                        color: ds.brand.brandForegroundPrimary,
+                      )
+                    : null,
+                onTap: () => Navigator.of(context).pop(shop.id),
+                child: DsListText.oneLine(shop.name ?? context.tr.shop),
               ),
-              if (i < shops.length - 1)
-                Divider(
-                  height: 0.5,
-                  thickness: 0.5,
-                  indent: AppDims.s4,
-                  color: colors.border,
-                ),
-            ],
           ],
         ),
-      ),
+      ],
     );
   }
 }

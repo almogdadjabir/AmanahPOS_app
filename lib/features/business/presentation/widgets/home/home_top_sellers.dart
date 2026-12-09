@@ -1,11 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/offline/presentation/widgets/offline_cached_image.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_card.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_format.dart';
 import 'package:amana_pos/features/dashboard/domain/entities/dashboard_summary.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Best products of the day: initial tile, name, quantity, amount.
 class HomeTopSellers extends StatelessWidget {
@@ -23,15 +22,10 @@ class HomeTopSellers extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         HomeSectionLabel(tr.homeTopSellers),
-        HomeCard(
-          child: Column(
-            children: [
-              for (var i = 0; i < shown.length; i++) ...[
-                if (i > 0) const HomeHairline(indent: 64),
-                _SellerRow(seller: shown[i]),
-              ],
-            ],
-          ),
+        DsList(
+          hasBackground: true,
+          hasDivider: true,
+          children: [for (final seller in shown) _SellerRow(seller: seller)],
         ),
       ],
     );
@@ -45,64 +39,31 @@ class _SellerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
     final name = seller.name.trim();
     final initial = name.isEmpty ? '' : String.fromCharCode(name.runes.first);
 
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 60),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          children: [
-            _Thumb(seller: seller, initial: initial),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodyLarge!.copyWith(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w500,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                  Directionality(
-                    textDirection: Directionality.of(context),
-                    child: Text(
-                      context.tr.homeSoldQty(homeQty(seller.quantitySold)),
-                      style: text.bodySmall!.copyWith(
-                        fontSize: 13,
-                        color: colors.textHint,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                homeMoney(seller.grossAmount),
-                style: text.titleMedium!
-                    .copyWith(color: colors.textPrimary)
-                    .tabular,
-              ),
-            ),
-          ],
+    return DsListItem(
+      leading: DsListLeading.glyphChild(
+        _Thumb(seller: seller, initial: initial),
+      ),
+      trailing: Directionality(
+        textDirection: TextDirection.ltr,
+        child: DsListTrailing(
+          variant: DsListTrailingVariant.text1Line,
+          text: homeMoney(seller.grossAmount),
+          isBold: true,
         ),
+      ),
+      child: DsListText.twoLine(
+        name,
+        twoLineType: DsListTextTwoLineType.labelText,
+        subtitle: context.tr.homeSoldQty(homeQty(seller.quantitySold)),
       ),
     );
   }
 }
 
-/// 36px tile: product photo when there is one, else the initial.
+/// Product photo when there is one, else the initial.
 class _Thumb extends StatelessWidget {
   final TopSeller seller;
   final String initial;
@@ -111,24 +72,22 @@ class _Thumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
-
+    final ds = context.ds;
     final fallback = Center(
-      child: Text(
+      child: DsText.headline(
         initial,
-        style: text.titleSmall!.copyWith(color: colors.textSecondary),
+        color: ds.color.globalForegroundSecondary,
       ),
     );
     final url = seller.thumbnailUrl;
 
     return Container(
-      width: 36,
-      height: 36,
+      width: ds.space(40),
+      height: ds.space(40),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: colors.surfaceSoft,
-        borderRadius: BorderRadius.circular(10),
+        color: ds.color.globalBackgroundMuted,
+        borderRadius: BorderRadius.circular(ds.radius.md),
       ),
       child: url == null || url.trim().isEmpty
           ? fallback

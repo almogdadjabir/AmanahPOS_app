@@ -2,7 +2,7 @@ import 'package:amana_pos/features/pos/domain/sale.dart';
 import 'package:amana_pos/features/pos/presentation/widgets/split_payment_sheet.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
-import 'package:amana_pos/widgets/app_button.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,8 +49,8 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  AppButton confirm(WidgetTester t) =>
-      t.widget<AppButton>(find.byType(AppButton));
+  DsButton confirm(WidgetTester t) =>
+      t.widget<DsButton>(find.byType(DsButton).last);
 
   testWidgets('confirm is off until the parts add up, fill rest completes it', (
     t,
@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Paid in full'), findsOneWidget);
     expect(confirm(t).onPressed, isNotNull);
 
-    await t.tap(find.byType(AppButton));
+    await t.tap(find.byType(DsButton).last);
     await t.pump(const Duration(milliseconds: 400));
     expect(closed, isTrue);
     expect(

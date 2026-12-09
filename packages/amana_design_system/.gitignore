@@ -1,0 +1,6 @@
+# Diff artifacts written by failing golden tests — never committed.
+test/golden/failures/
+
+# Search trigger goldens stay local.
+test/golden/goldens/search_trigger_*.png
+/design/variablesV2.json

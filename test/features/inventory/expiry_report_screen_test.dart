@@ -67,7 +67,7 @@ void main() {
     addTearDown(cubit.close);
     await t.pumpWidget(
       MaterialApp(
-        theme: AppTheme.light,
+        theme: AppTheme.withDs(AppTheme.light, isDark: false, isBigFont: false),
         locale: Locale(locale),
         localizationsDelegates: [
           AppLocalizations.delegate,

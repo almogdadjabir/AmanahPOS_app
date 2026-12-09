@@ -1,30 +1,22 @@
-import 'package:amana_pos/theme/app_colors.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_card.dart';
 import 'package:amana_pos/features/users/presentation/bloc/users_bloc.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Shops, Team, Sales history, Reports as an iOS grouped list.
+/// Shops, Team, Sales history, Reports as a grouped list.
 class HomeManageGroup extends StatelessWidget {
   final BusinessData data;
 
   const HomeManageGroup({super.key, required this.data});
 
-  // Fixed tile fills: white glyphs stay readable in light and dark.
-  static const _teal = AppColors.primary;
-  static const _amber = AppColors.manageAmber;
-  static const _slate = AppColors.slate600;
-
   @override
   Widget build(BuildContext context) {
+    final ds = context.ds;
     final tr = context.tr;
     final counts = data.counts;
     // Server counts when present; loaded lists only as a fallback.
@@ -40,47 +32,43 @@ class HomeManageGroup extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         HomeSectionLabel(tr.homeManage),
-        HomeCard(
-          child: Column(
-            children: [
-              _ManageRow(
-                icon: PhosphorIconsRegular.storefront,
-                fill: _teal,
-                title: tr.bizShopsTitle,
-                value: tr.homeShopsCount(shops),
-                onTap: () => nav.pushNamed(
-                  RouteStrings.shopManagementScreen,
-                  arguments: {'businessData': data},
-                ),
+        DsList(
+          hasBackground: true,
+          hasDivider: true,
+          children: [
+            _ManageRow(
+              icon: PhosphorIconsRegular.storefront,
+              fill: ds.brand.brandBackgroundPrimary,
+              title: tr.bizShopsTitle,
+              value: tr.homeShopsCount(shops),
+              onTap: () => nav.pushNamed(
+                RouteStrings.shopManagementScreen,
+                arguments: {'businessData': data},
               ),
-              const HomeHairline(indent: 60),
+            ),
+            _ManageRow(
+              icon: PhosphorIconsRegular.usersThree,
+              fill: ds.color.accentOrangeBackgroundPrimary,
+              title: tr.settingsCashiers,
+              value: tr.homeUsersCount(users),
+              onTap: () => nav.pushNamed(RouteStrings.cashiersScreen),
+            ),
+            _ManageRow(
+              icon: PhosphorIconsRegular.receipt,
+              fill: ds.color.accentVioletBackgroundPrimary,
+              title: tr.homeSalesHistory,
+              value: tr.homeSalesHint,
+              onTap: () => nav.pushNamed(RouteStrings.salesHistoryScreen),
+            ),
+            if (canSeeReports)
               _ManageRow(
-                icon: PhosphorIconsRegular.usersThree,
-                fill: _amber,
-                title: tr.settingsCashiers,
-                value: tr.homeUsersCount(users),
-                onTap: () => nav.pushNamed(RouteStrings.cashiersScreen),
+                icon: PhosphorIconsRegular.chartBar,
+                fill: ds.brand.brandBackgroundPrimary,
+                title: tr.navReports,
+                value: tr.homeReportsPerformance,
+                onTap: () => nav.pushNamed(RouteStrings.reportsScreen),
               ),
-              const HomeHairline(indent: 60),
-              _ManageRow(
-                icon: PhosphorIconsRegular.receipt,
-                fill: _slate,
-                title: tr.homeSalesHistory,
-                value: tr.homeSalesHint,
-                onTap: () => nav.pushNamed(RouteStrings.salesHistoryScreen),
-              ),
-              if (canSeeReports) ...[
-                const HomeHairline(indent: 60),
-                _ManageRow(
-                  icon: PhosphorIconsRegular.chartBar,
-                  fill: _teal,
-                  title: tr.navReports,
-                  value: tr.homeReportsPerformance,
-                  onTap: () => nav.pushNamed(RouteStrings.reportsScreen),
-                ),
-              ],
-            ],
-          ),
+          ],
         ),
       ],
     );
@@ -104,60 +92,43 @@ class _ManageRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
 
-    return Pressable(
+    return DsListItem(
       onTap: onTap,
-      scale: 1,
-      haptic: true,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 60),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: fill,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, size: 19, color: Colors.white),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                title,
-                style: text.bodyLarge!.copyWith(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w500,
-                  color: colors.textPrimary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: text.bodyLarge!.copyWith(
-                    fontSize: 15,
-                    color: colors.textHint,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              DirectionalIcon(
-                icon: PhosphorIconsRegular.caretRight,
-                size: 16,
-                color: colors.disabled,
-              ),
-            ],
+      leading: DsListLeading.glyphChild(
+        Container(
+          width: ds.space(36),
+          height: ds.space(36),
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(ds.radius.sm),
+          ),
+          child: Center(
+            child: DsIcon(
+              icon,
+              size: ds.space(20),
+              color: ds.color.globalForegroundOnAccent,
+            ),
           ),
         ),
       ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: ds.space.xs,
+        children: [
+          Flexible(
+            child: DsText.subheadline(
+              value,
+              color: ds.color.globalForegroundTertiary,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const DsListTrailing(variant: DsListTrailingVariant.chevron),
+        ],
+      ),
+      child: DsListText.oneLine(title),
     );
   }
 }

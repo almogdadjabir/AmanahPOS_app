@@ -1,18 +1,13 @@
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/customers/domain/customer_service.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:amana_pos/widgets/app_sheet_list.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import '../data/debt_reader.dart';
 
@@ -22,7 +17,7 @@ Future<PickCustomer?> showCustomerPicker(
   BuildContext context, {
   DebtReader? reader,
   CustomerService Function()? customers,
-}) => showAppSheet<PickCustomer>(
+}) => showDsSheet<PickCustomer>(
   context,
   builder: (_) => CustomerPickerSheet(
     reader: reader ?? getIt<DebtReader>(),
@@ -115,124 +110,120 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
 
     if (_creating) {
-      return AppSheet(
+      return DsOverlay(
         title: tr.dtNewCustomer,
-        leadingAction: AppSheetAction(
+        leading: DsButton.ghost(
           label: tr.cancel,
-          onTap: () => setState(() => _creating = false),
+          onPressed: () => setState(() => _creating = false),
         ),
-        footer: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            AppDims.s4,
-            AppDims.s2,
-            AppDims.s4,
-            AppDims.s4,
-          ),
-          child: AppButton.wide(
+        actions: [
+          DsButton.primary(
             label: tr.dtNewCustomer,
             isLoading: _saving,
             onPressed: _name.text.trim().isEmpty ? null : _create,
           ),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-          child: AppFormGroup(
-            children: [
-              AppFormRow(
-                label: tr.cuName,
-                child: AppRowTextField(
-                  controller: _name,
-                  hint: tr.cuName,
-                  textCapitalization: TextCapitalization.words,
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              AppFormRow(
-                label: tr.cuPhone,
-                child: AppRowTextField(
-                  controller: _phone,
-                  hint: tr.cuPhone,
-                  keyboardType: TextInputType.phone,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return AppSheet(
-      title: tr.dtCustomer,
-      leadingAction: AppSheetAction(
-        label: tr.cancel,
-        onTap: () => Navigator.of(context).pop(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        ],
+        child: DsFormGroup(
           children: [
-            AppFormGroup(
-              children: [
-                AppFormRow(
-                  label: tr.dtSearch,
-                  child: AppRowTextField(
-                    controller: _query,
-                    hint: tr.dtSearch,
-                    onChanged: (_) => unawaited(_load()),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppDims.s2),
-            Pressable(
-              onTap: () => setState(() => _creating = true),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppDims.s3),
-                child: Text(
-                  tr.dtNewCustomer,
-                  style: text.titleSmall!.copyWith(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+            DsFormRow(
+              label: tr.cuName,
+              child: DsRowTextField(
+                controller: _name,
+                hint: tr.cuName,
+                textCapitalization: TextCapitalization.words,
+                onChanged: (_) => setState(() {}),
               ),
             ),
-            if (_loaded && _rows.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(AppDims.s4),
-                child: Text(
-                  tr.dtNoCustomers,
-                  textAlign: TextAlign.center,
-                  style: text.bodyMedium!.copyWith(color: colors.textSecondary),
-                ),
-              ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 360),
-              child: SingleChildScrollView(
-                child: AppSheetList(
-                  children: [
-                    for (final c in _rows)
-                      AppSheetRow(
-                        title: c.name,
-                        subtitle: c.phone.isNotEmpty ? c.phone : null,
-                        value: c.owes > BigInt.zero ? shiftMoney(c.owes) : null,
-                        valueColor: colors.danger,
-                        subtitleTextDirection: TextDirection.ltr,
-                        valueTextDirection: TextDirection.ltr,
-                        onTap: () => Navigator.of(context).pop(c),
-                      ),
-                  ],
-                ),
+            DsFormRow(
+              label: tr.cuPhone,
+              child: DsRowTextField(
+                controller: _phone,
+                hint: tr.cuPhone,
+                keyboardType: TextInputType.phone,
               ),
             ),
           ],
         ),
+      );
+    }
+
+    return DsOverlay(
+      title: tr.dtCustomer,
+      leading: DsButton.ghost(
+        label: tr.cancel,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DsFormGroup(
+            children: [
+              DsFormRow(
+                label: tr.dtSearch,
+                child: DsRowTextField(
+                  controller: _query,
+                  hint: tr.dtSearch,
+                  onChanged: (_) => unawaited(_load()),
+                ),
+              ),
+            ],
+          ),
+          DsGap.v(ds.space.sm),
+          DsPressable(
+            onPressed: () => setState(() => _creating = true),
+            child: Padding(
+              padding: EdgeInsetsDirectional.symmetric(vertical: ds.space.md),
+              child: DsText.title3(
+                tr.dtNewCustomer,
+                color: ds.brand.brandForegroundPrimary,
+              ),
+            ),
+          ),
+          if (_loaded && _rows.isEmpty)
+            Padding(
+              padding: EdgeInsetsDirectional.all(ds.space.xl),
+              child: DsText.body(
+                tr.dtNoCustomers,
+                align: TextAlign.center,
+                color: ds.color.globalForegroundSecondary,
+              ),
+            ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 360),
+            child: SingleChildScrollView(
+              child: DsList(
+                hasBackground: true,
+                hasDivider: true,
+                children: [
+                  for (final c in _rows)
+                    DsListItem(
+                      onTap: () => Navigator.of(context).pop(c),
+                      trailing: c.owes > BigInt.zero
+                          ? Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: DsText.callout(
+                                shiftMoney(c.owes),
+                                color: ds.color.systemNegativeForegroundPrimary,
+                              ),
+                            )
+                          : null,
+                      child: c.phone.isNotEmpty
+                          ? DsListText.twoLine(
+                              c.name,
+                              twoLineType: DsListTextTwoLineType.labelText,
+                              subtitle: c.phone,
+                            )
+                          : DsListText.oneLine(c.name),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

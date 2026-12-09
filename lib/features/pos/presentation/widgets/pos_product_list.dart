@@ -1,17 +1,12 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/offline/presentation/widgets/offline_cached_image.dart';
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_text_styles.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:amana_pos/widgets/app_amount.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 
 /// Inset grouped product list for the mobile Sell screen.
 class PosProductList extends StatelessWidget {
@@ -21,6 +16,7 @@ class PosProductList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ds = context.ds;
     final isRestaurant = context
         .read<AuthBloc>()
         .state
@@ -35,27 +31,23 @@ class PosProductList extends StatelessWidget {
         parent: BouncingScrollPhysics(),
       ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsetsDirectional.fromSTEB(
-        AppDims.s4,
+      padding: EdgeInsetsDirectional.fromSTEB(
+        ds.space.md,
         0,
-        AppDims.s4,
-        AppDims.s6,
+        ds.space.md,
+        ds.space.xl,
       ),
       itemCount: products.length,
-      itemBuilder: (_, index) {
-        final row = _RowShell(
-          isFirst: index == 0,
-          isLast: index == products.length - 1,
-          child: _PosProductRow(
-            product: products[index],
-            isRestaurant: isRestaurant,
-            currency: currency,
-            showSeparator: index > 0,
-          ),
-        );
-
-        return row;
-      },
+      itemBuilder: (_, index) => _RowShell(
+        isFirst: index == 0,
+        isLast: index == products.length - 1,
+        child: _PosProductRow(
+          product: products[index],
+          isRestaurant: isRestaurant,
+          currency: currency,
+          showSeparator: index > 0,
+        ),
+      ),
     );
   }
 }
@@ -73,25 +65,16 @@ class _RowShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final hairline = BorderSide(color: colors.border);
+    final ds = context.ds;
+    final radius = Radius.circular(ds.radius.xl);
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: ds.color.globalBackgroundElevated,
         borderRadius: BorderRadius.vertical(
-          top: isFirst ? const Radius.circular(AppDims.rLg) : Radius.zero,
-          bottom: isLast ? const Radius.circular(AppDims.rLg) : Radius.zero,
+          top: isFirst ? radius : Radius.zero,
+          bottom: isLast ? radius : Radius.zero,
         ),
-        border: isDark
-            ? Border(
-                left: hairline,
-                right: hairline,
-                top: isFirst ? hairline : BorderSide.none,
-                bottom: isLast ? hairline : BorderSide.none,
-              )
-            : null,
       ),
       child: child,
     );
@@ -115,8 +98,7 @@ class _PosProductRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final tr = context.tr;
 
     final stock = product.stockLevel ?? 0;
@@ -133,73 +115,61 @@ class _PosProductRow extends StatelessWidget {
         : tr.posRowInStock(_formatStock(stock));
 
     return Opacity(
-      opacity: isOut ? 0.5 : 1,
+      opacity: isOut ? DsOpacity.o50 : DsOpacity.o100,
       child: Stack(
         children: [
           if (showSeparator)
             PositionedDirectional(
               top: 0,
-              start: AppDims.s3 + _thumb + AppDims.s3,
+              start: ds.space.sm + ds.space(_thumb) + ds.space.sm,
               end: 0,
-              child: Divider(height: 0.5, thickness: 0.5, color: colors.border),
+              child: const DsDivider(),
             ),
           ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 60),
+            constraints: BoxConstraints(minHeight: ds.space(60)),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppDims.s3,
-                vertical: AppDims.s2 + 2,
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: ds.space.sm,
+                vertical: ds.space.xs,
               ),
               child: Row(
+                spacing: ds.space.sm,
                 children: [
-                  _Thumb(product: product, size: _thumb),
-                  const SizedBox(width: AppDims.s3),
+                  _Thumb(product: product, size: ds.space(_thumb)),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        DsText.callout(
                           _productName(context, product),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: text.bodyLarge!.copyWith(
-                            color: colors.textPrimary,
-                            fontWeight: FontWeight.w500,
-                          ),
                         ),
                         if (stockLabel != null)
-                          Text(
+                          DsText.footnote(
                             stockLabel,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: text.bodySmall!.copyWith(
-                              color: isLow ? colors.warning : colors.textHint,
-                              fontWeight: isLow
-                                  ? FontWeight.w500
-                                  : FontWeight.w400,
-                            ),
+                            color: isLow
+                                ? ds.color.systemWarningForegroundPrimary
+                                : ds.color.globalForegroundTertiary,
                           ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: AppDims.s2),
                   // Capped so a huge price shrinks/wraps instead of
                   // squeezing the name away.
                   ConstrainedBox(
                     constraints: BoxConstraints(
                       maxWidth: MediaQuery.sizeOf(context).width * 0.4,
                     ),
-                    child: AppAmount(
+                    child: DsAmount(
                       value: _formatPrice(product.price),
                       unit: currency,
-                      style: text.bodyLarge!.copyWith(
-                        color: colors.textPrimary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      unitColor: colors.textHint,
+                      size: DsAmountSize.body,
+                      unitColor: ds.color.globalForegroundTertiary,
                     ),
                   ),
-                  const SizedBox(width: AppDims.s3),
                   _RowControl(
                     product: product,
                     isRestaurant: isRestaurant,
@@ -249,29 +219,26 @@ class _Thumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final imageUrl = product.thumbnailUrl ?? product.image;
     final hasImage = imageUrl?.trim().isNotEmpty == true;
     final id = product.id;
     final hasId = id != null && id.isNotEmpty;
     final name = product.name?.trim() ?? '';
     final letter = Center(
-      child: Text(
+      child: DsText.headline(
         name.isEmpty ? '·' : name.characters.first,
-        style: Theme.of(context).textTheme.titleMedium!.copyWith(
-          color: colors.textHint,
-          fontWeight: FontWeight.w600,
-        ),
+        color: ds.color.globalForegroundTertiary,
       ),
     );
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(ds.radius.md),
       child: SizedBox(
         width: size,
         height: size,
         child: ColoredBox(
-          color: colors.surfaceSoft,
+          color: ds.color.globalBackgroundMuted,
           // A staged (not yet uploaded) image shows first (Task 6).
           child: hasImage || hasId
               ? OfflineCachedImage(
@@ -301,7 +268,7 @@ class _RowControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final productId = product.id;
 
     final quantity = context.select<PosBloc, int>(
@@ -310,13 +277,11 @@ class _RowControl extends StatelessWidget {
 
     if (isOut || productId == null) {
       return SizedBox(
-        width: 32,
-        child: Text(
+        width: ds.space(32),
+        child: DsText.subheadline(
           '—',
-          textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium!.copyWith(color: colors.textHint),
+          align: TextAlign.center,
+          color: ds.color.globalForegroundTertiary,
         ),
       );
     }
@@ -328,22 +293,27 @@ class _RowControl extends StatelessWidget {
     }
 
     if (quantity == 0) {
-      return Pressable(
-        onTap: add,
-        haptic: true,
-        semanticLabel: product.name,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            shape: BoxShape.circle,
-          ),
-          child: SizedBox(
-            width: 32,
-            height: 32,
-            child: Icon(
-              PhosphorIconsRegular.plus,
-              size: 20,
-              color: colors.primary,
+      return Semantics(
+        button: true,
+        label: product.name,
+        child: DsPressable(
+          onPressed: add,
+          excludeFromSemantics: true,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: ds.brand.brandBackgroundSecondary,
+              shape: BoxShape.circle,
+            ),
+            child: SizedBox(
+              width: ds.space(32),
+              height: ds.space(32),
+              child: Center(
+                child: DsIcon(
+                  PhosphorIconsRegular.plus,
+                  size: 20,
+                  color: ds.brand.brandForegroundSecondary,
+                ),
+              ),
             ),
           ),
         ),
@@ -352,8 +322,8 @@ class _RowControl extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: AppDims.borderPill,
+        color: ds.brand.brandBackgroundSecondary,
+        borderRadius: BorderRadius.circular(ds.radius.full),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -364,13 +334,12 @@ class _RowControl extends StatelessWidget {
                 context.read<PosBloc>().add(PosDecrementItem(productId)),
           ),
           ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 16),
-            child: Text(
+            constraints: BoxConstraints(minWidth: ds.space(16)),
+            child: DsText.subheadline(
               '$quantity',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium!
-                  .copyWith(color: colors.primary, fontWeight: FontWeight.w600)
-                  .tabular,
+              align: TextAlign.center,
+              color: ds.brand.brandForegroundSecondary,
+              weight: 600,
             ),
           ),
           _StepButton(
@@ -393,14 +362,20 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      haptic: true,
-      scale: 0.92,
+    final ds = context.ds;
+
+    return DsPressable(
+      onPressed: onTap,
       child: SizedBox(
-        width: 32,
-        height: 32,
-        child: Icon(icon, size: 18, color: context.appColors.primary),
+        width: ds.space(32),
+        height: ds.space(32),
+        child: Center(
+          child: DsIcon(
+            icon,
+            size: 18,
+            color: ds.brand.brandForegroundSecondary,
+          ),
+        ),
       ),
     );
   }

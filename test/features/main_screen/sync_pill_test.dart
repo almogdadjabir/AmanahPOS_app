@@ -10,7 +10,7 @@ Future<bool> _tapOpensPending(WidgetTester t, OfflineStatusState s) async {
   var opened = false;
   await t.pumpWidget(
     MaterialApp(
-      theme: AppTheme.light,
+      theme: AppTheme.withDs(AppTheme.light, isDark: false, isBigFont: false),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
         AppLocalizations.delegate,

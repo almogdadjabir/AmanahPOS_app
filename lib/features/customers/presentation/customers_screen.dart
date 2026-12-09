@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/customers/domain/repositories/customer_repository.dart';
@@ -8,17 +9,8 @@ import 'package:amana_pos/features/customers/presentation/customer_form_screen.d
 import 'package:amana_pos/features/customers/presentation/widgets/customer_row.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_states.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_filter_chip.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/app_search_field.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class CustomersScreen extends StatefulWidget {
@@ -32,7 +24,8 @@ class CustomersScreen extends StatefulWidget {
 }
 
 class _CustomersScreenState extends State<CustomersScreen> {
-  final _scrollCtrl = ScrollController();
+  final _ownCtrl = ScrollController();
+  ScrollController? _bound;
   final _searchCtrl = TextEditingController();
 
   bool _initialized = false;
@@ -44,21 +37,27 @@ class _CustomersScreenState extends State<CustomersScreen> {
     super.didChangeDependencies();
     if (_initialized) return;
     _initialized = true;
-    _scrollCtrl.addListener(_onScroll);
     context.read<CustomersBloc>().add(const OnCustomersInitial());
   }
 
   @override
   void dispose() {
     _loadMoreTimer?.cancel();
-    _scrollCtrl.removeListener(_onScroll);
-    _scrollCtrl.dispose();
+    _bound?.removeListener(_onScroll);
+    _ownCtrl.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
 
+  void _bind(ScrollController controller) {
+    if (identical(_bound, controller)) return;
+    _bound?.removeListener(_onScroll);
+    _bound = controller..addListener(_onScroll);
+  }
+
   void _onScroll() {
-    if (!_scrollCtrl.hasClients) return;
+    final controller = _bound;
+    if (controller == null || !controller.hasClients) return;
 
     final state = context.read<CustomersBloc>().state;
     if (!state.hasMorePages) return;
@@ -66,7 +65,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
     if (state.status == CustomersStatus.loadingMore) return;
     if (_isRequestingMore) return;
 
-    final position = _scrollCtrl.position;
+    final position = controller.position;
     if (position.pixels < position.maxScrollExtent - 260) return;
 
     _isRequestingMore = true;
@@ -92,31 +91,49 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   void _setFilter(CustomerActiveFilter filter) {
     context.read<CustomersBloc>().add(OnCustomerFilterChanged(filter));
-    if (_scrollCtrl.hasClients) _scrollCtrl.jumpTo(0);
+    if (_bound?.hasClients ?? false) _bound!.jumpTo(0);
   }
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final tr = context.tr;
     final canManage = !context.select<AuthBloc, bool>(
       (b) => b.state.permissions.isCashier,
     );
-    final bottomInset =
-        (widget.isWithAppbar ? 0 : NavShell.contentHeight) +
-        MediaQuery.viewPaddingOf(context).bottom +
-        20;
+    final addButton = DsButton.neutral(
+      icon: PhosphorIconsBold.plus,
+      semanticLabel: tr.cuEmptyAction,
+      size: DsButtonSize.md,
+      isElevated: true,
+      onPressed: () => openCustomerForm(context),
+    );
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: _NavBar(showBack: widget.isWithAppbar),
-        child: NavBarScrollInset(
-          child: BlocBuilder<CustomersBloc, CustomersState>(
-            builder: (context, state) =>
-                _list(context, state, canManage, bottomInset),
-          ),
-        ),
-      ),
+    Widget body(ScrollController controller) {
+      _bind(controller);
+      final ds = context.ds;
+      final bottomInset =
+          (widget.isWithAppbar ? 0 : NavShell.contentHeight) +
+          MediaQuery.viewPaddingOf(context).bottom +
+          ds.space.xl;
+
+      return BlocBuilder<CustomersBloc, CustomersState>(
+        builder: (context, state) =>
+            _list(context, state, canManage, bottomInset, controller),
+      );
+    }
+
+    if (widget.isWithAppbar) {
+      return DsPage.pushed(
+        title: tr.cuTitle,
+        trailing: addButton,
+        child: body(_ownCtrl),
+      );
+    }
+
+    return DsPage.tab(
+      title: tr.cuTitle,
+      trailing: addButton,
+      bodyBuilder: (context, controller) => body(controller),
     );
   }
 
@@ -125,8 +142,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
     CustomersState state,
     bool canManage,
     double bottomInset,
+    ScrollController controller,
   ) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
 
     final loading =
@@ -184,18 +202,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
             customers: visible,
             canManage: canManage,
             grouped: plainActive,
-            flatTop: state.isSearching ? 20 : 12,
           ),
           if (state.status == CustomersStatus.loadingMore)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppDims.s5),
-              child: Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: ds.space.xl),
+              child: const Center(child: DsSpinner()),
             ),
         ],
       );
@@ -205,10 +216,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final countText = state.filter == CustomerActiveFilter.inactive
         ? tr.cuCountInactive(state.totalCount)
         : tr.cuCount(state.totalCount);
+    final horizontal = EdgeInsets.symmetric(horizontal: ds.space.md);
 
     return CustomScrollView(
       clipBehavior: Clip.none,
-      controller: _scrollCtrl,
+      controller: controller,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
@@ -216,76 +228,76 @@ class _CustomersScreenState extends State<CustomersScreen> {
       slivers: [
         CupertinoSliverRefreshControl(onRefresh: _refresh),
         SliverPadding(
-          key: const ValueKey('title'),
-          padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-          sliver: SliverToBoxAdapter(child: AppLargeTitle(title: tr.cuTitle)),
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          sliver: const SliverToBoxAdapter(child: SizedBox.shrink()),
         ),
+        if (!widget.isWithAppbar)
+          SliverPadding(
+            key: const ValueKey('title'),
+            padding: horizontal,
+            sliver: SliverToBoxAdapter(child: DsLargeTitle(title: tr.cuTitle)),
+          ),
         SliverPadding(
           key: const ValueKey('search'),
-          padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+          padding: horizontal,
           sliver: SliverToBoxAdapter(
-            child: AppSearchField(
+            child: DsSearchField(
               controller: _searchCtrl,
-              hint: tr.cuSearch,
+              placeholder: tr.cuSearch,
               onChanged: (q) =>
                   context.read<CustomersBloc>().add(OnCustomerSearchChanged(q)),
             ),
           ),
         ),
         if (showChips)
-          SliverPersistentHeader(
+          SliverPadding(
             key: const ValueKey('chips'),
-            pinned: false,
-            floating: true,
-            delegate: _ChipsHeaderDelegate(
-              background: colors.background,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  12,
-                  AppDims.s4,
-                  10,
-                ),
-                child: Row(
-                  children: [
-                    AppFilterChip(
-                      label: tr.cuChipActive,
-                      selected: state.filter == CustomerActiveFilter.active,
-                      onTap: () => _setFilter(CustomerActiveFilter.active),
-                    ),
-                    const SizedBox(width: AppDims.s2),
-                    AppFilterChip(
-                      label: tr.cuChipInactive,
-                      selected: state.filter == CustomerActiveFilter.inactive,
-                      onTap: () => _setFilter(CustomerActiveFilter.inactive),
-                    ),
-                  ],
-                ),
+            padding: EdgeInsets.fromLTRB(
+              ds.space.md,
+              ds.space.sm,
+              ds.space.md,
+              ds.space.xs,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Row(
+                spacing: ds.space.xs,
+                children: [
+                  DsChip.common(
+                    tr.cuChipActive,
+                    selected: state.filter == CustomerActiveFilter.active,
+                    onTap: () => _setFilter(CustomerActiveFilter.active),
+                  ),
+                  DsChip.common(
+                    tr.cuChipInactive,
+                    selected: state.filter == CustomerActiveFilter.inactive,
+                    onTap: () => _setFilter(CustomerActiveFilter.inactive),
+                  ),
+                ],
               ),
             ),
           ),
         SliverPadding(
           key: const ValueKey('body'),
           padding: EdgeInsets.fromLTRB(
-            AppDims.s4,
-            showChips ? 0 : 12,
-            AppDims.s4,
+            ds.space.md,
+            showChips ? 0 : ds.space.sm,
+            ds.space.md,
             bottomInset,
           ),
           sliver: SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: ds.space.xs,
               children: [
                 if (showCount)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
-                    child: Text(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: ds.space.xs2,
+                      vertical: ds.space.xs,
+                    ),
+                    child: DsText.subheadline(
                       countText,
-                      style: TextStyle(
-                        fontSize: 15,
-                        height: 1.3,
-                        color: colors.textSecondary,
-                      ),
+                      color: ds.color.globalForegroundSecondary,
                     ),
                   ),
                 body,
@@ -294,89 +306,6 @@ class _CustomersScreenState extends State<CustomersScreen> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ChipsHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final Color background;
-  final Widget child;
-
-  const _ChipsHeaderDelegate({required this.background, required this.child});
-
-  static const double _height = 56;
-
-  @override
-  double get minExtent => _height;
-
-  @override
-  double get maxExtent => _height;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) => ColoredBox(color: background, child: child);
-
-  @override
-  bool shouldRebuild(covariant _ChipsHeaderDelegate old) =>
-      old.background != background || old.child != child;
-}
-
-class _NavBar extends StatelessWidget {
-  final bool showBack;
-  const _NavBar({required this.showBack});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return SizedBox(
-      height: 44,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Row(
-          children: [
-            if (showBack)
-              Pressable(
-                onTap: () => Navigator.of(context).maybePop(),
-                child: SizedBox(
-                  height: 44,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const SizedBox(width: 4),
-                      DirectionalIcon(
-                        icon: PhosphorIconsRegular.caretLeft,
-                        size: 24,
-                        color: colors.primary,
-                      ),
-                      Text(
-                        context.tr.back,
-                        style: TextStyle(fontSize: 17, color: colors.primary),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                  ),
-                ),
-              ),
-            const Spacer(),
-            Pressable(
-              onTap: () => openCustomerForm(context),
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Icon(
-                  PhosphorIconsRegular.plus,
-                  size: 26,
-                  color: colors.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

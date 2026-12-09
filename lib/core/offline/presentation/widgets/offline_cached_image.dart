@@ -1,12 +1,11 @@
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'dart:io';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/core/offline/data/local_image_resolver.dart';
 import 'package:amana_pos/core/sync/images/pending_image_resolver.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:flutter/widgets.dart';
 
 class OfflineCachedImage extends StatefulWidget {
   final String? imageUrl;
@@ -198,7 +197,7 @@ class _OfflineCachedImageState extends State<OfflineCachedImage> {
           return Image.file(
             File(localPath),
             fit: widget.fit,
-            errorBuilder: (_, __, ___) => _NetworkFallbackImage(
+            errorBuilder: (_, _, _) => _NetworkFallbackImage(
               url: url,
               fit: widget.fit,
               placeholder: widget.placeholder,
@@ -258,7 +257,7 @@ class _NetworkFallbackImage extends StatelessWidget {
         if (loadingProgress == null) return child;
         return placeholder ?? const _DefaultImagePlaceholder();
       },
-      errorBuilder: (_, __, ___) {
+      errorBuilder: (_, _, _) {
         return errorWidget ?? const _DefaultImageFallback();
       },
     );
@@ -270,13 +269,14 @@ class _DefaultImagePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ds = context.ds;
     return Container(
-      color: context.appColors.surfaceSoft,
+      color: ds.color.globalBackgroundMuted,
       alignment: Alignment.center,
-      child: const SizedBox(
-        width: 18,
-        height: 18,
-        child: CircularProgressIndicator(strokeWidth: 2),
+      child: SizedBox(
+        width: ds.space(18),
+        height: ds.space(18),
+        child: const DsSpinner(),
       ),
     );
   }
@@ -287,14 +287,14 @@ class _DefaultImageFallback extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     return Container(
-      color: colors.surfaceSoft,
+      color: ds.color.globalBackgroundMuted,
       alignment: Alignment.center,
-      child: Icon(
+      child: DsIcon(
         PhosphorIconsRegular.imageBroken,
         size: 22,
-        color: colors.textHint,
+        color: ds.color.globalForegroundTertiary,
       ),
     );
   }

@@ -1,10 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/core/sync/outbox/outbox_store.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/app_confirm_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 bool _confirming = false;
 
@@ -26,11 +26,12 @@ Future<void> _confirmLogout(BuildContext context) async {
   // or discard (user-confirmed) on the pending sync screen.
   final unsynced = await getIt<OutboxStore>().unsyncedCount();
   if (unsynced > 0 && context.mounted) {
-    final review = await showAppConfirmSheet(
+    final review = await showDsConfirmSheet(
       context,
       title: tr.syOxLogoutTitle,
       message: tr.syOxLogoutBody(unsynced),
       confirmLabel: tr.syOxLogoutReview,
+      cancelLabel: tr.cancel,
     );
     if (review && context.mounted) {
       await Navigator.of(context).pushNamed(RouteStrings.pendingSyncScreen);
@@ -38,11 +39,13 @@ Future<void> _confirmLogout(BuildContext context) async {
     return;
   }
   if (!context.mounted) return;
-  final confirmed = await showAppConfirmSheet(
+  final confirmed = await showDsConfirmSheet(
     context,
     title: tr.mrSignOutTitle,
     message: tr.mrSignOutBody,
     confirmLabel: tr.mrSignOut,
+    cancelLabel: tr.cancel,
+    isDestructive: true,
   );
 
   if (confirmed) {

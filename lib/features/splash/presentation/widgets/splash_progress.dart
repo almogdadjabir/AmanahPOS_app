@@ -1,18 +1,16 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Ported from Baraka: a thin 96 x 3 track with a short segment that sweeps
 /// back and forth, so people can see the app is working. Holds still when the
 /// system asks to reduce motion.
 class SplashProgress extends StatefulWidget {
-  const SplashProgress({required this.color, super.key});
-
-  final Color color;
+  const SplashProgress({super.key});
 
   static const trackWidth = 96.0;
   static const trackHeight = 3.0;
   static const segmentWidth = 32.0;
-  static const period = Duration(milliseconds: 1400);
 
   @override
   State<SplashProgress> createState() => _SplashProgressState();
@@ -22,7 +20,7 @@ class _SplashProgressState extends State<SplashProgress>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: SplashProgress.period,
+    duration: DsDuration.sweep,
   );
 
   bool _animating = false;
@@ -51,16 +49,19 @@ class _SplashProgressState extends State<SplashProgress>
 
   @override
   Widget build(BuildContext context) {
-    final track = widget.color.withValues(alpha: 0.24);
-    final segment = widget.color.withValues(alpha: 0.90);
-    final radius = BorderRadius.circular(SplashProgress.trackHeight);
+    final ds = context.ds;
+    final color = ds.brand.brandBackgroundPrimary;
+    final track = color.withValues(alpha: DsOpacity.o20);
+    final segment = color.withValues(alpha: DsOpacity.o90);
+    final height = ds.space(SplashProgress.trackHeight);
+    final radius = BorderRadius.circular(height);
 
     return Semantics(
       label: context.tr.commonLoading,
       liveRegion: true,
       child: SizedBox(
-        width: SplashProgress.trackWidth,
-        height: SplashProgress.trackHeight,
+        width: ds.space(SplashProgress.trackWidth),
+        height: height,
         child: DecoratedBox(
           decoration: BoxDecoration(color: track, borderRadius: radius),
           child: ClipRRect(
@@ -82,7 +83,7 @@ class _SplashProgressState extends State<SplashProgress>
 
   double _offset(double t) {
     final sweep = t < 0.5 ? t * 2 : (1 - t) * 2;
-    return Curves.easeInOut.transform(sweep) * 2 - 1;
+    return DsMotion.fade.transform(sweep) * 2 - 1;
   }
 }
 
@@ -93,12 +94,16 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: SplashProgress.segmentWidth,
-      height: SplashProgress.trackHeight,
+    final ds = context.ds;
+    final height = ds.space(SplashProgress.trackHeight);
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(SplashProgress.trackHeight),
+        borderRadius: BorderRadius.circular(height),
+      ),
+      child: SizedBox(
+        width: ds.space(SplashProgress.segmentWidth),
+        height: height,
       ),
     );
   }

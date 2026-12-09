@@ -1,13 +1,10 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/widgets/category_chip.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Category filter for the sell screen.
@@ -58,6 +55,7 @@ class _CategoryBarState extends State<CategoryBar> {
 
     if (categories.isEmpty) return const SizedBox.shrink();
 
+    final ds = context.ds;
     final entries = _entries(categories);
     final toggle = _ExpandToggle(
       expanded: _expanded,
@@ -73,8 +71,8 @@ class _CategoryBarState extends State<CategoryBar> {
     );
 
     return AnimatedSize(
-      duration: AppDims.medium,
-      curve: AppDims.ease,
+      duration: const Duration(milliseconds: 250),
+      curve: DsMotion.fade,
       alignment: AlignmentDirectional.topStart,
       child: _expanded
           ? ConstrainedBox(
@@ -82,9 +80,9 @@ class _CategoryBarState extends State<CategoryBar> {
                 maxHeight: MediaQuery.sizeOf(context).height * 0.4,
               ),
               child: Padding(
-                padding: const EdgeInsetsDirectional.only(
-                  start: AppDims.s4,
-                  bottom: AppDims.s3,
+                padding: EdgeInsetsDirectional.only(
+                  start: ds.space.md,
+                  bottom: ds.space.sm,
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,8 +91,8 @@ class _CategoryBarState extends State<CategoryBar> {
                       child: SingleChildScrollView(
                         key: const ValueKey('pos_category_grid'),
                         child: Wrap(
-                          spacing: AppDims.s2,
-                          runSpacing: AppDims.s2,
+                          spacing: ds.space.xs,
+                          runSpacing: ds.space.xs,
                           children: [
                             for (final e in entries) chip(e, wrap: true),
                           ],
@@ -107,7 +105,7 @@ class _CategoryBarState extends State<CategoryBar> {
               ),
             )
           : SizedBox(
-              height: 44,
+              height: ds.space(44),
               child: Row(
                 children: [
                   Expanded(
@@ -116,15 +114,14 @@ class _CategoryBarState extends State<CategoryBar> {
                       physics: const BouncingScrollPhysics(),
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        AppDims.s4,
+                      padding: EdgeInsetsDirectional.fromSTEB(
+                        ds.space.md,
                         0,
-                        AppDims.s2,
-                        AppDims.s3,
+                        ds.space.xs,
+                        ds.space.sm,
                       ),
                       itemCount: entries.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(width: AppDims.s2),
+                      separatorBuilder: (_, _) => DsGap.h(ds.space.xs),
                       itemBuilder: (_, i) => Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: chip(entries[i], wrap: false),
@@ -132,9 +129,7 @@ class _CategoryBarState extends State<CategoryBar> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                      bottom: AppDims.s3,
-                    ),
+                    padding: EdgeInsetsDirectional.only(bottom: ds.space.sm),
                     child: toggle,
                   ),
                 ],
@@ -160,25 +155,28 @@ class _ExpandToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
 
-    return Pressable(
-      key: const ValueKey('pos_category_expand'),
-      onTap: onTap,
-      haptic: true,
-      semanticLabel: expanded
-          ? tr.posCategoriesCollapse
-          : tr.posCategoriesExpand,
-      child: SizedBox(
-        width: 44,
-        height: 32,
-        child: Icon(
-          expanded
-              ? PhosphorIconsRegular.caretUp
-              : PhosphorIconsRegular.caretDown,
-          size: 18,
-          color: colors.textSecondary,
+    return Semantics(
+      button: true,
+      label: expanded ? tr.posCategoriesCollapse : tr.posCategoriesExpand,
+      child: DsPressable(
+        key: const ValueKey('pos_category_expand'),
+        onPressed: onTap,
+        excludeFromSemantics: true,
+        child: SizedBox(
+          width: ds.space(44),
+          height: ds.space(32),
+          child: Center(
+            child: DsIcon(
+              expanded
+                  ? PhosphorIconsRegular.caretUp
+                  : PhosphorIconsRegular.caretDown,
+              size: 18,
+              color: ds.color.globalForegroundSecondary,
+            ),
+          ),
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/business/presentation/widgets/business_brand.dart';
@@ -5,15 +6,11 @@ import 'package:amana_pos/features/pin/data/biometric_unlock_service.dart';
 import 'package:amana_pos/features/pin/data/pin_user_record.dart';
 import 'package:amana_pos/features/pin/data/pin_vault_service.dart';
 import 'package:amana_pos/features/pin/presentation/bloc/pin_bloc.dart';
-import 'package:amana_pos/features/pin/presentation/widgets/pin_dots.dart';
-import 'package:amana_pos/features/pin/presentation/widgets/pin_keypad.dart';
+import 'package:amana_pos/features/pin/presentation/widgets/pin_brand_avatar.dart';
 import 'package:amana_pos/features/pin/presentation/widgets/pin_scaffold.dart';
 import 'package:amana_pos/features/pin/presentation/widgets/pin_texts.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/amana_logo.dart';
-import 'package:amana_pos/widgets/business_avatar.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class PinUnlockScreen extends StatefulWidget {
@@ -64,7 +61,7 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
     });
     if (enabled && widget.autoBiometric) {
       // Let the screen settle, then offer the biometric like iOS does.
-      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await Future<void>.delayed(DsDuration.settle);
       _promptBiometric();
     }
   }
@@ -105,15 +102,14 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
 
     return BlocConsumer<PinBloc, PinState>(
       listenWhen: (prev, curr) => prev.phase != curr.phase,
       listener: (context, state) async {
         if (state.phase == PinPhase.success) {
           final navigator = Navigator.of(context);
-          await Future<void>.delayed(const Duration(milliseconds: 350));
+          await Future<void>.delayed(DsDuration.settle);
           navigator.pushNamedAndRemoveUntil(
             RouteStrings.mainScreen,
             (route) => false,
@@ -133,30 +129,12 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
         final hasLogo = _brand.logoUrl != null;
         final Widget header = hasLogo
             // The business's own logo, whole, in a circle.
-            ? BusinessAvatar(
-                name: _brand.name,
-                logoUrl: _brand.logoUrl,
-                size: 76,
-                ring: 3,
-                shadow: true,
-              )
+            ? PinBrandAvatar(name: _brand.name ?? '', logoUrl: _brand.logoUrl)
             : only != null && name.isNotEmpty
-            ? Container(
-                width: 64,
-                height: 64,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colors.primaryContainer,
-                ),
-                child: Text(
-                  name.characters.first.toUpperCase(),
-                  style: text.headlineMedium!.copyWith(color: colors.primary),
-                ),
-              )
-            : const Hero(
-                tag: amanaMarkHeroTag,
-                child: AmanaPosLogoMark(size: 44),
+            ? DsAvatar(only.fullName, size: DsAvatarSize.xl)
+            : Hero(
+                tag: dsAmanaMarkHeroTag,
+                child: DsAmanaMark(size: ds.space(44)),
               );
 
         final String title = locked
@@ -170,54 +148,32 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
             ? tr.pinEnterTitle
             : '';
 
-        final linkStyle = text.bodyMedium!.copyWith(
-          fontSize: 15,
-          color: colors.primary,
-          fontWeight: FontWeight.w500,
-        );
-
         return PinScaffold(
           header: header,
           title: title,
           subtitle: subtitle,
           subtitleIsError: locked,
+          entered: state.entered,
           errorText: hasError ? tr.pinWrong : null,
-          dots: PinDots(
-            filledCount: state.entered.length,
-            hasError: hasError,
-            success: state.phase == PinPhase.success,
-          ),
-          keypad: PinKeypad(
-            enabled: !locked && state.phase != PinPhase.success,
-            showDelete: state.entered.isNotEmpty,
-            leading: _kind == null ? null : BiometricGlyph(kind: _kind!),
-            onLeading: _bioUser == null ? null : _promptBiometric,
-            leadingLabel: _kind == null ? null : biometricLabel(tr, _kind!),
-            onDigit: (d) => bloc.add(PinDigitPressed(d)),
-            onBackspace: () => bloc.add(const PinBackspace()),
-          ),
+          isSuccess: state.phase == PinPhase.success,
+          isEnabled: !locked,
+          deleteLabel: tr.delete,
+          actionIcon: _kind == null ? null : biometricIcon(_kind!),
+          onAction: _bioUser == null ? null : _promptBiometric,
+          actionLabel: _kind == null ? null : biometricLabel(tr, _kind!),
           onDigit: (d) => bloc.add(PinDigitPressed(d)),
           onBackspace: () => bloc.add(const PinBackspace()),
-          footer: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _useDifferentAccount,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-              child: Text.rich(
-                TextSpan(
-                  style: linkStyle.copyWith(
-                    color: colors.textSecondary,
-                    fontWeight: FontWeight.w400,
-                  ),
-                  children: [
-                    if (name.isNotEmpty)
-                      TextSpan(text: '${tr.pinNotYou(name)} '),
-                    TextSpan(text: tr.pinUseDifferentAccount, style: linkStyle),
-                  ],
-                ),
-                textAlign: TextAlign.center,
+          footer: DsRichText(
+            role: DsRichTextRole.subheadline,
+            align: TextAlign.center,
+            color: ds.color.globalForegroundSecondary,
+            spans: [
+              if (name.isNotEmpty) DsTextSpan('${tr.pinNotYou(name)} '),
+              DsTextSpan(
+                tr.pinUseDifferentAccount,
+                onTap: _useDifferentAccount,
               ),
-            ),
+            ],
           ),
         );
       },

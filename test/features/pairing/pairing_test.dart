@@ -32,7 +32,7 @@ class _Fake extends PairingService {
 }
 
 Widget _app(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
-  theme: AppTheme.light,
+  theme: AppTheme.withDs(AppTheme.light, isDark: false, isBigFont: false),
   locale: locale,
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: const [

@@ -3,6 +3,7 @@ import 'package:amana_pos/features/receipt/presentation/receipt_format.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 
+// ds-gate: exempt (printed receipt paper: fixed black-on-white sheet in paper units, not UI).
 /// The paper: one white sheet of the roll's width, black ink in every theme.
 /// A line-by-line port of the desktop `ReceiptVisual.Build`, so the phone and
 /// the PC print the same receipt. Sizes are paper sizes in logical pixels

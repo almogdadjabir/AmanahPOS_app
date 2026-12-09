@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/reports_share/report_share_sheet.dart';
@@ -13,17 +14,9 @@ import 'package:amana_pos/features/sales_history/presentation/widgets/reports/re
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/sales_overview.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/sales_sections.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/sales_share_doc.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_filter_chip.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/material.dart' show MaterialPageRoute;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
@@ -49,7 +42,6 @@ class ReportsScreen extends StatelessWidget {
   }
 
   static Future<void> _refresh(BuildContext context) async {
-    HapticFeedback.selectionClick();
     final bloc = context.read<SalesReportBloc>()
       ..add(const SalesReportRefreshed());
     await bloc.stream
@@ -91,103 +83,59 @@ class ReportsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
+    final ds = context.ds;
     final money = _money(context);
-    final bottom = MediaQuery.viewPaddingOf(context).bottom + AppDims.s6;
+    final bottom = MediaQuery.viewPaddingOf(context).bottom + ds.space.xl;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: BlocSelector<SalesReportBloc, SalesReportState, bool>(
-          selector: (s) => s.report != null && !s.report!.isEmpty,
-          builder: (context, canShare) =>
-              _NavBar(onShare: canShare ? () => _share(context, money) : null),
+    return BlocSelector<SalesReportBloc, SalesReportState, bool>(
+      selector: (s) => s.report != null && !s.report!.isEmpty,
+      builder: (context, canShare) => DsPage.pushed(
+        title: tr.rpTitle,
+        showTitle: false,
+        trailing: ReportShareButton(
+          onTap: canShare ? () => _share(context, money) : null,
         ),
-        child: NavBarScrollInset(
-          child: CustomScrollView(
-            clipBehavior: Clip.none,
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
+        child: CustomScrollView(
+          clipBehavior: Clip.none,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          slivers: [
+            SliverPadding(
+              padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+              sliver: CupertinoSliverRefreshControl(
+                onRefresh: () => _refresh(context),
+              ),
             ),
-            slivers: [
-              CupertinoSliverRefreshControl(onRefresh: () => _refresh(context)),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                sliver: SliverToBoxAdapter(
-                  child: AppLargeTitle(title: tr.rpTitle),
-                ),
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+              sliver: SliverToBoxAdapter(
+                child: DsLargeTitle(title: tr.rpTitle),
               ),
-              SliverPersistentHeader(
-                pinned: false,
-                floating: true,
-                delegate: ReportChipsHeaderDelegate(
-                  background: colors.background,
-                  child: _Chips(
-                    onPreset: (p) => context.read<SalesReportBloc>().add(
-                      SalesReportRangeChanged(preset: p),
-                    ),
-                    onCustom: () => _pickCustom(context),
+            ),
+            SliverPersistentHeader(
+              floating: true,
+              delegate: ReportChipsHeaderDelegate(
+                extent: ds.space(54),
+                background: ds.color.globalBackgroundBase,
+                child: _Chips(
+                  onPreset: (p) => context.read<SalesReportBloc>().add(
+                    SalesReportRangeChanged(preset: p),
                   ),
+                  onCustom: () => _pickCustom(context),
                 ),
               ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(AppDims.s4, 2, AppDims.s4, bottom),
-                sliver: SliverToBoxAdapter(child: _Body(money: money)),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                ds.space.md,
+                ds.space.xs2 / 2,
+                ds.space.md,
+                bottom,
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Back and Share. The text never grows past 1.3x so the bar keeps its 44.
-class _NavBar extends StatelessWidget {
-  const _NavBar({required this.onShare});
-
-  final VoidCallback? onShare;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-      ),
-      child: SizedBox(
-        height: 44,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            children: [
-              Pressable(
-                onTap: () => Navigator.of(context).maybePop(),
-                child: SizedBox(
-                  height: 44,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        DirectionalIcon(
-                          icon: PhosphorIconsRegular.caretLeft,
-                          size: 22,
-                          color: colors.primary,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          context.tr.navHome,
-                          style: TextStyle(fontSize: 17, color: colors.primary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              ReportShareButton(onTap: onShare),
-            ],
-          ),
+              sliver: SliverToBoxAdapter(child: _Body(money: money)),
+            ),
+          ],
         ),
       ),
     );
@@ -202,6 +150,7 @@ class _Chips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ds = context.ds;
     final tr = context.tr;
     final items = <(ReportPreset, String)>[
       (ReportPreset.today, tr.rpToday),
@@ -209,33 +158,29 @@ class _Chips extends StatelessWidget {
       (ReportPreset.thisMonth, tr.rpMonth),
       (ReportPreset.custom, tr.rpCustom),
     ];
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
-      ),
-      child: BlocSelector<SalesReportBloc, SalesReportState, ReportPreset>(
-        selector: (s) => s.preset,
-        builder: (context, preset) => ListView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDims.s4,
-            vertical: 10,
-          ),
-          children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) const SizedBox(width: AppDims.s2),
-              AppFilterChip(
-                label: items[i].$2,
+    return BlocSelector<SalesReportBloc, SalesReportState, ReportPreset>(
+      selector: (s) => s.preset,
+      builder: (context, preset) => ListView(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.symmetric(
+          horizontal: ds.space.md,
+          vertical: ds.space.xs,
+        ),
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) DsGap.h(ds.space.xs),
+            if (items[i].$1 == ReportPreset.custom && preset != items[i].$1)
+              DsChip.disclosure(items[i].$2, onTap: onCustom)
+            else
+              DsChip.common(
+                items[i].$2,
                 selected: preset == items[i].$1,
-                showCaret: items[i].$1 == ReportPreset.custom,
                 onTap: items[i].$1 == ReportPreset.custom
                     ? onCustom
                     : () => onPreset(items[i].$1),
               ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
@@ -297,7 +242,7 @@ class _Content extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
+    final ds = context.ds;
     final days = _days;
     final hasHours = report.peakHours.any(
       (h) => h.amount > 0 || h.salesCount > 0,
@@ -318,19 +263,19 @@ class _Content extends StatelessWidget {
       children: [
         if (state.offline)
           Padding(
-            padding: const EdgeInsets.only(bottom: AppDims.s2),
+            padding: EdgeInsets.only(bottom: ds.space.xs),
             child: Row(
+              spacing: ds.space.xs,
               children: [
-                Icon(
+                DsIcon(
                   PhosphorIconsRegular.wifiSlash,
                   size: 16,
-                  color: colors.warning,
+                  color: ds.color.systemWarningForegroundPrimary,
                 ),
-                const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
+                  child: DsText.footnote(
                     updated,
-                    style: TextStyle(fontSize: 13, color: colors.warning),
+                    color: ds.color.systemWarningForegroundPrimary,
                   ),
                 ),
               ],
@@ -368,15 +313,14 @@ class _Content extends StatelessWidget {
         if (days >= 7 && hasDays)
           SalesDayOfWeekCard(report: report, money: money),
         Padding(
-          padding: const EdgeInsets.only(top: 14, bottom: 4),
+          padding: EdgeInsets.only(top: ds.space.md, bottom: ds.space.xs2),
           child: Center(
-            child: Text(
+            child: DsText.footnote(
               updated,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13,
-                color: state.offline ? colors.warning : colors.textHint,
-              ),
+              align: TextAlign.center,
+              color: state.offline
+                  ? ds.color.systemWarningForegroundPrimary
+                  : ds.color.globalForegroundTertiary,
             ),
           ),
         ),

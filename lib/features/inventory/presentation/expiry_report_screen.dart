@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/sync/db_change_notifier.dart';
@@ -15,19 +16,9 @@ import 'package:amana_pos/features/inventory/presentation/widgets/expiry_chart.d
 import 'package:amana_pos/features/inventory/presentation/widgets/expiry_widgets.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
-import 'package:amana_pos/features/products/presentation/widgets/products_states.dart';
-import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/app_amount.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/widgets/app_segmented.dart';
-import 'package:amana_pos/widgets/directional_icon.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show MaterialPageRoute;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
@@ -146,7 +137,6 @@ class _ExpiryReportScreenState extends State<ExpiryReportScreen> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
     final ctx = _Ctx(
       showCost: widget.showCost,
       currency: widget.currency,
@@ -155,47 +145,35 @@ class _ExpiryReportScreenState extends State<ExpiryReportScreen> {
     );
     return BlocProvider.value(
       value: _cubit,
-      child: Scaffold(
-        backgroundColor: colors.background,
-        body: AppNavBarOverlay(
-          navBar: SettingsNavBar(
-            backLabel: tr.navInventory,
-            onBack: () => Navigator.of(context).maybePop(),
-            trailing: BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
-              buildWhen: (p, c) => p.status != c.status,
-              builder: (context, s) => ReportShareButton(
-                onTap: s.status == ExpiryReportStatus.ready
-                    ? () => _share(context)
-                    : null,
-              ),
-            ),
+      child: DsPage.pushed(
+        title: tr.xrTitle,
+        trailing: BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
+          buildWhen: (p, c) => p.status != c.status,
+          builder: (context, s) => ReportShareButton(
+            onTap: s.status == ExpiryReportStatus.ready
+                ? () => _share(context)
+                : null,
           ),
-          child: NavBarScrollInset(
-            child: BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
-              buildWhen: (p, c) => p.status != c.status,
-              builder: (context, s) {
-                if (s.status == ExpiryReportStatus.failed) {
-                  return Padding(
-                    padding: const EdgeInsets.all(AppDims.s4),
-                    child: ProductsStateCard(
-                      icon: PhosphorIconsRegular.wifiSlash,
-                      tone: ProductsStateTone.danger,
-                      title: tr.somethingWentWrong,
-                      body: tr.pcErrorBody,
-                      actionLabel: tr.retry,
-                      onAction: _cubit.load,
-                    ),
-                  );
-                }
-                if (s.status == ExpiryReportStatus.loading) {
-                  return Center(
-                    child: CircularProgressIndicator(color: colors.primary),
-                  );
-                }
-                return _Body(ctx: ctx);
-              },
-            ),
-          ),
+        ),
+        child: BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
+          buildWhen: (p, c) => p.status != c.status,
+          builder: (context, s) {
+            if (s.status == ExpiryReportStatus.failed) {
+              return Center(
+                child: DsErrorView(
+                  title: tr.somethingWentWrong,
+                  message: tr.pcErrorBody,
+                  retryLabel: tr.retry,
+                  icon: PhosphorIconsRegular.wifiSlash,
+                  onRetry: _cubit.load,
+                ),
+              );
+            }
+            if (s.status == ExpiryReportStatus.loading) {
+              return const Center(child: DsSpinner());
+            }
+            return _Body(ctx: ctx);
+          },
         ),
       ),
     );
@@ -224,7 +202,7 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tr = context.tr;
+    final ds = context.ds;
     return ListView(
       clipBehavior: Clip.none,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -232,27 +210,30 @@ class _Body extends StatelessWidget {
         parent: AlwaysScrollableScrollPhysics(),
       ),
       padding: EdgeInsets.fromLTRB(
-        AppDims.s4,
-        0,
-        AppDims.s4,
-        MediaQuery.viewPaddingOf(context).bottom + AppDims.s6,
+        ds.space.md,
+        MediaQuery.paddingOf(context).top + ds.space.sm,
+        ds.space.md,
+        MediaQuery.viewPaddingOf(context).bottom + ds.space.xl,
       ),
       children: [
-        AppLargeTitle(title: tr.xrTitle),
         _Headline(ctx: ctx),
-        const SizedBox(height: AppDims.s3),
+        DsGap.v(ds.space.sm),
         const _RangeControl(),
-        const SizedBox(height: AppDims.s3),
+        DsGap.v(ds.space.sm),
         _ChartCard(ctx: ctx),
         _ScrubList(ctx: ctx),
-        const SizedBox(height: AppDims.s3),
+        DsGap.v(ds.space.sm),
         _TipsCard(ctx: ctx),
-        const SizedBox(height: AppDims.s3),
+        DsGap.v(ds.space.sm),
         _CategoryCard(ctx: ctx),
-        const SizedBox(height: AppDims.s3),
+        DsGap.v(ds.space.sm),
         _ForecastCard(ctx: ctx),
-        const SizedBox(height: AppDims.s3),
-        _SeeAll(onTap: () => ctx.openBatches(BatchFilter.all)),
+        DsGap.v(ds.space.sm),
+        DsButton.secondary(
+          label: context.tr.xrSeeAll,
+          size: DsButtonSize.md,
+          onPressed: () => ctx.openBatches(BatchFilter.all),
+        ),
       ],
     );
   }
@@ -265,16 +246,12 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppDims.s4),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
-      child: child,
+    final ds = context.ds;
+    return DsSurface(
+      level: DsSurfaceLevel.elevated,
+      padding: EdgeInsets.all(ds.space.md),
+      radius: DsRadius.xl,
+      child: SizedBox(width: double.infinity, child: child),
     );
   }
 }
@@ -287,25 +264,15 @@ class _CardTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppDims.s2),
+      padding: EdgeInsets.only(bottom: ds.space.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: text.titleSmall!.copyWith(
-              fontWeight: FontWeight.w600,
-              color: colors.textPrimary,
-            ),
-          ),
+          DsText.headline(title),
           if (sub != null)
-            Text(
-              sub!,
-              style: text.bodySmall!.copyWith(color: colors.textSecondary),
-            ),
+            DsText.footnote(sub!, color: ds.color.globalForegroundSecondary),
         ],
       ),
     );
@@ -322,8 +289,7 @@ class _Headline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     return BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
       buildWhen: (p, c) => p.data != c.data,
       builder: (context, s) {
@@ -331,53 +297,43 @@ class _Headline extends StatelessWidget {
         final none = h.weekBatches == 0 && h.expiredBatches == 0;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: ds.space.xs2,
           children: [
-            Text(
+            DsText.subheadline(
               tr.xrHeadlineWeek,
-              style: text.bodyMedium!.copyWith(color: colors.textSecondary),
+              color: ds.color.globalForegroundSecondary,
             ),
-            const SizedBox(height: 2),
-            AppAmount(
+            DsAmount(
               value: ctx.showCost ? expiryMoney(h.weekCost) : _qty(h.weekUnits),
               unit: ctx.showCost
                   ? '${ctx.currency} · ${tr.xrAtCost}'
                   : tr.xrUnitsWord,
-              textAlign: TextAlign.start,
-              unitColor: colors.textHint,
-              style: text.displayMedium!.copyWith(
-                fontSize: 32,
-                color: colors.textPrimary,
-              ),
+              size: DsAmountSize.title1,
+              align: DsAmountAlign.start,
+              unitColor: ds.color.globalForegroundTertiary,
             ),
-            const SizedBox(height: 2),
             if (none)
-              Text(
+              DsText.subheadline(
                 tr.xrNothingWeek,
-                style: text.bodyMedium!.copyWith(color: colors.textSecondary),
+                color: ds.color.globalForegroundSecondary,
               )
             else
-              Text.rich(
-                TextSpan(
-                  children: [
-                    if (h.weekBatches > 0)
-                      TextSpan(
-                        text:
-                            '${tr.xrBatchesUnits('${h.weekBatches}', _qty(h.weekUnits))} ',
+              Wrap(
+                spacing: ds.space.xs,
+                children: [
+                  if (h.weekBatches > 0)
+                    DsText.subheadline(
+                      tr.xrBatchesUnits('${h.weekBatches}', _qty(h.weekUnits)),
+                    ),
+                  if (h.expiredBatches > 0)
+                    DsText.subheadline(
+                      tr.xrExpiredSummary(
+                        '${h.expiredBatches}',
+                        _qty(h.expiredUnits),
                       ),
-                    if (h.expiredBatches > 0)
-                      TextSpan(
-                        text: tr.xrExpiredSummary(
-                          '${h.expiredBatches}',
-                          _qty(h.expiredUnits),
-                        ),
-                        style: TextStyle(
-                          color: colors.danger,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                  ],
-                ),
-                style: text.bodyMedium!.copyWith(color: colors.textPrimary),
+                      color: ds.color.systemNegativeForegroundPrimary,
+                    ),
+                ],
               ),
           ],
         );
@@ -389,18 +345,25 @@ class _Headline extends StatelessWidget {
 class _RangeControl extends StatelessWidget {
   const _RangeControl();
 
+  static const List<ExpiryRange> _ranges = [
+    ExpiryRange.twoWeeks,
+    ExpiryRange.month,
+    ExpiryRange.quarter,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
     return BlocSelector<ExpiryReportCubit, ExpiryReportState, ExpiryRange>(
       selector: (s) => s.range,
-      builder: (context, range) => AppSegmented<ExpiryRange>(
-        selected: range,
-        onChanged: context.read<ExpiryReportCubit>().setRange,
+      builder: (context, range) => DsSegmentedControl(
+        selectedIndex: _ranges.indexOf(range),
+        onChanged: (i) =>
+            context.read<ExpiryReportCubit>().setRange(_ranges[i]),
         segments: [
-          AppSegment(value: ExpiryRange.twoWeeks, label: tr.xrRange14),
-          AppSegment(value: ExpiryRange.month, label: tr.xrRange30),
-          AppSegment(value: ExpiryRange.quarter, label: tr.xrRange90),
+          DsSegment(tr.xrRange14),
+          DsSegment(tr.xrRange30),
+          DsSegment(tr.xrRange90),
         ],
       ),
     );
@@ -433,8 +396,7 @@ class _ChartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     return BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
       buildWhen: (p, c) =>
           p.data != c.data || p.scrub != c.scrub || p.range != c.range,
@@ -442,7 +404,7 @@ class _ChartCard extends StatelessWidget {
         final cubit = context.read<ExpiryReportCubit>();
         final data = cubit.chart;
         if (data == null || data.range != s.range) {
-          return const SizedBox(height: 230);
+          return DsGap.v(ds.space(230));
         }
         final range = data.range;
         final byCost = ctx.showCost;
@@ -471,35 +433,28 @@ class _ChartCard extends StatelessWidget {
         return _Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: ds.space.xs,
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
+                spacing: ds.space.xs,
                 children: [
-                  AppAmount(
+                  DsAmount(
                     value: valueText,
                     unit: unit,
-                    unitColor: colors.textHint,
-                    style: text.titleLarge!.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colors.textPrimary,
-                    ),
+                    size: DsAmountSize.title3,
+                    unitColor: ds.color.globalForegroundTertiary,
                   ),
-                  const SizedBox(width: AppDims.s2),
                   Expanded(
-                    child: Text(
+                    child: DsText.footnote(
                       caption,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: text.bodySmall!.copyWith(
-                        color: colors.textSecondary,
-                      ),
+                      align: TextAlign.end,
+                      color: ds.color.globalForegroundSecondary,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppDims.s2),
               ExpiryChartView(
                 data: data,
                 byCost: byCost,
@@ -515,15 +470,22 @@ class _ChartCard extends StatelessWidget {
                   max: compactNumber(maxV),
                 ),
               ),
-              const SizedBox(height: AppDims.s2),
               Wrap(
-                spacing: AppDims.s3,
-                runSpacing: 4,
+                spacing: ds.space.sm,
+                runSpacing: ds.space.xs2,
                 children: [
-                  _Legend(color: colors.danger, label: tr.xrLegendExpired),
-                  _Legend(color: colors.warning, label: tr.xrLegendWeek),
                   _Legend(
-                    color: colors.primary.withValues(alpha: 0.6),
+                    color: ds.color.systemNegativeForegroundPrimary,
+                    label: tr.xrLegendExpired,
+                  ),
+                  _Legend(
+                    color: ds.color.systemWarningForegroundPrimary,
+                    label: tr.xrLegendWeek,
+                  ),
+                  _Legend(
+                    color: ds.brand.brandBackgroundPrimary.withValues(
+                      alpha: DsOpacity.o60,
+                    ),
                     label: tr.xrLegendLater,
                   ),
                 ],
@@ -544,25 +506,19 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     return Row(
       mainAxisSize: MainAxisSize.min,
+      spacing: ds.space.xs2,
       children: [
-        Container(
-          width: 8,
-          height: 8,
+        DecoratedBox(
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(ds.radius.xs),
           ),
+          child: SizedBox.square(dimension: ds.space.xs),
         ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall!.copyWith(color: colors.textSecondary),
-        ),
+        DsText.caption1(label, color: ds.color.globalForegroundSecondary),
       ],
     );
   }
@@ -577,38 +533,37 @@ class _ScrubList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     return BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
       buildWhen: (p, c) => p.scrub != c.scrub || p.scrubData != c.scrubData,
       builder: (context, s) {
         final cubit = context.read<ExpiryReportCubit>();
         if (s.scrub == null) {
           return Padding(
-            padding: const EdgeInsets.only(top: AppDims.s2),
-            child: Text(
+            padding: EdgeInsets.only(top: ds.space.xs),
+            child: DsText.footnote(
               tr.xrScrubHint,
-              textAlign: TextAlign.center,
-              style: text.bodySmall!.copyWith(color: colors.textHint),
+              align: TextAlign.center,
+              color: ds.color.globalForegroundTertiary,
             ),
           );
         }
         final rows = cubit.scrubBatches;
         if (rows.isEmpty) {
           return Padding(
-            padding: const EdgeInsets.only(top: AppDims.s2),
-            child: Text(
+            padding: EdgeInsets.only(top: ds.space.xs),
+            child: DsText.footnote(
               tr.xrNoBatchesBar,
-              textAlign: TextAlign.center,
-              style: text.bodySmall!.copyWith(color: colors.textHint),
+              align: TextAlign.center,
+              color: ds.color.globalForegroundTertiary,
             ),
           );
         }
         final now = ctx.now();
         return Padding(
-          padding: const EdgeInsets.only(top: AppDims.s2),
+          padding: EdgeInsets.only(top: ds.space.xs),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(ds.radius.md),
             child: Column(
               children: [
                 for (final r in rows)
@@ -637,8 +592,7 @@ class _TipsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     return BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
       buildWhen: (p, c) => p.data != c.data,
       builder: (context, s) {
@@ -646,15 +600,15 @@ class _TipsCard extends StatelessWidget {
         return _Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: ds.space.sm,
             children: [
               _CardTitle(tr.xrWhatFirst),
               if (tips.isEmpty)
-                Text(
+                DsText.subheadline(
                   tr.xrTipsNone,
-                  style: text.bodyMedium!.copyWith(color: colors.textSecondary),
+                  color: ds.color.globalForegroundSecondary,
                 ),
-              for (var i = 0; i < tips.length; i++)
-                _Tip(tip: tips[i], ctx: ctx, last: i == tips.length - 1),
+              for (final tip in tips) _Tip(tip: tip, ctx: ctx),
             ],
           ),
         );
@@ -664,17 +618,15 @@ class _TipsCard extends StatelessWidget {
 }
 
 class _Tip extends StatelessWidget {
-  const _Tip({required this.tip, required this.ctx, required this.last});
+  const _Tip({required this.tip, required this.ctx});
 
   final ExpiryTip tip;
   final _Ctx ctx;
-  final bool last;
 
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final remove = tip.kind == ExpiryTipKind.removeExpired;
     final f = tip.forecast;
     final String title;
@@ -701,64 +653,40 @@ class _Tip extends StatelessWidget {
             );
       sub = tr.xrTipWontLoss(_qty((f.willExpire * 10).round() / 10));
     }
-    final bg = remove ? colors.dangerContainer : colors.warningContainer;
-    final fg = remove ? colors.danger : colors.warning;
-    final row = Padding(
-      padding: EdgeInsets.only(bottom: last ? 0 : AppDims.s3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(
-              remove
-                  ? PhosphorIconsRegular.warningCircle
-                  : PhosphorIconsRegular.hourglass,
-              size: 18,
-              color: fg,
-            ),
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: ds.space.sm,
+      children: [
+        DsBeautifulIcon(
+          remove
+              ? PhosphorIconsRegular.warningCircle
+              : PhosphorIconsRegular.hourglass,
+          tone: remove
+              ? DsBeautifulIconTone.negative
+              : DsBeautifulIconTone.warning,
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DsText.headline(title),
+              DsText.subheadline(body),
+              DsText.footnote(sub, color: ds.color.globalForegroundTertiary),
+            ],
           ),
-          const SizedBox(width: AppDims.s3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '$title ',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      TextSpan(text: body),
-                    ],
-                  ),
-                  style: text.bodyMedium!.copyWith(color: colors.textPrimary),
-                ),
-                Text(
-                  sub,
-                  style: text.bodySmall!.copyWith(color: colors.textHint),
-                ),
-              ],
-            ),
+        ),
+        if (remove)
+          DsIcon(
+            PhosphorIconsRegular.caretRight,
+            size: ds.space(16),
+            color: ds.color.globalForegroundTertiary,
+            mirrorInRtl: true,
           ),
-          if (remove)
-            DirectionalIcon(
-              icon: PhosphorIconsRegular.caretRight,
-              size: 16,
-              color: colors.textHint,
-            ),
-        ],
-      ),
+      ],
     );
     if (!remove) return row;
-    return Pressable(
-      onTap: () => ctx.openBatches(BatchFilter.expired),
+    return DsPressable(
+      onPressed: () => ctx.openBatches(BatchFilter.expired),
       child: row,
     );
   }
@@ -821,49 +749,43 @@ class _HBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final f = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s2),
+      padding: EdgeInsets.only(top: ds.space.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: ds.space.xs2,
         children: [
           Row(
+            spacing: ds.space.xs,
             children: [
               Expanded(
-                child: Text(
+                child: DsText.subheadline(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: text.bodyMedium!.copyWith(color: colors.textPrimary),
                 ),
               ),
-              const SizedBox(width: AppDims.s2),
-              Text(
-                compactNumber(value),
+              Directionality(
                 textDirection: TextDirection.ltr,
-                style: text.bodyMedium!.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: colors.textPrimary,
-                ),
+                child: DsText.headline(compactNumber(value)),
               ),
             ],
           ),
-          const SizedBox(height: 4),
           Container(
-            height: 8,
+            height: ds.space.xs,
             alignment: AlignmentDirectional.centerStart,
             decoration: BoxDecoration(
-              color: colors.chartTrack,
-              borderRadius: BorderRadius.circular(4),
+              color: ds.color.globalBackgroundMuted,
+              borderRadius: BorderRadius.circular(ds.radius.xs),
             ),
             child: FractionallySizedBox(
               widthFactor: f,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: colors.primary,
-                  borderRadius: BorderRadius.circular(4),
+                  color: ds.brand.brandBackgroundPrimary,
+                  borderRadius: BorderRadius.circular(ds.radius.xs),
                 ),
               ),
             ),
@@ -882,8 +804,7 @@ class _ForecastCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     return BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
       buildWhen: (p, c) => p.data != c.data,
       builder: (context, s) {
@@ -893,12 +814,13 @@ class _ForecastCard extends StatelessWidget {
         return _Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: ds.space.xs,
             children: [
               _CardTitle(tr.xrForecastTitle, sub: tr.xrForecastSub),
               if (rows.isEmpty)
-                Text(
+                DsText.subheadline(
                   tr.xrForecastEmpty,
-                  style: text.bodyMedium!.copyWith(color: colors.textSecondary),
+                  color: ds.color.globalForegroundSecondary,
                 ),
               for (final r in rows) _ForecastTile(row: r),
             ],
@@ -917,117 +839,72 @@ class _ForecastTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final qty = row.qty <= 0 ? 1.0 : row.qty;
     final sellFlex = (row.willSell / qty * 1000).round().clamp(0, 1000);
     final loseFlex = 1000 - sellFlex;
+    final loses = row.willExpire > 0.0001;
     final note = row.noSales
         ? tr.xrNoSalesNote
-        : row.willExpire <= 0.0001
+        : !loses
         ? tr.xrAllWillSell
         : tr.xrWillSellExpire(
             _qty((row.willSell * 10).floor() / 10),
             _qty((row.willExpire * 10).ceil() / 10),
           );
     return Padding(
-      padding: const EdgeInsets.only(top: AppDims.s3),
+      padding: EdgeInsets.only(top: ds.space.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: ds.space.xs2,
         children: [
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: productDisplayName(context, row.batch.product),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                TextSpan(
-                  text:
-                      ' · ${tr.xrForecastRow(_qty(row.qty), '${row.daysLeft}')}',
-                ),
-              ],
-            ),
+          DsText.headline(
+            productDisplayName(context, row.batch.product),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          DsText.subheadline(
+            tr.xrForecastRow(_qty(row.qty), '${row.daysLeft}'),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: text.bodyMedium!.copyWith(color: colors.textPrimary),
+            color: ds.color.globalForegroundSecondary,
           ),
-          const SizedBox(height: 6),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(ds.radius.xs),
             child: SizedBox(
-              height: 8,
+              height: ds.space.xs,
               child: ColoredBox(
-                color: colors.chartTrack,
+                color: ds.color.globalBackgroundMuted,
                 child: Row(
                   children: [
                     if (sellFlex > 0)
                       Expanded(
                         flex: sellFlex,
-                        child: ColoredBox(color: colors.primary),
+                        child: ColoredBox(
+                          color: ds.brand.brandBackgroundPrimary,
+                        ),
                       ),
-                    if (loseFlex > 0)
+                    if (loseFlex > 0 && loses)
                       Expanded(
                         flex: loseFlex,
                         child: ColoredBox(
-                          color: row.willExpire > 0.0001
-                              ? colors.danger.withValues(alpha: 0.85)
-                              : Colors.transparent,
+                          color: ds.color.systemNegativeForegroundPrimary,
                         ),
-                      ),
+                      )
+                    else if (loseFlex > 0)
+                      Spacer(flex: loseFlex),
                   ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
+          DsText.footnote(
             note,
-            style: text.bodySmall!.copyWith(
-              color: row.willExpire > 0.0001 ? colors.danger : colors.textHint,
-            ),
+            color: loses
+                ? ds.color.systemNegativeForegroundPrimary
+                : ds.color.globalForegroundTertiary,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SeeAll extends StatelessWidget {
-  const _SeeAll({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tr = context.tr;
-    final colors = context.appColors;
-    return Pressable(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppDims.s3,
-          horizontal: 2,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                tr.xrSeeAll,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: colors.primary,
-                ),
-              ),
-            ),
-            DirectionalIcon(
-              icon: PhosphorIconsRegular.caretRight,
-              size: 16,
-              color: colors.primary,
-            ),
-          ],
-        ),
       ),
     );
   }

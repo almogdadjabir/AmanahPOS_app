@@ -1,12 +1,13 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/sync/outbox/outbox_entry.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
 import 'package:amana_pos/features/sync/presentation/bloc/pending_sync_bloc.dart';
 import 'package:amana_pos/features/sync/presentation/widgets/catalog_editor.dart';
 import 'package:amana_pos/features/sync/presentation/widgets/sync_badge.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/widgets/app_confirm_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_pos/features/sync/presentation/widgets/sync_confirm_sheet.dart';
+import 'package:amana_pos/utilities/global_snackbar.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Sync-engine-on body of the Pending Sync screen: every unsynced outbox row
@@ -34,6 +35,7 @@ class PendingSyncOutboxView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
+    final ds = context.ds;
     final otherScopes = {
       for (final r in rows)
         if (r.otherScope) r.entry.scope,
@@ -43,72 +45,93 @@ class PendingSyncOutboxView extends StatelessWidget {
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.sm,
       children: [
         const SyncBadge(),
-        const SizedBox(height: 12),
         if (ownRejected)
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: TextButton(
+            child: DsButton.ghost(
               key: const ValueKey('pending-sync-retry-all'),
-              onPressed: busy
-                  ? null
-                  : () => context.read<PendingSyncBloc>().add(
-                      const OnPendingSyncRetryAll(),
-                    ),
-              child: _BusyLabel(label: tr.syOxRetryAll, busy: busy),
+              label: tr.syOxRetryAll,
+              isLoading: busy,
+              onPressed: () => context.read<PendingSyncBloc>().add(
+                const OnPendingSyncRetryAll(),
+              ),
             ),
           ),
         for (final r in rows) _OutboxRow(row: r, editor: editor, busy: busy),
         for (final u in failedUploads) _UploadRow(upload: u, busy: busy),
         for (final scope in otherScopes)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: TextButton(
-              onPressed: () async {
-                final bloc = context.read<PendingSyncBloc>();
-                // Rows sent at least once may already be on the server.
-                final maybeSent = rows.any(
-                  (r) => r.entry.scope == scope && r.entry.attempts > 0,
-                );
-                final ok = await showAppConfirmSheet(
-                  context,
-                  title: tr.syOxDiscardOtherTitle,
-                  message: maybeSent
-                      ? '${tr.syOxDiscardOtherBody} '
-                            '${tr.syOxDiscardOtherMaybeOnServer}'
-                      : tr.syOxDiscardOtherBody,
-                  confirmLabel: tr.syOxDiscard,
-                );
-                if (ok) bloc.add(OnPendingSyncDiscardScope(scope));
-              },
-              child: Text(tr.syOxDiscardOtherAction),
-            ),
+          DsButton.ghost(
+            label: tr.syOxDiscardOtherAction,
+            onPressed: () async {
+              final bloc = context.read<PendingSyncBloc>();
+              // Rows sent at least once may already be on the server.
+              final maybeSent = rows.any(
+                (r) => r.entry.scope == scope && r.entry.attempts > 0,
+              );
+              final ok = await showDsConfirmSheet(
+                context,
+                title: tr.syOxDiscardOtherTitle,
+                message: maybeSent
+                    ? '${tr.syOxDiscardOtherBody} '
+                          '${tr.syOxDiscardOtherMaybeOnServer}'
+                    : tr.syOxDiscardOtherBody,
+                confirmLabel: tr.syOxDiscard,
+                cancelLabel: tr.cancel,
+                isDestructive: true,
+              );
+              if (ok) bloc.add(OnPendingSyncDiscardScope(scope));
+            },
           ),
       ],
     );
   }
 }
 
-/// A button label that shows a small spinner while an action runs.
-class _BusyLabel extends StatelessWidget {
-  final String label;
-  final bool busy;
-  const _BusyLabel({required this.label, required this.busy});
+/// The rounded card every outbox / upload row sits in.
+class _RowCard extends StatelessWidget {
+  final List<Widget> children;
+  const _RowCard({required this.children});
 
   @override
   Widget build(BuildContext context) {
-    if (!busy) return Text(label);
+    final ds = context.ds;
+    return Container(
+      padding: EdgeInsets.all(ds.space.md),
+      decoration: BoxDecoration(
+        color: ds.color.globalBackgroundElevated,
+        borderRadius: BorderRadius.circular(ds.radius.xl2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: ds.space.xs,
+        children: children,
+      ),
+    );
+  }
+}
+
+/// Title on the start side, state on the end side.
+class _RowHeader extends StatelessWidget {
+  final String title;
+  final String state;
+  final Color stateColor;
+  const _RowHeader({
+    required this.title,
+    required this.state,
+    required this.stateColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      spacing: ds.space.xs,
       children: [
-        const SizedBox(
-          width: 14,
-          height: 14,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-        const SizedBox(width: 8),
-        Text(label),
+        Expanded(child: DsText.headline(title)),
+        DsText.footnote(state, color: stateColor),
       ],
     );
   }
@@ -173,8 +196,10 @@ class _OutboxRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
+    final negative = ds.color.systemNegativeForegroundPrimary;
+    final warning = ds.color.systemWarningForegroundPrimary;
+    final tertiary = ds.color.globalForegroundTertiary;
     final tr = context.tr;
     final e = row.entry;
     final rejected = e.status == OutboxStatus.rejected;
@@ -196,19 +221,20 @@ class _OutboxRow extends StatelessWidget {
           : e.op == 'create'
           ? tr.syOxDiscardCatalogCreateBody
           : tr.syOxDiscardCatalogEditBody;
-      final choice = await showAppConfirmSheetChoice(
+      final choice = await showSyncConfirmChoice(
         context,
         title: isSale ? tr.syOxDiscardSaleTitle : tr.syOxDiscardRowTitle,
         message: maybeSent ? '$body ${tr.syOxDiscardMaybeOnServer}' : body,
         confirmLabel: tr.syOxDiscard,
+        cancelLabel: tr.cancel,
         alternativeLabel: maybeSent ? tr.syOxSendNow : null,
       );
       switch (choice) {
-        case AppConfirmChoice.confirm:
+        case SyncConfirmChoice.confirm:
           bloc.add(OnPendingSyncDiscardRow(e.mutationId));
-        case AppConfirmChoice.alternative:
+        case SyncConfirmChoice.alternative:
           bloc.add(const OnPendingSyncSendNow());
-        case AppConfirmChoice.cancel:
+        case SyncConfirmChoice.cancel:
           break;
       }
     }
@@ -216,12 +242,11 @@ class _OutboxRow extends StatelessWidget {
     /// "Edit and retry": the normal edit form, then the edit is folded
     /// into the rejected row (only when something was saved).
     Future<void> editRetry() async {
-      final messenger = ScaffoldMessenger.of(context);
       final target = await bloc.editTarget(row);
       if (target == null || !context.mounted) return;
       final json = target.json;
       if (json == null) {
-        messenger.showSnackBar(SnackBar(content: Text(tr.syOxEditGone)));
+        GlobalSnackBar.show(message: tr.syOxEditGone, isError: true);
         return;
       }
       await editor(context, e.entity, json);
@@ -235,11 +260,12 @@ class _OutboxRow extends StatelessWidget {
     /// it without that link.
     Future<void> retry() async {
       if (row.missingDependency) {
-        final ok = await showAppConfirmSheet(
+        final ok = await showDsConfirmSheet(
           context,
           title: tr.syOxRetryMissingTitle,
           message: tr.syOxRetryMissingBody,
           confirmLabel: tr.syOxRetryMissingConfirm,
+          cancelLabel: tr.cancel,
         );
         if (!ok) return;
       }
@@ -257,7 +283,7 @@ class _OutboxRow extends StatelessWidget {
         bloc.add(OnPendingSyncMerge(e.mutationId));
         return;
       }
-      final ok = await showAppConfirmSheet(
+      final ok = await showDsConfirmSheet(
         context,
         title: tr.syOxMergeTitle,
         message: [
@@ -268,122 +294,76 @@ class _OutboxRow extends StatelessWidget {
           if (report.targetInactive) tr.syOxMergeTargetInactive,
         ].join(' '),
         confirmLabel: tr.syOxMerge,
+        cancelLabel: tr.cancel,
       );
       if (ok) bloc.add(OnPendingSyncMerge(e.mutationId));
     }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(14),
+    return _RowCard(
+      children: [
+        _RowHeader(
+          title: '${_entity(context)} · ${_title(context, row)}',
+          state: _state(context),
+          stateColor: rejected ? negative : tertiary,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${_entity(context)} · ${_title(context, row)}',
-                      style: text.titleSmall!.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    _state(context),
-                    style: text.labelMedium!.copyWith(
-                      color: rejected ? colors.danger : colors.textHint,
-                    ),
-                  ),
-                ],
-              ),
-              if (row.otherScope)
-                Text(
-                  tr.syOxOtherAccount,
-                  style: text.bodySmall!.copyWith(color: colors.warning),
-                ),
-              if (rejected)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    // The server's localised sentence only: the code is for
-                    // support, not for the person reading the screen.
-                    error,
-                    style: text.bodySmall!.copyWith(color: colors.danger),
-                  ),
-                ),
-              if (row.missingDependency)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    tr.syOxRetryMissingHint,
-                    style: text.bodySmall!.copyWith(color: colors.warning),
-                  ),
-                ),
-              if (row.stale)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    tr.syOxStaleHint,
-                    style: text.bodySmall!.copyWith(color: colors.textHint),
-                  ),
-                ),
-              if (!row.otherScope && !row.canDiscard)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    tr.syOxDiscardBlockedByDependents(row.dependents),
-                    style: text.bodySmall!.copyWith(color: colors.textHint),
-                  ),
-                ),
-              if (row.waitsBehind != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    tr.syOxWaitsBehind(_title(context, row.waitsBehind!)),
-                    style: text.bodySmall!.copyWith(color: colors.textHint),
-                  ),
-                ),
-              if (e.status != OutboxStatus.inflight)
-                Wrap(
-                  alignment: WrapAlignment.end,
-                  children: [
-                    if (row.canEditRetry)
-                      TextButton(
-                        key: ValueKey('pending-sync-edit-${e.mutationId}'),
-                        onPressed: busy ? null : editRetry,
-                        child: Text(tr.syOxEditRetry),
-                      )
-                    else if (rejected && !row.otherScope)
-                      TextButton(
-                        onPressed: busy ? null : retry,
-                        child: _BusyLabel(label: tr.syOxRetry, busy: busy),
-                      ),
-                    if (row.canMerge)
-                      TextButton(
-                        key: ValueKey('pending-sync-merge-${e.mutationId}'),
-                        onPressed: busy ? null : merge,
-                        child: Text(tr.syOxMerge),
-                      ),
-                    // Another account's rows: "Discard other account's
-                    // changes" below (single-row discard is refused). A
-                    // create others wait on: merge or edit instead (I3).
-                    if (row.canDiscard)
-                      TextButton(
-                        onPressed: busy ? null : discard,
-                        child: Text(tr.syOxDiscard),
-                      ),
-                  ],
-                ),
-            ],
+        if (row.otherScope)
+          DsText.footnote(tr.syOxOtherAccount, color: warning),
+        if (rejected)
+          // The server's localised sentence only: the code is for support,
+          // not for the person reading the screen.
+          DsText.footnote(error, color: negative),
+        if (row.missingDependency)
+          DsText.footnote(tr.syOxRetryMissingHint, color: warning),
+        if (row.stale) DsText.footnote(tr.syOxStaleHint, color: tertiary),
+        if (!row.otherScope && !row.canDiscard)
+          DsText.footnote(
+            tr.syOxDiscardBlockedByDependents(row.dependents),
+            color: tertiary,
           ),
-        ),
-      ),
+        if (row.waitsBehind != null)
+          DsText.footnote(
+            tr.syOxWaitsBehind(_title(context, row.waitsBehind!)),
+            color: tertiary,
+          ),
+        if (e.status != OutboxStatus.inflight)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Wrap(
+              spacing: ds.space.xs,
+              children: [
+                if (row.canEditRetry)
+                  DsButton.ghost(
+                    key: ValueKey('pending-sync-edit-${e.mutationId}'),
+                    label: tr.syOxEditRetry,
+                    isLoading: busy,
+                    onPressed: editRetry,
+                  )
+                else if (rejected && !row.otherScope)
+                  DsButton.ghost(
+                    label: tr.syOxRetry,
+                    isLoading: busy,
+                    onPressed: retry,
+                  ),
+                if (row.canMerge)
+                  DsButton.ghost(
+                    key: ValueKey('pending-sync-merge-${e.mutationId}'),
+                    label: tr.syOxMerge,
+                    isLoading: busy,
+                    onPressed: merge,
+                  ),
+                // Another account's rows: "Discard other account's changes"
+                // below (single-row discard is refused). A create others
+                // wait on: merge or edit instead (I3).
+                if (row.canDiscard)
+                  DsButton.ghost(
+                    label: tr.syOxDiscard,
+                    isLoading: busy,
+                    onPressed: discard,
+                  ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -396,71 +376,39 @@ class _UploadRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final tr = context.tr;
     final entity = upload.entity == 'category'
         ? tr.syOxEntityCategory
         : tr.syOxEntityProduct;
     final name = upload.label.isNotEmpty ? upload.label : upload.entityId;
     final error = upload.error?.trim() ?? '';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(14),
+    return _RowCard(
+      children: [
+        _RowHeader(
+          title: '$entity · $name',
+          state: tr.syOxUploadFailed,
+          stateColor: ds.color.systemNegativeForegroundPrimary,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '$entity · $name',
-                      style: text.titleSmall!.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    tr.syOxUploadFailed,
-                    style: text.labelMedium!.copyWith(color: colors.danger),
-                  ),
-                ],
-              ),
-              if (error.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    error,
-                    style: text.bodySmall!.copyWith(color: colors.danger),
-                  ),
-                ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  key: ValueKey(
-                    'pending-sync-upload-retry-${upload.entity}-${upload.entityId}',
-                  ),
-                  onPressed: busy
-                      ? null
-                      : () => context.read<PendingSyncBloc>().add(
-                          OnPendingSyncRetryUpload(
-                            upload.entity,
-                            upload.entityId,
-                          ),
-                        ),
-                  child: _BusyLabel(label: tr.syOxRetry, busy: busy),
-                ),
-              ),
-            ],
+        if (error.isNotEmpty)
+          DsText.footnote(
+            error,
+            color: ds.color.systemNegativeForegroundPrimary,
+          ),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: DsButton.ghost(
+            key: ValueKey(
+              'pending-sync-upload-retry-${upload.entity}-${upload.entityId}',
+            ),
+            label: tr.syOxRetry,
+            isLoading: busy,
+            onPressed: () => context.read<PendingSyncBloc>().add(
+              OnPendingSyncRetryUpload(upload.entity, upload.entityId),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

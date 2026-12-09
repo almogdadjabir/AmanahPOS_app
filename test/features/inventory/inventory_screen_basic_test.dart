@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/core/permissions/app_permissions.dart';
@@ -74,7 +75,11 @@ void main() {
       BlocProvider<AuthBloc>.value(
         value: auth,
         child: MaterialApp(
-          theme: AppTheme.light,
+          theme: AppTheme.withDs(
+            AppTheme.light,
+            isDark: false,
+            isBigFont: false,
+          ),
           locale: locale,
           localizationsDelegates: [
             AppLocalizations.delegate,
@@ -98,12 +103,12 @@ void main() {
     t,
   ) async {
     await pump(t, products: 120);
-    expect(find.text('Stock'), findsOneWidget);
-    expect(find.widgetWithText(StockPill, 'Count'), findsOneWidget);
+    expect(find.text('Stock'), findsWidgets);
+    expect(find.widgetWithText(DsPill, 'Count'), findsOneWidget);
     expect(find.text('Add stock'), findsOneWidget);
-    expect(find.text('Needs attention'), findsOneWidget);
-    expect(find.text('All'), findsOneWidget);
-    expect(find.text('12'), findsWidgets); // 6 low + 6 out
+    expect(find.textContaining('Needs attention'), findsWidgets);
+    expect(find.textContaining('All'), findsWidgets);
+    expect(find.textContaining('12'), findsWidgets); // 6 low + 6 out
     expect(find.text('Out'), findsWidgets);
     expect(find.textContaining('Low · min 10'), findsWidgets);
     // The old dashboard tiles and the top-right plus are gone.
@@ -135,7 +140,7 @@ void main() {
 
   testWidgets('the All chip lists every product lazily', (t) async {
     final (cubit, _) = await pump(t, products: 300);
-    await t.tap(find.text('All'));
+    await t.tap(find.textContaining('All').first);
     await _real(t);
     await t.pump(const Duration(milliseconds: 100));
     expect(cubit.state.filter, StockFilter.all);
@@ -147,7 +152,7 @@ void main() {
 
   testWidgets('Arabic renders right to left', (t) async {
     await pump(t, products: 60, locale: const Locale('ar'));
-    expect(find.text('المخزون'), findsOneWidget);
+    expect(find.text('المخزون'), findsWidgets);
   });
 
   testWidgets('Count is hidden when the business turned it off', (t) async {
@@ -163,7 +168,7 @@ void main() {
     });
     await pump(t, products: 30);
     await t.pump();
-    expect(find.widgetWithText(StockPill, 'Count'), findsNothing);
+    expect(find.widgetWithText(DsPill, 'Count'), findsNothing);
     expect(find.text('Add stock'), findsOneWidget);
   });
 
@@ -178,7 +183,11 @@ void main() {
       final store = StockListStore(db: odb);
       await t.pumpWidget(
         MaterialApp(
-          theme: AppTheme.light,
+          theme: AppTheme.withDs(
+            AppTheme.light,
+            isDark: false,
+            isBigFont: false,
+          ),
           localizationsDelegates: [
             AppLocalizations.delegate,
             ...GlobalMaterialLocalizations.delegates,

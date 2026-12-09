@@ -1,8 +1,7 @@
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:flutter/material.dart';
+import 'package:amana_design_system/amana_design_system.dart';
+import 'package:flutter/widgets.dart';
 
-/// Home surface: radius 16, a 1px shadow in light, a hairline in dark.
+/// Home surface: an elevated card with the design system's soft shadow.
 class HomeCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry? padding;
@@ -11,26 +10,17 @@ class HomeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ds = context.ds;
+    final radius = BorderRadius.circular(ds.radius.xl2);
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: AppDims.borderLg,
-        border: isDark ? Border.all(color: colors.border) : null,
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: colors.shadow,
-                  blurRadius: 2,
-                  offset: const Offset(0, 1),
-                ),
-              ],
+        color: ds.color.globalBackgroundElevated,
+        borderRadius: radius,
+        boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
       ),
       child: ClipRRect(
-        borderRadius: AppDims.borderLg,
+        borderRadius: radius,
         child: padding == null
             ? child
             : Padding(padding: padding!, child: child),
@@ -39,7 +29,7 @@ class HomeCard extends StatelessWidget {
   }
 }
 
-/// Small section title above a card (sentence case, no tracking).
+/// Small section title above a card.
 class HomeSectionLabel extends StatelessWidget {
   final String title;
 
@@ -47,16 +37,16 @@ class HomeSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
 
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 7),
-      child: Text(
-        title,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium!.copyWith(fontSize: 13, color: colors.textHint),
+      padding: EdgeInsetsDirectional.only(
+        start: ds.space.md,
+        end: ds.space.md,
+        top: ds.space.lg,
+        bottom: ds.space.xs,
       ),
+      child: DsText.footnote(title, color: ds.color.globalForegroundTertiary),
     );
   }
 }
@@ -69,12 +59,9 @@ class HomeHairline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Divider(
-      height: 0.5,
-      thickness: 0.5,
-      indent: indent,
-      endIndent: 0,
-      color: context.appColors.border,
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: indent),
+      child: const DsDivider(),
     );
   }
 }

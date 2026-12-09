@@ -1,14 +1,9 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/approval/domain/owner_approval_service.dart';
-import 'package:amana_pos/features/pin/presentation/widgets/pin_dots.dart';
-import 'package:amana_pos/features/pin/presentation/widgets/pin_keypad.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/app_button.dart';
-import 'package:amana_pos/widgets/app_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The gate for risky actions. Owners and managers pass straight through; a
@@ -21,7 +16,7 @@ Future<bool> ensureOwnerApproval(
 }) async {
   final perms = context.read<AuthBloc>().state.permissions;
   if (!perms.isCashier) return true;
-  final ok = await showAppSheet<bool>(
+  final ok = await showDsSheet<bool>(
     context,
     builder: (_) => OwnerApprovalSheet(
       what: what,
@@ -103,72 +98,54 @@ class _OwnerApprovalSheetState extends State<OwnerApprovalSheet> {
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
 
     if (_noOwner) {
-      return AppSheet(
+      return DsOverlay(
         title: tr.oaTitle,
+        actions: [
+          DsButton.primary(
+            label: tr.oaOk,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ],
         child: Padding(
-          padding: const EdgeInsets.all(AppDims.s4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                tr.oaNoOwner,
-                textAlign: TextAlign.center,
-                style: text.bodyMedium!.copyWith(color: colors.warning),
-              ),
-              const SizedBox(height: AppDims.s4),
-              AppButton.wide(
-                label: tr.oaOk,
-                onPressed: () => Navigator.of(context).pop(false),
-              ),
-            ],
+          padding: EdgeInsets.all(ds.space.md),
+          child: DsText.callout(
+            tr.oaNoOwner,
+            align: TextAlign.center,
+            color: ds.color.systemWarningForegroundPrimary,
           ),
         ),
       );
     }
 
-    return AppSheet(
+    return DsOverlay(
       title: tr.oaTitle,
-      leadingAction: AppSheetAction(
-        label: tr.cancel,
-        onTap: () => Navigator.of(context).pop(false),
+      leading: DsButton.neutral(
+        icon: PhosphorIconsRegular.x,
+        semanticLabel: tr.cancel,
+        size: DsButtonSize.md,
+        onPressed: () => Navigator.of(context).pop(false),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            DsText.callout(
               tr.oaAsk(widget.what),
-              textAlign: TextAlign.center,
-              style: text.bodyMedium!.copyWith(color: colors.textSecondary),
+              align: TextAlign.center,
+              color: ds.color.globalForegroundSecondary,
             ),
-            const SizedBox(height: AppDims.s4),
-            PinDots(filledCount: _pin.length, hasError: _error != null),
-            const SizedBox(height: AppDims.s2),
-            SizedBox(
-              height: 22,
-              child: _error == null
-                  ? null
-                  : Text(
-                      _error!,
-                      style: text.bodyMedium!.copyWith(
-                        color: colors.danger,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+            DsGap.v(ds.space.md),
+            DsPinField(value: _pin, errorText: _error),
+            DsGap.v(ds.space.md),
+            DsKeypad(
+              onDigit: _locked ? null : _digit,
+              onBackspace: _locked || _pin.isEmpty ? null : _back,
+              backspaceSemanticLabel: tr.delete,
             ),
-            const SizedBox(height: AppDims.s2),
-            PinKeypad(
-              onDigit: _digit,
-              onBackspace: _back,
-              enabled: !_locked,
-              showDelete: _pin.isNotEmpty,
-            ),
-            const SizedBox(height: AppDims.s4),
           ],
         ),
       ),

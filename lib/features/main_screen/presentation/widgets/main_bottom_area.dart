@@ -1,13 +1,13 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/offline/data/offline_local_cache.dart';
 import 'package:amana_pos/features/cart/presentation/cart_panel.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/bottom_nav.dart';
-import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class MainBottomArea extends StatefulWidget {
@@ -18,56 +18,33 @@ class MainBottomArea extends StatefulWidget {
 }
 
 class _MainBottomAreaState extends State<MainBottomArea> {
-  static const double _cartHeight = 64;
-  static const double _cartGapAboveNav = 6;
-
-  static const double _cartCluster = _cartHeight + _cartGapAboveNav;
-
   bool _checkoutResolvingShop = false;
 
   @override
   Widget build(BuildContext context) {
-    final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
-
-    final navHeight = NavShell.contentHeight + safeBottom;
-    final totalHeight = navHeight + _cartCluster;
-
-    return SizedBox(
-      height: totalHeight,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: AlignmentDirectional.bottomCenter,
+    // The cart strip floats above the tab bar; both sit over a soft scrim so
+    // content scrolls under them.
+    return DsBottomNavBackdrop(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          PositionedDirectional(
-            start: 0,
-            end: 0,
-            bottom: navHeight + _cartGapAboveNav,
-            child: BlocSelector<PosBloc, PosState, _CartPeekStateView>(
-              selector: (state) => _CartPeekStateView(
-                itemsHash: Object.hashAll(state.items),
-                hasItems: state.items.isNotEmpty,
-                submitStatus: state.submitStatus,
-                paymentMethod: state.paymentMethod,
-                state: state,
-              ),
-              builder: (context, view) {
-                if (!view.hasItems) {
-                  return const SizedBox.shrink();
-                }
-
-                return CartPanel(
-                  state: view.state,
-                  onCheckout: _handleCheckout,
-                );
-              },
+          BlocSelector<PosBloc, PosState, _CartPeekStateView>(
+            selector: (state) => _CartPeekStateView(
+              itemsHash: Object.hashAll(state.items),
+              hasItems: state.items.isNotEmpty,
+              submitStatus: state.submitStatus,
+              paymentMethod: state.paymentMethod,
+              state: state,
             ),
+            builder: (context, view) {
+              if (!view.hasItems) {
+                return const SizedBox.shrink();
+              }
+
+              return CartPanel(state: view.state, onCheckout: _handleCheckout);
+            },
           ),
-          const PositionedDirectional(
-            start: 0,
-            end: 0,
-            bottom: 0,
-            child: BottomNav(),
-          ),
+          const BottomNav(),
         ],
       ),
     );

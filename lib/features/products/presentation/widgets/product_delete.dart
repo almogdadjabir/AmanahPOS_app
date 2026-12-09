@@ -1,13 +1,14 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// iOS action sheet confirm, then deletes the product through [ProductBloc].
+/// Confirm sheet, then deletes the product through [ProductBloc].
 /// Returns true when the product was deleted.
 Future<bool> confirmDeleteProduct(
   BuildContext context,
@@ -20,26 +21,16 @@ Future<bool> confirmDeleteProduct(
   final tr = context.tr;
   final name = productDisplayName(context, product);
 
-  final confirmed = await showCupertinoModalPopup<bool>(
-    context: context,
-    builder: (sheetContext) => CupertinoActionSheet(
-      title: Text(tr.pcDeleteTitle(name)),
-      message: Text(tr.pcDeleteBody),
-      actions: [
-        CupertinoActionSheetAction(
-          isDestructiveAction: true,
-          onPressed: () => Navigator.of(sheetContext).pop(true),
-          child: Text(tr.delete),
-        ),
-      ],
-      cancelButton: CupertinoActionSheetAction(
-        onPressed: () => Navigator.of(sheetContext).pop(false),
-        child: Text(tr.cancel),
-      ),
-    ),
+  final confirmed = await showDsConfirmSheet(
+    context,
+    title: tr.pcDeleteTitle(name),
+    message: tr.pcDeleteBody,
+    confirmLabel: tr.delete,
+    cancelLabel: tr.cancel,
+    isDestructive: true,
   );
 
-  if (confirmed != true) return false;
+  if (!confirmed) return false;
 
   HapticFeedback.mediumImpact();
   bloc.add(OnDeleteProduct(productId: productId));

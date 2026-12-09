@@ -1,8 +1,7 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_history_bloc.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/widgets/app_filter_chip.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 String salesDateLabel(BuildContext context, SalesDatePreset p) {
   final tr = context.tr;
@@ -60,49 +59,52 @@ class SalesFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ds = context.ds;
     final tr = context.tr;
+
+    Widget chip(String label, bool isSelected, VoidCallback onTap) => isSelected
+        ? DsChip.common(label, selected: true, onTap: onTap)
+        : DsChip.disclosure(label, onTap: onTap);
+
     return SizedBox(
-      height: 54,
+      height: ds.space(54),
       child: ListView(
         scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppDims.s4,
-          vertical: 10,
+        padding: EdgeInsets.symmetric(
+          horizontal: ds.space.md,
+          vertical: ds.space.xs,
         ),
         children: [
-          AppFilterChip(
-            label: filters.date == SalesDatePreset.any
+          chip(
+            filters.date == SalesDatePreset.any
                 ? tr.shChipDate
                 : salesDateLabel(context, filters.date),
-            selected: filters.date != SalesDatePreset.any,
-            showCaret: true,
-            onTap: onDate,
+            filters.date != SalesDatePreset.any,
+            onDate,
           ),
-          const SizedBox(width: AppDims.s2),
-          AppFilterChip(
-            label: filters.payment == null
+          DsGap.h(ds.space.xs),
+          chip(
+            filters.payment == null
                 ? tr.shChipPayment
                 : salesPaymentLabel(context, filters.payment),
-            selected: filters.payment != null,
-            showCaret: true,
-            onTap: onPayment,
+            filters.payment != null,
+            onPayment,
           ),
-          const SizedBox(width: AppDims.s2),
-          AppFilterChip(
-            label: filters.status == null
+          DsGap.h(ds.space.xs),
+          chip(
+            filters.status == null
                 ? tr.shChipStatus
                 : salesStatusLabel(context, filters.status),
-            selected: filters.status != null,
-            showCaret: true,
-            onTap: onStatus,
+            filters.status != null,
+            onStatus,
           ),
           if (showUnsynced) ...[
-            const SizedBox(width: AppDims.s2),
-            AppFilterChip(
-              label: tr.shChipUnsynced,
+            DsGap.h(ds.space.xs),
+            DsChip.common(
+              unsyncedCount > 0
+                  ? '${tr.shChipUnsynced} · $unsyncedCount'
+                  : tr.shChipUnsynced,
               selected: filters.onlyUnsynced,
-              count: unsyncedCount > 0 ? unsyncedCount : null,
               onTap: onUnsynced,
             ),
           ],
@@ -116,17 +118,19 @@ class SalesFilterBar extends StatelessWidget {
 class SalesFilterHeaderDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
   final Color background;
+  final double extent;
 
   const SalesFilterHeaderDelegate({
     required this.child,
     required this.background,
+    required this.extent,
   });
 
   @override
-  double get minExtent => 54;
+  double get minExtent => extent;
 
   @override
-  double get maxExtent => 54;
+  double get maxExtent => extent;
 
   @override
   Widget build(
@@ -137,5 +141,7 @@ class SalesFilterHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant SalesFilterHeaderDelegate old) =>
-      old.child != child || old.background != background;
+      old.child != child ||
+      old.background != background ||
+      old.extent != extent;
 }

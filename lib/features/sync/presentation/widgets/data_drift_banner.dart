@@ -1,15 +1,14 @@
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/sync/db_change_notifier.dart';
 import 'package:amana_pos/core/sync/sync_schema.dart';
 import 'package:amana_pos/core/sync/sync_scope.dart';
 import 'package:amana_pos/core/sync/sync_state_store.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Pure view: shown only to the owner while the checksum self-audit reports
@@ -29,40 +28,12 @@ class DataDriftBannerView extends StatelessWidget {
     if (!isOwner || state == null || !state!.isDrift) {
       return const SizedBox.shrink();
     }
-    final colors = context.appColors;
     final tr = context.tr;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.warningContainer,
-          borderRadius: AppDims.borderLg,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppDims.s4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tr.shDataDriftTitle,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: colors.warning,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                tr.shDataDriftBody,
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.35,
-                  color: colors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
+      padding: EdgeInsets.only(bottom: context.ds.space.md),
+      child: DsInlineAlert.warning(
+        title: tr.shDataDriftTitle,
+        message: tr.shDataDriftBody,
       ),
     );
   }

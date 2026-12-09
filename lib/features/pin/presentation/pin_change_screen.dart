@@ -1,11 +1,9 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/pin/presentation/bloc/pin_bloc.dart';
-import 'package:amana_pos/features/pin/presentation/widgets/pin_dots.dart';
-import 'package:amana_pos/features/pin/presentation/widgets/pin_keypad.dart';
 import 'package:amana_pos/features/pin/presentation/widgets/pin_scaffold.dart';
 import 'package:amana_pos/features/pin/presentation/widgets/pin_texts.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class PinChangeScreen extends StatelessWidget {
@@ -26,8 +24,6 @@ class PinChangeScreen extends StatelessWidget {
         }
       },
       builder: (context, state) {
-        final hasError =
-            state.phase == PinPhase.mismatch || state.phase == PinPhase.error;
         final String title;
         final String subtitle;
         if (!state.currentVerified) {
@@ -48,17 +44,9 @@ class PinChangeScreen extends StatelessWidget {
           onCancel: () => Navigator.of(context).pop(),
           cancelLabel: tr.cancel,
           errorText: pinIssueText(tr, state),
-          dots: PinDots(
-            filledCount: state.entered.length,
-            hasError: hasError,
-            success: state.phase == PinPhase.success,
-          ),
-          keypad: PinKeypad(
-            enabled: state.phase != PinPhase.success,
-            showDelete: state.entered.isNotEmpty,
-            onDigit: (d) => bloc.add(PinDigitPressed(d)),
-            onBackspace: () => bloc.add(const PinBackspace()),
-          ),
+          entered: state.entered,
+          isSuccess: state.phase == PinPhase.success,
+          deleteLabel: tr.delete,
           onDigit: (d) => bloc.add(PinDigitPressed(d)),
           onBackspace: () => bloc.add(const PinBackspace()),
         );

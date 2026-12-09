@@ -1,22 +1,17 @@
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:amana_pos/core/features/business_features.dart';
-import 'package:amana_pos/features/debts/data/debt_reader.dart';
-import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
-import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
+import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/features/customers/data/models/requests/customer_request_dto.dart';
 import 'package:amana_pos/features/customers/data/models/responses/customer_response_dto.dart';
 import 'package:amana_pos/features/customers/presentation/bloc/customers_bloc.dart';
-import 'package:amana_pos/features/products/presentation/widgets/product_form_widgets.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:amana_pos/features/debts/data/debt_reader.dart';
+import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_confirm_sheet.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Opens the new / edit customer screen. [customer] null = new customer.
@@ -93,13 +88,15 @@ Future<bool> confirmDeactivateCustomer(
   }
   if (!context.mounted) return false;
 
-  final confirmed = await showAppConfirmSheet(
+  final confirmed = await showDsConfirmSheet(
     context,
     title: tr.cuDeactivateTitle(name),
     message: owes > BigInt.zero
         ? '${tr.dtStillOwes(name, shiftMoney(owes))}\n\n${tr.cuDeactivateBody(name)}'
         : tr.cuDeactivateBody(name),
     confirmLabel: tr.cuDeactivateConfirm,
+    cancelLabel: tr.cancel,
+    isDestructive: true,
   );
   if (!confirmed || !context.mounted) return false;
 
@@ -230,7 +227,7 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final canManage = !context.select<AuthBloc, bool>(
       (b) => b.state.permissions.isCashier,
@@ -247,176 +244,125 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
           });
     final active = customer?.isActive != false;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: FormNavBar(
-          title: _isEdit ? tr.cuEditTitle : tr.cuNew,
-          onCancel: () => Navigator.of(context).maybePop(),
-          onSave: _canSave ? _save : null,
-          saving: _saving,
+    return DsPage.pushed(
+      title: _isEdit ? tr.cuEditTitle : tr.cuNew,
+      trailing: DsButton.primary(
+        label: tr.save,
+        size: DsButtonSize.md,
+        isLoading: _saving,
+        onPressed: _canSave && !_saving ? _save : null,
+      ),
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.fromLTRB(
+          ds.space.md,
+          MediaQuery.paddingOf(context).top + ds.space.sm,
+          ds.space.md,
+          ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
         ),
-        child: NavBarScrollInset(
-          child: SingleChildScrollView(
-            clipBehavior: Clip.none,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.fromLTRB(
-              AppDims.s4,
-              0,
-              AppDims.s4,
-              AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.xl,
+          children: [
+            DsFormGroup(
+              footer: tr.cuPhoneFoot,
               children: [
-                AppFormGroup(
-                  footer: tr.cuPhoneFoot,
-                  children: [
-                    AppFormRow(
-                      child: Row(
-                        children: [
-                          _RequiredLabel(tr.cuName),
-                          const SizedBox(width: AppDims.s2),
-                          Expanded(
-                            child: AppRowTextField(
-                              controller: _nameCtrl,
-                              hint: tr.cuName,
-                              textCapitalization: TextCapitalization.words,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    AppFormRow(
-                      label: tr.cuPhone,
-                      child: AppRowTextField(
-                        controller: _phoneCtrl,
-                        hint: tr.fmOptional,
-                        numeric: true,
-                        keyboardType: TextInputType.phone,
-                      ),
-                    ),
-                  ],
+                DsFormRow(
+                  label: '${tr.cuName} *',
+                  child: DsRowTextField(
+                    controller: _nameCtrl,
+                    hint: tr.cuName,
+                    textCapitalization: TextCapitalization.words,
+                  ),
                 ),
-                const SizedBox(height: 22),
-                if (_showMore)
-                  AppFormGroup(
-                    children: [
-                      AppFormRow(
-                        label: tr.cuEmail,
-                        child: AppRowTextField(
-                          controller: _emailCtrl,
-                          hint: tr.fmOptional,
-                          numeric: true,
-                          keyboardType: TextInputType.emailAddress,
-                          textCapitalization: TextCapitalization.none,
-                        ),
-                      ),
-                      AppFormRow(
-                        label: tr.cuAddress,
-                        child: AppRowTextField(
-                          controller: _addressCtrl,
-                          hint: tr.fmOptional,
-                        ),
-                      ),
-                      AppFormRow(
-                        label: tr.cuNotes,
-                        minHeight: 96,
-                        align: CrossAxisAlignment.start,
-                        child: AppRowTextField(
-                          controller: _notesCtrl,
-                          hint: tr.fmOptional,
-                          maxLines: 4,
-                          keyboardType: TextInputType.multiline,
-                          textInputAction: TextInputAction.newline,
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  AppFormGroup(
-                    children: [
-                      AppFormRow(
-                        onTap: () => setState(() => _showMore = true),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                tr.cuMore,
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  height: 1.3,
-                                  fontWeight: FontWeight.w500,
-                                  color: colors.primary,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              PhosphorIconsRegular.caretDown,
-                              size: 18,
-                              color: colors.primary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                DsFormRow(
+                  label: tr.cuPhone,
+                  child: DsRowTextField(
+                    controller: _phoneCtrl,
+                    hint: tr.fmOptional,
+                    isNumeric: true,
+                    keyboardType: TextInputType.phone,
                   ),
-                if (_isEdit && canManage && customer != null) ...[
-                  const SizedBox(height: 22),
-                  AppFormGroup(
-                    children: [
-                      AppFormRow(
-                        onTap: _saving
-                            ? null
-                            : () => _toggleActive(customer, active),
-                        child: Center(
-                          child: Text(
-                            active ? tr.cuDeactivate : tr.cuReactivate,
-                            style: TextStyle(
-                              fontSize: 17,
-                              height: 1.3,
-                              fontWeight: FontWeight.w500,
-                              color: active ? colors.danger : colors.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Form label with the red required mark, same width as [AppFormRow] labels.
-class _RequiredLabel extends StatelessWidget {
-  final String label;
-  const _RequiredLabel(this.label);
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 104),
-      child: Text.rich(
-        TextSpan(
-          text: label,
-          children: [
-            TextSpan(
-              text: ' *',
-              style: TextStyle(color: colors.danger),
-            ),
+            if (_showMore)
+              DsFormGroup(
+                children: [
+                  DsFormRow(
+                    label: tr.cuEmail,
+                    child: DsRowTextField(
+                      controller: _emailCtrl,
+                      hint: tr.fmOptional,
+                      isNumeric: true,
+                      keyboardType: TextInputType.emailAddress,
+                      textCapitalization: TextCapitalization.none,
+                    ),
+                  ),
+                  DsFormRow(
+                    label: tr.cuAddress,
+                    child: DsRowTextField(
+                      controller: _addressCtrl,
+                      hint: tr.fmOptional,
+                    ),
+                  ),
+                  DsFormRow(
+                    label: tr.cuNotes,
+                    minHeight: 96,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    child: DsRowTextField(
+                      controller: _notesCtrl,
+                      hint: tr.fmOptional,
+                      maxLines: 4,
+                      keyboardType: TextInputType.multiline,
+                      textInputAction: TextInputAction.newline,
+                    ),
+                  ),
+                ],
+              )
+            else
+              DsFormGroup(
+                children: [
+                  DsFormRow(
+                    onTap: () => setState(() => _showMore = true),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: DsText.body(
+                            tr.cuMore,
+                            color: ds.brand.brandForegroundPrimary,
+                          ),
+                        ),
+                        DsIcon(
+                          PhosphorIconsRegular.caretDown,
+                          size: ds.space(18),
+                          color: ds.brand.brandForegroundPrimary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            if (_isEdit && canManage && customer != null)
+              DsFormGroup(
+                children: [
+                  DsFormRow(
+                    onTap: _saving
+                        ? null
+                        : () => _toggleActive(customer, active),
+                    child: Center(
+                      child: DsText.body(
+                        active ? tr.cuDeactivate : tr.cuReactivate,
+                        color: active
+                            ? ds.color.systemNegativeForegroundPrimary
+                            : ds.brand.brandForegroundPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
-        maxLines: 1,
-        softWrap: false,
-        style: TextStyle(fontSize: 17, height: 1.3, color: colors.textPrimary),
       ),
     );
   }

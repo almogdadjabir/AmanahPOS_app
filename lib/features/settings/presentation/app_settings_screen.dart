@@ -1,4 +1,4 @@
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/locale_bloc/locale_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
@@ -9,16 +9,9 @@ import 'package:amana_pos/features/pin/data/biometric_unlock_service.dart';
 import 'package:amana_pos/features/pin/data/pin_vault_service.dart';
 import 'package:amana_pos/features/settings/presentation/widgets/settings_sheets.dart';
 import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_confirm_sheet.dart';
-import 'package:amana_pos/widgets/app_large_title.dart';
-import 'package:amana_pos/widgets/app_segmented.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Settings: the things you set once and forget. Business and Bankak (owner),
@@ -90,11 +83,13 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     final id = _userId;
     if (id == null || id.isEmpty) return;
     final tr = context.tr;
-    final confirmed = await showAppConfirmSheet(
+    final confirmed = await showDsConfirmSheet(
       context,
       title: tr.mrPinOffTitle,
       message: tr.mrPinOffBody,
       confirmLabel: tr.mrPinOffAction,
+      cancelLabel: tr.cancel,
+      isDestructive: true,
     );
     if (!confirmed) return;
     await getIt<PinVaultService>().removeUser(id);
@@ -110,7 +105,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final nav = Navigator.of(context);
     final auth = context.watch<AuthBloc>().state;
@@ -124,21 +119,22 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
         : tr.mrFingerprint;
     final showSecurity = _pinEnrolled || _kind != null;
 
-    return Scaffold(
-      backgroundColor: colors.background,
-      body: AppNavBarOverlay(
-        navBar: SettingsNavBar(backLabel: tr.mrTitle),
-        child: NavBarScrollInset(
-          child: ListView(
-            clipBehavior: Clip.none,
-            padding: EdgeInsets.fromLTRB(
-              AppDims.s4,
-              0,
-              AppDims.s4,
-              AppDims.s6 + MediaQuery.viewPaddingOf(context).bottom,
-            ),
+    return DsPage.tab(
+      title: tr.mrSettings,
+      bodyBuilder: (context, controller) => ListView(
+        controller: controller,
+        padding: EdgeInsets.fromLTRB(
+          ds.space.md,
+          MediaQuery.paddingOf(context).top,
+          ds.space.md,
+          ds.space.xl + MediaQuery.viewPaddingOf(context).bottom,
+        ),
+        children: [
+          DsLargeTitle(title: tr.mrSettings),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: ds.space.xl,
             children: [
-              AppLargeTitle(title: tr.mrSettings),
               if (isOwner)
                 SettingsGroup(
                   header: tr.mrBusinessGroup,
@@ -156,7 +152,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       icon: PhosphorIconsRegular.bank,
                       title: tr.mrBankak,
                       value: hasBankak ? tr.active : tr.mrBankakSetUp,
-                      valueColor: hasBankak ? colors.success : null,
+                      valueTone: hasBankak
+                          ? SettingsValueTone.positive
+                          : SettingsValueTone.normal,
                       onTap: () => nav.pushNamed(RouteStrings.bankakScreen),
                     ),
                   ],
@@ -179,36 +177,30 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               SettingsGroup(
                 header: tr.mrAppearance,
                 children: [
-                  SettingsRow(
-                    tile: SettingsTile.slate,
-                    icon: PhosphorIconsRegular.circleHalf,
-                    title: tr.mrTheme,
-                    chevron: false,
-                    trailing: SizedBox(
-                      width: 168,
-                      child: BlocSelector<ThemeBloc, ThemeState, ScreenMode?>(
-                        selector: (s) => s.mode,
-                        builder: (context, mode) => AppSegmented<ScreenMode>(
-                          selected: mode ?? ScreenMode.device,
-                          segments: [
-                            AppSegment(
-                              value: ScreenMode.device,
-                              label: tr.mrThemeSystem,
-                            ),
-                            AppSegment(
-                              value: ScreenMode.light,
-                              label: tr.mrThemeLight,
-                            ),
-                            AppSegment(
-                              value: ScreenMode.dark,
-                              label: tr.mrThemeDark,
-                            ),
-                          ],
-                          onChanged: (m) => context.read<ThemeBloc>().add(
-                            OnThemeChangeEvent(mode: m),
+                  Padding(
+                    padding: EdgeInsets.all(ds.space.sm),
+                    child: BlocSelector<ThemeBloc, ThemeState, ScreenMode?>(
+                      selector: (s) => s.mode,
+                      builder: (context, mode) {
+                        const modes = [
+                          ScreenMode.device,
+                          ScreenMode.light,
+                          ScreenMode.dark,
+                        ];
+                        return DsSegmentedControl(
+                          selectedIndex: modes.indexOf(
+                            mode ?? ScreenMode.device,
                           ),
-                        ),
-                      ),
+                          segments: [
+                            DsSegment(tr.mrThemeSystem),
+                            DsSegment(tr.mrThemeLight),
+                            DsSegment(tr.mrThemeDark),
+                          ],
+                          onChanged: (i) => context.read<ThemeBloc>().add(
+                            OnThemeChangeEvent(mode: modes[i]),
+                          ),
+                        );
+                      },
                     ),
                   ),
                   BlocSelector<ThemeBloc, ThemeState, AnimationPreference>(
@@ -240,6 +232,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                         trailing: SettingsSwitch(
                           value: _bioEnabled,
                           onChanged: _toggleBiometric,
+                          semanticLabel: biometricLabel,
                         ),
                       ),
                     if (_pinEnrolled)
@@ -259,21 +252,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   ],
                 ),
               if (_pinEnrolled)
-                Pressable(
-                  onTap: _turnOffPin,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 18),
-                    child: Center(
-                      child: Text(
-                        tr.mrPinOff,
-                        style: TextStyle(fontSize: 15, color: colors.danger),
-                      ),
-                    ),
-                  ),
+                DsButton.ghost(
+                  label: tr.mrPinOff,
+                  isDestructive: true,
+                  onPressed: _turnOffPin,
                 ),
             ],
           ),
-        ),
+        ],
       ),
     );
   }

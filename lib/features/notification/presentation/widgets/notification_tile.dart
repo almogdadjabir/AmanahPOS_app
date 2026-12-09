@@ -1,122 +1,96 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/notification/data/models/notification_item.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
-import 'package:amana_pos/widgets/app_swipe_actions.dart';
-import 'package:amana_pos/widgets/pressable.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
-/// Icon and tint for a notification: success, warning, error, info or quiet.
+/// Icon and tone for a notification: success, warning, error, info or quiet.
 class NotificationTone {
   final IconData icon;
-  final Color fill;
-  final Color ink;
+  final DsBeautifulIconTone tone;
 
-  const NotificationTone(this.icon, this.fill, this.ink);
+  const NotificationTone(this.icon, this.tone);
 }
 
 /// The kind that decides the icon: the language-independent `data.type`
 /// first (low_stock, expiry_digest), then the broad `type`.
-NotificationTone notificationTone(
-  AppThemeColors colors,
-  NotificationItem item,
-) {
+NotificationTone notificationTone(NotificationItem item) {
   final kind = (item.data['type'] ?? item.type).toString();
   switch (kind) {
     case 'low_stock':
     case 'stock':
-      return NotificationTone(
+      return const NotificationTone(
         PhosphorIconsRegular.package,
-        colors.warningContainer,
-        colors.warning,
+        DsBeautifulIconTone.warning,
       );
     case 'expiry_digest':
-      return NotificationTone(
+      return const NotificationTone(
         PhosphorIconsRegular.hourglass,
-        colors.dangerContainer,
-        colors.danger,
+        DsBeautifulIconTone.negative,
       );
     case 'sale':
-      return NotificationTone(
+      return const NotificationTone(
         PhosphorIconsRegular.receipt,
-        colors.successContainer,
-        colors.success,
+        DsBeautifulIconTone.positive,
       );
     case 'subscription':
-      return NotificationTone(
+      return const NotificationTone(
         PhosphorIconsRegular.creditCard,
-        colors.primaryContainer,
-        colors.primary,
+        DsBeautifulIconTone.brand,
       );
     case 'security':
-      return NotificationTone(
+      return const NotificationTone(
         PhosphorIconsRegular.shieldCheck,
-        colors.warningContainer,
-        colors.warning,
+        DsBeautifulIconTone.warning,
       );
     case 'system':
-      return NotificationTone(
+      return const NotificationTone(
         PhosphorIconsRegular.arrowsClockwise,
-        colors.surfaceSoft,
-        colors.textSecondary,
+        DsBeautifulIconTone.info,
       );
     case 'success':
-      return NotificationTone(
+      return const NotificationTone(
         PhosphorIconsRegular.checkCircle,
-        colors.successContainer,
-        colors.success,
+        DsBeautifulIconTone.positive,
       );
     case 'warning':
-      return NotificationTone(
+      return const NotificationTone(
         PhosphorIconsRegular.warning,
-        colors.warningContainer,
-        colors.warning,
+        DsBeautifulIconTone.warning,
       );
     case 'error':
-      return NotificationTone(
+      return const NotificationTone(
         PhosphorIconsRegular.warning,
-        colors.dangerContainer,
-        colors.danger,
+        DsBeautifulIconTone.negative,
       );
     default:
-      return NotificationTone(
+      return const NotificationTone(
         PhosphorIconsRegular.bell,
-        colors.primaryContainer,
-        colors.primary,
+        DsBeautifulIconTone.brand,
       );
   }
 }
 
-/// App-icon shaped tinted tile used in the list and on the detail page.
+/// Tinted icon tile used in the list and (large) on the detail page.
 class NotificationTile extends StatelessWidget {
   final NotificationItem item;
-  final double size;
+  final bool large;
 
-  const NotificationTile({super.key, required this.item, this.size = 40});
+  const NotificationTile({super.key, required this.item, this.large = false});
 
   @override
   Widget build(BuildContext context) {
-    final tone = notificationTone(context.appColors, item);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: tone.fill,
-        borderRadius: BorderRadius.circular(size * 0.25),
-      ),
-      child: Icon(tone.icon, size: size * 0.5, color: tone.ink),
+    final tone = notificationTone(item);
+    return DsBeautifulIcon(
+      tone.icon,
+      tone: tone.tone,
+      size: large ? DsBeautifulIconSize.lg : DsBeautifulIconSize.md,
     );
   }
 }
 
-/// Width of the unread-dot gutter plus the tile, where separators start.
-const double kNotificationTextInset = 28 + 40 + AppDims.s3;
-
-/// One flat, full-width row: unread dot in the leading gutter, tile, title
-/// with the time beside it, two lines of body. Unread rows can be swiped to
-/// mark them read.
+/// One list row: unread dot in the leading gutter, tile, title and body, time
+/// at the end. Unread rows can be swiped to mark them read.
 class NotificationRow extends StatelessWidget {
   final NotificationItem item;
   final VoidCallback onTap;
@@ -131,8 +105,7 @@ class NotificationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final text = Theme.of(context).textTheme;
+    final ds = context.ds;
     final tr = context.tr;
     final title = item.title?.trim().isNotEmpty == true
         ? item.title!.trim()
@@ -140,105 +113,52 @@ class NotificationRow extends StatelessWidget {
     final body = item.body?.trim() ?? '';
     final unread = !item.isRead;
 
-    final row = Pressable(
+    final row = DsListItem(
       onTap: onTap,
-      scale: 1,
-      child: ColoredBox(
-        color: colors.background,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(28, 11, 16, 11),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NotificationTile(item: item),
-                  const SizedBox(width: AppDims.s3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                title,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodyLarge!.copyWith(
-                                  fontSize: 16,
-                                  height: 21 / 16,
-                                  fontWeight: unread
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
-                                  color: colors.textPrimary,
-                                ),
-                              ),
-                            ),
-                            if (item.createdAt != null) ...[
-                              const SizedBox(width: 8),
-                              Text(
-                                saleWhen(context, item.createdAt!),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colors.textHint,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        if (body.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 1),
-                            child: Text(
-                              body,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.bodySmall!.copyWith(
-                                fontSize: 14,
-                                height: 19 / 14,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+      crossAxisAlignment: CrossAxisAlignment.start,
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: ds.space.xs2,
+        children: [
+          Opacity(
+            opacity: unread ? 1 : DsOpacity.o0,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: ds.brand.brandForegroundPrimary,
+                shape: BoxShape.circle,
               ),
-              PositionedDirectional(
-                start: -18,
-                top: 11,
-                child: AnimatedScale(
-                  scale: unread ? 1 : 0,
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeOutBack,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const SizedBox(width: 9, height: 9),
-                  ),
-                ),
-              ),
-            ],
+              child: SizedBox.square(dimension: ds.space.xs),
+            ),
           ),
-        ),
+          NotificationTile(item: item),
+        ],
+      ),
+      trailing: item.createdAt == null
+          ? null
+          : DsText.caption1(
+              saleWhen(context, item.createdAt!),
+              color: ds.color.globalForegroundTertiary,
+            ),
+      child: DsListText.twoLine(
+        title,
+        twoLineType: DsListTextTwoLineType.labelText,
+        subtitle: body.isEmpty ? null : body,
+        titleMaxLines: 2,
+        subtitleMaxLines: 2,
+        state: unread
+            ? DsListTextState.defaultState
+            : DsListTextState.secondary,
       ),
     );
 
     if (!unread || onMarkRead == null) return row;
-    return AppSwipeActions(
+    return DsSwipeActions(
       actions: [
-        AppSwipeAction(
+        DsSwipeAction(
           label: tr.nfRead,
           icon: PhosphorIconsRegular.check,
-          color: colors.primary,
-          onTap: onMarkRead!,
+          tone: DsSwipeTone.brand,
+          onPressed: onMarkRead!,
         ),
       ],
       child: row,

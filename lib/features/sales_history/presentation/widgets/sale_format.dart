@@ -2,11 +2,9 @@ import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/widgets/app_group.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
 /// Shared by the sales list, sale detail, return and reports screens.
@@ -83,7 +81,7 @@ String salePaymentLabel(AppLocalizations tr, String method) {
   };
 }
 
-/// Rows and the detail hero: cash amber, Bankak indigo, everything else soft.
+/// Rows and the detail hero: cash orange, Bankak violet, everything else muted.
 class SalePaymentTile extends StatelessWidget {
   final String method;
   final double size;
@@ -98,28 +96,41 @@ class SalePaymentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (tint, icon) = switch (method) {
-      'cash' => (AppTint.cash, PhosphorIconsRegular.money),
-      'bankak' => (AppTint.digital, PhosphorIconsRegular.deviceMobile),
-      _ => (AppTint.neutral, PhosphorIconsRegular.creditCard),
+    final ds = context.ds;
+    final c = ds.color;
+    final (bg, fg, icon) = switch (method) {
+      'cash' => (
+        c.accentOrangeBackgroundSecondary,
+        c.accentOrangeForegroundSecondary,
+        PhosphorIconsRegular.money,
+      ),
+      'bankak' => (
+        c.accentVioletBackgroundSecondary,
+        c.accentVioletForegroundSecondary,
+        PhosphorIconsRegular.deviceMobile,
+      ),
+      _ => (
+        c.globalBackgroundMuted,
+        c.globalForegroundSecondary,
+        PhosphorIconsRegular.creditCard,
+      ),
     };
-    final colors = context.appColors;
-    final (bg, fg) = switch (tint) {
-      AppTint.cash => (colors.cashTint, colors.cashInk),
-      AppTint.digital => (colors.digitalTint, colors.digitalInk),
-      _ => (colors.surfaceSoft, colors.textSecondary),
-    };
-    // HTML: 12 radius on rows (44), 16 on the detail hero (56).
+    final isHero = size >= 56;
     final tile = Container(
-      width: size,
-      height: size,
+      width: ds.space(size),
+      height: ds.space(size),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(size >= 56 ? 16 : 12),
+        borderRadius: BorderRadius.circular(
+          isHero ? ds.radius.lg : ds.radius.md,
+        ),
       ),
-      child: Icon(icon, size: size >= 56 ? 26 : 22, color: fg),
+      child: DsIcon(icon, size: isHero ? 26 : 22, color: fg),
     );
-    return dimmed ? Opacity(opacity: 0.55, child: tile) : tile;
+    return dimmed
+        ? Opacity(opacity: DsOpacity.o50 + DsOpacity.o5, child: tile)
+        : tile;
   }
 }
 
@@ -183,34 +194,37 @@ class SaleStatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
+    final c = ds.color;
     final (bg, fg) = switch (kind) {
-      SalePillKind.neutral => (colors.surfaceSoft, colors.textSecondary),
-      SalePillKind.bad => (colors.dangerContainer, colors.danger),
-      SalePillKind.ok => (colors.successContainer, colors.success),
+      SalePillKind.neutral => (
+        c.globalBackgroundMuted,
+        c.globalForegroundSecondary,
+      ),
+      SalePillKind.bad => (
+        c.systemNegativeBackgroundSecondary,
+        c.systemNegativeForegroundPrimary,
+      ),
+      SalePillKind.ok => (
+        c.systemPositiveBackgroundSecondary,
+        c.systemPositiveForegroundPrimary,
+      ),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: EdgeInsets.symmetric(
+        horizontal: ds.space.xs,
+        vertical: ds.space.xs2 / 2,
+      ),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(ds.radius.full),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: ds.space.xs2,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 12, color: fg),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            label,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: fg,
-            ),
-          ),
+          if (icon != null) DsIcon(icon!, size: 12, color: fg),
+          Flexible(child: DsText.caption1(label, maxLines: 1, color: fg)),
         ],
       ),
     );

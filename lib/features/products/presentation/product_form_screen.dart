@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
@@ -20,15 +21,10 @@ import 'package:amana_pos/features/products/presentation/widgets/category_picker
 import 'package:amana_pos/features/products/presentation/widgets/option_picker_sheet.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_form_widgets.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
-import 'package:amana_pos/features/products/presentation/widgets/product_sheet_shell.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/theme/phosphor_icons.dart';
+import 'package:amana_pos/features/products/presentation/widgets/product_form_validators.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:amana_pos/widgets/app_confirm_sheet.dart';
-import 'package:amana_pos/widgets/app_form_group.dart';
-import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show TextInputAction, TextInputType;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Opens the new / edit product screen.
@@ -414,11 +410,13 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
       return;
     }
 
-    final confirmed = await showAppConfirmSheet(
+    final confirmed = await showDsConfirmSheet(
       context,
       title: tr.pcDeleteTitle(productDisplayName(context, product)),
       message: tr.pcDeleteBody,
       confirmLabel: tr.delete,
+      cancelLabel: tr.cancel,
+      isDestructive: true,
     );
     if (!confirmed || !mounted) return;
 
@@ -465,7 +463,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final ds = context.ds;
     final tr = context.tr;
     final currency = context.select<DashboardSummaryBloc, String>(
       (b) => b.state.summary?.currency ?? 'SDG',
@@ -481,77 +479,50 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     return BlocListener<ProductBloc, ProductState>(
       listenWhen: (prev, curr) => prev.submitStatus != curr.submitStatus,
       listener: _onSubmitState,
-      child: Scaffold(
-        backgroundColor: colors.background,
-        body: AppNavBarOverlay(
-          navBar: FormNavBar(
-            title: _isEdit ? tr.pfEditProduct : tr.pfNewProduct,
-            onCancel: () => Navigator.of(context).maybePop(),
-            onSave: _valid ? _submit : null,
-            saving: saving,
+      child: DsPage.pushed(
+        title: _isEdit ? tr.pfEditProduct : tr.pfNewProduct,
+        trailing: DsButton.primary(
+          label: tr.save,
+          size: DsButtonSize.md,
+          isLoading: saving,
+          onPressed: _valid && !saving ? _submit : null,
+        ),
+        child: SingleChildScrollView(
+          clipBehavior: Clip.none,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(
+            ds.space.md,
+            MediaQuery.paddingOf(context).top + ds.space.xs,
+            ds.space.md,
+            ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
           ),
-          child: NavBarScrollInset(
-            child: SingleChildScrollView(
-              clipBehavior: Clip.none,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(
-                AppDims.s4,
-                AppDims.s2,
-                AppDims.s4,
-                AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FormPhotoTile(
+                picked: _image,
+                imageUrl: existing?.detailImageUrl,
+                productId: existing?.id,
+                onTap: () => ImageUploadBox.showPicker(
+                  context,
+                  (image) => setState(() => _image = image),
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  FormPhotoTile(
-                    picked: _image,
-                    imageUrl: existing?.detailImageUrl,
-                    productId: existing?.id,
-                    onTap: () => ImageUploadBox.showPicker(
-                      context,
-                      (image) => setState(() => _image = image),
-                    ),
-                  ),
-                  const SizedBox(height: AppDims.s4),
-                  _identityGroup(currency),
-                  if (showStockGroup) ...[
-                    const SizedBox(height: AppDims.s4),
-                    _stockGroup(),
-                  ],
-                  const SizedBox(height: AppDims.s4),
-                  _detailsGroup(currency, showAlerts),
-                  if (_isEdit) ...[
-                    const SizedBox(height: AppDims.s6),
-                    AppFormGroup(
-                      children: [
-                        AppFormRow(
-                          onTap: saving ? null : _delete,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                PhosphorIconsRegular.trash,
-                                size: 20,
-                                color: colors.danger,
-                              ),
-                              const SizedBox(width: AppDims.s2),
-                              Text(
-                                tr.pfDeleteProduct,
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w500,
-                                  color: colors.danger,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
+              DsGap.v(ds.space.md),
+              _identityGroup(currency),
+              if (showStockGroup) ...[DsGap.v(ds.space.md), _stockGroup()],
+              DsGap.v(ds.space.md),
+              _detailsGroup(currency, showAlerts),
+              if (_isEdit) ...[
+                DsGap.v(ds.space.xl),
+                DsButton.secondary(
+                  icon: PhosphorIconsRegular.trash,
+                  label: tr.pfDeleteProduct,
+                  isDestructive: true,
+                  onPressed: saving ? null : _delete,
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -564,29 +535,29 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
         ? _category!.name!.trim()
         : (_isEdit ? tr.category : tr.generalCategory);
 
-    return AppFormGroup(
+    return DsFormGroup(
       children: [
-        AppFormRow(
+        DsFormRow(
           label: tr.pfName,
-          child: AppRowTextField(
+          child: DsRowTextField(
             controller: _nameCtrl,
             hint: tr.productNameHint,
           ),
         ),
-        AppFormRow(
+        DsFormRow(
           label: tr.fieldPrice,
-          child: AppRowTextField(
+          child: DsRowTextField(
             controller: _priceCtrl,
             hint: '0',
-            numeric: true,
+            isNumeric: true,
             suffix: currency,
           ),
         ),
-        AppFormRow(
+        DsFormRow(
           label: tr.category,
           onTap: _pickCategory,
-          chevron: true,
-          child: AppRowValue(categoryName),
+          hasChevron: true,
+          child: DsRowValue(categoryName),
         ),
       ],
     );
@@ -595,9 +566,9 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
   Widget _stockGroup() {
     final tr = context.tr;
 
-    return AppFormGroup(
+    return DsFormGroup(
       children: [
-        AppSwitchRow(
+        DsSwitchRow(
           title: tr.pfTrackStock,
           subtitle: _track ? tr.pfTrackStockHint : tr.pfTrackStockOffHint,
           value: _track,
@@ -623,13 +594,13 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     });
 
     return [
-      AppFormRow(
+      DsFormRow(
         label: context.tr.stock,
-        chevron: true,
+        hasChevron: true,
         onTap: () => openUpdateStock(context, product: product),
-        child: AppRowValue(
+        child: DsRowValue(
           context.tr.pfStockRowValue(formatQty(qty), _unit),
-          numeric: true,
+          isNumeric: true,
         ),
       ),
     ];
@@ -638,20 +609,20 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
   List<Widget> _newStockRows() {
     final tr = context.tr;
     return [
-      AppFormRow(
+      DsFormRow(
         label: tr.pfStartingStock,
-        child: AppRowTextField(
+        child: DsRowTextField(
           controller: _startStockCtrl,
           hint: '0',
-          numeric: true,
+          isNumeric: true,
         ),
       ),
       if (_shops.length > 1)
-        AppFormRow(
+        DsFormRow(
           label: tr.shop,
           onTap: _pickShop,
-          chevron: true,
-          child: AppRowValue(
+          hasChevron: true,
+          child: DsRowValue(
             _shop?.name?.trim().isNotEmpty == true ? _shop!.name!.trim() : '',
           ),
         ),
@@ -667,78 +638,70 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     );
 
     if (!_expanded) {
-      return AppFormGroup(children: [disclosure]);
+      return DsFormGroup(children: [disclosure]);
     }
 
-    return AppFormGroup(
+    return DsFormGroup(
       children: [
         if (!_isRestaurant)
-          AppFormRow(
+          DsFormRow(
             label: tr.pfUnit,
             onTap: _pickUnit,
-            chevron: true,
-            child: AppRowValue(_unit),
+            hasChevron: true,
+            child: DsRowValue(_unit),
           ),
         if (!_isRestaurant)
-          AppFormRow(
+          DsFormRow(
             label: tr.pfBarcode,
             child: Row(
               children: [
                 Expanded(
-                  child: AppRowTextField(
+                  child: DsRowTextField(
                     controller: _barcodeCtrl,
                     hint: tr.optional,
-                    numeric: true,
+                    isNumeric: true,
                     keyboardType: TextInputType.number,
                   ),
                 ),
-                const SizedBox(width: AppDims.s2),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _scan,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      PhosphorIconsRegular.scan,
-                      size: 22,
-                      color: context.appColors.primary,
-                    ),
-                  ),
+                DsButton.ghost(
+                  icon: PhosphorIconsRegular.scan,
+                  semanticLabel: tr.pfBarcode,
+                  onPressed: _scan,
                 ),
               ],
             ),
           ),
         if (!_isRestaurant)
-          AppFormRow(
+          DsFormRow(
             label: tr.fieldSku,
             child: _isEdit
-                ? AppRowValue(
+                ? DsRowValue(
                     _skuCtrl.text.isEmpty ? tr.optional : _skuCtrl.text,
-                    numeric: true,
-                    placeholder: _skuCtrl.text.isEmpty,
+                    isNumeric: true,
+                    isPlaceholder: _skuCtrl.text.isEmpty,
                   )
-                : AppRowTextField(
+                : DsRowTextField(
                     controller: _skuCtrl,
                     hint: tr.optional,
-                    numeric: true,
+                    isNumeric: true,
                     keyboardType: TextInputType.text,
                   ),
           ),
         if (!_isCashier)
-          AppFormRow(
+          DsFormRow(
             label: tr.pfCostPrice,
-            child: AppRowTextField(
+            child: DsRowTextField(
               controller: _costCtrl,
               hint: tr.optional,
-              numeric: true,
+              isNumeric: true,
               suffix: currency,
             ),
           ),
-        AppFormRow(
+        DsFormRow(
           label: tr.fieldDescription,
-          align: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           minHeight: 96,
-          child: AppRowTextField(
+          child: DsRowTextField(
             controller: _descCtrl,
             hint: tr.productDescriptionHint,
             maxLines: 4,
@@ -747,21 +710,21 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
           ),
         ),
         if (showAlerts)
-          AppFormRow(
+          DsFormRow(
             label: tr.pfLowStockAlert,
-            child: AppRowTextField(
+            child: DsRowTextField(
               controller: _minStockCtrl,
               hint: tr.optional,
-              numeric: true,
+              isNumeric: true,
             ),
           ),
         if (showAlerts)
-          AppFormRow(
+          DsFormRow(
             label: tr.pfExpiryAlert,
-            child: AppRowTextField(
+            child: DsRowTextField(
               controller: _expiryCtrl,
               hint: tr.optional,
-              numeric: true,
+              isNumeric: true,
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
             ),

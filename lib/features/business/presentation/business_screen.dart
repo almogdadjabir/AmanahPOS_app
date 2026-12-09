@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/core/responsive/layout_metrics.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
@@ -7,8 +8,7 @@ import 'package:amana_pos/features/business/presentation/widgets/business_error_
 import 'package:amana_pos/features/business/presentation/widgets/workspace/single_business_workspace.dart';
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
-import 'package:amana_pos/theme/app_spacing.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class BusinessScreen extends StatefulWidget {
@@ -96,53 +96,51 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: context.maxContentWidth),
-          // The workspace pads itself (16); padding here too made Home 32.
-          child: BlocConsumer<BusinessBloc, BusinessState>(
-            listenWhen: (prev, curr) =>
-                prev.businessStatus != curr.businessStatus ||
-                prev.businessList != curr.businessList,
-            listener: (context, state) {
-              final businesses = state.businessList ?? [];
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: context.maxContentWidth),
+        // The workspace pads itself (16); padding here too made Home 32.
+        child: BlocConsumer<BusinessBloc, BusinessState>(
+          listenWhen: (prev, curr) =>
+              prev.businessStatus != curr.businessStatus ||
+              prev.businessList != curr.businessList,
+          listener: (context, state) {
+            final businesses = state.businessList ?? [];
 
-              if (state.businessStatus == BusinessStatus.success &&
-                  businesses.isNotEmpty) {
-                _loadDashboardForBusiness(businesses.first);
-              }
-            },
-            buildWhen: (prev, curr) =>
-                prev.businessStatus != curr.businessStatus ||
-                prev.businessList != curr.businessList ||
-                prev.responseError != curr.responseError,
-            builder: (context, state) {
-              final businesses = state.businessList ?? [];
+            if (state.businessStatus == BusinessStatus.success &&
+                businesses.isNotEmpty) {
+              _loadDashboardForBusiness(businesses.first);
+            }
+          },
+          buildWhen: (prev, curr) =>
+              prev.businessStatus != curr.businessStatus ||
+              prev.businessList != curr.businessList ||
+              prev.responseError != curr.responseError,
+          builder: (context, state) {
+            final businesses = state.businessList ?? [];
 
-              if (state.businessStatus == BusinessStatus.loading ||
-                  (state.businessStatus == BusinessStatus.initial &&
-                      state.businessList == null)) {
-                return const _LoadingView();
-              }
+            if (state.businessStatus == BusinessStatus.loading ||
+                (state.businessStatus == BusinessStatus.initial &&
+                    state.businessList == null)) {
+              return const _LoadingView();
+            }
 
-              if (state.businessStatus == BusinessStatus.failure) {
-                return Padding(
-                  padding: context.pagePadding,
-                  child: BusinessErrorView(message: state.responseError),
-                );
-              }
+            if (state.businessStatus == BusinessStatus.failure) {
+              return Padding(
+                padding: context.pagePadding,
+                child: BusinessErrorView(message: state.responseError),
+              );
+            }
 
-              if (businesses.isEmpty) {
-                return Padding(
-                  padding: context.pagePadding,
-                  child: const BusinessEmptyView(),
-                );
-              }
+            if (businesses.isEmpty) {
+              return Padding(
+                padding: context.pagePadding,
+                child: const BusinessEmptyView(),
+              );
+            }
 
-              return SingleBusinessWorkspace(data: businesses.first);
-            },
-          ),
+            return SingleBusinessWorkspace(data: businesses.first);
+          },
         ),
       ),
     );
@@ -154,10 +152,17 @@ class _LoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ds = context.ds;
+
     return ListView.separated(
-      padding: const EdgeInsets.all(AppDims.s4),
+      padding: EdgeInsets.fromLTRB(
+        ds.space.md,
+        MediaQuery.paddingOf(context).top,
+        ds.space.md,
+        ds.space.md,
+      ),
       itemCount: 4,
-      separatorBuilder: (_, _) => const SizedBox(height: AppDims.s3),
+      separatorBuilder: (_, _) => DsGap.v(ds.space.sm),
       itemBuilder: (_, _) => const BusinessCardSkeleton(),
     );
   }

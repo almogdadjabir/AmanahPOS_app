@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:amana_design_system/amana_design_system.dart';
+import 'package:flutter/widgets.dart';
 
 class ScanLine extends StatelessWidget {
   static const double scanHeight = 180;
@@ -13,6 +14,8 @@ class ScanLine extends StatelessWidget {
     return AnimatedBuilder(
       animation: animation,
       builder: (context, _) {
+        final ds = context.ds;
+        final accent = ds.color.systemPositiveBackgroundPrimary;
         final size = MediaQuery.sizeOf(context);
 
         final scanWidth = size.width * 0.78;
@@ -29,21 +32,21 @@ class ScanLine extends StatelessWidget {
           width: scanWidth - (horizontalPadding * 2),
           child: IgnorePointer(
             child: Container(
-              height: 3.5,
+              height: ds.space(3.5),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(ds.radius.full),
                 gradient: LinearGradient(
                   colors: [
-                    Colors.greenAccent.withOpacity(0),
-                    Colors.greenAccent.withOpacity(1),
-                    Colors.greenAccent.withOpacity(0),
+                    accent.withValues(alpha: DsOpacity.o0),
+                    accent,
+                    accent.withValues(alpha: DsOpacity.o0),
                   ],
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.greenAccent.withOpacity(0.75),
-                    blurRadius: 18,
-                    spreadRadius: 2,
+                    color: accent.withValues(alpha: DsOpacity.o60),
+                    blurRadius: ds.space(18),
+                    spreadRadius: ds.space.xs2 / 2,
                   ),
                 ],
               ),
