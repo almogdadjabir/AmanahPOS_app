@@ -1,3 +1,4 @@
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/features/debts/presentation/customer_debt_section.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
@@ -65,206 +66,200 @@ class CustomerDetailScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _NavBar(
-              backLabel: tr.cuTitle,
-              editLabel: tr.cuEdit,
-              onEdit: () => openCustomerForm(context, customer: c),
+      body: AppNavBarOverlay(
+        navBar: _NavBar(
+          backLabel: tr.cuTitle,
+          editLabel: tr.cuEdit,
+          onEdit: () => openCustomerForm(context, customer: c),
+        ),
+        child: NavBarScrollInset(
+          child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              AppDims.s4,
+              0,
+              AppDims.s4,
+              MediaQuery.viewPaddingOf(context).bottom + 24,
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  0,
-                  AppDims.s4,
-                  MediaQuery.viewPaddingOf(context).bottom + 24,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 6),
+                Center(
+                  child: CustomerAvatar(
+                    customer: c,
+                    size: 84,
+                    inactive: !active,
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                const SizedBox(height: 14),
+                Text(
+                  c.name?.trim() ?? '',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 26,
+                    height: 31 / 26,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                if (phone.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    phone,
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.3,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+                if (!active) ...[
+                  const SizedBox(height: 14),
+                  _Banner(text: tr.cuInactiveBanner),
+                ],
+                const SizedBox(height: 14),
+                Row(
                   children: [
-                    const SizedBox(height: 6),
-                    Center(
-                      child: CustomerAvatar(
-                        customer: c,
-                        size: 84,
-                        inactive: !active,
+                    Expanded(
+                      child: _ActionTile(
+                        icon: PhosphorIconsRegular.phone,
+                        label: tr.cuCall,
+                        onTap: phone.isEmpty
+                            ? null
+                            : () => _launch(
+                                context,
+                                Uri(scheme: 'tel', path: phone),
+                              ),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    Text(
-                      c.name?.trim() ?? '',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 26,
-                        height: 31 / 26,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.5,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    if (phone.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        phone,
-                        textAlign: TextAlign.center,
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 1.3,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                    if (!active) ...[
-                      const SizedBox(height: 14),
-                      _Banner(text: tr.cuInactiveBanner),
-                    ],
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _ActionTile(
-                            icon: PhosphorIconsRegular.phone,
-                            label: tr.cuCall,
-                            onTap: phone.isEmpty
-                                ? null
-                                : () => _launch(
-                                    context,
-                                    Uri(scheme: 'tel', path: phone),
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _ActionTile(
-                            icon: PhosphorIconsRegular.whatsappLogo,
-                            label: tr.cuWhatsApp,
-                            onTap: phoneDigits(phone).isEmpty
-                                ? null
-                                : () => _launch(
-                                    context,
-                                    Uri.parse(
-                                      'https://wa.me/${phoneDigits(phone)}',
-                                    ),
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _ActionTile(
-                            icon: PhosphorIconsRegular.envelopeSimple,
-                            label: tr.cuEmailAction,
-                            onTap: email.isEmpty
-                                ? null
-                                : () => _launch(
-                                    context,
-                                    Uri(scheme: 'mailto', path: email),
-                                  ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _StatTile(
-                            value: saleNumber(spent),
-                            unit: tr.shUnit,
-                            label: tr.cuTotalPurchases,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _StatTile(
-                            value: '${c.loyaltyPoints ?? 0}',
-                            label: tr.cuLoyalty,
-                          ),
-                        ),
-                      ],
-                    ),
-                    CustomerDebtSection(
-                      customerId: c.id ?? customer.id ?? '',
-                      canWriteOff: canManage,
-                    ),
-                    if (phone.isNotEmpty ||
-                        email.isNotEmpty ||
-                        address.isNotEmpty) ...[
-                      _Section(tr.cuContact),
-                      _Card(
-                        children: [
-                          if (phone.isNotEmpty)
-                            _KvRow(label: tr.cuPhone, value: phone, ltr: true),
-                          if (email.isNotEmpty)
-                            _KvRow(label: tr.cuEmail, value: email, ltr: true),
-                          if (address.isNotEmpty)
-                            _KvRow(
-                              label: tr.cuAddress,
-                              value: address,
-                              stacked: true,
-                            ),
-                        ],
-                      ),
-                    ],
-                    if (notes.isNotEmpty) ...[
-                      _Section(tr.cuNotes),
-                      _Card(
-                        children: [
-                          _KvRow(value: notes, stacked: true, strong: true),
-                        ],
-                      ),
-                    ],
-                    if (since != null) ...[
-                      const _Section(''),
-                      _Card(
-                        children: [
-                          _KvRow(
-                            label: tr.cuSince,
-                            value: DateFormat.yMMM(locale).format(
-                              getIt<BusinessClock>().toBusinessWallTime(since),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    if (canManage) ...[
-                      const SizedBox(height: 22),
-                      _Card(
-                        children: [
-                          Pressable(
-                            scale: 1,
-                            onTap: () => active
-                                ? confirmDeactivateCustomer(context, c)
-                                : reactivateCustomer(context, c),
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 50),
-                              child: Center(
-                                child: Text(
-                                  active ? tr.cuDeactivate : tr.cuReactivate,
-                                  style: TextStyle(
-                                    fontSize: 17,
-                                    height: 1.3,
-                                    fontWeight: FontWeight.w500,
-                                    color: active
-                                        ? colors.danger
-                                        : colors.primary,
-                                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ActionTile(
+                        icon: PhosphorIconsRegular.whatsappLogo,
+                        label: tr.cuWhatsApp,
+                        onTap: phoneDigits(phone).isEmpty
+                            ? null
+                            : () => _launch(
+                                context,
+                                Uri.parse(
+                                  'https://wa.me/${phoneDigits(phone)}',
                                 ),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ActionTile(
+                        icon: PhosphorIconsRegular.envelopeSimple,
+                        label: tr.cuEmailAction,
+                        onTap: email.isEmpty
+                            ? null
+                            : () => _launch(
+                                context,
+                                Uri(scheme: 'mailto', path: email),
+                              ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _StatTile(
+                        value: saleNumber(spent),
+                        unit: tr.shUnit,
+                        label: tr.cuTotalPurchases,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _StatTile(
+                        value: '${c.loyaltyPoints ?? 0}',
+                        label: tr.cuLoyalty,
+                      ),
+                    ),
+                  ],
+                ),
+                CustomerDebtSection(
+                  customerId: c.id ?? customer.id ?? '',
+                  canWriteOff: canManage,
+                ),
+                if (phone.isNotEmpty ||
+                    email.isNotEmpty ||
+                    address.isNotEmpty) ...[
+                  _Section(tr.cuContact),
+                  _Card(
+                    children: [
+                      if (phone.isNotEmpty)
+                        _KvRow(label: tr.cuPhone, value: phone, ltr: true),
+                      if (email.isNotEmpty)
+                        _KvRow(label: tr.cuEmail, value: email, ltr: true),
+                      if (address.isNotEmpty)
+                        _KvRow(
+                          label: tr.cuAddress,
+                          value: address,
+                          stacked: true,
+                        ),
+                    ],
+                  ),
+                ],
+                if (notes.isNotEmpty) ...[
+                  _Section(tr.cuNotes),
+                  _Card(
+                    children: [
+                      _KvRow(value: notes, stacked: true, strong: true),
+                    ],
+                  ),
+                ],
+                if (since != null) ...[
+                  const _Section(''),
+                  _Card(
+                    children: [
+                      _KvRow(
+                        label: tr.cuSince,
+                        value: DateFormat.yMMM(locale).format(
+                          getIt<BusinessClock>().toBusinessWallTime(since),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                if (canManage) ...[
+                  const SizedBox(height: 22),
+                  _Card(
+                    children: [
+                      Pressable(
+                        scale: 1,
+                        onTap: () => active
+                            ? confirmDeactivateCustomer(context, c)
+                            : reactivateCustomer(context, c),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 50),
+                          child: Center(
+                            child: Text(
+                              active ? tr.cuDeactivate : tr.cuReactivate,
+                              style: TextStyle(
+                                fontSize: 17,
+                                height: 1.3,
+                                fontWeight: FontWeight.w500,
+                                color: active ? colors.danger : colors.primary,
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ],
-                  ],
-                ),
-              ),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

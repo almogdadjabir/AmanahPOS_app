@@ -18,7 +18,9 @@ import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_confirm_sheet.dart';
 import 'package:amana_pos/widgets/app_filter_chip.dart';
+import 'package:amana_pos/widgets/app_floating_header.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_search_field.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -167,12 +169,15 @@ class _StockCountScreenState extends State<StockCountScreen> {
 
   Widget _empty(BuildContext context, String text) {
     final colors = context.appColors;
-    return Center(
-      child: Text(
-        text,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium!.copyWith(color: colors.textSecondary),
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Center(
+        child: Text(
+          text,
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium!.copyWith(color: colors.textSecondary),
+        ),
       ),
     );
   }
@@ -182,39 +187,41 @@ class _StockCountScreenState extends State<StockCountScreen> {
     if (s.fromEntries) {
       final list = _cubit.entryList;
       if (list.isEmpty) return _empty(context, tr.skCountNone);
-      return ListView.builder(
-        itemExtent: _extent,
-        itemCount: list.length,
+      return SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        itemBuilder: (_, i) => _CountTile(
-          key: ValueKey(list[i].row.id),
-          row: list[i].row,
-          onChanged: (t) => _cubit.typed(list[i].row, t),
+        sliver: SliverFixedExtentList.builder(
+          itemExtent: _extent,
+          itemCount: list.length,
+          itemBuilder: (_, i) => _CountTile(
+            key: ValueKey(list[i].row.id),
+            row: list[i].row,
+            onChanged: (t) => _cubit.typed(list[i].row, t),
+          ),
         ),
       );
     }
-    if (!_cubit.hasWindow) return const SizedBox.shrink();
+    if (!_cubit.hasWindow) return const SliverToBoxAdapter();
     if (_cubit.windowEmpty) {
       return _empty(
         context,
         s.query.isNotEmpty ? tr.skNoMatch : tr.skNoProducts,
       );
     }
-    return ListView.builder(
-      itemExtent: _extent,
-      itemCount: _cubit.windowReady ? _cubit.windowCount : 6,
+    return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      itemBuilder: (_, i) {
-        final row = _cubit.windowItem(i);
-        if (row == null) return const SizedBox(height: _extent);
-        return _CountTile(
-          key: ValueKey(row.id),
-          row: row,
-          onChanged: (t) => _cubit.typed(row, t),
-        );
-      },
+      sliver: SliverFixedExtentList.builder(
+        itemExtent: _extent,
+        itemCount: _cubit.windowReady ? _cubit.windowCount : 6,
+        itemBuilder: (_, i) {
+          final row = _cubit.windowItem(i);
+          if (row == null) return const SizedBox(height: _extent);
+          return _CountTile(
+            key: ValueKey(row.id),
+            row: row,
+            onChanged: (t) => _cubit.typed(row, t),
+          );
+        },
+      ),
     );
   }
 
@@ -237,71 +244,116 @@ class _StockCountScreenState extends State<StockCountScreen> {
           },
           child: Scaffold(
             backgroundColor: colors.background,
-            body: SafeArea(
-              bottom: false,
-              child: Column(
-                children: [
-                  SettingsNavBar(
-                    backLabel: tr.cancel,
-                    onBack: () async {
-                      final nav = Navigator.of(context);
-                      if (await _confirmLeave()) nav.pop();
-                    },
-                    trailing:
-                        BlocSelector<StockCountCubit, StockCountState, int>(
-                          selector: (s) => s.changing,
-                          builder: (context, changing) => ReportShareButton(
-                            onTap: changing > 0 ? () => _share(context) : null,
+            body: Column(
+              children: [
+                Expanded(
+                  child: AppNavBarOverlay(
+                    navBar: SettingsNavBar(
+                      backLabel: tr.cancel,
+                      onBack: () async {
+                        final nav = Navigator.of(context);
+                        if (await _confirmLeave()) nav.pop();
+                      },
+                      trailing:
+                          BlocSelector<StockCountCubit, StockCountState, int>(
+                            selector: (s) => s.changing,
+                            builder: (context, changing) => ReportShareButton(
+                              onTap: changing > 0
+                                  ? () => _share(context)
+                                  : null,
+                            ),
                           ),
+                    ),
+                    // The title scrolls away; search + chips hide on scroll
+                    // down and return on any scroll up. The Apply bar stays.
+                    child: NavBarScrollInset(
+                      child: CustomScrollView(
+                        clipBehavior: Clip.none,
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
                         ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AppLargeTitle(title: tr.scTitle),
-                        AppSearchField(
-                          controller: _search,
-                          hint: tr.pcSearchHint,
-                          debounce: const Duration(milliseconds: 250),
-                          onChanged: _cubit.setQuery,
-                          onSubmitted: _onSubmit,
-                        ),
-                        const SizedBox(height: AppDims.s3),
-                        const _Chips(),
-                        BlocSelector<StockCountCubit, StockCountState, String?>(
-                          selector: (s) => s.message,
-                          builder: (context, message) => message == null
-                              ? const SizedBox.shrink()
-                              : Padding(
-                                  padding: const EdgeInsets.only(
-                                    top: AppDims.s2,
-                                  ),
-                                  child: Text(
-                                    message,
-                                    style: text.bodyMedium!.copyWith(
-                                      color: colors.danger,
-                                    ),
-                                  ),
+                        keyboardDismissBehavior:
+                            ScrollViewKeyboardDismissBehavior.onDrag,
+                        slivers: [
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppDims.s4,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: AppLargeTitle(title: tr.scTitle),
+                            ),
+                          ),
+                          SliverPersistentHeader(
+                            pinned: false,
+                            floating: true,
+                            delegate: AppFloatingHeaderDelegate(
+                              background: colors.background,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppDims.s4,
+                                  0,
+                                  AppDims.s4,
+                                  AppDims.s2,
                                 ),
-                        ),
-                        const SizedBox(height: AppDims.s2),
-                      ],
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    AppSearchField(
+                                      controller: _search,
+                                      hint: tr.pcSearchHint,
+                                      debounce: const Duration(
+                                        milliseconds: 250,
+                                      ),
+                                      onChanged: _cubit.setQuery,
+                                      onSubmitted: _onSubmit,
+                                    ),
+                                    const SizedBox(height: AppDims.s3),
+                                    const _Chips(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          SliverToBoxAdapter(
+                            child:
+                                BlocSelector<
+                                  StockCountCubit,
+                                  StockCountState,
+                                  String?
+                                >(
+                                  selector: (s) => s.message,
+                                  builder: (context, message) => message == null
+                                      ? const SizedBox.shrink()
+                                      : Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            AppDims.s4,
+                                            0,
+                                            AppDims.s4,
+                                            AppDims.s2,
+                                          ),
+                                          child: Text(
+                                            message,
+                                            style: text.bodyMedium!.copyWith(
+                                              color: colors.danger,
+                                            ),
+                                          ),
+                                        ),
+                                ),
+                          ),
+                          BlocBuilder<StockCountCubit, StockCountState>(
+                            buildWhen: (p, c) =>
+                                p.listVersion != c.listVersion ||
+                                p.filter != c.filter ||
+                                p.query != c.query,
+                            builder: _list,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  Expanded(
-                    child: BlocBuilder<StockCountCubit, StockCountState>(
-                      buildWhen: (p, c) =>
-                          p.listVersion != c.listVersion ||
-                          p.filter != c.filter ||
-                          p.query != c.query,
-                      builder: _list,
-                    ),
-                  ),
-                  _ApplyBar(onApply: _apply),
-                ],
-              ),
+                ),
+                _ApplyBar(onApply: _apply),
+              ],
             ),
           ),
         ),

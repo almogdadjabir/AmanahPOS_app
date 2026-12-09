@@ -3927,6 +3927,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bsName => 'Business name';
 
   @override
+  String get bsLogo => 'Business logo';
+
+  @override
+  String get bsLogoHint =>
+      'Tap to change. Printed at the top of every receipt.';
+
+  @override
   String get bsPhone => 'Phone';
 
   @override

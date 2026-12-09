@@ -7,6 +7,8 @@ import 'package:amana_pos/features/business/data/models/responses/add_business_r
 import 'package:amana_pos/features/business/data/models/responses/add_shop_response_dto.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/domain/repositories/business_repository.dart';
+import 'package:amana_pos/core/network/multipart_file_extended.dart';
+import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 
 class BusinessRepoImpl extends BusinessRepository {
@@ -44,11 +46,18 @@ class BusinessRepoImpl extends BusinessRepository {
   Future<Either<String?, bool>> editBusiness(
     String businessId,
     EditBusinessRequestDto request,
-  ) {
+  ) async {
+    final logo = request.logo;
+    final logoFile = logo == null
+        ? null
+        : ExtendedMultipartFile.fromFileSync(logo.path, filename: logo.name);
+
     return requestHandler.handlePatchRequest(
       'api/v1/tenants/businesses/$businessId/',
       (_) => true,
-      data: request.toJson(),
+      data: logoFile == null
+          ? request.toJson()
+          : FormData.fromMap({...request.toJson(), 'logo': logoFile}),
     );
   }
 

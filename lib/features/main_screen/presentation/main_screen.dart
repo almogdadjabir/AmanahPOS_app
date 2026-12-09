@@ -5,6 +5,7 @@ import 'package:amana_pos/features/main_screen/presentation/offline_preparation_
 import 'package:amana_pos/features/main_screen/presentation/widgets/main_bottom_area.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/pos_app_bar.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -62,14 +63,17 @@ class _MainScreenState extends State<MainScreen> {
       child: OfflinePreparationListener(
         child: Scaffold(
           extendBody: true,
+          // Tab content scrolls under the bar; the backdrop blurs it.
+          extendBodyBehindAppBar: true,
           backgroundColor: colors.background,
           appBar: AppBar(
             automaticallyImplyLeading: false,
             toolbarHeight: _appBarHeight,
             elevation: 0,
             scrolledUnderElevation: 0,
-            backgroundColor: colors.background,
+            backgroundColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
+            flexibleSpace: const AppNavBarBackdrop(),
             titleSpacing: 0,
             systemOverlayStyle: overlayStyle,
             title: const PosAppBar(),

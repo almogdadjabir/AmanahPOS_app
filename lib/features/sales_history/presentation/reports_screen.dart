@@ -18,6 +18,7 @@ import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_filter_chip.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
@@ -96,56 +97,45 @@ class ReportsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            BlocSelector<SalesReportBloc, SalesReportState, bool>(
-              selector: (s) => s.report != null && !s.report!.isEmpty,
-              builder: (context, canShare) => _NavBar(
-                onShare: canShare ? () => _share(context, money) : null,
-              ),
+      body: AppNavBarOverlay(
+        navBar: BlocSelector<SalesReportBloc, SalesReportState, bool>(
+          selector: (s) => s.report != null && !s.report!.isEmpty,
+          builder: (context, canShare) =>
+              _NavBar(onShare: canShare ? () => _share(context, money) : null),
+        ),
+        child: NavBarScrollInset(
+          child: CustomScrollView(
+            clipBehavior: Clip.none,
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
             ),
-            Expanded(
-              child: CustomScrollView(
-                physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
+            slivers: [
+              CupertinoSliverRefreshControl(onRefresh: () => _refresh(context)),
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+                sliver: SliverToBoxAdapter(
+                  child: AppLargeTitle(title: tr.rpTitle),
                 ),
-                slivers: [
-                  CupertinoSliverRefreshControl(
-                    onRefresh: () => _refresh(context),
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                    sliver: SliverToBoxAdapter(
-                      child: AppLargeTitle(title: tr.rpTitle),
-                    ),
-                  ),
-                  SliverPersistentHeader(
-                    pinned: true,
-                    delegate: ReportChipsHeaderDelegate(
-                      background: colors.background,
-                      child: _Chips(
-                        onPreset: (p) => context.read<SalesReportBloc>().add(
-                          SalesReportRangeChanged(preset: p),
-                        ),
-                        onCustom: () => _pickCustom(context),
-                      ),
-                    ),
-                  ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      2,
-                      AppDims.s4,
-                      bottom,
-                    ),
-                    sliver: SliverToBoxAdapter(child: _Body(money: money)),
-                  ),
-                ],
               ),
-            ),
-          ],
+              SliverPersistentHeader(
+                pinned: false,
+                floating: true,
+                delegate: ReportChipsHeaderDelegate(
+                  background: colors.background,
+                  child: _Chips(
+                    onPreset: (p) => context.read<SalesReportBloc>().add(
+                      SalesReportRangeChanged(preset: p),
+                    ),
+                    onCustom: () => _pickCustom(context),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(AppDims.s4, 2, AppDims.s4, bottom),
+                sliver: SliverToBoxAdapter(child: _Body(money: money)),
+              ),
+            ],
+          ),
         ),
       ),
     );

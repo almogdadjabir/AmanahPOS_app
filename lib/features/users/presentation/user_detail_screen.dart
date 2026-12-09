@@ -1,3 +1,4 @@
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/users/data/models/responses/user_response_dto.dart';
 import 'package:amana_pos/features/users/presentation/bloc/users_bloc.dart';
@@ -39,26 +40,22 @@ class UserDetailScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _NavBar(backLabel: tr.tmTitle),
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: BouncingScrollPhysics(),
-                ),
-                padding: EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  6,
-                  AppDims.s4,
-                  MediaQuery.viewPaddingOf(context).bottom + 24,
-                ),
-                child: _Body(user: live),
-              ),
+      body: AppNavBarOverlay(
+        navBar: _NavBar(backLabel: tr.tmTitle),
+        child: NavBarScrollInset(
+          child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: BouncingScrollPhysics(),
             ),
-          ],
+            padding: EdgeInsets.fromLTRB(
+              AppDims.s4,
+              6,
+              AppDims.s4,
+              MediaQuery.viewPaddingOf(context).bottom + 24,
+            ),
+            child: _Body(user: live),
+          ),
         ),
       ),
     );

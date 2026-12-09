@@ -1,3 +1,4 @@
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/expiry_bloc.dart';
@@ -35,9 +36,13 @@ class _ExpiryAlertsScreenState extends State<ExpiryAlertsScreen> {
     final colors = context.appColors;
 
     return Scaffold(
+      // The list scrolls under the bar; the backdrop blurs it.
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: colors.surface,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: const AppNavBarBackdrop(),
         surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
         elevation: 0,
         leading: IconButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -52,96 +57,96 @@ class _ExpiryAlertsScreenState extends State<ExpiryAlertsScreen> {
             context,
           ).copyWith(fontWeight: FontWeight.w900, color: colors.textPrimary),
         ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(0.5),
-          child: Divider(height: 0.5, color: colors.border),
-        ),
       ),
-      body: BlocBuilder<ExpiryBloc, ExpiryState>(
-        builder: (context, state) {
-          if (state.status == ExpiryStatus.loading ||
-              state.status == ExpiryStatus.initial) {
-            return _LoadingView();
-          }
+      body: NavBarScrollInset(
+        child: BlocBuilder<ExpiryBloc, ExpiryState>(
+          builder: (context, state) {
+            if (state.status == ExpiryStatus.loading ||
+                state.status == ExpiryStatus.initial) {
+              return _LoadingView();
+            }
 
-          // ── Error ────────────────────────────────────────────────
-          if (state.status == ExpiryStatus.failure) {
-            return _ErrorView(
-              message: state.error ?? context.tr.exLoadFailed,
-              onRetry: () =>
-                  context.read<ExpiryBloc>().add(const OnExpiryAlertsInitial()),
-            );
-          }
+            // ── Error ────────────────────────────────────────────────
+            if (state.status == ExpiryStatus.failure) {
+              return _ErrorView(
+                message: state.error ?? context.tr.exLoadFailed,
+                onRetry: () => context.read<ExpiryBloc>().add(
+                  const OnExpiryAlertsInitial(),
+                ),
+              );
+            }
 
-          // ── Empty ────────────────────────────────────────────────
-          if (state.alerts.isEmpty) {
-            return _EmptyView(onRefresh: _refresh);
-          }
+            // ── Empty ────────────────────────────────────────────────
+            if (state.alerts.isEmpty) {
+              return _EmptyView(onRefresh: _refresh);
+            }
 
-          // ── List ─────────────────────────────────────────────────
-          return RefreshIndicator(
-            color: colors.primary,
-            onRefresh: _refresh,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: BouncingScrollPhysics(),
+            // ── List ─────────────────────────────────────────────────
+            return RefreshIndicator(
+              color: colors.primary,
+              onRefresh: _refresh,
+              child: CustomScrollView(
+                clipBehavior: Clip.none,
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                slivers: [
+                  // Expired section
+                  if (state.expired.isNotEmpty) ...[
+                    _SectionHeader(
+                      label: context.tr.invExpiryExpired,
+                      count: state.expired.length,
+                      color: context.appColors.danger,
+                      icon: PhosphorIconsRegular.warningCircle,
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppDims.s4,
+                        0,
+                        AppDims.s4,
+                        AppDims.s2,
+                      ),
+                      sliver: SliverList.separated(
+                        itemCount: state.expired.length,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: AppDims.s3),
+                        itemBuilder: (context, i) {
+                          return ExpiryAlertCard(item: state.expired[i]);
+                        },
+                      ),
+                    ),
+                  ],
+
+                  // Expiring soon section
+                  if (state.expiringSoon.isNotEmpty) ...[
+                    _SectionHeader(
+                      label: context.tr.invExpiryExpiringSoon,
+                      count: state.expiringSoon.length,
+                      color: context.appColors.warning,
+                      icon: PhosphorIconsRegular.shieldWarning,
+                    ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppDims.s4,
+                        0,
+                        AppDims.s4,
+                        AppDims.s6,
+                      ),
+                      sliver: SliverList.separated(
+                        itemCount: state.expiringSoon.length,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: AppDims.s3),
+                        itemBuilder: (context, i) {
+                          return ExpiryAlertCard(item: state.expiringSoon[i]);
+                        },
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              slivers: [
-                // Expired section
-                if (state.expired.isNotEmpty) ...[
-                  _SectionHeader(
-                    label: context.tr.invExpiryExpired,
-                    count: state.expired.length,
-                    color: context.appColors.danger,
-                    icon: PhosphorIconsRegular.warningCircle,
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      0,
-                      AppDims.s4,
-                      AppDims.s2,
-                    ),
-                    sliver: SliverList.separated(
-                      itemCount: state.expired.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppDims.s3),
-                      itemBuilder: (context, i) {
-                        return ExpiryAlertCard(item: state.expired[i]);
-                      },
-                    ),
-                  ),
-                ],
-
-                // Expiring soon section
-                if (state.expiringSoon.isNotEmpty) ...[
-                  _SectionHeader(
-                    label: context.tr.invExpiryExpiringSoon,
-                    count: state.expiringSoon.length,
-                    color: context.appColors.warning,
-                    icon: PhosphorIconsRegular.shieldWarning,
-                  ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      0,
-                      AppDims.s4,
-                      AppDims.s6,
-                    ),
-                    sliver: SliverList.separated(
-                      itemCount: state.expiringSoon.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: AppDims.s3),
-                      itemBuilder: (context, i) {
-                        return ExpiryAlertCard(item: state.expiringSoon[i]);
-                      },
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

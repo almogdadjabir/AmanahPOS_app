@@ -10,6 +10,7 @@ import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
@@ -68,40 +69,36 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _NavBar(isWithAppbar: widget.isWithAppbar),
-            Expanded(
-              child: BlocBuilder<CategoryBloc, CategoryState>(
-                buildWhen: (prev, curr) =>
-                    prev.categoryStatus != curr.categoryStatus ||
-                    prev.categoryList != curr.categoryList ||
-                    prev.syncMarks != curr.syncMarks ||
-                    prev.responseError != curr.responseError,
-                builder: (context, state) => CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  slivers: [
-                    CupertinoSliverRefreshControl(onRefresh: _refresh),
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        AppDims.s4,
-                        0,
-                        AppDims.s4,
-                        bottomInset,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: _content(state, canEdit: canEdit),
-                      ),
-                    ),
-                  ],
-                ),
+      body: AppNavBarOverlay(
+        navBar: _NavBar(isWithAppbar: widget.isWithAppbar),
+        child: NavBarScrollInset(
+          child: BlocBuilder<CategoryBloc, CategoryState>(
+            buildWhen: (prev, curr) =>
+                prev.categoryStatus != curr.categoryStatus ||
+                prev.categoryList != curr.categoryList ||
+                prev.syncMarks != curr.syncMarks ||
+                prev.responseError != curr.responseError,
+            builder: (context, state) => CustomScrollView(
+              clipBehavior: Clip.none,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
+              slivers: [
+                CupertinoSliverRefreshControl(onRefresh: _refresh),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppDims.s4,
+                    0,
+                    AppDims.s4,
+                    bottomInset,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: _content(state, canEdit: canEdit),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

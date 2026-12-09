@@ -13,6 +13,7 @@ import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_segmented.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
@@ -104,33 +105,29 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const _NavBar(),
-            Expanded(
-              child: BlocBuilder<NotificationBloc, NotificationState>(
-                buildWhen: (prev, curr) =>
-                    prev.status != curr.status ||
-                    prev.notifications != curr.notifications ||
-                    prev.hasMore != curr.hasMore,
-                builder: (context, state) => CustomScrollView(
-                  controller: _scrollCtrl,
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  slivers: [
-                    CupertinoSliverRefreshControl(onRefresh: _refresh),
-                    SliverPadding(
-                      padding: EdgeInsets.only(bottom: bottomInset),
-                      sliver: SliverToBoxAdapter(child: _content(state)),
-                    ),
-                  ],
-                ),
+      body: AppNavBarOverlay(
+        navBar: const _NavBar(),
+        child: NavBarScrollInset(
+          child: BlocBuilder<NotificationBloc, NotificationState>(
+            buildWhen: (prev, curr) =>
+                prev.status != curr.status ||
+                prev.notifications != curr.notifications ||
+                prev.hasMore != curr.hasMore,
+            builder: (context, state) => CustomScrollView(
+              clipBehavior: Clip.none,
+              controller: _scrollCtrl,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
+              slivers: [
+                CupertinoSliverRefreshControl(onRefresh: _refresh),
+                SliverPadding(
+                  padding: EdgeInsets.only(bottom: bottomInset),
+                  sliver: SliverToBoxAdapter(child: _content(state)),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

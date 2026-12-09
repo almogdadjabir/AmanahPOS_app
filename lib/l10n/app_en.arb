@@ -1838,6 +1838,8 @@
   "bkRemove": "Remove account",
   "bsTitle": "Business",
   "bsName": "Business name",
+  "bsLogo": "Business logo",
+  "bsLogoHint": "Tap to change. Printed at the top of every receipt.",
   "bsPhone": "Phone",
   "bsEmail": "Email",
   "bsAddress": "Address",

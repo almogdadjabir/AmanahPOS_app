@@ -1,3 +1,4 @@
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/settings/data/models/update_profile_request_dto.dart';
@@ -105,102 +106,95 @@ class _BankakScreenState extends State<BankakScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            SettingsNavBar(
-              backLabel: tr.mrSettings,
-              actionLabel: tr.save,
-              onAction: _canSave ? () => _submit(_ctrl.text.trim()) : null,
-              saving: _saving,
+      body: AppNavBarOverlay(
+        navBar: SettingsNavBar(
+          backLabel: tr.mrSettings,
+          actionLabel: tr.save,
+          onAction: _canSave ? () => _submit(_ctrl.text.trim()) : null,
+          saving: _saving,
+        ),
+        child: NavBarScrollInset(
+          child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              AppDims.s4,
+              0,
+              AppDims.s4,
+              AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  0,
-                  AppDims.s4,
-                  AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppLargeTitle(title: tr.bkTitle),
+                AppFormGroup(
+                  footer: tr.bkFoot,
                   children: [
-                    AppLargeTitle(title: tr.bkTitle),
-                    AppFormGroup(
-                      footer: tr.bkFoot,
-                      children: [
-                        AppFormRow(
-                          child: Row(
-                            children: [
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  minWidth: 104,
-                                ),
-                                child: Text.rich(
-                                  TextSpan(
-                                    text: tr.bkAccountNumber,
-                                    children: [
-                                      TextSpan(
-                                        text: '*',
-                                        style: TextStyle(color: colors.danger),
-                                      ),
-                                    ],
-                                  ),
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    fontSize: 17,
-                                    color: colors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: AppDims.s2),
-                              Expanded(
-                                child: AppRowTextField(
-                                  controller: _ctrl,
-                                  hint: '1234 5678',
-                                  numeric: true,
-                                  keyboardType: TextInputType.number,
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                    LengthLimitingTextInputFormatter(20),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_has) ...[
-                      const SizedBox(height: 22),
-                      AppFormGroup(
+                    AppFormRow(
+                      child: Row(
                         children: [
-                          AppFormRow(
-                            onTap: _saving ? null : () => _submit(''),
-                            child: Center(
-                              child: Text(
-                                tr.bkRemove,
-                                style: TextStyle(
-                                  fontSize: 17,
-                                  height: 1.3,
-                                  fontWeight: FontWeight.w500,
-                                  color: colors.danger,
-                                ),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 104),
+                            child: Text.rich(
+                              TextSpan(
+                                text: tr.bkAccountNumber,
+                                children: [
+                                  TextSpan(
+                                    text: '*',
+                                    style: TextStyle(color: colors.danger),
+                                  ),
+                                ],
                               ),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: TextStyle(
+                                fontSize: 17,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppDims.s2),
+                          Expanded(
+                            child: AppRowTextField(
+                              controller: _ctrl,
+                              hint: '1234 5678',
+                              numeric: true,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(20),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    ],
+                    ),
                   ],
                 ),
-              ),
+                if (_has) ...[
+                  const SizedBox(height: 22),
+                  AppFormGroup(
+                    children: [
+                      AppFormRow(
+                        onTap: _saving ? null : () => _submit(''),
+                        child: Center(
+                          child: Text(
+                            tr.bkRemove,
+                            style: TextStyle(
+                              fontSize: 17,
+                              height: 1.3,
+                              fontWeight: FontWeight.w500,
+                              color: colors.danger,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

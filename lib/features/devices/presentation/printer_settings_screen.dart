@@ -1,3 +1,4 @@
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/responsive/layout_metrics.dart';
@@ -63,36 +64,37 @@ class _PrinterSettingsScreenState extends State<PrinterSettingsScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Center(
+      body: AppNavBarOverlay(
+        navBar: Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: context.maxContentWidth),
-            child: Column(
-              children: [
-                const _NavBar(),
-                Expanded(
-                  child: BlocConsumer<PrinterBloc, PrinterState>(
-                    listenWhen: (p, c) => p.status != c.status,
-                    listener: _onStateChanged,
-                    builder: (context, state) => ListView(
-                      physics: const AlwaysScrollableScrollPhysics(
-                        parent: BouncingScrollPhysics(),
-                      ),
-                      padding: EdgeInsets.fromLTRB(
-                        AppDims.s4,
-                        0,
-                        AppDims.s4,
-                        bottomInset,
-                      ),
-                      children: [
-                        AppLargeTitle(title: context.tr.printerScreenTitle),
-                        _Body(state: state),
-                      ],
-                    ),
+            child: const _NavBar(),
+          ),
+        ),
+        child: NavBarScrollInset(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: context.maxContentWidth),
+              child: BlocConsumer<PrinterBloc, PrinterState>(
+                listenWhen: (p, c) => p.status != c.status,
+                listener: _onStateChanged,
+                builder: (context, state) => ListView(
+                  clipBehavior: Clip.none,
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: BouncingScrollPhysics(),
                   ),
+                  padding: EdgeInsets.fromLTRB(
+                    AppDims.s4,
+                    0,
+                    AppDims.s4,
+                    bottomInset,
+                  ),
+                  children: [
+                    AppLargeTitle(title: context.tr.printerScreenTitle),
+                    _Body(state: state),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

@@ -9,6 +9,7 @@ import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_group.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
 import 'package:amana_pos/widgets/app_sheet_list.dart';
 import 'package:flutter/material.dart';
@@ -47,32 +48,27 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            SettingsNavBar(backLabel: tr.back),
-            Expanded(
-              child: BlocBuilder<ShiftsCubit, ShiftsState>(
-                builder: (context, s) {
-                  final canOperate =
-                      perms || s.features.cashiersMayOperateShifts;
-                  return ListView(
-                    padding: EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      0,
-                      AppDims.s4,
-                      AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
-                    ),
-                    children: [
-                      AppLargeTitle(title: tr.sfTitle),
-                      ..._body(context, s, canOperate),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
+      body: AppNavBarOverlay(
+        navBar: SettingsNavBar(backLabel: tr.back),
+        child: NavBarScrollInset(
+          child: BlocBuilder<ShiftsCubit, ShiftsState>(
+            builder: (context, s) {
+              final canOperate = perms || s.features.cashiersMayOperateShifts;
+              return ListView(
+                clipBehavior: Clip.none,
+                padding: EdgeInsets.fromLTRB(
+                  AppDims.s4,
+                  0,
+                  AppDims.s4,
+                  AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
+                ),
+                children: [
+                  AppLargeTitle(title: tr.sfTitle),
+                  ..._body(context, s, canOperate),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

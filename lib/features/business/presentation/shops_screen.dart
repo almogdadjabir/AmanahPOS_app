@@ -8,6 +8,7 @@ import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_swipe_actions.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
@@ -28,90 +29,86 @@ class ShopsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: BlocBuilder<BusinessBloc, BusinessState>(
-          builder: (context, state) {
-            final business = currentBusiness(state, fallback);
-            final shops = business?.shops ?? const <ShopData>[];
-            final loading =
-                business == null &&
-                (state.businessStatus == BusinessStatus.initial ||
-                    state.businessStatus == BusinessStatus.loading);
+      body: BlocBuilder<BusinessBloc, BusinessState>(
+        builder: (context, state) {
+          final business = currentBusiness(state, fallback);
+          final shops = business?.shops ?? const <ShopData>[];
+          final loading =
+              business == null &&
+              (state.businessStatus == BusinessStatus.initial ||
+                  state.businessStatus == BusinessStatus.loading);
 
-            return Column(
-              children: [
-                BizNavBar(
-                  backLabel: tr.back,
-                  trailing: business?.id == null
-                      ? null
-                      : Pressable(
-                          onTap: () =>
-                              openShopForm(context, businessId: business!.id!),
-                          child: SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: Icon(
-                              PhosphorIconsRegular.plus,
-                              size: 26,
-                              color: colors.primary,
-                            ),
-                          ),
+          return AppNavBarOverlay(
+            navBar: BizNavBar(
+              backLabel: tr.back,
+              trailing: business?.id == null
+                  ? null
+                  : Pressable(
+                      onTap: () =>
+                          openShopForm(context, businessId: business!.id!),
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(
+                          PhosphorIconsRegular.plus,
+                          size: 26,
+                          color: colors.primary,
                         ),
+                      ),
+                    ),
+            ),
+            child: NavBarScrollInset(
+              child: ListView(
+                clipBehavior: Clip.none,
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-                Expanded(
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
-                    padding: EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      0,
-                      AppDims.s4,
-                      AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
-                    ),
-                    children: [
-                      AppLargeTitle(title: tr.shpTitle),
-                      if (loading)
-                        const ShopsSkeleton()
-                      else if (shops.isEmpty)
-                        BizEmptyCard(
-                          icon: PhosphorIconsRegular.storefront,
-                          title: tr.shpEmptyTitle,
-                          body: tr.shpEmptyBody,
-                          actionLabel: tr.shAdd,
-                          onAction: () {
-                            final id = business?.id;
-                            if (id == null) return;
-                            openShopForm(context, businessId: id);
-                          },
-                        )
-                      else ...[
-                        _ShopList(businessId: business!.id!, shops: shops),
-                        Padding(
-                          padding: const EdgeInsetsDirectional.fromSTEB(
-                            20,
-                            8,
-                            20,
-                            0,
-                          ),
-                          child: Text(
-                            tr.shSwipeHint,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.35,
-                              color: colors.textHint,
-                            ),
-                          ),
+                padding: EdgeInsets.fromLTRB(
+                  AppDims.s4,
+                  0,
+                  AppDims.s4,
+                  AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
+                ),
+                children: [
+                  AppLargeTitle(title: tr.shpTitle),
+                  if (loading)
+                    const ShopsSkeleton()
+                  else if (shops.isEmpty)
+                    BizEmptyCard(
+                      icon: PhosphorIconsRegular.storefront,
+                      title: tr.shpEmptyTitle,
+                      body: tr.shpEmptyBody,
+                      actionLabel: tr.shAdd,
+                      onAction: () {
+                        final id = business?.id;
+                        if (id == null) return;
+                        openShopForm(context, businessId: id);
+                      },
+                    )
+                  else ...[
+                    _ShopList(businessId: business!.id!, shops: shops),
+                    Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        20,
+                        8,
+                        20,
+                        0,
+                      ),
+                      child: Text(
+                        tr.shSwipeHint,
+                        style: TextStyle(
+                          fontSize: 13,
+                          height: 1.35,
+                          color: colors.textHint,
                         ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

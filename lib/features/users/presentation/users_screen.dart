@@ -1,3 +1,4 @@
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
@@ -65,37 +66,33 @@ class _UsersScreenState extends State<UsersScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _NavBar(isWithAppbar: widget.isWithAppbar),
-            Expanded(
-              child: BlocBuilder<UserBloc, UserState>(
-                buildWhen: (prev, curr) =>
-                    prev.userStatus != curr.userStatus ||
-                    prev.userList != curr.userList ||
-                    prev.responseError != curr.responseError,
-                builder: (context, state) => CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  slivers: [
-                    CupertinoSliverRefreshControl(onRefresh: _refresh),
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        AppDims.s4,
-                        0,
-                        AppDims.s4,
-                        bottomInset,
-                      ),
-                      sliver: SliverToBoxAdapter(child: _content(state)),
-                    ),
-                  ],
-                ),
+      body: AppNavBarOverlay(
+        navBar: _NavBar(isWithAppbar: widget.isWithAppbar),
+        child: NavBarScrollInset(
+          child: BlocBuilder<UserBloc, UserState>(
+            buildWhen: (prev, curr) =>
+                prev.userStatus != curr.userStatus ||
+                prev.userList != curr.userList ||
+                prev.responseError != curr.responseError,
+            builder: (context, state) => CustomScrollView(
+              clipBehavior: Clip.none,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
+              slivers: [
+                CupertinoSliverRefreshControl(onRefresh: _refresh),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppDims.s4,
+                    0,
+                    AppDims.s4,
+                    bottomInset,
+                  ),
+                  sliver: SliverToBoxAdapter(child: _content(state)),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

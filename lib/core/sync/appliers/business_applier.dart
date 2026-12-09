@@ -10,8 +10,10 @@ import 'synced_entities_store.dart';
 
 /// Server business -> `synced_entities` (full feed row) and, ONLY when the
 /// legacy `businesses` row already exists, a merge of its scalar keys. The
-/// legacy row is never inserted: the feed lacks owner, logo,
-/// active_subscription and counts, and auth treats a cached row as complete.
+/// legacy row is never inserted: the feed lacks owner, active_subscription
+/// and counts, and auth treats a cached row as complete. The feed's
+/// `logo_url` is merged into the legacy row's `logo`, so a logo changed on
+/// the dashboard or the desktop POS reaches this phone with the next pull.
 class BusinessApplier implements ChangeApplier {
   BusinessApplier({SyncedEntitiesStore store = const SyncedEntitiesStore()})
     : _store = store;
@@ -79,6 +81,7 @@ class BusinessApplier implements ChangeApplier {
     for (final k in _mergeKeys) {
       if (d.containsKey(k)) j[k] = d[k];
     }
+    if (d.containsKey('logo_url')) j['logo'] = d['logo_url'];
     await txn.update(
       'businesses',
       {

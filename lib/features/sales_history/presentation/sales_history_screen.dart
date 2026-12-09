@@ -18,6 +18,7 @@ import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_search_field.dart';
 import 'package:amana_pos/widgets/app_swipe_actions.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
@@ -176,20 +177,15 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _NavBar(
-              pickMode: widget.pickMode,
-              showReports: isOwner && !widget.pickMode,
-            ),
-            Expanded(
-              child: BlocBuilder<SalesHistoryBloc, SalesHistoryState>(
-                builder: (context, state) => _body(context, state, bottomInset),
-              ),
-            ),
-          ],
+      body: AppNavBarOverlay(
+        navBar: _NavBar(
+          pickMode: widget.pickMode,
+          showReports: isOwner && !widget.pickMode,
+        ),
+        child: NavBarScrollInset(
+          child: BlocBuilder<SalesHistoryBloc, SalesHistoryState>(
+            builder: (context, state) => _body(context, state, bottomInset),
+          ),
         ),
       ),
     );
@@ -246,6 +242,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     final count = state.totalCount ?? state.items.length;
 
     return CustomScrollView(
+      clipBehavior: Clip.none,
       controller: _scrollCtrl,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
@@ -276,7 +273,8 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
           ),
         ),
         SliverPersistentHeader(
-          pinned: true,
+          pinned: false,
+          floating: true,
           delegate: SalesFilterHeaderDelegate(
             background: colors.background,
             child: SalesFilterBar(

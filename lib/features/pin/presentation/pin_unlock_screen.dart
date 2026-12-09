@@ -1,5 +1,6 @@
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
+import 'package:amana_pos/features/business/presentation/widgets/business_brand.dart';
 import 'package:amana_pos/features/pin/data/biometric_unlock_service.dart';
 import 'package:amana_pos/features/pin/data/pin_user_record.dart';
 import 'package:amana_pos/features/pin/data/pin_vault_service.dart';
@@ -11,6 +12,7 @@ import 'package:amana_pos/features/pin/presentation/widgets/pin_texts.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/widgets/amana_logo.dart';
+import 'package:amana_pos/widgets/business_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -32,6 +34,9 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
   bool _prompting = false;
   bool _bioEnabled = false;
 
+  /// The business as stored on this phone: its logo greets the person here.
+  BusinessBrand _brand = const BusinessBrand();
+
   PinUserRecord? get _only => _users.length == 1 ? _users.first : null;
 
   @override
@@ -41,6 +46,9 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
   }
 
   Future<void> _load() async {
+    BusinessBrand.readLocal().then((b) {
+      if (mounted) setState(() => _brand = b);
+    });
     final users = await getIt<PinVaultService>().allUsers();
     final service = getIt<BiometricUnlockService>();
     final offered = await service.offeredUser();
@@ -122,7 +130,17 @@ class _PinUnlockScreenState extends State<PinUnlockScreen> {
         final name = only == null ? '' : _firstName(only.fullName);
         final bloc = context.read<PinBloc>();
 
-        final Widget header = only != null && name.isNotEmpty
+        final hasLogo = _brand.logoUrl != null;
+        final Widget header = hasLogo
+            // The business's own logo, whole, in a circle.
+            ? BusinessAvatar(
+                name: _brand.name,
+                logoUrl: _brand.logoUrl,
+                size: 76,
+                ring: 3,
+                shadow: true,
+              )
+            : only != null && name.isNotEmpty
             ? Container(
                 width: 64,
                 height: 64,

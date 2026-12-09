@@ -9,6 +9,7 @@ import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_confirm_sheet.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -158,89 +159,82 @@ class _ShopFormScreenState extends State<ShopFormScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            FormNavBar(
-              title: _isEdit ? tr.shEdit : tr.shNew,
-              onCancel: () => Navigator.of(context).maybePop(),
-              onSave: _canSave ? _save : null,
-              saving: _saving,
+      body: AppNavBarOverlay(
+        navBar: FormNavBar(
+          title: _isEdit ? tr.shEdit : tr.shNew,
+          onCancel: () => Navigator.of(context).maybePop(),
+          onSave: _canSave ? _save : null,
+          saving: _saving,
+        ),
+        child: NavBarScrollInset(
+          child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              AppDims.s4,
+              AppDims.s4,
+              AppDims.s4,
+              AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  AppDims.s4,
-                  AppDims.s4,
-                  AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppFormGroup(
                   children: [
-                    AppFormGroup(
-                      children: [
-                        AppFormRow(
-                          child: Row(
-                            children: [
-                              BizRequiredLabel(tr.shName),
-                              const SizedBox(width: AppDims.s2),
-                              Expanded(
-                                child: AppRowTextField(
-                                  controller: _nameCtrl,
-                                  hint: tr.shName,
-                                  textCapitalization: TextCapitalization.words,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        AppFormRow(
-                          label: tr.shAddress,
-                          child: AppRowTextField(
-                            controller: _addressCtrl,
-                            hint: tr.optional,
-                            textCapitalization: TextCapitalization.words,
-                          ),
-                        ),
-                        AppFormRow(
-                          label: tr.shPhone,
-                          child: AppRowTextField(
-                            controller: _phoneCtrl,
-                            hint: tr.optional,
-                            numeric: true,
-                            keyboardType: TextInputType.phone,
-                            textInputAction: TextInputAction.done,
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'[0-9+ ]'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (_isEdit) ...[
-                      const SizedBox(height: 22),
-                      AppFormGroup(
-                        footer: tr.shOpenFoot,
+                    AppFormRow(
+                      child: Row(
                         children: [
-                          AppSwitchRow(
-                            title: tr.shOpenForSales,
-                            value: _active,
-                            onChanged: _toggleActive,
+                          BizRequiredLabel(tr.shName),
+                          const SizedBox(width: AppDims.s2),
+                          Expanded(
+                            child: AppRowTextField(
+                              controller: _nameCtrl,
+                              hint: tr.shName,
+                              textCapitalization: TextCapitalization.words,
+                            ),
                           ),
                         ],
                       ),
-                    ],
+                    ),
+                    AppFormRow(
+                      label: tr.shAddress,
+                      child: AppRowTextField(
+                        controller: _addressCtrl,
+                        hint: tr.optional,
+                        textCapitalization: TextCapitalization.words,
+                      ),
+                    ),
+                    AppFormRow(
+                      label: tr.shPhone,
+                      child: AppRowTextField(
+                        controller: _phoneCtrl,
+                        hint: tr.optional,
+                        numeric: true,
+                        keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.done,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]')),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ),
+                if (_isEdit) ...[
+                  const SizedBox(height: 22),
+                  AppFormGroup(
+                    footer: tr.shOpenFoot,
+                    children: [
+                      AppSwitchRow(
+                        title: tr.shOpenForSales,
+                        value: _active,
+                        onChanged: _toggleActive,
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:amana_pos/widgets/shimmer.dart';
@@ -51,46 +52,42 @@ class _PendingSyncScreenState extends State<PendingSyncScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const _NavBar(),
-            Expanded(
-              child: BlocConsumer<PendingSyncBloc, PendingSyncState>(
-                // A refused or failed discard / retry is never silent.
-                listenWhen: (p, c) =>
-                    c.failure != null && c.failureSeq != p.failureSeq,
-                listener: (context, state) => ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    SnackBar(content: Text(_failureText(state.failure!))),
-                  ),
-                builder: (context, state) => CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(
-                    parent: BouncingScrollPhysics(),
-                  ),
-                  slivers: [
-                    CupertinoSliverRefreshControl(onRefresh: _refresh),
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        AppDims.s4,
-                        0,
-                        AppDims.s4,
-                        bottomInset,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [const DataDriftBanner(), _content(state)],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+      body: AppNavBarOverlay(
+        navBar: const _NavBar(),
+        child: NavBarScrollInset(
+          child: BlocConsumer<PendingSyncBloc, PendingSyncState>(
+            // A refused or failed discard / retry is never silent.
+            listenWhen: (p, c) =>
+                c.failure != null && c.failureSeq != p.failureSeq,
+            listener: (context, state) => ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(content: Text(_failureText(state.failure!))),
               ),
+            builder: (context, state) => CustomScrollView(
+              clipBehavior: Clip.none,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              slivers: [
+                CupertinoSliverRefreshControl(onRefresh: _refresh),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    AppDims.s4,
+                    0,
+                    AppDims.s4,
+                    bottomInset,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [const DataDriftBanner(), _content(state)],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

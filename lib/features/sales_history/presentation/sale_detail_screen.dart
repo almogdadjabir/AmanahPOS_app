@@ -19,6 +19,7 @@ import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/material.dart';
@@ -203,108 +204,110 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
+      body: AppNavBarOverlay(
+        navBar: _NavBar(sharing: false, onShare: _share),
         child: Column(
           children: [
-            _NavBar(sharing: false, onShare: _share),
             Expanded(
-              child: ListView(
-                physics: const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
-                padding: const EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  0,
-                  AppDims.s4,
-                  AppDims.s4,
-                ),
-                children: [
-                  SaleDetailHero(sale: sale),
-                  if (pending)
-                    SaleBanner(
-                      text: tr.shBannerPending,
-                      icon: PhosphorIconsRegular.clock,
-                    ),
-                  if (sale.status == SaleHistoryStatus.cancelled)
-                    SaleBanner(
-                      text: _justCancelled
-                          ? '${tr.cnCancelled}. ${tr.cnWaiting}'
-                          : tr.cnCancelled,
-                      icon: PhosphorIconsRegular.prohibit,
-                    ),
-                  if (failed)
-                    SaleBanner(
-                      text: reason.isEmpty
-                          ? tr.shBannerFailedNoReason
-                          : tr.shBannerFailed(reason),
-                      bad: true,
-                      icon: PhosphorIconsRegular.warning,
-                    ),
-                  AppFormGroup(
-                    children: [
-                      SaleKvRow(
-                        label: tr.shReceipt,
-                        onTap: _copyRef,
-                        valueWidget: Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                sale.displayRef,
-                                style: TextStyle(
-                                  fontSize: 17,
+              child: NavBarScrollInset(
+                child: ListView(
+                  clipBehavior: Clip.none,
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppDims.s4,
+                    0,
+                    AppDims.s4,
+                    AppDims.s4,
+                  ),
+                  children: [
+                    SaleDetailHero(sale: sale),
+                    if (pending)
+                      SaleBanner(
+                        text: tr.shBannerPending,
+                        icon: PhosphorIconsRegular.clock,
+                      ),
+                    if (sale.status == SaleHistoryStatus.cancelled)
+                      SaleBanner(
+                        text: _justCancelled
+                            ? '${tr.cnCancelled}. ${tr.cnWaiting}'
+                            : tr.cnCancelled,
+                        icon: PhosphorIconsRegular.prohibit,
+                      ),
+                    if (failed)
+                      SaleBanner(
+                        text: reason.isEmpty
+                            ? tr.shBannerFailedNoReason
+                            : tr.shBannerFailed(reason),
+                        bad: true,
+                        icon: PhosphorIconsRegular.warning,
+                      ),
+                    AppFormGroup(
+                      children: [
+                        SaleKvRow(
+                          label: tr.shReceipt,
+                          onTap: _copyRef,
+                          valueWidget: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  sale.displayRef,
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    color: colors.textSecondary,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Icon(
+                                  kSaleCopyIcon,
+                                  size: 16,
                                   color: colors.textSecondary,
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                kSaleCopyIcon,
-                                size: 16,
-                                color: colors.textSecondary,
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      SaleKvRow(
-                        label: tr.shDate,
-                        value: saleWhen(context, sale.createdAt),
-                      ),
-                      if (cashier.isNotEmpty)
-                        SaleKvRow(label: tr.shCashier, value: cashier),
-                      if (shop.isNotEmpty)
-                        SaleKvRow(label: tr.shShop, value: shop),
-                      if (customer.isNotEmpty)
-                        SaleKvRow(label: tr.shCustomer, value: customer),
-                      SaleKvRow(
-                        label: tr.shPayment,
-                        value: _paymentValue(context),
-                      ),
-                      if (note.isNotEmpty)
-                        SaleKvRow(label: tr.shNote, value: note),
-                    ],
-                  ),
-                  SaleSectionLabel(tr.shItemsHeader(sale.items.length)),
-                  SaleItemsCard(sale: sale),
-                  const SizedBox(height: 12),
-                  SaleTotalsCard(sale: sale),
-                  if (sale.refunds.isNotEmpty) ...[
-                    SaleSectionLabel(tr.shReturnsHeader),
-                    SaleRefundsCard(sale: sale),
-                  ],
-                  if (sale.refunds.any((r) => !r.isRejected) &&
-                      sale.status != SaleHistoryStatus.cancelled)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: SaleBanner(
-                        text: tr.cnHasRefund,
-                        icon: PhosphorIconsRegular.info,
-                      ),
+                        SaleKvRow(
+                          label: tr.shDate,
+                          value: saleWhen(context, sale.createdAt),
+                        ),
+                        if (cashier.isNotEmpty)
+                          SaleKvRow(label: tr.shCashier, value: cashier),
+                        if (shop.isNotEmpty)
+                          SaleKvRow(label: tr.shShop, value: shop),
+                        if (customer.isNotEmpty)
+                          SaleKvRow(label: tr.shCustomer, value: customer),
+                        SaleKvRow(
+                          label: tr.shPayment,
+                          value: _paymentValue(context),
+                        ),
+                        if (note.isNotEmpty)
+                          SaleKvRow(label: tr.shNote, value: note),
+                      ],
                     ),
-                  const SizedBox(height: 16),
-                ],
+                    SaleSectionLabel(tr.shItemsHeader(sale.items.length)),
+                    SaleItemsCard(sale: sale),
+                    const SizedBox(height: 12),
+                    SaleTotalsCard(sale: sale),
+                    if (sale.refunds.isNotEmpty) ...[
+                      SaleSectionLabel(tr.shReturnsHeader),
+                      SaleRefundsCard(sale: sale),
+                    ],
+                    if (sale.refunds.any((r) => !r.isRejected) &&
+                        sale.status != SaleHistoryStatus.cancelled)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: SaleBanner(
+                          text: tr.cnHasRefund,
+                          icon: PhosphorIconsRegular.info,
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
               ),
             ),
             if (sale.canBeReturned || _canCancel)

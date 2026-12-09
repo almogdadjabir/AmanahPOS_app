@@ -1,3 +1,4 @@
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'dart:async';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/expiry_report_screen.dart';
@@ -19,7 +20,10 @@ import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/extension.dart';
+import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
+import 'package:amana_pos/features/business/presentation/widgets/business_brand.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/business_cover_header.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/material.dart';
@@ -77,11 +81,18 @@ class _MoreScreenState extends State<_MoreScreen> {
   bool _countOn = false;
   StreamSubscription<BusinessFeatures>? _featuresSub;
 
+  /// How far the page is pulled past its top: the cover stretches with it.
+  final ValueNotifier<double> _pull = ValueNotifier(0);
+
   String? get _userId => widget.profile.id;
 
   @override
   void initState() {
     super.initState();
+    // Read the saved list again: a logo changed elsewhere arrives with the sync.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<BusinessBloc>().add(const OnBusinessInitial());
+    });
     _loadPin();
     final features = getIt<BusinessFeaturesService>();
     _featuresSub = features.changes.listen((f) {
@@ -107,6 +118,7 @@ class _MoreScreenState extends State<_MoreScreen> {
   @override
   void dispose() {
     _featuresSub?.cancel();
+    _pull.dispose();
     super.dispose();
   }
 
@@ -247,112 +259,131 @@ class _MoreScreenState extends State<_MoreScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            SettingsNavBar(backLabel: tr.back),
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  0,
-                  AppDims.s4,
-                  AppDims.s6 + MediaQuery.viewPaddingOf(context).bottom,
-                ),
-                children: [
-                  AppLargeTitle(title: tr.mrTitle),
-                  _ProfileCard(
-                    profile: widget.profile,
-                    role: _roleLabel(),
-                    manager: perms.isManager,
-                    onTap: () => nav.pushNamed(RouteStrings.profileScreen),
-                  ),
-                  if (manage.isNotEmpty)
-                    SettingsGroup(header: tr.mrManage, children: manage),
-                  SettingsGroup(
-                    header: tr.mrThisDevice,
-                    children: [
-                      BlocBuilder<PrinterBloc, PrinterState>(
-                        // Scanning and print progress must not rebuild the row.
-                        buildWhen: (p, c) =>
-                            p.savedPrinter != c.savedPrinter ||
-                            p.status.isConnected != c.status.isConnected,
-                        builder: (context, state) {
-                          final saved = state.hasSavedPrinter;
-                          final connected = saved && state.status.isConnected;
-                          return SettingsRow(
-                            tile: SettingsTile.slate,
-                            icon: PhosphorIconsRegular.printer,
-                            title: tr.mrPrinter,
-                            value: !saved
-                                ? tr.mrPrinterNotSetUp
-                                : connected
-                                ? tr.mrPrinterConnected
-                                : tr.mrPrinterNotConnected,
-                            dot: saved,
-                            valueColor: connected
-                                ? colors.success
-                                : colors.disabled,
-                            onTap: () => nav.pushNamed(
-                              RouteStrings.printerSettingsScreen,
-                            ),
-                          );
-                        },
-                      ),
-                      BlocBuilder<OfflineStatusBloc, OfflineStatusState>(
-                        bloc: getIt<OfflineStatusBloc>(),
-                        buildWhen: (p, c) =>
-                            p.pendingSalesCount != c.pendingSalesCount,
-                        builder: (context, state) {
-                          final n = state.pendingSalesCount;
-                          return SettingsRow(
-                            tile: SettingsTile.blue,
-                            // The icon tells the state before the text does.
-                            icon: n > 0
-                                ? PhosphorIconsRegular.cloudArrowUp
-                                : PhosphorIconsRegular.cloudCheck,
-                            title: tr.mrSync,
-                            value: n > 0
-                                ? tr.mrSyncWaiting(n)
-                                : tr.mrSyncUpToDate,
-                            valueColor: n > 0 ? colors.warning : null,
-                            onTap: () =>
-                                nav.pushNamed(RouteStrings.pendingSyncScreen),
-                          );
-                        },
-                      ),
-                      if (_pinEnrolled)
-                        SettingsRow(
-                          tile: SettingsTile.teal,
-                          icon: PhosphorIconsRegular.lockSimple,
-                          title: tr.mrLockNow,
-                          chevron: false,
-                          onTap: _lock,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  SettingsGroup(
-                    children: [
-                      SettingsRow(
-                        tile: SettingsTile.slate,
-                        icon: PhosphorIconsRegular.gearSix,
-                        title: tr.mrSettings,
-                        onTap: () =>
-                            nav.pushNamed(RouteStrings.appSettingsScreen),
-                      ),
-                    ],
-                  ),
-                  // TODO(support-number): add the WhatsApp support row once
-                  // the real support number is known.
-                  const SizedBox(height: 22),
-                  _SignOutCard(onTap: () => confirmLogout(context)),
-                  const SizedBox(height: AppDims.s4),
-                ],
+      body: AppNavBarOverlay(
+        navBar: SettingsNavBar(backLabel: tr.back),
+        child: NavBarScrollInset(
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              if (n.metrics.axis == Axis.vertical) {
+                _pull.value = n.metrics.pixels < 0 ? -n.metrics.pixels : 0;
+              }
+              return false;
+            },
+            child: ListView(
+              clipBehavior: Clip.none,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
+              padding: EdgeInsets.fromLTRB(
+                AppDims.s4,
+                0,
+                AppDims.s4,
+                AppDims.s6 + MediaQuery.viewPaddingOf(context).bottom,
+              ),
+              children: [
+                AppLargeTitle(title: tr.mrTitle),
+                Builder(
+                  builder: (context) {
+                    final business = watchBusiness(context);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: AppDims.s4),
+                      child: BusinessCoverHeader(
+                        name: business?.name,
+                        logoUrl: business?.logo,
+                        pull: _pull,
+                      ),
+                    );
+                  },
+                ),
+                _ProfileCard(
+                  profile: widget.profile,
+                  role: _roleLabel(),
+                  manager: perms.isManager,
+                  onTap: () => nav.pushNamed(RouteStrings.profileScreen),
+                ),
+                if (manage.isNotEmpty)
+                  SettingsGroup(header: tr.mrManage, children: manage),
+                SettingsGroup(
+                  header: tr.mrThisDevice,
+                  children: [
+                    BlocBuilder<PrinterBloc, PrinterState>(
+                      // Scanning and print progress must not rebuild the row.
+                      buildWhen: (p, c) =>
+                          p.savedPrinter != c.savedPrinter ||
+                          p.status.isConnected != c.status.isConnected,
+                      builder: (context, state) {
+                        final saved = state.hasSavedPrinter;
+                        final connected = saved && state.status.isConnected;
+                        return SettingsRow(
+                          tile: SettingsTile.slate,
+                          icon: PhosphorIconsRegular.printer,
+                          title: tr.mrPrinter,
+                          value: !saved
+                              ? tr.mrPrinterNotSetUp
+                              : connected
+                              ? tr.mrPrinterConnected
+                              : tr.mrPrinterNotConnected,
+                          dot: saved,
+                          valueColor: connected
+                              ? colors.success
+                              : colors.disabled,
+                          onTap: () =>
+                              nav.pushNamed(RouteStrings.printerSettingsScreen),
+                        );
+                      },
+                    ),
+                    BlocBuilder<OfflineStatusBloc, OfflineStatusState>(
+                      bloc: getIt<OfflineStatusBloc>(),
+                      buildWhen: (p, c) =>
+                          p.pendingSalesCount != c.pendingSalesCount,
+                      builder: (context, state) {
+                        final n = state.pendingSalesCount;
+                        return SettingsRow(
+                          tile: SettingsTile.blue,
+                          // The icon tells the state before the text does.
+                          icon: n > 0
+                              ? PhosphorIconsRegular.cloudArrowUp
+                              : PhosphorIconsRegular.cloudCheck,
+                          title: tr.mrSync,
+                          value: n > 0
+                              ? tr.mrSyncWaiting(n)
+                              : tr.mrSyncUpToDate,
+                          valueColor: n > 0 ? colors.warning : null,
+                          onTap: () =>
+                              nav.pushNamed(RouteStrings.pendingSyncScreen),
+                        );
+                      },
+                    ),
+                    if (_pinEnrolled)
+                      SettingsRow(
+                        tile: SettingsTile.teal,
+                        icon: PhosphorIconsRegular.lockSimple,
+                        title: tr.mrLockNow,
+                        chevron: false,
+                        onTap: _lock,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                SettingsGroup(
+                  children: [
+                    SettingsRow(
+                      tile: SettingsTile.slate,
+                      icon: PhosphorIconsRegular.gearSix,
+                      title: tr.mrSettings,
+                      onTap: () =>
+                          nav.pushNamed(RouteStrings.appSettingsScreen),
+                    ),
+                  ],
+                ),
+                // TODO(support-number): add the WhatsApp support row once
+                // the real support number is known.
+                const SizedBox(height: 22),
+                _SignOutCard(onTap: () => confirmLogout(context)),
+                const SizedBox(height: AppDims.s4),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

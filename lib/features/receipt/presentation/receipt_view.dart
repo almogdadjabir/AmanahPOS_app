@@ -3,6 +3,7 @@ import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/core/offline/offline_db.dart';
 import 'package:amana_pos/features/devices/presentation/bloc/printer_bloc.dart';
 import 'package:amana_pos/features/devices/presentation/printer_l10n.dart';
+import 'package:amana_pos/features/receipt/data/business_logo_store.dart';
 import 'package:amana_pos/features/receipt/data/receipt_context_loader.dart';
 import 'package:amana_pos/features/receipt/domain/receipt_doc.dart';
 import 'package:amana_pos/features/receipt/domain/receipt_doc_builder.dart';
@@ -46,7 +47,7 @@ class _ReceiptViewState extends State<ReceiptView> {
     final db = getIt<OfflineDb>();
     final sale = await LocalSalesHistory(db: db).byId(widget.saleId);
     if (sale == null) return null;
-    final ctx = await ReceiptContextLoader(db).load(sale);
+    final ctx = await ReceiptContextLoader(db, logos: BusinessLogoStore()).load(sale);
     final doc = buildReceiptDoc(
       sale,
       business: ctx.business,
@@ -58,8 +59,19 @@ class _ReceiptViewState extends State<ReceiptView> {
   }
 
   /// The paper drawn off screen, as a picture.
-  Future<RenderedReceipt> _render(ReceiptDoc doc) {
+  Future<RenderedReceipt> _render(ReceiptDoc doc) async {
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    // The off-screen paper is captured after one frame: have the logo decoded
+    // first so it is not blank in the shared picture or the print.
+    final logo = _settings.showLogo ? doc.logo : null;
+    if (logo != null) {
+      try {
+        await precacheImage(MemoryImage(logo), context);
+      } catch (_) {
+        // An unreadable picture just leaves the header without it.
+      }
+    }
+    if (!mounted) throw StateError('The receipt screen was closed.');
     return renderReceiptWidgetPng(
       context,
       ReceiptPaper(doc: doc, settings: _settings, l: context.tr, isRtl: rtl),

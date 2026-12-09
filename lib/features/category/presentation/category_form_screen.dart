@@ -12,6 +12,7 @@ import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_confirm_sheet.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -225,108 +226,101 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            FormNavBar(
-              title: _isEdit ? tr.pfEditCategory : tr.pfNewCategory,
-              onCancel: () => Navigator.of(context).maybePop(),
-              onSave: _canSave ? _save : null,
-              saving: _saving,
+      body: AppNavBarOverlay(
+        navBar: FormNavBar(
+          title: _isEdit ? tr.pfEditCategory : tr.pfNewCategory,
+          onCancel: () => Navigator.of(context).maybePop(),
+          onSave: _canSave ? _save : null,
+          saving: _saving,
+        ),
+        child: NavBarScrollInset(
+          child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              AppDims.s4,
+              AppDims.s4,
+              AppDims.s4,
+              AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  AppDims.s4,
-                  AppDims.s4,
-                  AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Staged locally, uploaded in the background (Task 7).
+                FormPhotoTile(
+                  picked: _image,
+                  imageUrl: _existingImageUrl,
+                  productId: widget.category?.id,
+                  entityType: 'category',
+                  onTap: () => ImageUploadBox.showPicker(
+                    context,
+                    (image) => setState(() => _image = image),
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                const SizedBox(height: AppDims.s4),
+                AppFormGroup(
                   children: [
-                    // Staged locally, uploaded in the background (Task 7).
-                    FormPhotoTile(
-                      picked: _image,
-                      imageUrl: _existingImageUrl,
-                      productId: widget.category?.id,
-                      entityType: 'category',
-                      onTap: () => ImageUploadBox.showPicker(
-                        context,
-                        (image) => setState(() => _image = image),
+                    AppFormRow(
+                      label: tr.pfName,
+                      child: AppRowTextField(
+                        controller: _nameCtrl,
+                        hint: tr.categoryNameHint,
                       ),
                     ),
+                    AppFormRow(
+                      minHeight: 96,
+                      align: CrossAxisAlignment.start,
+                      child: AppRowTextField(
+                        controller: _descCtrl,
+                        hint: tr.ctDescHint,
+                        maxLines: 4,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
+                      ),
+                    ),
+                  ],
+                ),
+                if (_isEdit) ...[
+                  if (count != null) ...[
                     const SizedBox(height: AppDims.s4),
                     AppFormGroup(
                       children: [
-                        AppFormRow(
-                          label: tr.pfName,
-                          child: AppRowTextField(
-                            controller: _nameCtrl,
-                            hint: tr.categoryNameHint,
-                          ),
-                        ),
-                        AppFormRow(
-                          minHeight: 96,
-                          align: CrossAxisAlignment.start,
-                          child: AppRowTextField(
-                            controller: _descCtrl,
-                            hint: tr.ctDescHint,
-                            maxLines: 4,
-                            keyboardType: TextInputType.multiline,
-                            textInputAction: TextInputAction.newline,
-                          ),
-                        ),
+                        AppFormRow(child: AppRowValue(tr.ctInThis('$count'))),
                       ],
                     ),
-                    if (_isEdit) ...[
-                      if (count != null) ...[
-                        const SizedBox(height: AppDims.s4),
-                        AppFormGroup(
+                  ],
+                  const SizedBox(height: AppDims.s6),
+                  AppFormGroup(
+                    footer: tr.ctDeleteNote,
+                    children: [
+                      AppFormRow(
+                        onTap: _saving ? null : _delete,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            AppFormRow(
-                              child: AppRowValue(tr.ctInThis('$count')),
+                            Icon(
+                              PhosphorIconsRegular.trash,
+                              size: 20,
+                              color: colors.danger,
+                            ),
+                            const SizedBox(width: AppDims.s2),
+                            Text(
+                              tr.ctDelete,
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w500,
+                                color: colors.danger,
+                              ),
                             ),
                           ],
                         ),
-                      ],
-                      const SizedBox(height: AppDims.s6),
-                      AppFormGroup(
-                        footer: tr.ctDeleteNote,
-                        children: [
-                          AppFormRow(
-                            onTap: _saving ? null : _delete,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  PhosphorIconsRegular.trash,
-                                  size: 20,
-                                  color: colors.danger,
-                                ),
-                                const SizedBox(width: AppDims.s2),
-                                Text(
-                                  tr.ctDelete,
-                                  style: TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w500,
-                                    color: colors.danger,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                       ),
                     ],
-                  ],
-                ),
-              ),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

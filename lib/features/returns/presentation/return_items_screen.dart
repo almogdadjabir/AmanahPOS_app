@@ -16,6 +16,7 @@ import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_confirm_sheet.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -143,83 +144,83 @@ class _ReturnBodyState extends State<_ReturnBody> {
 
         return Scaffold(
           backgroundColor: colors.background,
-          body: SafeArea(
-            bottom: false,
+          body: AppNavBarOverlay(
+            navBar: _TopBar(
+              title: tr.rtTitle,
+              cancel: tr.cancel,
+              onCancel: loading ? null : () => Navigator.of(context).maybePop(),
+            ),
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: () => FocusScope.of(context).unfocus(),
               child: Column(
                 children: [
-                  _TopBar(
-                    title: tr.rtTitle,
-                    cancel: tr.cancel,
-                    onCancel: loading
-                        ? null
-                        : () => Navigator.of(context).maybePop(),
-                  ),
                   Expanded(
-                    child: ListView(
-                      physics: const BouncingScrollPhysics(
-                        parent: AlwaysScrollableScrollPhysics(),
-                      ),
-                      padding: const EdgeInsets.fromLTRB(
-                        AppDims.s4,
-                        4,
-                        AppDims.s4,
-                        AppDims.s4,
-                      ),
-                      children: [
-                        _MiniSale(
-                          sale: sale,
-                          subtitle: customer.isEmpty
-                              ? saleWhen(context, sale.createdAt)
-                              : '${saleWhen(context, sale.createdAt)} · $customer',
+                    child: NavBarScrollInset(
+                      child: ListView(
+                        clipBehavior: Clip.none,
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
                         ),
-                        _SectionRow(
-                          title: tr.rtItemsToReturn,
-                          action: hasSel ? tr.rtClear : tr.rtSelectAll,
-                          onAction: () {
-                            HapticFeedback.selectionClick();
-                            if (hasSel) {
-                              // Clear everything that is selected.
-                              for (final id in state.selected.keys.toList()) {
-                                bloc.add(ReturnsLineToggled(id));
+                        padding: const EdgeInsets.fromLTRB(
+                          AppDims.s4,
+                          4,
+                          AppDims.s4,
+                          AppDims.s4,
+                        ),
+                        children: [
+                          _MiniSale(
+                            sale: sale,
+                            subtitle: customer.isEmpty
+                                ? saleWhen(context, sale.createdAt)
+                                : '${saleWhen(context, sale.createdAt)} · $customer',
+                          ),
+                          _SectionRow(
+                            title: tr.rtItemsToReturn,
+                            action: hasSel ? tr.rtClear : tr.rtSelectAll,
+                            onAction: () {
+                              HapticFeedback.selectionClick();
+                              if (hasSel) {
+                                // Clear everything that is selected.
+                                for (final id in state.selected.keys.toList()) {
+                                  bloc.add(ReturnsLineToggled(id));
+                                }
+                              } else {
+                                bloc.add(const ReturnsAllToggled());
                               }
-                            } else {
-                              bloc.add(const ReturnsAllToggled());
-                            }
-                          },
-                        ),
-                        ReturnLinesCard(
-                          lines: sale.items,
-                          selected: state.selected,
-                          onToggle: (id) => bloc.add(ReturnsLineToggled(id)),
-                          onQuantity: (id, q) =>
-                              bloc.add(ReturnsQuantityChanged(id, q)),
-                        ),
-                        const SizedBox(height: 29),
-                        AppFormGroup(
-                          children: [
-                            AppFormRow(
-                              label: tr.rtReason,
-                              labelWidth: 90,
-                              child: AppRowTextField(
-                                controller: _reason,
-                                hint: tr.rtOptional,
-                                textInputAction: TextInputAction.done,
+                            },
+                          ),
+                          ReturnLinesCard(
+                            lines: sale.items,
+                            selected: state.selected,
+                            onToggle: (id) => bloc.add(ReturnsLineToggled(id)),
+                            onQuantity: (id, q) =>
+                                bloc.add(ReturnsQuantityChanged(id, q)),
+                          ),
+                          const SizedBox(height: 29),
+                          AppFormGroup(
+                            children: [
+                              AppFormRow(
+                                label: tr.rtReason,
+                                labelWidth: 90,
+                                child: AppRowTextField(
+                                  controller: _reason,
+                                  hint: tr.rtOptional,
+                                  textInputAction: TextInputAction.done,
+                                ),
                               ),
-                            ),
-                            SaleKvRow(
-                              label: tr.rtPayBack,
-                              value: salePaymentName(
-                                context,
-                                sale.paymentMethod,
+                              SaleKvRow(
+                                label: tr.rtPayBack,
+                                value: salePaymentName(
+                                  context,
+                                  sale.paymentMethod,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                      ],
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
                     ),
                   ),
                   SaleDock(

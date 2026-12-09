@@ -15,6 +15,8 @@ import 'package:amana_pos/features/inventory/presentation/widgets/stock_widgets.
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
+import 'package:amana_pos/features/products/presentation/widgets/products_filter_bar.dart'
+    show ProductsFilterHeaderDelegate;
 import 'package:amana_pos/features/products/presentation/widgets/products_states.dart';
 import 'package:amana_pos/features/stockcount/presentation/stock_count_screen.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
@@ -24,6 +26,7 @@ import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/widgets/app_filter_chip.dart';
 import 'package:amana_pos/widgets/app_group.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_search_field.dart';
 import 'package:amana_pos/widgets/app_swipe_actions.dart';
 import 'package:amana_pos/widgets/pressable.dart';
@@ -130,30 +133,54 @@ class _InventoryScreenState extends State<InventoryScreen> {
       value: _cubit,
       child: Scaffold(
         backgroundColor: colors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Padding(
+        // No bar of its own: the shell's blurred bar sits above, and the list
+        // scrolls up underneath it.
+        body: NavBarScrollInset(
+          child: _StockList(
+            premium: premium,
+            bottomInset: bottomInset,
+            onShopMaybeChanged: _syncShop,
+            headerSlivers: [
+              SliverPadding(
                 padding: const EdgeInsets.fromLTRB(
                   AppDims.s4,
                   44,
                   AppDims.s4,
                   0,
                 ),
-                child: _Header(
-                  search: _search,
-                  onAdd: _addStock,
-                  onCount: _openCount,
-                  onScan: _scan,
-                  onQuery: _cubit.setQuery,
+                sliver: SliverToBoxAdapter(
+                  child: _Title(onAdd: _addStock, onCount: _openCount),
                 ),
               ),
-              Expanded(
-                child: _StockList(
-                  premium: premium,
-                  bottomInset: bottomInset,
-                  onShopMaybeChanged: _syncShop,
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+                sliver: SliverToBoxAdapter(
+                  child: AppSearchField(
+                    controller: _search,
+                    hint: context.tr.pcSearchHint,
+                    debounce: const Duration(milliseconds: 250),
+                    onChanged: _cubit.setQuery,
+                    onSubmitted: _cubit.setQuery,
+                    actionIcon: PhosphorIconsRegular.scan,
+                    onAction: _scan,
+                  ),
+                ),
+              ),
+              // Hides on the way down, returns on any pull back up.
+              SliverPersistentHeader(
+                pinned: false,
+                floating: true,
+                delegate: ProductsFilterHeaderDelegate(
+                  background: colors.background,
+                  child: const Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppDims.s4,
+                      AppDims.s3,
+                      AppDims.s4,
+                      AppDims.s2,
+                    ),
+                    child: _Chips(),
+                  ),
                 ),
               ),
             ],
@@ -164,61 +191,35 @@ class _InventoryScreenState extends State<InventoryScreen> {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.search,
-    required this.onAdd,
-    required this.onCount,
-    required this.onScan,
-    required this.onQuery,
-  });
+class _Title extends StatelessWidget {
+  const _Title({required this.onAdd, required this.onCount});
 
-  final TextEditingController search;
   final VoidCallback onAdd;
   final VoidCallback onCount;
-  final VoidCallback onScan;
-  final ValueChanged<String> onQuery;
 
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
     final features = getIt<BusinessFeaturesService>();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        StreamBuilder<BusinessFeatures>(
-          stream: features.changes,
-          initialData: features.current,
-          builder: (context, snap) {
-            final showCount = snap.data?.stockCount ?? true;
-            return AppLargeTitle(
-              title: tr.navInventory,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (showCount) ...[
-                    StockPill(label: tr.skCount, onTap: onCount),
-                    const SizedBox(width: AppDims.s2),
-                  ],
-                  StockPill(label: tr.stAddStock, onTap: onAdd, filled: true),
-                ],
-              ),
-            );
-          },
-        ),
-        AppSearchField(
-          controller: search,
-          hint: tr.pcSearchHint,
-          debounce: const Duration(milliseconds: 250),
-          onChanged: onQuery,
-          onSubmitted: onQuery,
-          actionIcon: PhosphorIconsRegular.scan,
-          onAction: onScan,
-        ),
-        const SizedBox(height: AppDims.s3),
-        const _Chips(),
-        const SizedBox(height: AppDims.s2),
-      ],
+    return StreamBuilder<BusinessFeatures>(
+      stream: features.changes,
+      initialData: features.current,
+      builder: (context, snap) {
+        final showCount = snap.data?.stockCount ?? true;
+        return AppLargeTitle(
+          title: tr.navInventory,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showCount) ...[
+                StockPill(label: tr.skCount, onTap: onCount),
+                const SizedBox(width: AppDims.s2),
+              ],
+              StockPill(label: tr.stAddStock, onTap: onAdd, filled: true),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -282,11 +283,15 @@ class _StockList extends StatefulWidget {
     required this.premium,
     required this.bottomInset,
     required this.onShopMaybeChanged,
+    required this.headerSlivers,
   });
 
   final bool premium;
   final double bottomInset;
   final VoidCallback onShopMaybeChanged;
+
+  /// Title, search and the floating chips, scrolled with the rows.
+  final List<Widget> headerSlivers;
 
   @override
   State<_StockList> createState() => _StockListState();
@@ -323,11 +328,13 @@ class _StockListState extends State<_StockList> {
         }
 
         return CustomScrollView(
+          clipBehavior: Clip.none,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),
           slivers: [
+            ...widget.headerSlivers,
             if (message != null)
               SliverPadding(
                 padding: const EdgeInsets.all(AppDims.s4),

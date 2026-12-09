@@ -1,5 +1,7 @@
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart' hide BusinessStatus;
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/common/services/image/app_image_picker.dart';
+import 'package:amana_pos/common/widgets/image_upload_box.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
@@ -7,10 +9,10 @@ import 'package:amana_pos/features/business/presentation/widgets/settings/busine
 import 'package:amana_pos/features/business/presentation/widgets/settings/business_helpers.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
-import 'package:amana_pos/utilities/extension.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -64,10 +66,15 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
   bool _saving = false;
   String? _loadedId;
   _Snapshot? _base;
+  PickedAppImage? _pickedLogo;
 
   @override
   void initState() {
     super.initState();
+    // Re-read the saved list: a logo changed elsewhere arrives with the sync.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<BusinessBloc>().add(const OnBusinessInitial());
+    });
     for (final c in [
       _nameCtrl,
       _phoneCtrl,
@@ -141,7 +148,8 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
 
   double? get _rate => double.tryParse(_taxRateCtrl.text.trim());
 
-  bool get _canSave => _nameCtrl.text.trim().isNotEmpty && _changed;
+  bool get _canSave =>
+      _nameCtrl.text.trim().isNotEmpty && (_changed || _pickedLogo != null);
 
   Future<void> _save(String businessId) async {
     if (_saving || !_canSave) return;
@@ -168,6 +176,7 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
         taxName: _taxOn ? _taxNameCtrl.text.trim() : null,
         taxRate: _taxOn ? rate : null,
         taxInclusive: _taxOn ? _inclusive : null,
+        logo: _pickedLogo,
       ),
     );
     final state = await result;
@@ -176,6 +185,7 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
     if (state.submitStatus == BusinessSubmitStatus.success) {
       setState(() {
         _saving = false;
+        _pickedLogo = null;
         _base = _current();
       });
       GlobalSnackBar.show(message: tr.bsSaved, isInfo: true);
@@ -205,26 +215,19 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            BizNavBar(
-              backLabel: tr.mrSettings,
-              trailing: BizNavText(
-                label: tr.save,
-                busy: _saving,
-                onTap: id != null && _canSave ? () => _save(id) : null,
-              ),
-            ),
-            Expanded(
-              child: business == null
-                  ? Center(
-                      child: CircularProgressIndicator(color: colors.primary),
-                    )
-                  : _form(context, business),
-            ),
-          ],
+      body: AppNavBarOverlay(
+        navBar: BizNavBar(
+          backLabel: tr.mrSettings,
+          trailing: BizNavText(
+            label: tr.save,
+            busy: _saving,
+            onTap: id != null && _canSave ? () => _save(id) : null,
+          ),
+        ),
+        child: NavBarScrollInset(
+          child: business == null
+              ? Center(child: CircularProgressIndicator(color: colors.primary))
+              : _form(context, business),
         ),
       ),
     );
@@ -234,9 +237,9 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
     final colors = context.appColors;
     final tr = context.tr;
     final shopCount = business.shopCount ?? business.shops?.length ?? 0;
-    final name = business.name?.trim() ?? '';
 
     return SingleChildScrollView(
+      clipBehavior: Clip.none,
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
@@ -251,26 +254,12 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppLargeTitle(title: tr.bsTitle),
-          Center(
-            child: Container(
-              width: 92,
-              height: 92,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              alignment: Alignment.center,
-              child: business.logo != null
-                  ? Image.network(
-                      business.logo!,
-                      width: 92,
-                      height: 92,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => _Initials(name),
-                    )
-                  : _Initials(name),
-            ),
+          ImageUploadBox(
+            pickedImage: _pickedLogo,
+            imageUrl: business.logo,
+            title: tr.bsLogo,
+            subtitle: tr.bsLogoHint,
+            onChanged: (image) => setState(() => _pickedLogo = image),
           ),
           const SizedBox(height: AppDims.s4),
           AppFormGroup(
@@ -382,23 +371,6 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Initials extends StatelessWidget {
-  final String name;
-  const _Initials(this.name);
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      name.isEmpty ? '?' : name.initials,
-      style: TextStyle(
-        fontSize: 34,
-        fontWeight: FontWeight.w700,
-        color: context.appColors.primary,
       ),
     );
   }

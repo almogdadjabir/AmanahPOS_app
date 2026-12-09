@@ -23,6 +23,7 @@ import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/widgets/app_amount.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_segmented.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
@@ -156,49 +157,44 @@ class _ExpiryReportScreenState extends State<ExpiryReportScreen> {
       value: _cubit,
       child: Scaffold(
         backgroundColor: colors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              SettingsNavBar(
-                backLabel: tr.navInventory,
-                onBack: () => Navigator.of(context).maybePop(),
-                trailing: BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
-                  buildWhen: (p, c) => p.status != c.status,
-                  builder: (context, s) => ReportShareButton(
-                    onTap: s.status == ExpiryReportStatus.ready
-                        ? () => _share(context)
-                        : null,
-                  ),
-                ),
+        body: AppNavBarOverlay(
+          navBar: SettingsNavBar(
+            backLabel: tr.navInventory,
+            onBack: () => Navigator.of(context).maybePop(),
+            trailing: BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
+              buildWhen: (p, c) => p.status != c.status,
+              builder: (context, s) => ReportShareButton(
+                onTap: s.status == ExpiryReportStatus.ready
+                    ? () => _share(context)
+                    : null,
               ),
-              Expanded(
-                child: BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
-                  buildWhen: (p, c) => p.status != c.status,
-                  builder: (context, s) {
-                    if (s.status == ExpiryReportStatus.failed) {
-                      return Padding(
-                        padding: const EdgeInsets.all(AppDims.s4),
-                        child: ProductsStateCard(
-                          icon: PhosphorIconsRegular.wifiSlash,
-                          tone: ProductsStateTone.danger,
-                          title: tr.somethingWentWrong,
-                          body: tr.pcErrorBody,
-                          actionLabel: tr.retry,
-                          onAction: _cubit.load,
-                        ),
-                      );
-                    }
-                    if (s.status == ExpiryReportStatus.loading) {
-                      return Center(
-                        child: CircularProgressIndicator(color: colors.primary),
-                      );
-                    }
-                    return _Body(ctx: ctx);
-                  },
-                ),
-              ),
-            ],
+            ),
+          ),
+          child: NavBarScrollInset(
+            child: BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
+              buildWhen: (p, c) => p.status != c.status,
+              builder: (context, s) {
+                if (s.status == ExpiryReportStatus.failed) {
+                  return Padding(
+                    padding: const EdgeInsets.all(AppDims.s4),
+                    child: ProductsStateCard(
+                      icon: PhosphorIconsRegular.wifiSlash,
+                      tone: ProductsStateTone.danger,
+                      title: tr.somethingWentWrong,
+                      body: tr.pcErrorBody,
+                      actionLabel: tr.retry,
+                      onAction: _cubit.load,
+                    ),
+                  );
+                }
+                if (s.status == ExpiryReportStatus.loading) {
+                  return Center(
+                    child: CircularProgressIndicator(color: colors.primary),
+                  );
+                }
+                return _Body(ctx: ctx);
+              },
+            ),
           ),
         ),
       ),
@@ -230,6 +226,7 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = context.tr;
     return ListView(
+      clipBehavior: Clip.none,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),

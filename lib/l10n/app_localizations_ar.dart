@@ -3876,6 +3876,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bsName => 'اسم النشاط';
 
   @override
+  String get bsLogo => 'شعار النشاط';
+
+  @override
+  String get bsLogoHint => 'اضغط للتغيير. يُطبع أعلى كل إيصال.';
+
+  @override
   String get bsPhone => 'الهاتف';
 
   @override

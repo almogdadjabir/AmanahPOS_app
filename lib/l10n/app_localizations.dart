@@ -7208,6 +7208,18 @@ abstract class AppLocalizations {
   /// **'Business name'**
   String get bsName;
 
+  /// No description provided for @bsLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Business logo'**
+  String get bsLogo;
+
+  /// No description provided for @bsLogoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to change. Printed at the top of every receipt.'**
+  String get bsLogoHint;
+
   /// No description provided for @bsPhone.
   ///
   /// In en, this message translates to:

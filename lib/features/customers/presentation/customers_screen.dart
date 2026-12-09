@@ -13,6 +13,7 @@ import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_filter_chip.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_search_field.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
@@ -107,18 +108,13 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _NavBar(showBack: widget.isWithAppbar),
-            Expanded(
-              child: BlocBuilder<CustomersBloc, CustomersState>(
-                builder: (context, state) =>
-                    _list(context, state, canManage, bottomInset),
-              ),
-            ),
-          ],
+      body: AppNavBarOverlay(
+        navBar: _NavBar(showBack: widget.isWithAppbar),
+        child: NavBarScrollInset(
+          child: BlocBuilder<CustomersBloc, CustomersState>(
+            builder: (context, state) =>
+                _list(context, state, canManage, bottomInset),
+          ),
         ),
       ),
     );
@@ -211,6 +207,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
         : tr.cuCount(state.totalCount);
 
     return CustomScrollView(
+      clipBehavior: Clip.none,
       controller: _scrollCtrl,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
@@ -238,7 +235,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
         if (showChips)
           SliverPersistentHeader(
             key: const ValueKey('chips'),
-            pinned: true,
+            pinned: false,
+            floating: true,
             delegate: _ChipsHeaderDelegate(
               background: colors.background,
               child: Padding(

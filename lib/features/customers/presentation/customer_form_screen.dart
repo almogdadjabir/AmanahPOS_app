@@ -1,3 +1,4 @@
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/features/debts/data/debt_reader.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
@@ -248,151 +249,144 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            FormNavBar(
-              title: _isEdit ? tr.cuEditTitle : tr.cuNew,
-              onCancel: () => Navigator.of(context).maybePop(),
-              onSave: _canSave ? _save : null,
-              saving: _saving,
+      body: AppNavBarOverlay(
+        navBar: FormNavBar(
+          title: _isEdit ? tr.cuEditTitle : tr.cuNew,
+          onCancel: () => Navigator.of(context).maybePop(),
+          onSave: _canSave ? _save : null,
+          saving: _saving,
+        ),
+        child: NavBarScrollInset(
+          child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              AppDims.s4,
+              0,
+              AppDims.s4,
+              AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  0,
-                  AppDims.s4,
-                  AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppFormGroup(
+                  footer: tr.cuPhoneFoot,
                   children: [
-                    AppFormGroup(
-                      footer: tr.cuPhoneFoot,
-                      children: [
-                        AppFormRow(
-                          child: Row(
-                            children: [
-                              _RequiredLabel(tr.cuName),
-                              const SizedBox(width: AppDims.s2),
-                              Expanded(
-                                child: AppRowTextField(
-                                  controller: _nameCtrl,
-                                  hint: tr.cuName,
-                                  textCapitalization: TextCapitalization.words,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        AppFormRow(
-                          label: tr.cuPhone,
-                          child: AppRowTextField(
-                            controller: _phoneCtrl,
-                            hint: tr.fmOptional,
-                            numeric: true,
-                            keyboardType: TextInputType.phone,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    if (_showMore)
-                      AppFormGroup(
+                    AppFormRow(
+                      child: Row(
                         children: [
-                          AppFormRow(
-                            label: tr.cuEmail,
+                          _RequiredLabel(tr.cuName),
+                          const SizedBox(width: AppDims.s2),
+                          Expanded(
                             child: AppRowTextField(
-                              controller: _emailCtrl,
-                              hint: tr.fmOptional,
-                              numeric: true,
-                              keyboardType: TextInputType.emailAddress,
-                              textCapitalization: TextCapitalization.none,
-                            ),
-                          ),
-                          AppFormRow(
-                            label: tr.cuAddress,
-                            child: AppRowTextField(
-                              controller: _addressCtrl,
-                              hint: tr.fmOptional,
-                            ),
-                          ),
-                          AppFormRow(
-                            label: tr.cuNotes,
-                            minHeight: 96,
-                            align: CrossAxisAlignment.start,
-                            child: AppRowTextField(
-                              controller: _notesCtrl,
-                              hint: tr.fmOptional,
-                              maxLines: 4,
-                              keyboardType: TextInputType.multiline,
-                              textInputAction: TextInputAction.newline,
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      AppFormGroup(
-                        children: [
-                          AppFormRow(
-                            onTap: () => setState(() => _showMore = true),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    tr.cuMore,
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      height: 1.3,
-                                      fontWeight: FontWeight.w500,
-                                      color: colors.primary,
-                                    ),
-                                  ),
-                                ),
-                                Icon(
-                                  PhosphorIconsRegular.caretDown,
-                                  size: 18,
-                                  color: colors.primary,
-                                ),
-                              ],
+                              controller: _nameCtrl,
+                              hint: tr.cuName,
+                              textCapitalization: TextCapitalization.words,
                             ),
                           ),
                         ],
                       ),
-                    if (_isEdit && canManage && customer != null) ...[
-                      const SizedBox(height: 22),
-                      AppFormGroup(
-                        children: [
-                          AppFormRow(
-                            onTap: _saving
-                                ? null
-                                : () => _toggleActive(customer, active),
-                            child: Center(
+                    ),
+                    AppFormRow(
+                      label: tr.cuPhone,
+                      child: AppRowTextField(
+                        controller: _phoneCtrl,
+                        hint: tr.fmOptional,
+                        numeric: true,
+                        keyboardType: TextInputType.phone,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                if (_showMore)
+                  AppFormGroup(
+                    children: [
+                      AppFormRow(
+                        label: tr.cuEmail,
+                        child: AppRowTextField(
+                          controller: _emailCtrl,
+                          hint: tr.fmOptional,
+                          numeric: true,
+                          keyboardType: TextInputType.emailAddress,
+                          textCapitalization: TextCapitalization.none,
+                        ),
+                      ),
+                      AppFormRow(
+                        label: tr.cuAddress,
+                        child: AppRowTextField(
+                          controller: _addressCtrl,
+                          hint: tr.fmOptional,
+                        ),
+                      ),
+                      AppFormRow(
+                        label: tr.cuNotes,
+                        minHeight: 96,
+                        align: CrossAxisAlignment.start,
+                        child: AppRowTextField(
+                          controller: _notesCtrl,
+                          hint: tr.fmOptional,
+                          maxLines: 4,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  AppFormGroup(
+                    children: [
+                      AppFormRow(
+                        onTap: () => setState(() => _showMore = true),
+                        child: Row(
+                          children: [
+                            Expanded(
                               child: Text(
-                                active ? tr.cuDeactivate : tr.cuReactivate,
+                                tr.cuMore,
                                 style: TextStyle(
                                   fontSize: 17,
                                   height: 1.3,
                                   fontWeight: FontWeight.w500,
-                                  color: active
-                                      ? colors.danger
-                                      : colors.primary,
+                                  color: colors.primary,
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                            Icon(
+                              PhosphorIconsRegular.caretDown,
+                              size: 18,
+                              color: colors.primary,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
-                  ],
-                ),
-              ),
+                  ),
+                if (_isEdit && canManage && customer != null) ...[
+                  const SizedBox(height: 22),
+                  AppFormGroup(
+                    children: [
+                      AppFormRow(
+                        onTap: _saving
+                            ? null
+                            : () => _toggleActive(customer, active),
+                        child: Center(
+                          child: Text(
+                            active ? tr.cuDeactivate : tr.cuReactivate,
+                            style: TextStyle(
+                              fontSize: 17,
+                              height: 1.3,
+                              fontWeight: FontWeight.w500,
+                              color: active ? colors.danger : colors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

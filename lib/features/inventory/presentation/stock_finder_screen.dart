@@ -16,6 +16,7 @@ import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_search_field.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/material.dart';
@@ -176,6 +177,58 @@ class _StockFinderScreenState extends State<StockFinderScreen> {
     return children;
   }
 
+  Widget _banner(BuildContext context, StockFinderState s) {
+    final tr = context.tr;
+    final colors = context.appColors;
+    final banner = s.banner;
+    if (banner == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppDims.s4, 0, AppDims.s4, AppDims.s2),
+      child: Container(
+        key: const ValueKey('finder-banner'),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDims.s3,
+          vertical: AppDims.s2,
+        ),
+        decoration: BoxDecoration(
+          color: colors.successContainer,
+          borderRadius: BorderRadius.circular(AppDims.s3),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              PhosphorIconsRegular.checkCircle,
+              color: colors.success,
+              size: 20,
+            ),
+            const SizedBox(width: AppDims.s2),
+            Expanded(
+              child: Text(
+                tr.skAddedBanner(
+                  Decimal3.format(s.bannerUnits ?? BigInt.zero),
+                  banner,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: colors.success),
+              ),
+            ),
+            Pressable(
+              onTap: _cubit.undo,
+              child: Text(
+                tr.skUndo,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: colors.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
@@ -186,160 +239,166 @@ class _StockFinderScreenState extends State<StockFinderScreen> {
       value: _cubit,
       child: Scaffold(
         backgroundColor: colors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              SettingsNavBar(
-                backLabel: tr.cancel,
-                onBack: () => Navigator.of(context).maybePop(),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                child: AppLargeTitle(title: tr.stAddStock),
-              ),
-              BlocBuilder<StockFinderCubit, StockFinderState>(
-                buildWhen: (p, c) =>
-                    p.banner != c.banner || p.bannerUnits != c.bannerUnits,
-                builder: (context, s) {
-                  final banner = s.banner;
-                  if (banner == null) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      0,
-                      AppDims.s4,
-                      AppDims.s2,
-                    ),
-                    child: Container(
-                      key: const ValueKey('finder-banner'),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppDims.s3,
-                        vertical: AppDims.s2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.successContainer,
-                        borderRadius: BorderRadius.circular(AppDims.s3),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            PhosphorIconsRegular.checkCircle,
-                            color: colors.success,
-                            size: 20,
-                          ),
-                          const SizedBox(width: AppDims.s2),
-                          Expanded(
-                            child: Text(
-                              tr.skAddedBanner(
-                                Decimal3.format(s.bannerUnits ?? BigInt.zero),
-                                banner,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: colors.success),
-                            ),
-                          ),
-                          Pressable(
-                            onTap: _cubit.undo,
-                            child: Text(
-                              tr.skUndo,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: colors.primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                child: AppSearchField(
-                  controller: _search,
-                  focusNode: _focus,
-                  hint: tr.pcSearchHint,
-                  debounce: const Duration(milliseconds: 250),
-                  onChanged: _cubit.onQuery,
-                  onSubmitted: _cubit.onQuery,
-                  actionIcon: PhosphorIconsRegular.scan,
-                  onAction: _scan,
+        body: Column(
+          children: [
+            Expanded(
+              child: AppNavBarOverlay(
+                navBar: SettingsNavBar(
+                  backLabel: tr.cancel,
+                  onBack: () => Navigator.of(context).maybePop(),
                 ),
-              ),
-              Expanded(
-                child: BlocBuilder<StockFinderCubit, StockFinderState>(
-                  buildWhen: (p, c) =>
-                      p.recent != c.recent ||
-                      p.low != c.low ||
-                      p.results != c.results ||
-                      p.loading != c.loading ||
-                      p.failed != c.failed ||
-                      p.query != c.query ||
-                      p.added != c.added,
-                  builder: (context, s) => ListView(
+                child: NavBarScrollInset(
+                  child: CustomScrollView(
+                    clipBehavior: Clip.none,
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                    children: _children(context, s),
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppDims.s4,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: AppLargeTitle(title: tr.stAddStock),
+                        ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: BlocBuilder<StockFinderCubit, StockFinderState>(
+                          buildWhen: (p, c) =>
+                              p.banner != c.banner ||
+                              p.bannerUnits != c.bannerUnits,
+                          builder: (context, s) => _banner(context, s),
+                        ),
+                      ),
+                      // Slides away on scroll down, returns on any scroll up.
+                      SliverPersistentHeader(
+                        pinned: false,
+                        floating: true,
+                        delegate: _SearchHeaderDelegate(
+                          background: colors.background,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppDims.s4,
+                              0,
+                              AppDims.s4,
+                              8,
+                            ),
+                            child: AppSearchField(
+                              controller: _search,
+                              focusNode: _focus,
+                              hint: tr.pcSearchHint,
+                              debounce: const Duration(milliseconds: 250),
+                              onChanged: _cubit.onQuery,
+                              onSubmitted: _cubit.onQuery,
+                              actionIcon: PhosphorIconsRegular.scan,
+                              onAction: _scan,
+                            ),
+                          ),
+                        ),
+                      ),
+                      BlocBuilder<StockFinderCubit, StockFinderState>(
+                        buildWhen: (p, c) =>
+                            p.recent != c.recent ||
+                            p.low != c.low ||
+                            p.results != c.results ||
+                            p.loading != c.loading ||
+                            p.failed != c.failed ||
+                            p.query != c.query ||
+                            p.added != c.added,
+                        builder: (context, s) => SliverPadding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppDims.s4,
+                          ),
+                          sliver: SliverList(
+                            delegate: SliverChildListDelegate(
+                              _children(context, s),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              BlocBuilder<StockFinderCubit, StockFinderState>(
-                buildWhen: (p, c) => p.added != c.added,
-                builder: (context, s) {
-                  if (s.added.isEmpty) return const SizedBox.shrink();
-                  return Container(
-                    key: const ValueKey('finder-tray'),
-                    padding: EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      AppDims.s3,
-                      AppDims.s4,
-                      bottom + AppDims.s3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      border: Border(top: BorderSide(color: colors.border)),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.added.length == 1
-                                    ? tr.skProductAdded
-                                    : tr.skProductsAdded('${s.added.length}'),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
+            ),
+            BlocBuilder<StockFinderCubit, StockFinderState>(
+              buildWhen: (p, c) => p.added != c.added,
+              builder: (context, s) {
+                if (s.added.isEmpty) return const SizedBox.shrink();
+                return Container(
+                  key: const ValueKey('finder-tray'),
+                  padding: EdgeInsets.fromLTRB(
+                    AppDims.s4,
+                    AppDims.s3,
+                    AppDims.s4,
+                    bottom + AppDims.s3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    border: Border(top: BorderSide(color: colors.border)),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              s.added.length == 1
+                                  ? tr.skProductAdded
+                                  : tr.skProductsAdded('${s.added.length}'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
                               ),
-                              Text(
-                                tr.skUnitsTotal(Decimal3.format(s.totalUnits)),
-                                style: TextStyle(color: colors.textSecondary),
-                              ),
-                            ],
-                          ),
+                            ),
+                            Text(
+                              tr.skUnitsTotal(Decimal3.format(s.totalUnits)),
+                              style: TextStyle(color: colors.textSecondary),
+                            ),
+                          ],
                         ),
-                        SizedBox(
-                          width: 120,
-                          child: AppButton.wide(
-                            label: tr.skDone,
-                            onPressed: () => Navigator.of(context).maybePop(),
-                          ),
+                      ),
+                      SizedBox(
+                        width: 120,
+                        child: AppButton.wide(
+                          label: tr.skDone,
+                          onPressed: () => Navigator.of(context).maybePop(),
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Fixed-height host for the search row so it can float.
+class _SearchHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final Color background;
+  final Widget child;
+
+  const _SearchHeaderDelegate({required this.background, required this.child});
+
+  static const double _height = 46;
+
+  @override
+  double get minExtent => _height;
+
+  @override
+  double get maxExtent => _height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => ColoredBox(color: background, child: child);
+
+  @override
+  bool shouldRebuild(covariant _SearchHeaderDelegate old) =>
+      old.background != background || old.child != child;
 }

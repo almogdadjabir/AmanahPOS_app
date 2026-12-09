@@ -1,3 +1,5 @@
+import 'package:amana_pos/common/services/image/app_image_picker.dart';
+
 class EditBusinessRequestDto {
   final String name;
   final String? address;
@@ -8,6 +10,9 @@ class EditBusinessRequestDto {
   final double? taxRate;
   final bool? taxInclusive;
 
+  /// New logo picked on this phone; sent as the multipart field `logo`.
+  final PickedAppImage? logo;
+
   const EditBusinessRequestDto({
     required this.name,
     this.address,
@@ -17,6 +22,7 @@ class EditBusinessRequestDto {
     this.taxName,
     this.taxRate,
     this.taxInclusive,
+    this.logo,
   });
 
   Map<String, dynamic> toJson() => {

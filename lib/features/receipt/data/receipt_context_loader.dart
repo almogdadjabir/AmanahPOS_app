@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:amana_pos/core/offline/offline_db.dart';
 import 'package:amana_pos/core/sync/appliers/applier_support.dart'
     show localUserName;
+import 'package:amana_pos/features/receipt/data/business_logo_store.dart';
 import 'package:amana_pos/features/receipt/domain/receipt_doc.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 
@@ -29,9 +30,12 @@ class ReceiptContext {
 /// Reads the receipt's business row, receipt settings, cashier and customer
 /// from the local database (offline first: nothing here touches the network).
 class ReceiptContextLoader {
-  ReceiptContextLoader(this._db);
+  ReceiptContextLoader(this._db, {BusinessLogoStore? logos}) : _logos = logos;
 
   final OfflineDb _db;
+
+  /// Reads the logo picture (kept on disk after the first download). Null: no logo.
+  final BusinessLogoStore? _logos;
 
   Future<ReceiptContext> load(SaleHistoryItem sale) async {
     final db = await _db.database;
@@ -65,6 +69,7 @@ class ReceiptContextLoader {
       name: (row['name'] as String? ?? '').trim(),
       phone: (row['phone'] as String? ?? '').trim(),
       currency: (row['currency'] as String? ?? '').trim(),
+      logo: await _logos?.load(_logoUrl(feed, legacy)),
       timezone: row['timezone'] as String?,
     );
 
@@ -109,6 +114,14 @@ class ReceiptContextLoader {
       customerName: customerName,
       customerOwes: customerOwes,
     );
+  }
+
+  /// The sync feed carries `logo_url`; the older REST row calls it `logo`.
+  static String? _logoUrl(Map<String, dynamic> feed, Map<String, dynamic> legacy) {
+    for (final v in [feed['logo_url'], legacy['logo']]) {
+      if (v is String && v.trim().isNotEmpty) return v.trim();
+    }
+    return null;
   }
 
   Future<Map<String, dynamic>> _json(

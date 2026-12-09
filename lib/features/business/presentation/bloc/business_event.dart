@@ -20,6 +20,7 @@ class OnEditBusiness extends BusinessEvent {
   final String? taxName;
   final double? taxRate;
   final bool? taxInclusive;
+  final PickedAppImage? logo;
 
   const OnEditBusiness({
     required this.businessId,
@@ -31,10 +32,12 @@ class OnEditBusiness extends BusinessEvent {
     this.taxName,
     this.taxRate,
     this.taxInclusive,
+    this.logo,
   });
 
   @override
   List<Object?> get props => [
+    logo?.path,
     businessId,
     name,
     address,

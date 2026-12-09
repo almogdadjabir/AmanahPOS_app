@@ -14,6 +14,7 @@ import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_search_field.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
@@ -187,36 +188,31 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _NavBar(
-              showBack: widget.isWithAppbar,
-              onAdd: canEditCatalog ? () => openProductForm(context) : null,
+      body: AppNavBarOverlay(
+        navBar: _NavBar(
+          showBack: widget.isWithAppbar,
+          onAdd: canEditCatalog ? () => openProductForm(context) : null,
+        ),
+        child: NavBarScrollInset(
+          child: BlocBuilder<ProductBloc, ProductState>(
+            buildWhen: (prev, curr) =>
+                prev.productStatus != curr.productStatus ||
+                prev.products != curr.products ||
+                prev.categories != curr.categories ||
+                prev.selectedCategoryId != curr.selectedCategoryId ||
+                prev.isGrid != curr.isGrid ||
+                prev.hasMorePages != curr.hasMorePages ||
+                prev.queryStatus != curr.queryStatus ||
+                prev.queryResults != curr.queryResults ||
+                prev.syncMarks != curr.syncMarks,
+            builder: (context, state) => _body(
+              context,
+              state,
+              isRestaurant,
+              bottomInset,
+              canEditCatalog,
             ),
-            Expanded(
-              child: BlocBuilder<ProductBloc, ProductState>(
-                buildWhen: (prev, curr) =>
-                    prev.productStatus != curr.productStatus ||
-                    prev.products != curr.products ||
-                    prev.categories != curr.categories ||
-                    prev.selectedCategoryId != curr.selectedCategoryId ||
-                    prev.isGrid != curr.isGrid ||
-                    prev.hasMorePages != curr.hasMorePages ||
-                    prev.queryStatus != curr.queryStatus ||
-                    prev.queryResults != curr.queryResults ||
-                    prev.syncMarks != curr.syncMarks,
-                builder: (context, state) => _body(
-                  context,
-                  state,
-                  isRestaurant,
-                  bottomInset,
-                  canEditCatalog,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -308,6 +304,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
           );
 
     return CustomScrollView(
+      clipBehavior: Clip.none,
       controller: _scrollCtrl,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
@@ -339,7 +336,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
             ),
           ),
           SliverPersistentHeader(
-            pinned: true,
+            pinned: false,
+            floating: true,
             delegate: ProductsFilterHeaderDelegate(
               background: colors.background,
               child: ProductsFilterBar(

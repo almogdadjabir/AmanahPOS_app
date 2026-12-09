@@ -9,6 +9,7 @@ import 'package:amana_pos/features/business/presentation/widgets/home/home_top_s
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:amana_pos/features/sync/presentation/widgets/data_drift_banner.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -57,8 +58,7 @@ class SingleBusinessWorkspace extends StatelessWidget {
     final bottomInset =
         NavShell.contentHeight + MediaQuery.viewPaddingOf(context).bottom;
 
-    return SafeArea(
-      bottom: false,
+    return NavBarScrollInset(
       child: BlocBuilder<DashboardSummaryBloc, DashboardSummaryState>(
         buildWhen: (prev, curr) =>
             prev.status != curr.status || prev.summary != curr.summary,
@@ -68,6 +68,7 @@ class SingleBusinessWorkspace extends StatelessWidget {
           final loading = view == HomeSummaryView.skeleton;
 
           return CustomScrollView(
+            clipBehavior: Clip.none,
             physics: const BouncingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),
             ),

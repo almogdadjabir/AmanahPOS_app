@@ -17,6 +17,7 @@ import 'package:amana_pos/utilities/content_direction.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -68,32 +69,32 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
         return Scaffold(
           backgroundColor: colors.background,
-          body: SafeArea(
-            child: Column(
-              children: [
-                _NavBar(product: product),
-                Expanded(
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(
-                      parent: AlwaysScrollableScrollPhysics(),
-                    ),
-                    padding: EdgeInsets.fromLTRB(
-                      AppDims.s4,
-                      AppDims.s2,
-                      AppDims.s4,
-                      AppDims.s6 + MediaQuery.viewPaddingOf(context).bottom,
-                    ),
-                    children: [
-                      _Hero(product: product),
-                      if (!_isRestaurant)
-                        product.trackInventory == false
-                            ? const ProductStockNotTracked()
-                            : ProductStockPanel(product: product),
-                      _Details(product: product),
-                    ],
+          body: AppNavBarOverlay(
+            navBar: _NavBar(product: product),
+            child: NavBarScrollInset(
+              child: SafeArea(
+                top: false,
+                child: ListView(
+                  clipBehavior: Clip.none,
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
                   ),
+                  padding: EdgeInsets.fromLTRB(
+                    AppDims.s4,
+                    AppDims.s2,
+                    AppDims.s4,
+                    AppDims.s6 + MediaQuery.viewPaddingOf(context).bottom,
+                  ),
+                  children: [
+                    _Hero(product: product),
+                    if (!_isRestaurant)
+                      product.trackInventory == false
+                          ? const ProductStockNotTracked()
+                          : ProductStockPanel(product: product),
+                    _Details(product: product),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         );

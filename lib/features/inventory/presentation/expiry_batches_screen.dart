@@ -6,6 +6,8 @@ import 'package:amana_pos/features/inventory/presentation/update_stock_screen.da
 import 'package:amana_pos/features/inventory/presentation/widgets/expiry_widgets.dart';
 import 'package:amana_pos/features/inventory/presentation/widgets/stock_widgets.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
+import 'package:amana_pos/features/products/presentation/widgets/products_filter_bar.dart'
+    show ProductsFilterHeaderDelegate;
 import 'package:amana_pos/features/products/presentation/widgets/products_states.dart';
 import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:amana_pos/theme/app_spacing.dart';
@@ -14,6 +16,7 @@ import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/widgets/app_filter_chip.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_search_field.dart';
 import 'package:amana_pos/widgets/app_swipe_actions.dart';
 import 'package:flutter/material.dart';
@@ -83,41 +86,54 @@ class _ExpiryBatchesScreenState extends State<ExpiryBatchesScreen> {
       value: _cubit,
       child: Scaffold(
         backgroundColor: colors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              SettingsNavBar(
-                backLabel: tr.xrTitle,
-                onBack: () => Navigator.of(context).maybePop(),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AppLargeTitle(title: tr.xrAllBatches),
-                    AppSearchField(
+        body: AppNavBarOverlay(
+          navBar: SettingsNavBar(
+            backLabel: tr.xrTitle,
+            onBack: () => Navigator.of(context).maybePop(),
+          ),
+          child: NavBarScrollInset(
+            child: _BatchList(
+              showCost: widget.showCost,
+              currency: widget.currency,
+              clock: widget.clock ?? DateTime.now,
+              headerSlivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+                  sliver: SliverToBoxAdapter(
+                    child: AppLargeTitle(title: tr.xrAllBatches),
+                  ),
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
+                  sliver: SliverToBoxAdapter(
+                    child: AppSearchField(
                       controller: _search,
                       hint: tr.pcSearchHint,
                       debounce: const Duration(milliseconds: 250),
                       onChanged: _cubit.setQuery,
                       onSubmitted: _cubit.setQuery,
                     ),
-                    const SizedBox(height: AppDims.s3),
-                    const _Chips(),
-                    const SizedBox(height: AppDims.s2),
-                  ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: _BatchList(
-                  showCost: widget.showCost,
-                  currency: widget.currency,
-                  clock: widget.clock ?? DateTime.now,
+                // Hides on the way down, returns on any pull back up.
+                SliverPersistentHeader(
+                  pinned: false,
+                  floating: true,
+                  delegate: ProductsFilterHeaderDelegate(
+                    background: colors.background,
+                    child: const Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        AppDims.s4,
+                        AppDims.s3,
+                        AppDims.s4,
+                        AppDims.s2,
+                      ),
+                      child: _Chips(),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -186,11 +202,13 @@ class _BatchList extends StatelessWidget {
     required this.showCost,
     required this.currency,
     required this.clock,
+    required this.headerSlivers,
   });
 
   final bool showCost;
   final String currency;
   final DateTime Function() clock;
+  final List<Widget> headerSlivers;
 
   @override
   Widget build(BuildContext context) {
@@ -221,11 +239,13 @@ class _BatchList extends StatelessWidget {
         }
         final bottom = MediaQuery.viewPaddingOf(context).bottom + AppDims.s6;
         return CustomScrollView(
+          clipBehavior: Clip.none,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),
           slivers: [
+            ...headerSlivers,
             if (message != null)
               SliverPadding(
                 padding: const EdgeInsets.all(AppDims.s4),

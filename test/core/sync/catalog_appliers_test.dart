@@ -413,6 +413,20 @@ void main() {
       },
     );
 
+    test('feed logo_url becomes the legacy row logo; null clears it', () async {
+      await db.insert('businesses', {
+        'id': 'b1',
+        'json': jsonEncode({'id': 'b1', 'name': 'Old', 'logo': 'old.png'}),
+      });
+      await run(
+        applier,
+        _up('business', 'b1', 1, {...b(), 'logo_url': 'https://cdn/new.webp'}),
+      );
+      expect(js(await row('businesses', 'b1'))['logo'], 'https://cdn/new.webp');
+      await run(applier, _up('business', 'b1', 2, {...b(), 'logo_url': null}));
+      expect(js(await row('businesses', 'b1'))['logo'], isNull);
+    });
+
     test(
       'older/equal version no-op everywhere; newer wins; localVersion',
       () async {

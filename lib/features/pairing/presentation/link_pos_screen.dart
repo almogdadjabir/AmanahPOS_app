@@ -10,6 +10,7 @@ import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:flutter/material.dart';
 
 enum _Phase {
@@ -371,20 +372,22 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            SettingsNavBar(backLabel: tr.back),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: AppDims.s4),
-                children: [
-                  AppLargeTitle(title: tr.plTitle),
-                  ...body,
-                ],
-              ),
+      body: AppNavBarOverlay(
+        navBar: SettingsNavBar(backLabel: tr.back),
+        child: NavBarScrollInset(
+          child: ListView(
+            clipBehavior: Clip.none,
+            padding: EdgeInsets.fromLTRB(
+              AppDims.s4,
+              0,
+              AppDims.s4,
+              MediaQuery.viewPaddingOf(context).bottom + AppDims.s4,
             ),
-          ],
+            children: [
+              AppLargeTitle(title: tr.plTitle),
+              ...body,
+            ],
+          ),
         ),
       ),
     );

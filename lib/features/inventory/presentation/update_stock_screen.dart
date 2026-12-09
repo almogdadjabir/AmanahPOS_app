@@ -18,6 +18,7 @@ import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_button.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_segmented.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
 import 'package:amana_pos/widgets/pressable.dart';
@@ -418,61 +419,62 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
       listener: _onInventory,
       child: Scaffold(
         backgroundColor: colors.background,
-        body: SafeArea(
-          bottom: false,
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: () => FocusScope.of(context).unfocus(),
-            child: Column(
-              children: [
-                _TopBar(title: tr.pcUpdateStock),
-                Expanded(
-                  child: BlocBuilder<InventoryBloc, InventoryState>(
-                    buildWhen: (p, c) =>
-                        p.stockList != c.stockList || p.status != c.status,
-                    builder: (context, state) => _content(context, state),
+        body: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: Column(
+            children: [
+              Expanded(
+                child: AppNavBarOverlay(
+                  navBar: _TopBar(title: tr.pcUpdateStock),
+                  child: NavBarScrollInset(
+                    child: BlocBuilder<InventoryBloc, InventoryState>(
+                      buildWhen: (p, c) =>
+                          p.stockList != c.stockList || p.status != c.status,
+                      builder: (context, state) => _content(context, state),
+                    ),
                   ),
                 ),
-                BlocBuilder<InventoryBloc, InventoryState>(
-                  builder: (context, state) {
-                    final eval = _evaluate(state);
-                    final q = _qty ?? 0;
-                    final qtyText = formatQty(q);
-                    final label = switch (_mode) {
-                      UpdateStockMode.add => tr.usSaveAdd(qtyText),
-                      UpdateStockMode.remove => tr.usSaveRemove(qtyText),
-                      UpdateStockMode.count => tr.usSaveCount(qtyText),
-                      UpdateStockMode.move => tr.usSaveMove(qtyText),
-                    };
-                    final loading =
-                        _submitting ||
-                        state.submitStatus == InventorySubmitStatus.loading;
+              ),
+              BlocBuilder<InventoryBloc, InventoryState>(
+                builder: (context, state) {
+                  final eval = _evaluate(state);
+                  final q = _qty ?? 0;
+                  final qtyText = formatQty(q);
+                  final label = switch (_mode) {
+                    UpdateStockMode.add => tr.usSaveAdd(qtyText),
+                    UpdateStockMode.remove => tr.usSaveRemove(qtyText),
+                    UpdateStockMode.count => tr.usSaveCount(qtyText),
+                    UpdateStockMode.move => tr.usSaveMove(qtyText),
+                  };
+                  final loading =
+                      _submitting ||
+                      state.submitStatus == InventorySubmitStatus.loading;
 
-                    return Container(
-                      padding: EdgeInsets.fromLTRB(
-                        AppDims.s4,
-                        10,
-                        AppDims.s4,
-                        keyboard
-                            ? 10
-                            : MediaQuery.viewPaddingOf(context).bottom + 10,
+                  return Container(
+                    padding: EdgeInsets.fromLTRB(
+                      AppDims.s4,
+                      10,
+                      AppDims.s4,
+                      keyboard
+                          ? 10
+                          : MediaQuery.viewPaddingOf(context).bottom + 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.background.withValues(alpha: 0.92),
+                      border: Border(
+                        top: BorderSide(color: colors.border, width: 0.5),
                       ),
-                      decoration: BoxDecoration(
-                        color: colors.background.withValues(alpha: 0.92),
-                        border: Border(
-                          top: BorderSide(color: colors.border, width: 0.5),
-                        ),
-                      ),
-                      child: AppButton.wide(
-                        label: label,
-                        isLoading: loading,
-                        onPressed: eval.valid && !loading ? _submit : null,
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
+                    ),
+                    child: AppButton.wide(
+                      label: label,
+                      isLoading: loading,
+                      onPressed: eval.valid && !loading ? _submit : null,
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
         ),
       ),
@@ -507,6 +509,7 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
     final name = productDisplayName(context, widget.product);
 
     return ListView(
+      clipBehavior: Clip.none,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),

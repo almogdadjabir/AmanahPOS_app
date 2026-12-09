@@ -1,3 +1,4 @@
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_form_widgets.dart';
@@ -157,162 +158,147 @@ class _UserFormScreenState extends State<_UserFormScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            FormNavBar(
-              title: tr.tmNew,
-              onCancel: () => Navigator.of(context).maybePop(),
-              onSave: _canSave ? _save : null,
-              saving: _saving,
+      body: AppNavBarOverlay(
+        navBar: FormNavBar(
+          title: tr.tmNew,
+          onCancel: () => Navigator.of(context).maybePop(),
+          onSave: _canSave ? _save : null,
+          saving: _saving,
+        ),
+        child: NavBarScrollInset(
+          child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              AppDims.s4,
+              AppDims.s4,
+              AppDims.s4,
+              AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
             ),
-            Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.fromLTRB(
-                  AppDims.s4,
-                  AppDims.s4,
-                  AppDims.s4,
-                  AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppFormGroup(
+                  footer: tr.tmSignFoot,
                   children: [
-                    AppFormGroup(
-                      footer: tr.tmSignFoot,
-                      children: [
-                        AppFormRow(
-                          child: Row(
-                            children: [
-                              label(tr.tmFullName),
-                              const SizedBox(width: AppDims.s2),
-                              Expanded(
-                                child: AppRowTextField(
-                                  controller: _nameCtrl,
-                                  hint: tr.tmFullName,
-                                  textCapitalization: TextCapitalization.words,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        AppFormRow(
-                          child: Row(
-                            children: [
-                              label(tr.tmPhone),
-                              const SizedBox(width: AppDims.s2),
-                              Expanded(
-                                child: AppRowTextField(
-                                  controller: _phoneCtrl,
-                                  numeric: true,
-                                  keyboardType: TextInputType.phone,
-                                  textInputAction: TextInputAction.done,
-                                  inputFormatters: [_PhoneFormatter()],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        20,
-                        22,
-                        20,
-                        7,
-                      ),
-                      child: Text(
-                        tr.tmRole,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.3,
-                          color: colors.textHint,
-                        ),
-                      ),
-                    ),
-                    AppSegmented<String>(
-                      segments: [
-                        AppSegment(value: 'cashier', label: tr.tmRoleCashier),
-                        AppSegment(value: 'manager', label: tr.tmRoleManager),
-                      ],
-                      selected: _role,
-                      onChanged: (r) => setState(() => _role = r),
-                    ),
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        20,
-                        8,
-                        20,
-                        0,
-                      ),
-                      child: Text(
-                        userRoleDesc(context, _role),
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 18 / 13,
-                          color: colors.textHint,
-                        ),
-                      ),
-                    ),
-                    if (multiShop) ...[
-                      const SizedBox(height: 22),
-                      AppFormGroup(
+                    AppFormRow(
+                      child: Row(
                         children: [
-                          Pressable(
-                            onTap: _pickBranch,
-                            scale: 1,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 50),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppDims.s4,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Text(
-                                      tr.tmBranch,
-                                      style: TextStyle(
-                                        fontSize: 17,
-                                        height: 1.3,
-                                        color: colors.textPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppDims.s3),
-                                    Expanded(
-                                      child: Text(
-                                        shopName(shops, _shopId) ?? '-',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        textAlign: TextAlign.end,
-                                        style: TextStyle(
-                                          fontSize: 17,
-                                          height: 1.3,
-                                          color: colors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: AppDims.s2),
-                                    DirectionalIcon(
-                                      icon: PhosphorIconsRegular.caretRight,
-                                      size: 18,
-                                      color: colors.borderStrong,
-                                    ),
-                                  ],
-                                ),
-                              ),
+                          label(tr.tmFullName),
+                          const SizedBox(width: AppDims.s2),
+                          Expanded(
+                            child: AppRowTextField(
+                              controller: _nameCtrl,
+                              hint: tr.tmFullName,
+                              textCapitalization: TextCapitalization.words,
                             ),
                           ),
                         ],
                       ),
-                    ],
+                    ),
+                    AppFormRow(
+                      child: Row(
+                        children: [
+                          label(tr.tmPhone),
+                          const SizedBox(width: AppDims.s2),
+                          Expanded(
+                            child: AppRowTextField(
+                              controller: _phoneCtrl,
+                              numeric: true,
+                              keyboardType: TextInputType.phone,
+                              textInputAction: TextInputAction.done,
+                              inputFormatters: [_PhoneFormatter()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 7),
+                  child: Text(
+                    tr.tmRole,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.3,
+                      color: colors.textHint,
+                    ),
+                  ),
+                ),
+                AppSegmented<String>(
+                  segments: [
+                    AppSegment(value: 'cashier', label: tr.tmRoleCashier),
+                    AppSegment(value: 'manager', label: tr.tmRoleManager),
+                  ],
+                  selected: _role,
+                  onChanged: (r) => setState(() => _role = r),
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
+                  child: Text(
+                    userRoleDesc(context, _role),
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 18 / 13,
+                      color: colors.textHint,
+                    ),
+                  ),
+                ),
+                if (multiShop) ...[
+                  const SizedBox(height: 22),
+                  AppFormGroup(
+                    children: [
+                      Pressable(
+                        onTap: _pickBranch,
+                        scale: 1,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 50),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppDims.s4,
+                            ),
+                            child: Row(
+                              children: [
+                                Text(
+                                  tr.tmBranch,
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    height: 1.3,
+                                    color: colors.textPrimary,
+                                  ),
+                                ),
+                                const SizedBox(width: AppDims.s3),
+                                Expanded(
+                                  child: Text(
+                                    shopName(shops, _shopId) ?? '-',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.end,
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      height: 1.3,
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: AppDims.s2),
+                                DirectionalIcon(
+                                  icon: PhosphorIconsRegular.caretRight,
+                                  size: 18,
+                                  color: colors.borderStrong,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

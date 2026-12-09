@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:amana_pos/common/services/image/app_image_picker.dart';
 import 'package:amana_pos/features/business/data/models/requests/add_business_request_dto.dart';
+import 'package:amana_pos/features/receipt/data/business_logo_store.dart';
 import 'package:amana_pos/common/app_progress/app_progress_cubit.dart';
 import 'package:amana_pos/features/login/domain/user_error_text.dart';
 import 'package:amana_pos/features/business/data/models/requests/add_shop_request_dto.dart';
@@ -247,49 +251,79 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
           taxName: event.taxName,
           taxRate: event.taxRate,
           taxInclusive: event.taxInclusive,
+          logo: event.logo,
         ),
       );
 
-      response.fold(
-        (error) => emit(
+      if (response.isLeft()) {
+        emit(
           state.copyWith(
             submitStatus: BusinessSubmitStatus.failure,
-            submitError: userErrorText(error),
+            submitError: userErrorText(response.getLeft().toNullable()),
           ),
-        ),
-        (_) => emit(
-          state.copyWith(
-            submitStatus: BusinessSubmitStatus.success,
-            businessList: state.businessList?.map((b) {
-              if (b.id != event.businessId) return b;
-              return BusinessData(
-                id: b.id,
-                name: event.name,
-                address: event.address,
-                phone: event.phone,
-                email: event.email,
-                slug: b.slug,
-                businessType: b.businessType,
-                owner: b.owner,
-                logo: b.logo,
-                taxEnabled: event.taxEnabled ?? b.taxEnabled,
-                taxName: event.taxName ?? b.taxName,
-                taxRate: event.taxRate?.toString() ?? b.taxRate,
-                taxInclusive: event.taxInclusive ?? b.taxInclusive,
-                activeSubscription: b.activeSubscription,
-                isActive: b.isActive,
-                shopCount: b.shopCount,
-                counts: b.counts,
-                shops: b.shops,
-                createdAt: b.createdAt,
-                updatedAt: b.updatedAt,
-              );
-            }).toList(),
-          ),
+        );
+        return;
+      }
+
+      // A new logo gets its address from the server: read the list again, so
+      // this screen, the receipt and the cache all see the new picture.
+      List<BusinessData>? fresh;
+      if (event.logo != null) {
+        fresh = await _freshBusinessList();
+        if (emit.isDone) return;
+      }
+
+      emit(
+        state.copyWith(
+          submitStatus: BusinessSubmitStatus.success,
+          businessList:
+              fresh ??
+              state.businessList?.map((b) {
+                if (b.id != event.businessId) return b;
+                return BusinessData(
+                  id: b.id,
+                  name: event.name,
+                  address: event.address,
+                  phone: event.phone,
+                  email: event.email,
+                  slug: b.slug,
+                  businessType: b.businessType,
+                  owner: b.owner,
+                  logo: b.logo,
+                  taxEnabled: event.taxEnabled ?? b.taxEnabled,
+                  taxName: event.taxName ?? b.taxName,
+                  taxRate: event.taxRate?.toString() ?? b.taxRate,
+                  taxInclusive: event.taxInclusive ?? b.taxInclusive,
+                  activeSubscription: b.activeSubscription,
+                  isActive: b.isActive,
+                  shopCount: b.shopCount,
+                  counts: b.counts,
+                  shops: b.shops,
+                  createdAt: b.createdAt,
+                  updatedAt: b.updatedAt,
+                );
+              }).toList(),
         ),
       );
     } catch (e) {
       emit(state.copyWith(submitStatus: BusinessSubmitStatus.failure));
+    }
+  }
+
+  /// The business list from the server, saved to the local cache. Null when
+  /// it cannot be read (offline): the caller keeps what it has. Also keeps the
+  /// logo picture on this phone so a receipt printed offline still has it.
+  Future<List<BusinessData>?> _freshBusinessList() async {
+    try {
+      final response = await useCase.getBusinessList();
+      final list = response.getRight().toNullable()?.data;
+      if (list == null || list.isEmpty) return null;
+      await offlineLocalCache.saveBusinessesToCache(list);
+      final saved = await offlineLocalCache.getBusinesses();
+      unawaited(BusinessLogoStore().prefetch(saved.first.logo));
+      return saved;
+    } catch (_) {
+      return null;
     }
   }
 

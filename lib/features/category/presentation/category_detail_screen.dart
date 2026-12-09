@@ -15,6 +15,7 @@ import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_large_title.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:amana_pos/widgets/app_search_field.dart';
 import 'package:amana_pos/widgets/directional_icon.dart';
 import 'package:amana_pos/widgets/pressable.dart';
@@ -164,61 +165,57 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       },
       child: Scaffold(
         backgroundColor: colors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              _NavBar(
-                backLabel: tr.fbCategoriesTitle,
-                isGrid: _isGrid,
-                onToggleLayout: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _isGrid = !_isGrid);
-                },
-                // Catalog writes are owner/manager only.
-                onAdd: canEdit ? () => _addProduct(category) : null,
-                onMenu: canEdit ? (a) => _onMenu(a, category) : null,
-              ),
-              Expanded(
-                child: BlocBuilder<CategoryBloc, CategoryState>(
-                  buildWhen: (prev, curr) =>
-                      prev.productsStatus != curr.productsStatus ||
-                      prev.products != curr.products ||
-                      prev.productsQuery != curr.productsQuery ||
-                      prev.hasMorePages != curr.hasMorePages ||
-                      prev.productSyncMarks != curr.productSyncMarks ||
-                      prev.productsFromCache != curr.productsFromCache,
-                  builder: (context, state) => CustomScrollView(
-                    controller: _scrollCtrl,
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
-                    slivers: [
-                      CupertinoSliverRefreshControl(onRefresh: _refresh),
-                      SliverPadding(
-                        padding: EdgeInsets.fromLTRB(
-                          AppDims.s4,
-                          0,
-                          AppDims.s4,
-                          MediaQuery.viewPaddingOf(context).bottom + 24,
-                        ),
-                        sliver: SliverMainAxisGroup(
-                          slivers: _content(
-                            context,
-                            state,
-                            category,
-                            isRestaurant,
-                            canEdit,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+        body: AppNavBarOverlay(
+          navBar: _NavBar(
+            backLabel: tr.fbCategoriesTitle,
+            isGrid: _isGrid,
+            onToggleLayout: () {
+              HapticFeedback.selectionClick();
+              setState(() => _isGrid = !_isGrid);
+            },
+            // Catalog writes are owner/manager only.
+            onAdd: canEdit ? () => _addProduct(category) : null,
+            onMenu: canEdit ? (a) => _onMenu(a, category) : null,
+          ),
+          child: NavBarScrollInset(
+            child: BlocBuilder<CategoryBloc, CategoryState>(
+              buildWhen: (prev, curr) =>
+                  prev.productsStatus != curr.productsStatus ||
+                  prev.products != curr.products ||
+                  prev.productsQuery != curr.productsQuery ||
+                  prev.hasMorePages != curr.hasMorePages ||
+                  prev.productSyncMarks != curr.productSyncMarks ||
+                  prev.productsFromCache != curr.productsFromCache,
+              builder: (context, state) => CustomScrollView(
+                clipBehavior: Clip.none,
+                controller: _scrollCtrl,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
+                slivers: [
+                  CupertinoSliverRefreshControl(onRefresh: _refresh),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppDims.s4,
+                      0,
+                      AppDims.s4,
+                      MediaQuery.viewPaddingOf(context).bottom + 24,
+                    ),
+                    sliver: SliverMainAxisGroup(
+                      slivers: _content(
+                        context,
+                        state,
+                        category,
+                        isRestaurant,
+                        canEdit,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

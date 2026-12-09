@@ -6,6 +6,7 @@ import 'package:amana_pos/theme/app_spacing.dart';
 import 'package:amana_pos/theme/app_theme_colors.dart';
 import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/widgets/app_sheet.dart';
+import 'package:amana_pos/widgets/business_avatar.dart';
 import 'package:amana_pos/widgets/pressable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -68,7 +69,7 @@ class LocationChip extends StatelessWidget {
         height: 34,
         constraints: const BoxConstraints(maxWidth: 180),
         padding: const EdgeInsetsDirectional.only(
-          start: AppDims.s3,
+          start: 3,
           end: AppDims.s3 - 2,
         ),
         decoration: BoxDecoration(
@@ -78,12 +79,13 @@ class LocationChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              PhosphorIconsRegular.storefront,
-              size: 17,
-              color: colors.textSecondary,
+            // The business's own mark, as a small circle at the chip's start.
+            BusinessAvatar(
+              name: businessName,
+              logoUrl: business?.logo,
+              size: 28,
             ),
-            const SizedBox(width: AppDims.s2 - 1),
+            const SizedBox(width: AppDims.s2),
             Flexible(
               child: Text(
                 branchName,

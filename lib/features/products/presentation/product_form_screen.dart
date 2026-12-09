@@ -27,6 +27,7 @@ import 'package:amana_pos/theme/phosphor_icons.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:amana_pos/widgets/app_confirm_sheet.dart';
 import 'package:amana_pos/widgets/app_form_group.dart';
+import 'package:amana_pos/widgets/app_nav_bar_overlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -482,80 +483,75 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
       listener: _onSubmitState,
       child: Scaffold(
         backgroundColor: colors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              FormNavBar(
-                title: _isEdit ? tr.pfEditProduct : tr.pfNewProduct,
-                onCancel: () => Navigator.of(context).maybePop(),
-                onSave: _valid ? _submit : null,
-                saving: saving,
+        body: AppNavBarOverlay(
+          navBar: FormNavBar(
+            title: _isEdit ? tr.pfEditProduct : tr.pfNewProduct,
+            onCancel: () => Navigator.of(context).maybePop(),
+            onSave: _valid ? _submit : null,
+            saving: saving,
+          ),
+          child: NavBarScrollInset(
+            child: SingleChildScrollView(
+              clipBehavior: Clip.none,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.fromLTRB(
+                AppDims.s4,
+                AppDims.s2,
+                AppDims.s4,
+                AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
               ),
-              Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsets.fromLTRB(
-                    AppDims.s4,
-                    AppDims.s2,
-                    AppDims.s4,
-                    AppDims.s8 + MediaQuery.viewPaddingOf(context).bottom,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FormPhotoTile(
+                    picked: _image,
+                    imageUrl: existing?.detailImageUrl,
+                    productId: existing?.id,
+                    onTap: () => ImageUploadBox.showPicker(
+                      context,
+                      (image) => setState(() => _image = image),
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      FormPhotoTile(
-                        picked: _image,
-                        imageUrl: existing?.detailImageUrl,
-                        productId: existing?.id,
-                        onTap: () => ImageUploadBox.showPicker(
-                          context,
-                          (image) => setState(() => _image = image),
-                        ),
-                      ),
-                      const SizedBox(height: AppDims.s4),
-                      _identityGroup(currency),
-                      if (showStockGroup) ...[
-                        const SizedBox(height: AppDims.s4),
-                        _stockGroup(),
-                      ],
-                      const SizedBox(height: AppDims.s4),
-                      _detailsGroup(currency, showAlerts),
-                      if (_isEdit) ...[
-                        const SizedBox(height: AppDims.s6),
-                        AppFormGroup(
-                          children: [
-                            AppFormRow(
-                              onTap: saving ? null : _delete,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    PhosphorIconsRegular.trash,
-                                    size: 20,
-                                    color: colors.danger,
-                                  ),
-                                  const SizedBox(width: AppDims.s2),
-                                  Text(
-                                    tr.pfDeleteProduct,
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w500,
-                                      color: colors.danger,
-                                    ),
-                                  ),
-                                ],
+                  const SizedBox(height: AppDims.s4),
+                  _identityGroup(currency),
+                  if (showStockGroup) ...[
+                    const SizedBox(height: AppDims.s4),
+                    _stockGroup(),
+                  ],
+                  const SizedBox(height: AppDims.s4),
+                  _detailsGroup(currency, showAlerts),
+                  if (_isEdit) ...[
+                    const SizedBox(height: AppDims.s6),
+                    AppFormGroup(
+                      children: [
+                        AppFormRow(
+                          onTap: saving ? null : _delete,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                PhosphorIconsRegular.trash,
+                                size: 20,
+                                color: colors.danger,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: AppDims.s2),
+                              Text(
+                                tr.pfDeleteProduct,
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w500,
+                                  color: colors.danger,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
-                    ],
-                  ),
-                ),
+                    ),
+                  ],
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
