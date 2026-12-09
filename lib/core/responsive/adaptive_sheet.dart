@@ -40,7 +40,6 @@ class _SheetCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: ds.color.globalBackgroundElevated,
               borderRadius: BorderRadius.circular(ds.radius.xl2),
-              boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(ds.radius.xl2),

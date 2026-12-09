@@ -65,11 +65,14 @@ class DsNotification extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!_isDock) {
-      return _buildNotification(context, message: message!, onTap: onTap, onExpand: onExpand);
-    }
-
-    return _buildDock(context);
+    // Banners are shown from the root overlay, outside any Material; without
+    // one their text gets Flutter's yellow "no style" underline.
+    return Material(
+      type: MaterialType.transparency,
+      child: _isDock
+          ? _buildDock(context)
+          : _buildNotification(context, message: message!, onTap: onTap, onExpand: onExpand),
+    );
   }
 
   Widget _buildNotification(

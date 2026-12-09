@@ -126,26 +126,29 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
             onPressed: _name.text.trim().isEmpty ? null : _create,
           ),
         ],
-        child: DsFormGroup(
-          children: [
-            DsFormRow(
-              label: tr.cuName,
-              child: DsRowTextField(
-                controller: _name,
-                hint: tr.cuName,
-                textCapitalization: TextCapitalization.words,
-                onChanged: (_) => setState(() {}),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+          child: DsFormGroup(
+            children: [
+              DsFormRow(
+                label: tr.cuName,
+                child: DsRowTextField(
+                  controller: _name,
+                  hint: tr.cuName,
+                  textCapitalization: TextCapitalization.words,
+                  onChanged: (_) => setState(() {}),
+                ),
               ),
-            ),
-            DsFormRow(
-              label: tr.cuPhone,
-              child: DsRowTextField(
-                controller: _phone,
-                hint: tr.cuPhone,
-                keyboardType: TextInputType.phone,
+              DsFormRow(
+                label: tr.cuPhone,
+                child: DsRowTextField(
+                  controller: _phone,
+                  hint: tr.cuPhone,
+                  keyboardType: TextInputType.phone,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }
@@ -156,74 +159,66 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
         label: tr.cancel,
         onPressed: () => Navigator.of(context).pop(),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DsFormGroup(
-            children: [
-              DsFormRow(
-                label: tr.dtSearch,
-                child: DsRowTextField(
-                  controller: _query,
-                  hint: tr.dtSearch,
-                  onChanged: (_) => unawaited(_load()),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.sm,
+          children: [
+            DsSearchField(
+              controller: _query,
+              placeholder: tr.dtSearch,
+              onChanged: (_) => unawaited(_load()),
+            ),
+            DsButton.secondary(
+              icon: PhosphorIconsRegular.plus,
+              label: tr.dtNewCustomer,
+              isElevated: false,
+              onPressed: () => setState(() => _creating = true),
+            ),
+            if (_loaded && _rows.isEmpty)
+              Padding(
+                padding: EdgeInsetsDirectional.all(ds.space.xl),
+                child: DsText.body(
+                  tr.dtNoCustomers,
+                  align: TextAlign.center,
+                  color: ds.color.globalForegroundSecondary,
                 ),
               ),
-            ],
-          ),
-          DsGap.v(ds.space.sm),
-          DsPressable(
-            onPressed: () => setState(() => _creating = true),
-            child: Padding(
-              padding: EdgeInsetsDirectional.symmetric(vertical: ds.space.md),
-              child: DsText.title3(
-                tr.dtNewCustomer,
-                color: ds.brand.brandForegroundPrimary,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 360),
+              child: SingleChildScrollView(
+                child: DsList(
+                  hasDivider: true,
+                  children: [
+                    for (final c in _rows)
+                      DsListItem(
+                        onTap: () => Navigator.of(context).pop(c),
+                        trailing: c.owes > BigInt.zero
+                            ? Directionality(
+                                textDirection: TextDirection.ltr,
+                                child: DsText.callout(
+                                  shiftMoney(c.owes),
+                                  color:
+                                      ds.color.systemNegativeForegroundPrimary,
+                                ),
+                              )
+                            : null,
+                        child: c.phone.isNotEmpty
+                            ? DsListText.twoLine(
+                                c.name,
+                                twoLineType: DsListTextTwoLineType.labelText,
+                                subtitle: c.phone,
+                              )
+                            : DsListText.oneLine(c.name),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          if (_loaded && _rows.isEmpty)
-            Padding(
-              padding: EdgeInsetsDirectional.all(ds.space.xl),
-              child: DsText.body(
-                tr.dtNoCustomers,
-                align: TextAlign.center,
-                color: ds.color.globalForegroundSecondary,
-              ),
-            ),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 360),
-            child: SingleChildScrollView(
-              child: DsList(
-                hasBackground: true,
-                hasDivider: true,
-                children: [
-                  for (final c in _rows)
-                    DsListItem(
-                      onTap: () => Navigator.of(context).pop(c),
-                      trailing: c.owes > BigInt.zero
-                          ? Directionality(
-                              textDirection: TextDirection.ltr,
-                              child: DsText.callout(
-                                shiftMoney(c.owes),
-                                color: ds.color.systemNegativeForegroundPrimary,
-                              ),
-                            )
-                          : null,
-                      child: c.phone.isNotEmpty
-                          ? DsListText.twoLine(
-                              c.name,
-                              twoLineType: DsListTextTwoLineType.labelText,
-                              subtitle: c.phone,
-                            )
-                          : DsListText.oneLine(c.name),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

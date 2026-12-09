@@ -187,6 +187,8 @@ class PendingSyncBloc extends Bloc<PendingSyncEvent, PendingSyncState> {
       if ((await CatalogSupport.goneDependencies(d, e)).isNotEmpty) continue;
       await outbox.retryRejected(e.mutationId);
     }
+    // And the waiting ones stop waiting.
+    if (scope != null) await outbox.retryPendingNow(scope);
     // Send them now instead of waiting for the next trigger.
     _kickSync();
     return null;

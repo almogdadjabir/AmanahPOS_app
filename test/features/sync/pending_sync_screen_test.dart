@@ -19,7 +19,7 @@ import 'package:mocktail/mocktail.dart';
 class _MockBloc extends MockBloc<PendingSyncEvent, PendingSyncState>
     implements PendingSyncBloc {}
 
-/// Review M2: the pending screen shows refusals / failures, has a retry-all
+/// Review M2: the pending screen shows refusals / failures, has a sync-all
 /// button, an empty state, and formats sale totals as money.
 void main() {
   setUpAll(() => registerFallbackValue(const OnPendingSyncLoad()));
@@ -88,7 +88,7 @@ void main() {
     expect(find.text('Everything is synced'), findsOneWidget);
   });
 
-  testWidgets('retry-all is shown for own rejected rows and dispatches '
+  testWidgets('sync-all is shown for own rejected rows and dispatches '
       'OnPendingSyncRetryAll; totals are formatted as money', (t) async {
     final bloc = _MockBloc();
     whenListen(
@@ -105,25 +105,39 @@ void main() {
     await pump(t, wrap(bloc));
     expect(find.textContaining('26,400 SDG'), findsOneWidget);
     expect(find.textContaining('26400.00'), findsNothing);
-    await t.tap(find.text('Retry all rejected'));
+    await t.tap(find.text('Sync all'));
     verify(() => bloc.add(const OnPendingSyncRetryAll())).called(1);
   });
 
-  testWidgets('no retry-all without own rejected rows', (t) async {
+  testWidgets('a refused waiting row explains itself in the app language', (
+    t,
+  ) async {
     final bloc = _MockBloc();
     whenListen(
       bloc,
       const Stream<PendingSyncState>.empty(),
       initialState: PendingSyncState(
         status: PendingSyncStatus.loaded,
-        rows: [
-          row(id: 'a'),
-          row(id: 'f', status: OutboxStatus.rejected, otherScope: true),
-        ],
+        rows: [row(id: 'a')],
+      ),
+    );
+    await pump(t, wrap(bloc, locale: const Locale('ar')));
+    // Waiting rows can be synced too, not only rejected ones.
+    expect(find.text('مزامنة الكل'), findsOneWidget);
+  });
+
+  testWidgets('sync-all needs a row of this account', (t) async {
+    final bloc = _MockBloc();
+    whenListen(
+      bloc,
+      const Stream<PendingSyncState>.empty(),
+      initialState: PendingSyncState(
+        status: PendingSyncStatus.loaded,
+        rows: [row(id: 'f', status: OutboxStatus.rejected, otherScope: true)],
       ),
     );
     await pump(t, wrap(bloc));
-    expect(find.text('Retry all rejected'), findsNothing);
+    expect(find.text('Sync all'), findsNothing);
   });
 
   testWidgets('a refused discard is shown in a snackbar (en + ar)', (t) async {

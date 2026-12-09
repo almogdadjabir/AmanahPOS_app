@@ -242,7 +242,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          padding: EdgeInsets.only(top: DsPage.contentTop(context)),
           sliver: CupertinoSliverRefreshControl(onRefresh: _refresh),
         ),
         SliverPadding(

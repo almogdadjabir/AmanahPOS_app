@@ -264,19 +264,35 @@ class OutboxStore {
   /// Returns an inflight row to `pending` due at [at], bumping attempts.
   /// Runs on [executor] when given (e.g. inside the results transaction).
   /// With [leaseUntil] only a row still held under that lease is touched.
+  /// [code]/[message] say why the server refused the attempt, so a row that
+  /// stays pending can explain itself; without them the old reason is cleared.
   Future<int> scheduleRetry(
     String mutationId,
     DateTime at, {
     DatabaseExecutor? executor,
     DateTime? leaseUntil,
+    String? code,
+    String? message,
   }) async {
     final e = executor ?? await _db.database;
     final (where, args) = _owned(mutationId, leaseUntil);
     return e.rawUpdate(
       "UPDATE $_t SET status = 'pending', attempts = attempts + 1, "
-      'next_attempt_at = ?, lease_until = NULL '
+      'next_attempt_at = ?, lease_until = NULL, '
+      'error_code = ?, error_message = ? '
       "WHERE $where AND status = 'inflight'",
-      [_iso(at), ...args],
+      [_iso(at), code, message, ...args],
+    );
+  }
+
+  /// Makes every waiting row of [scope] due now ("Sync all"): a person
+  /// asking does not wait out the backoff. Attempts are kept.
+  Future<int> retryPendingNow(String scope) async {
+    final e = await _db.database;
+    return e.rawUpdate(
+      "UPDATE $_t SET next_attempt_at = NULL "
+      "WHERE status = 'pending' AND scope = ?",
+      [scope],
     );
   }
 

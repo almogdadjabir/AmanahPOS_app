@@ -25,7 +25,7 @@ class CategoryChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final foreground = selected
-        ? ds.brand.brandForegroundSecondary
+        ? ds.color.globalForegroundOnAccent
         : ds.color.globalForegroundPrimary;
 
     return RepaintBoundary(

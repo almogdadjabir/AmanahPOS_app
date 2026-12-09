@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:amana_pos/core/sync/wire_device_id.dart';
 import 'package:amana_pos/core/sync/outbox/outbox_entry.dart';
 import 'package:amana_pos/core/sync/transport/http_sync_transport.dart';
 import 'package:amana_pos/core/sync/transport/image_upload_transport.dart';
@@ -151,7 +152,7 @@ void main() {
       expect(o.receiveTimeout, const Duration(seconds: 15));
       expect(o.headers['Content-Encoding'], isNull);
       final body = jsonDecode(utf8.decode(adapter.last!.body)) as Map;
-      expect(body['device_id'], 'dev1');
+      expect(body['device_id'], wireDeviceId('dev1'));
       expect(body['app_version'], '1.2.3');
       expect(body['client_time'], isA<String>());
       final m = (body['mutations'] as List).single as Map;
@@ -188,7 +189,7 @@ void main() {
           jsonDecode(utf8.decode(gzip.decode(raw))) as Map<String, dynamic>;
       final m = (decoded['mutations'] as List).single as Map;
       expect((m['payload'] as Map)['name'], arabic);
-      expect(decoded['device_id'], 'dev1');
+      expect(decoded['device_id'], wireDeviceId('dev1'));
     });
   });
 
@@ -536,7 +537,10 @@ void main() {
     test('X-Device-ID attached when reader returns id', () async {
       adapter.handler = (_) async => _json(200, pingOk);
       await make(device: () async => 'dev-uuid').ping();
-      expect(adapter.last!.options.headers['X-Device-ID'], 'dev-uuid');
+      expect(
+        adapter.last!.options.headers['X-Device-ID'],
+        wireDeviceId('dev-uuid'),
+      );
     });
 
     test('X-Device-ID omitted when null or no reader', () async {

@@ -82,7 +82,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
             padding: EdgeInsets.fromLTRB(
               ds.space.md,
-              MediaQuery.paddingOf(context).top + ds.space.xs,
+              DsPage.contentTop(context) + ds.space.xs,
               ds.space.md,
               ds.space.xl + MediaQuery.viewPaddingOf(context).bottom,
             ),

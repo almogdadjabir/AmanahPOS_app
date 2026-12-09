@@ -1,3 +1,4 @@
+import 'package:amana_pos/core/sync/wire_device_id.dart';
 import '../outbox/outbox_entry.dart';
 
 /// Wire contract DTOs for the sync endpoints (see docs/BE_GAPS.md sections
@@ -525,7 +526,7 @@ Map<String, dynamic> buildPushRequestJson({
   required DateTime clientTime,
   required List<OutboxEntry> mutations,
 }) => {
-  'device_id': deviceId,
+  'device_id': wireDeviceId(deviceId),
   'app_version': appVersion,
   'client_time': clientTime.toUtc().toIso8601String(),
   'mutations': mutations
@@ -538,7 +539,12 @@ Map<String, dynamic> buildPushRequestJson({
           'entity_id': e.entityId,
           'base_version': e.baseVersion,
           'occurred_at': e.occurredAt.toUtc().toIso8601String(),
-          'payload': e.payload,
+          // Rows queued with the stored id are rewritten as they leave.
+          'payload': {
+            ...e.payload,
+            if (e.payload['device_id'] case final String id)
+              'device_id': wireDeviceId(id),
+          },
         },
       )
       .toList(),

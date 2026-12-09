@@ -4441,7 +4441,12 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا توجد جلسة نشطة. سجّل الخروج ثم سجّل الدخول مرة أخرى لمتابعة الإعداد.';
 
   @override
-  String get syOxRetryAll => 'إعادة محاولة كل المرفوض';
+  String get syOxSyncAll => 'مزامنة الكل';
+
+  @override
+  String syOxServerRefused(String code) {
+    return 'لم يقبل الخادم هذه العملية بعد. هي محفوظة على هذا الهاتف وستُرسل مرة أخرى. (خطأ $code)';
+  }
 
   @override
   String get syOxDiscardSending =>

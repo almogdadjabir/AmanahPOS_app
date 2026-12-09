@@ -5,6 +5,7 @@ import 'package:amana_pos/barcode_scanner/presentation/bloc/barcode_scanner_bloc
 import 'package:amana_pos/barcode_scanner/presentation/widgets/camera_scanner_view.dart';
 import 'package:amana_pos/barcode_scanner/presentation/widgets/permission_view.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -17,15 +18,16 @@ class BarcodeScannerScreen extends StatefulWidget {
 }
 
 class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with WidgetsBindingObserver {
   late final MobileScannerController _controller;
-  late final AnimationController _animationController;
-  late final Animation<double> _scanLineAnimation;
 
   String? _lastCode;
   DateTime? _lastScanAt;
 
   static const Duration _scanThrottle = Duration(milliseconds: 900);
+
+  /// Long enough to see what was read, short enough not to feel like a wait.
+  static const Duration _confirm = Duration(milliseconds: 250);
 
   @override
   void initState() {
@@ -50,22 +52,12 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       ],
     );
 
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    )..repeat(reverse: true);
-
-    _scanLineAnimation = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _animationController, curve: DsMotion.sheet),
-    );
-
     context.read<BarcodeScannerBloc>().add(const BarcodeScannerStarted());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _animationController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -73,10 +65,13 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final bloc = context.read<BarcodeScannerBloc>();
+    // The system permission prompt also makes the app inactive, and there is
+    // no camera to stop or start while it is up.
+    final hasCamera = bloc.state.hasCameraPermission;
 
     if (state == AppLifecycleState.resumed) {
       bloc.add(const BarcodeScannerPermissionRefreshed());
-      unawaited(_controller.start());
+      if (hasCamera) unawaited(_camera(_controller.start));
       return;
     }
 
@@ -84,8 +79,15 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached) {
       bloc.add(const BarcodeScannerPaused());
-      unawaited(_controller.stop());
+      if (hasCamera) unawaited(_camera(_controller.stop));
     }
+  }
+
+  /// A camera that is still starting refuses a second start; that is fine.
+  Future<void> _camera(Future<void> Function() action) async {
+    try {
+      await action();
+    } on MobileScannerException catch (_) {}
   }
 
   bool _shouldAcceptCode(String code) {
@@ -104,9 +106,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
 
   void _onDetect(BarcodeCapture capture) {
     final code = capture.barcodes
-        .map((barcode) => barcode.rawValue)
+        .map((barcode) => barcode.rawValue?.trim())
         .whereType<String>()
-        .map((value) => value.trim())
         .where((value) => value.isNotEmpty)
         .firstOrNull;
 
@@ -116,77 +117,102 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
     context.read<BarcodeScannerBloc>().add(BarcodeScannerCodeDetected(code));
   }
 
+  Future<void> _finish(String code) async {
+    unawaited(HapticFeedback.mediumImpact());
+    await Future<void>.delayed(_confirm);
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    Navigator.of(context).pop(code);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<BarcodeScannerBloc, BarcodeScannerState>(
-      listenWhen: (previous, current) {
-        return previous.scannedCode != current.scannedCode &&
-            current.scannedCode != null;
-      },
-      listener: (context, state) {
-        Navigator.of(context).pop(state.scannedCode);
-      },
-      builder: (context, state) {
-        return DsPage.pushed(
-          title: context.tr.invHeroScan,
-          trailing: DsButton.ghost(
-            icon: PhosphorIconsRegular.lightning,
-            semanticLabel: context.tr.scanTorch,
-            onPressed: () => _controller.toggleTorch(),
+    final ds = context.ds;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: DsScreen(
+        child: ColoredBox(
+          color: scannerBackground,
+          child: BlocConsumer<BarcodeScannerBloc, BarcodeScannerState>(
+            listenWhen: (previous, current) =>
+                previous.scannedCode != current.scannedCode &&
+                current.scannedCode != null,
+            listener: (context, state) => _finish(state.scannedCode!),
+            builder: (context, state) {
+              final hasCamera = state.hasCameraPermission;
+
+              return Stack(
+                children: [
+                  Positioned.fill(child: _body(state)),
+                  PositionedDirectional(
+                    top: MediaQuery.paddingOf(context).top + ds.space.sm,
+                    start: ds.space.md,
+                    end: ds.space.md,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _RoundControl(
+                          icon: PhosphorIconsRegular.x,
+                          label: context.tr.close,
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        ),
+                        if (hasCamera)
+                          ValueListenableBuilder<MobileScannerState>(
+                            valueListenable: _controller,
+                            builder: (context, camera, _) => _RoundControl(
+                              icon: PhosphorIconsRegular.lightning,
+                              label: context.tr.scanTorch,
+                              selected: camera.torchState == TorchState.on,
+                              onPressed: () =>
+                                  unawaited(_camera(_controller.toggleTorch)),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
-          child: _buildBody(state),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  Widget _buildBody(BarcodeScannerState state) {
+  Widget _body(BarcodeScannerState state) {
+    final tr = context.tr;
+    final bloc = context.read<BarcodeScannerBloc>();
+    void openSettings() =>
+        bloc.add(const BarcodeScannerOpenSettingsRequested());
+
     switch (state.status) {
       case BarcodeScannerStatus.initial:
       case BarcodeScannerStatus.checkingPermission:
-        return const _LoadingView();
+        // Plain black behind the system's own permission prompt.
+        return const SizedBox.expand();
 
       case BarcodeScannerStatus.permissionDenied:
         return PermissionView(
-          title: context.tr.scanPermissionNeededTitle,
-          message: state.errorMessage ?? context.tr.scanPermissionNeededMessage,
-          buttonText: context.tr.scanAllowCamera,
-          secondaryButtonText: context.tr.close,
-          onPressed: () {
-            context.read<BarcodeScannerBloc>().add(
-              const BarcodeScannerPermissionRequested(),
-            );
-          },
-          onSecondaryPressed: () => Navigator.of(context).pop(),
+          title: tr.scanPermissionNeededTitle,
+          message: tr.scanPermissionNeededMessage,
+          buttonText: tr.scanAllowCamera,
+          onPressed: () => bloc.add(const BarcodeScannerPermissionRequested()),
         );
 
       case BarcodeScannerStatus.permissionPermanentlyDenied:
         return PermissionView(
-          title: context.tr.scanPermissionDisabledTitle,
-          message:
-              state.errorMessage ?? context.tr.scanPermissionDisabledMessage,
-          buttonText: context.tr.prnOpenSettings,
-          secondaryButtonText: context.tr.close,
-          onPressed: () {
-            context.read<BarcodeScannerBloc>().add(
-              const BarcodeScannerOpenSettingsRequested(),
-            );
-          },
-          onSecondaryPressed: () => Navigator.of(context).pop(),
+          title: tr.scanPermissionDisabledTitle,
+          message: tr.scanPermissionDisabledMessage,
+          buttonText: tr.prnOpenSettings,
+          onPressed: openSettings,
         );
 
       case BarcodeScannerStatus.permissionRestricted:
         return PermissionView(
-          title: context.tr.scanRestrictedTitle,
-          message: state.errorMessage ?? context.tr.scanRestrictedMessage,
-          buttonText: context.tr.prnOpenSettings,
-          secondaryButtonText: context.tr.close,
-          onPressed: () {
-            context.read<BarcodeScannerBloc>().add(
-              const BarcodeScannerOpenSettingsRequested(),
-            );
-          },
-          onSecondaryPressed: () => Navigator.of(context).pop(),
+          title: tr.scanRestrictedTitle,
+          message: tr.scanRestrictedMessage,
+          buttonText: tr.prnOpenSettings,
+          onPressed: openSettings,
         );
 
       case BarcodeScannerStatus.permissionGranted:
@@ -195,26 +221,54 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       case BarcodeScannerStatus.failure:
         return CameraScannerView(
           controller: _controller,
-          scanLineAnimation: _scanLineAnimation,
           onDetect: _onDetect,
+          detected: state.status == BarcodeScannerStatus.detected,
         );
     }
   }
 }
 
-class _LoadingView extends StatelessWidget {
-  const _LoadingView();
+class _RoundControl extends StatelessWidget {
+  const _RoundControl({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.selected = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool selected;
+
+  static const double _size = 44;
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: DsSpinner());
-  }
-}
+    final ds = context.ds;
 
-extension _FirstOrNullExtension<T> on Iterable<T> {
-  T? get firstOrNull {
-    final iterator = this.iterator;
-    if (iterator.moveNext()) return iterator.current;
-    return null;
+    return Semantics(
+      button: true,
+      toggled: selected ? true : null,
+      label: label,
+      child: DsPressable(
+        onPressed: onPressed,
+        pressesOnPointerDown: true,
+        child: ScannerMaterial(
+          radius: ds.radius.full,
+          selected: selected,
+          child: SizedBox.square(
+            dimension: ds.space(_size),
+            child: Center(
+              child: DsIcon(
+                icon,
+                size: 20,
+                color: selected ? scannerBackground : scannerForeground,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

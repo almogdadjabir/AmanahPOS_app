@@ -147,23 +147,17 @@ class _DiscountSheetState extends State<DiscountSheet> {
               ),
               segments: [DsSegment(tr.dcPercent), DsSegment(tr.dcAmount)],
             ),
-            DsFormGroup(
-              children: [
-                DsFormRow(
-                  label: _kind == DiscountKind.percent
-                      ? tr.dcPercentOff
-                      : tr.dcAmountOff,
-                  child: DsRowTextField(
-                    controller: _value,
-                    hint: _kind == DiscountKind.percent ? '10' : '0.00',
-                    isNumeric: true,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                ),
-              ],
+            DsTextInput(
+              label: _kind == DiscountKind.percent
+                  ? tr.dcPercentOff
+                  : tr.dcAmountOff,
+              controller: _value,
+              placeholder: _kind == DiscountKind.percent ? '10' : '0.00',
+              isClearable: false,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (_) => setState(() {}),
             ),
             if (_kind == DiscountKind.percent)
               DiscountPresetChips(

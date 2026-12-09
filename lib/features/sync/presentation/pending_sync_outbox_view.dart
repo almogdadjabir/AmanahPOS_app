@@ -40,24 +40,25 @@ class PendingSyncOutboxView extends StatelessWidget {
       for (final r in rows)
         if (r.otherScope) r.entry.scope,
     };
-    final ownRejected = rows.any(
-      (r) => !r.otherScope && r.entry.status == OutboxStatus.rejected,
+    final canSyncAll = rows.any(
+      (r) =>
+          !r.otherScope &&
+          (r.entry.status == OutboxStatus.rejected ||
+              r.entry.status == OutboxStatus.pending),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: ds.space.sm,
       children: [
         const SyncBadge(),
-        if (ownRejected)
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: DsButton.ghost(
-              key: const ValueKey('pending-sync-retry-all'),
-              label: tr.syOxRetryAll,
-              isLoading: busy,
-              onPressed: () => context.read<PendingSyncBloc>().add(
-                const OnPendingSyncRetryAll(),
-              ),
+        if (canSyncAll)
+          DsButton.primary(
+            key: const ValueKey('pending-sync-retry-all'),
+            label: tr.syOxSyncAll,
+            icon: PhosphorIconsRegular.arrowsClockwise,
+            isLoading: busy,
+            onPressed: () => context.read<PendingSyncBloc>().add(
+              const OnPendingSyncRetryAll(),
             ),
           ),
         for (final r in rows) _OutboxRow(row: r, editor: editor, busy: busy),
@@ -308,6 +309,13 @@ class _OutboxRow extends StatelessWidget {
         ),
         if (row.otherScope)
           DsText.footnote(tr.syOxOtherAccount, color: warning),
+        // Still retrying, but the server has refused it at least once. The
+        // number is for support; the words are ours, in the app's language.
+        if (!rejected && (e.errorCode?.startsWith('http_') ?? false))
+          DsText.footnote(
+            tr.syOxServerRefused(e.errorCode!.substring(5)),
+            color: warning,
+          ),
         if (rejected)
           // The server's localised sentence only: the code is for support,
           // not for the person reading the screen.

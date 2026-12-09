@@ -4,6 +4,7 @@ import 'package:amana_pos/features/category/data/models/responses/category_respo
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/widgets/category_chip.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -23,7 +24,38 @@ class CategoryBar extends StatefulWidget {
 class _CategoryBarState extends State<CategoryBar> {
   bool _expanded = false;
 
+  static const Duration _reveal = Duration(milliseconds: 350);
+
+  final _scroll = ScrollController();
+  final _chipKeys = <String?, GlobalKey>{};
+  (String?, bool)? _revealed;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Brings the selected chip to the middle of the row. It drives this row
+  /// only: `Scrollable.ensureVisible` would also move the keypad/items pager.
+  /// A finger on the row takes over mid-animation.
+  void _revealSelected(String? id) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = _chipKeys[id]?.currentContext?.findRenderObject();
+      if (!mounted || box == null || !_scroll.hasClients) return;
+      _scroll.position.ensureVisible(
+        box,
+        alignment: 0.5,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : _reveal,
+        curve: DsMotion.sheet,
+      );
+    });
+  }
+
   void _select(String? id) {
+    HapticFeedback.selectionClick();
     context.read<PosBloc>().add(PosCategoryChanged(id));
     if (_expanded) setState(() => _expanded = false);
   }
@@ -54,6 +86,11 @@ class _CategoryBarState extends State<CategoryBar> {
     );
 
     if (categories.isEmpty) return const SizedBox.shrink();
+
+    if (_revealed != (selectedId, _expanded)) {
+      _revealed = (selectedId, _expanded);
+      if (!_expanded) _revealSelected(selectedId);
+    }
 
     final ds = context.ds;
     final entries = _entries(categories);
@@ -109,7 +146,10 @@ class _CategoryBarState extends State<CategoryBar> {
               child: Row(
                 children: [
                   Expanded(
-                    child: ListView.separated(
+                    // Not a lazy list: every chip has to exist to be
+                    // scrolled to.
+                    child: SingleChildScrollView(
+                      controller: _scroll,
                       scrollDirection: Axis.horizontal,
                       physics: const BouncingScrollPhysics(),
                       keyboardDismissBehavior:
@@ -120,11 +160,15 @@ class _CategoryBarState extends State<CategoryBar> {
                         ds.space.xs,
                         ds.space.sm,
                       ),
-                      itemCount: entries.length,
-                      separatorBuilder: (_, _) => DsGap.h(ds.space.xs),
-                      itemBuilder: (_, i) => Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: chip(entries[i], wrap: false),
+                      child: Row(
+                        spacing: ds.space.xs,
+                        children: [
+                          for (final e in entries)
+                            KeyedSubtree(
+                              key: _chipKeys.putIfAbsent(e.id, GlobalKey.new),
+                              child: chip(e, wrap: false),
+                            ),
+                        ],
                       ),
                     ),
                   ),

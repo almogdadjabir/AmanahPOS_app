@@ -41,8 +41,10 @@ class DsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
 
+    // A list in a sheet is flat: see [DsSheetScope].
+    final flat = DsSheetScope.of(context);
     final body = _DsListScope(
-      isTransparent: isTransparent,
+      isTransparent: isTransparent || flat,
       child: DsListBody(spacing: spacing, hasDivider: hasDivider, children: children),
     );
 
@@ -51,7 +53,7 @@ class DsList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (header != null) ...[header!, if (children.isNotEmpty) DsGap.v(ds.space(spacing))],
-        if (hasBackground)
+        if (hasBackground && !flat)
           Container(
             decoration: _listBackground(ds, hasShadow: hasShadow),
             foregroundDecoration: _listStroke(ds),
@@ -86,17 +88,22 @@ class DsSliverList extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
 
+    final flat = DsSheetScope.of(context);
     final list = _DsListScope(
-      isTransparent: isTransparent,
+      isTransparent: isTransparent || flat,
       child: SliverList.separated(
         itemCount: itemCount,
         itemBuilder: itemBuilder,
-        separatorBuilder: (_, _) =>
-            _listSeparator(ds, hasDivider: hasDivider, spacing: spacing, isInset: !isTransparent),
+        separatorBuilder: (_, _) => _listSeparator(
+          ds,
+          hasDivider: hasDivider,
+          spacing: spacing,
+          isInset: !isTransparent && !flat,
+        ),
       ),
     );
 
-    if (!hasBackground) return list;
+    if (!hasBackground || flat) return list;
 
     return DecoratedSliver(
       decoration: _listBackground(ds),
@@ -356,7 +363,11 @@ class DsListItem extends StatelessWidget {
             ),
             padding: EdgeInsets.symmetric(horizontal: isTransparent ? 0 : ds.space.md),
             decoration: BoxDecoration(
-              color: isTransparent && !_selected ? null : palette.background,
+              // A flat sheet row marks selection with its colours and
+              // control only: a fill with no padding crowds the text.
+              color: isTransparent && (!_selected || DsSheetScope.of(context))
+                  ? null
+                  : palette.background,
               borderRadius: BorderRadius.circular(ds.radius.xl3),
             ),
             child: Row(
@@ -1348,7 +1359,11 @@ class _CheckBox extends StatelessWidget {
           borderRadius: BorderRadius.circular(context.ds.radius.full),
         ),
         child: selected
-            ? DsPlainIcon(PhosphorIconsFill.checkFat, size: 18, color: ds.color.globalForegroundOnAccent)
+            ? DsPlainIcon(
+                PhosphorIconsFill.checkFat,
+                size: 18,
+                color: ds.color.globalForegroundOnAccent,
+              )
             : null,
       ),
     );

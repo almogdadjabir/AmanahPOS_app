@@ -98,24 +98,36 @@ class _DsSwipeActionsState extends State<DsSwipeActions> with SingleTickerProvid
           child: Stack(
             children: [
               Positioned.fill(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: SizedBox(
-                    width: full,
-                    child: Row(
-                      children: [
-                        for (final action in widget.actions)
-                          SizedBox(
-                            width: ds.space(_actionWidth),
-                            child: _ActionButton(
-                              action: action,
-                              onPressed: () {
-                                _settle(false);
-                                action.onPressed();
-                              },
+                // Painted only once the row moves: at rest the actions would
+                // bleed a hairline of colour around the row's edges.
+                child: AnimatedBuilder(
+                  animation: _controller,
+                  builder: (_, child) => Visibility(
+                    visible: _controller.value > 0,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: child!,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: SizedBox(
+                      width: full,
+                      child: Row(
+                        children: [
+                          for (final action in widget.actions)
+                            SizedBox(
+                              width: ds.space(_actionWidth),
+                              child: _ActionButton(
+                                action: action,
+                                onPressed: () {
+                                  _settle(false);
+                                  action.onPressed();
+                                },
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

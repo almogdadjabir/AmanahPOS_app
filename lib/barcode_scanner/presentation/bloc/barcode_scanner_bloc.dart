@@ -33,7 +33,12 @@ class BarcodeScannerBloc
       ),
     );
 
-    final permission = await permissionService.checkCameraPermission();
+    var permission = await permissionService.checkCameraPermission();
+    // Opening the scanner is the request in context: ask straight away rather
+    // than showing a screen whose only job is to ask.
+    if (permission == BarcodeCameraPermissionStatus.denied) {
+      permission = await permissionService.requestCameraPermission();
+    }
     _emitPermissionState(permission, emit);
   }
 

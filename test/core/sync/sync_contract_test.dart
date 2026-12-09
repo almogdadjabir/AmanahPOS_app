@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:amana_pos/core/sync/wire_device_id.dart';
 import 'package:amana_pos/core/sync/contract/sync_contract.dart';
 import 'package:amana_pos/core/sync/outbox/outbox_entry.dart';
 import 'package:amana_pos/core/sync/transport/sync_transport.dart';
@@ -152,7 +153,7 @@ void main() {
       clientTime: DateTime.utc(2026, 11, 16, 10),
       mutations: [e],
     );
-    expect(j['device_id'], 'dev');
+    expect(j['device_id'], wireDeviceId('dev'));
     expect(j['app_version'], '1.4.0');
     expect(j['client_time'], '2026-11-16T10:00:00.000Z');
     final m = (j['mutations'] as List).single as Map;

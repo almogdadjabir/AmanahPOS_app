@@ -7,6 +7,7 @@ import '../theme/ds_effects.dart';
 import 'ds_divider.dart';
 import 'ds_icon.dart';
 import 'ds_pressable.dart';
+import 'ds_scope.dart';
 import 'ds_switch.dart';
 import 'ds_text.dart';
 
@@ -23,41 +24,46 @@ class DsFormGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final radius = BorderRadius.circular(ds.radius.xl);
+    // A group in a sheet is flat and adds no inset of its own: the sheet
+    // pads its content once. See [DsSheetScope].
+    final flat = DsSheetScope.of(context);
+    final inset = flat ? 0.0 : ds.space.md;
+    final rows = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          children[i],
+          if (i < children.length - 1)
+            Padding(
+              padding: EdgeInsetsDirectional.only(start: inset),
+              child: const DsDivider(),
+            ),
+        ],
+      ],
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (header != null)
           Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(ds.space.md, 0, ds.space.md, ds.space.xs),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, 0, inset, ds.space.xs),
             child: DsText.footnote(header!, color: ds.color.globalForegroundSecondary),
           ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: ds.color.globalBackgroundElevated,
-            borderRadius: radius,
-            boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
-          ),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  children[i],
-                  if (i < children.length - 1)
-                    Padding(
-                      padding: EdgeInsetsDirectional.only(start: ds.space.md),
-                      child: const DsDivider(),
-                    ),
-                ],
-              ],
+        if (flat)
+          rows
+        else
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: ds.color.globalBackgroundElevated,
+              borderRadius: radius,
+              boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
             ),
+            child: ClipRRect(borderRadius: radius, child: rows),
           ),
-        ),
         if (footer != null)
           Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(ds.space.md, ds.space.xs, ds.space.md, 0),
+            padding: EdgeInsetsDirectional.fromSTEB(inset, ds.space.xs, inset, 0),
             child: DsText.footnote(footer!, color: ds.color.globalForegroundSecondary),
           ),
       ],
@@ -94,7 +100,7 @@ class DsFormRow extends StatelessWidget {
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: ds.space(minHeight)),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+        padding: EdgeInsets.symmetric(horizontal: DsSheetScope.of(context) ? 0 : ds.space.md),
         child: Row(
           crossAxisAlignment: crossAxisAlignment,
           children: [
@@ -277,7 +283,10 @@ class DsSwitchRow extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: ds.space(64)),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: ds.space.md, vertical: ds.space.xs),
+        padding: EdgeInsets.symmetric(
+          horizontal: DsSheetScope.of(context) ? 0 : ds.space.md,
+          vertical: ds.space.xs,
+        ),
         child: Row(
           children: [
             Expanded(

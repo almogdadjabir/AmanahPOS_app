@@ -48,7 +48,7 @@ class ShopsScreen extends StatelessWidget {
             ),
             padding: EdgeInsets.fromLTRB(
               ds.space.md,
-              MediaQuery.paddingOf(context).top,
+              DsPage.contentTop(context),
               ds.space.md,
               ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
             ),

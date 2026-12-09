@@ -23,6 +23,9 @@ class _Auth extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
 
 class _UseCase extends Mock implements PosUseCase {}
 
+/// A payment method segment; unselected ones show only their icon.
+Finder segment(String label) => find.byKey(ValueKey('ds_segment_$label'));
+
 void main() {
   late SaleFixture f;
   late PosBloc pos;
@@ -126,23 +129,23 @@ void main() {
     t,
   ) async {
     await boot(t, onAccount: true);
-    expect(find.text('Account'), findsOneWidget);
-    expect(find.text('Split'), findsOneWidget);
+    expect(segment('Account'), findsOneWidget);
+    expect(segment('Split'), findsOneWidget);
     expect(find.text('Add (optional)'), findsOneWidget);
   });
 
   testWidgets('On account off: no Account option, no customer row', (t) async {
     await boot(t, onAccount: false);
-    expect(find.text('Account'), findsNothing);
+    expect(segment('Account'), findsNothing);
     expect(find.text('Add (optional)'), findsNothing);
-    expect(find.text('Split'), findsOneWidget);
+    expect(segment('Split'), findsOneWidget);
   });
 
   testWidgets(
     'Account with no customer opens the picker; picking selects On account and shows what is owed',
     (t) async {
       await boot(t, onAccount: true);
-      await t.tap(find.text('Account'));
+      await t.tap(segment('Account'));
       await settle(t);
       expect(find.text('Sara Ali'), findsOneWidget);
       await t.tap(find.text('Sara Ali'));

@@ -331,7 +331,7 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
       child: ListView(
         padding: EdgeInsetsDirectional.fromSTEB(
           ds.space.md,
-          MediaQuery.paddingOf(context).top + ds.space.md,
+          DsPage.contentTop(context) + ds.space.md,
           ds.space.md,
           MediaQuery.viewPaddingOf(context).bottom + ds.space.md,
         ),

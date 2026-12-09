@@ -4482,7 +4482,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no active session. Sign out and sign in again to continue setup.';
 
   @override
-  String get syOxRetryAll => 'Retry all rejected';
+  String get syOxSyncAll => 'Sync all';
+
+  @override
+  String syOxServerRefused(String code) {
+    return 'The server did not accept this yet. It is saved on this phone and will be sent again. (Error $code)';
+  }
 
   @override
   String get syOxDiscardSending =>

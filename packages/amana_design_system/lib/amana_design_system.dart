@@ -58,6 +58,7 @@ export 'src/primitives/ds_overlay.dart';
 export 'src/primitives/ds_pagination.dart';
 export 'src/primitives/ds_pill.dart';
 export 'src/primitives/ds_scrim.dart';
+export 'src/primitives/ds_scope.dart';
 export 'src/primitives/ds_sheet.dart';
 export 'src/primitives/ds_search_field.dart';
 export 'src/primitives/ds_segmented_control.dart';

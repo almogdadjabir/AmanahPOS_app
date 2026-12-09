@@ -149,7 +149,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 ds.space.md,
-                MediaQuery.paddingOf(context).top,
+                DsPage.contentTop(context),
                 ds.space.md,
                 0,
               ),

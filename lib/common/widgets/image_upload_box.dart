@@ -84,7 +84,8 @@ class ImageUploadBox extends StatelessWidget {
                       end: Alignment.bottomCenter,
                       colors: [
                         ds.color.overlayScrimClear,
-                        ds.color.overlayScrim,
+                        // `overlayScrim` is opaque; a photo needs a tint.
+                        DsPalette.gray975.withValues(alpha: DsOpacity.o60),
                       ],
                     ),
                   ),
@@ -119,7 +120,9 @@ class ImageUploadBox extends StatelessWidget {
                     width: ds.space(_clearSize),
                     height: ds.space(_clearSize),
                     decoration: BoxDecoration(
-                      color: ds.color.overlayScrim,
+                      color: DsPalette.gray975.withValues(
+                        alpha: DsOpacity.o60,
+                      ),
                       shape: BoxShape.circle,
                     ),
                     child: Center(

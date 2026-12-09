@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../theme/ds_context.dart';
+import 'ds_scope.dart';
 import 'ds_text.dart';
 
 /// Large title with an optional one-line subtitle and trailing control, as at
@@ -16,24 +17,30 @@ class DsLargeTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ds = context.ds;
+    final inShell = DsShellScope.of(context);
+    final actions = [?DsPageActions.of(context), ?trailing];
+    final subtitle = this.subtitle;
+
+    if (inShell && subtitle == null && actions.isEmpty) return const SizedBox.shrink();
 
     return Padding(
       padding: EdgeInsetsDirectional.only(top: ds.space.xs2, bottom: ds.space.sm),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: inShell ? CrossAxisAlignment.center : CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(
-                  header: true,
-                  child: DsText.largeTitle(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                ),
+                if (!inShell)
+                  Semantics(
+                    header: true,
+                    child: DsText.largeTitle(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ),
                 if (subtitle != null) ...[
                   SizedBox(height: ds.space(2)),
                   DsText.subheadline(
-                    subtitle!,
+                    subtitle,
                     color: ds.color.globalForegroundSecondary,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -42,7 +49,7 @@ class DsLargeTitle extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null) ...[SizedBox(width: ds.space.sm), trailing!],
+          for (final action in actions) ...[SizedBox(width: ds.space.sm), action],
         ],
       ),
     );

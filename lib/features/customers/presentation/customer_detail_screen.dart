@@ -69,7 +69,7 @@ class CustomerDetailScreen extends StatelessWidget {
         physics: const BouncingScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           ds.space.md,
-          MediaQuery.paddingOf(context).top + ds.space.xs,
+          DsPage.contentTop(context) + ds.space.xs,
           ds.space.md,
           MediaQuery.viewPaddingOf(context).bottom + ds.space.xl,
         ),

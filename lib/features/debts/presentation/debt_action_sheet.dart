@@ -184,57 +184,63 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
           onPressed: _valid && !_saving ? _submit : null,
         ),
       ],
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ds.space.sm,
-        children: [
-          DsFormGroup(
-            children: [
-              DsFormRow(
-                label: tr.dtAmount,
-                child: DsRowTextField(
-                  controller: _amount,
-                  hint: '0.00',
-                  isNumeric: true,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  onChanged: (_) => setState(() => _error = null),
-                ),
-              ),
-              if (!_receive)
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: ds.space.sm,
+          children: [
+            DsFormGroup(
+              children: [
                 DsFormRow(
-                  label: tr.dtNote,
-                  child: DsRowTextField(controller: _note, hint: tr.dtNoteHint),
+                  label: tr.dtAmount,
+                  child: DsRowTextField(
+                    controller: _amount,
+                    hint: '0.00',
+                    isNumeric: true,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: (_) => setState(() => _error = null),
+                  ),
                 ),
-            ],
-          ),
-          Wrap(
-            spacing: ds.space.xs,
-            children: [
-              DsChip.common(
-                tr.dtFull(shiftMoney(widget.balance)),
-                selected: typed == widget.balance,
-                onTap: () => _set(widget.balance),
-              ),
-              if (_half != widget.balance)
-                DsChip.common(
-                  tr.dtHalf(shiftMoney(_half)),
-                  selected: typed == _half,
-                  onTap: () => _set(_half),
-                ),
-            ],
-          ),
-          if (_receive)
-            DsSegmentedControl(
-              segments: [DsSegment(tr.cash), DsSegment(tr.bankak)],
-              selectedIndex: _method == 'cash' ? 0 : 1,
-              onChanged: (i) =>
-                  setState(() => _method = i == 0 ? 'cash' : 'bankak'),
+                if (!_receive)
+                  DsFormRow(
+                    label: tr.dtNote,
+                    child: DsRowTextField(
+                      controller: _note,
+                      hint: tr.dtNoteHint,
+                    ),
+                  ),
+              ],
             ),
-          ?banner,
-        ],
+            Wrap(
+              spacing: ds.space.xs,
+              children: [
+                DsChip.common(
+                  tr.dtFull(shiftMoney(widget.balance)),
+                  selected: typed == widget.balance,
+                  onTap: () => _set(widget.balance),
+                ),
+                if (_half != widget.balance)
+                  DsChip.common(
+                    tr.dtHalf(shiftMoney(_half)),
+                    selected: typed == _half,
+                    onTap: () => _set(_half),
+                  ),
+              ],
+            ),
+            if (_receive)
+              DsSegmentedControl(
+                segments: [DsSegment(tr.cash), DsSegment(tr.bankak)],
+                selectedIndex: _method == 'cash' ? 0 : 1,
+                onChanged: (i) =>
+                    setState(() => _method = i == 0 ? 'cash' : 'bankak'),
+              ),
+            ?banner,
+          ],
+        ),
       ),
     );
   }

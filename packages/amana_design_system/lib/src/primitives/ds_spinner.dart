@@ -15,6 +15,7 @@ class DsSpinner extends StatefulWidget {
   static const double _strokeWidth = 2;
   static const Duration _turn = Duration(milliseconds: 900);
   static const double _sweep = math.pi * 1.5;
+  static const double _size = 24;
 
   @override
   State<DsSpinner> createState() => _DsSpinnerState();
@@ -57,7 +58,13 @@ class _DsSpinnerState extends State<DsSpinner> with SingleTickerProviderStateMix
       ),
     );
 
-    return Semantics(liveRegion: true, label: DsStringsScope.of(context).loading, child: spinner);
+    // A size of its own: the painter has none and would otherwise fill the
+    // screen. A caller's tight constraints still win.
+    return Semantics(
+      liveRegion: true,
+      label: DsStringsScope.of(context).loading,
+      child: SizedBox.square(dimension: context.ds.space(DsSpinner._size), child: spinner),
+    );
   }
 }
 

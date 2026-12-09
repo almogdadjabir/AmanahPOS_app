@@ -16,12 +16,14 @@ class DsOverlay extends StatelessWidget {
     this.search,
     this.actions = const <Widget>[],
     this.heading,
+    this.subtitle,
     this.showDragHandle = true,
     this.padIncludesSafeArea = false,
     this.background,
     this.padBottom,
     this.hideTitle = false,
     this.gap,
+    this.fadeTop = false,
     super.key,
   });
 
@@ -30,6 +32,9 @@ class DsOverlay extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   final Widget? heading;
+
+  /// One quiet line under the title.
+  final String? subtitle;
   final Widget? search;
   final List<Widget> actions;
   final bool showDragHandle;
@@ -39,9 +44,14 @@ class DsOverlay extends StatelessWidget {
   final bool hideTitle;
   final double? gap;
 
+  /// Softens the top edge of a scrolling [child], so rows fade out under the
+  /// header instead of being cut by a hard line.
+  final bool fadeTop;
+
   static const double _toolbarHeight = 44;
-  static const double _handleWidth = 80;
-  static const double _handleHeight = DsSpace.xs;
+  static const double _handleWidth = 36;
+  static const double _handleHeight = 5;
+  static const double _fadeHeight = DsSpace.sm;
   static const double _titleInset = DsSpace.md + _toolbarHeight + DsSpace.md;
 
   @override
@@ -68,7 +78,11 @@ class DsOverlay extends StatelessWidget {
             children: [
               _header(context, colors),
               if (search != null) _inset(search!),
-              Flexible(child: child),
+              Flexible(
+                child: fadeTop
+                    ? _faded(child, background ?? colors.globalBackgroundElevated)
+                    : child,
+              ),
               if (actions.isNotEmpty)
                 _inset(
                   Column(
@@ -85,6 +99,29 @@ class DsOverlay extends StatelessWidget {
     );
   }
 
+  Widget _faded(Widget child, Color color) => Stack(
+    children: [
+      child,
+      PositionedDirectional(
+        top: 0,
+        start: 0,
+        end: 0,
+        height: _fadeHeight,
+        child: IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [color, color.withValues(alpha: 0)],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
   Widget _inset(Widget child) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: DsSpace.md),
     child: child,
@@ -98,7 +135,7 @@ class DsOverlay extends StatelessWidget {
       children: [
         if (showDragHandle)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: DsSpace.sm),
+            padding: const EdgeInsets.only(top: DsSpace.xs),
             child: Container(
               width: _handleWidth,
               height: _handleHeight,
@@ -146,10 +183,21 @@ class DsOverlay extends StatelessWidget {
                             label: title,
                             child: const SizedBox.shrink(),
                           )
-                        : Semantics(
-                            header: true,
-                            headingLevel: 2,
-                            child: DsText.title3(title, align: TextAlign.center),
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Semantics(
+                                header: true,
+                                headingLevel: 2,
+                                child: DsText.title3(title, align: TextAlign.center),
+                              ),
+                              if (subtitle != null)
+                                DsText.footnote(
+                                  subtitle!,
+                                  align: TextAlign.center,
+                                  color: colors.globalForegroundSecondary,
+                                ),
+                            ],
                           ),
                   ),
                 ),

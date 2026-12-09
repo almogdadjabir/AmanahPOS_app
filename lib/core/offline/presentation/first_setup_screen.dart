@@ -220,11 +220,10 @@ class FirstSetupView extends StatelessWidget {
       bodyBuilder: (context, controller) => ListView(
         controller: controller,
         // The nav bar floats over the body (it doesn't reserve space), so
-        // the body has to clear its full height itself, not just the raw
-        // status-bar inset.
+        // the body has to clear its full height itself.
         padding: EdgeInsets.fromLTRB(
           ds.space.md,
-          DsNavBar.heightOf(context) + ds.space.md,
+          DsPage.contentTop(context) + ds.space.md,
           ds.space.md,
           ds.space.md,
         ),

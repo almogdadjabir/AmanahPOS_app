@@ -5,6 +5,7 @@ import 'package:amana_pos/core/network/network_monitor.dart';
 import 'package:amana_pos/core/offline/presentation/bloc/first_setup_status.dart';
 import 'package:amana_pos/core/sync/bootstrap/bootstrap_controller.dart';
 import 'package:amana_pos/core/sync/bootstrap/bootstrapper.dart';
+import 'package:amana_pos/core/sync/sync_schema.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -36,7 +37,12 @@ class OfflineStatusBloc extends Bloc<OfflineStatusEvent, OfflineStatusState> {
   /// is then never blocking.
   final Future<BootstrapController?> Function()? firstSetup;
 
+  /// Local writes by table. The count follows the outbox as it changes: a
+  /// sale queued, a push that emptied it, a discard.
+  final Stream<Set<String>>? outboxChanges;
+
   int _logoutVersion = 0;
+  StreamSubscription<Set<String>>? _outboxSubscription;
 
   StreamSubscription<bool>? _connectionSubscription;
   StreamSubscription<BootstrapStatus>? _setupSubscription;
@@ -57,6 +63,7 @@ class OfflineStatusBloc extends Bloc<OfflineStatusEvent, OfflineStatusState> {
     required this.networkMonitor,
     required this.outboxUnsyncedCount,
     this.firstSetup,
+    this.outboxChanges,
   }) : super(OfflineStatusState.initial()) {
     on<OnOfflineStatusStarted>(_onStarted);
     on<OnOfflineStatusRefreshRequested>(_onRefreshRequested);
@@ -107,6 +114,15 @@ class OfflineStatusBloc extends Bloc<OfflineStatusEvent, OfflineStatusState> {
       isOnline,
     ) {
       add(OnOfflineConnectionChanged(isOnline: isOnline));
+    });
+
+    _outboxSubscription ??= outboxChanges?.listen((tables) {
+      // `syncState` too: a finished run may follow rows the background
+      // worker sent, which this isolate never heard about.
+      if (tables.contains(SyncTables.outbox) ||
+          tables.contains(SyncTables.syncState)) {
+        unawaited(_recount());
+      }
     });
 
     networkMonitor.start();
@@ -260,6 +276,17 @@ class OfflineStatusBloc extends Bloc<OfflineStatusEvent, OfflineStatusState> {
     }
   }
 
+  Future<void> _recount() async {
+    final version = _logoutVersion;
+    try {
+      final count = await outboxUnsyncedCount();
+      if (version != _logoutVersion || isClosed) return;
+      add(OnOfflinePendingSalesCountChanged(count: count));
+    } catch (_) {
+      // The next change recounts.
+    }
+  }
+
   Future<void> _onResetRequested(
     OnOfflineStatusResetRequested event,
     Emitter<OfflineStatusState> emit,
@@ -272,6 +299,8 @@ class OfflineStatusBloc extends Bloc<OfflineStatusEvent, OfflineStatusState> {
 
     await _connectionSubscription?.cancel();
     _connectionSubscription = null;
+    await _outboxSubscription?.cancel();
+    _outboxSubscription = null;
 
     emit(OfflineStatusState.initial());
   }
@@ -366,6 +395,7 @@ class OfflineStatusBloc extends Bloc<OfflineStatusEvent, OfflineStatusState> {
   Future<void> close() async {
     await _connectionSubscription?.cancel();
     await _setupSubscription?.cancel();
+    await _outboxSubscription?.cancel();
     return super.close();
   }
 }

@@ -125,7 +125,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
         controller: controller,
         padding: EdgeInsets.fromLTRB(
           ds.space.md,
-          MediaQuery.paddingOf(context).top,
+          DsPage.contentTop(context),
           ds.space.md,
           ds.space.xl + MediaQuery.viewPaddingOf(context).bottom,
         ),

@@ -8,6 +8,7 @@ import 'package:amana_pos/features/products/data/model/request/update_product_re
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/features/products/presentation/product_form_screen.dart';
+import 'package:amana_pos/features/products/presentation/widgets/product_form_widgets.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
 import 'package:bloc_test/bloc_test.dart';
@@ -112,6 +113,17 @@ void main() {
 
   bool switchValue(WidgetTester tester) =>
       tester.widget<DsSwitch>(find.byType(DsSwitch)).value;
+
+  testWidgets('edit product: the form starts below the app bar', (
+    tester,
+  ) async {
+    await open(tester, product: _product(tracked: true));
+
+    expect(
+      tester.getTopLeft(find.byType(FormPhotoTile)).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.byType(DsNavBar)).dy),
+    );
+  });
 
   testWidgets('new product: tracked by default, off hides starting stock', (
     tester,

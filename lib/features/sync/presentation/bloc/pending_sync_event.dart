@@ -16,6 +16,7 @@ class OnPendingSyncRefresh extends PendingSyncEvent {
   const OnPendingSyncRefresh();
 }
 
+/// "Sync all": rejected rows go back in the queue and every row is due now.
 class OnPendingSyncRetryAll extends PendingSyncEvent {
   const OnPendingSyncRetryAll();
 }

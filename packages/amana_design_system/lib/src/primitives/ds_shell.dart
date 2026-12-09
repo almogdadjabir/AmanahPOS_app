@@ -5,6 +5,7 @@ import '../generated/ds_brand.g.dart';
 import '../theme/ds_context.dart';
 import '../theme/ds_theme.dart';
 import 'ds_nav_bar.dart';
+import 'ds_scope.dart';
 
 /// The tab shell: a blurred [navBar] over the body and a [bottom] area (tab
 /// bar, optionally with a cart strip above it) that content scrolls under.
@@ -36,7 +37,10 @@ class DsShell extends StatelessWidget {
       child: Scaffold(
         extendBody: true,
         backgroundColor: ds.color.globalBackgroundBase,
-        body: DsNavBarOverlay(navBar: navBar, child: body),
+        body: DsNavBarOverlay(
+          navBar: navBar,
+          child: DsShellScope(child: body),
+        ),
         bottomNavigationBar: bottom,
       ),
     );

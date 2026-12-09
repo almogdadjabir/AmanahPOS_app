@@ -170,7 +170,7 @@ class _ReturnBodyState extends State<_ReturnBody> {
             ),
             padding: EdgeInsets.fromLTRB(
               ds.space.md,
-              MediaQuery.paddingOf(context).top,
+              DsPage.contentTop(context),
               ds.space.md,
               ds.space.md,
             ),

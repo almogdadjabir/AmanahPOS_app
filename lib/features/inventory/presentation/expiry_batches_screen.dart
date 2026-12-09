@@ -98,7 +98,7 @@ class _ExpiryBatchesScreenState extends State<ExpiryBatchesScreen> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 ds.space.md,
-                MediaQuery.paddingOf(context).top + ds.space.sm,
+                DsPage.contentTop(context) + ds.space.sm,
                 ds.space.md,
                 0,
               ),

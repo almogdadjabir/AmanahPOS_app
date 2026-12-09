@@ -136,14 +136,6 @@ class ProductStockPanel extends StatelessWidget {
                     ),
                   ),
                 ),
-            Padding(
-              padding: EdgeInsets.all(ds.space.md),
-              child: DsButton.secondary(
-                icon: PhosphorIconsRegular.package,
-                label: tr.pcUpdateStock,
-                onPressed: () => openUpdateStock(context, product: product),
-              ),
-            ),
           ],
         );
       },
@@ -154,6 +146,13 @@ class ProductStockPanel extends StatelessWidget {
       children: [
         DsGap.v(ds.space.md),
         card,
+        // Below the card, not a row in it: a button takes no hairline.
+        DsGap.v(ds.space.sm),
+        DsButton.secondary(
+          icon: PhosphorIconsRegular.package,
+          label: tr.pcUpdateStock,
+          onPressed: () => openUpdateStock(context, product: product),
+        ),
         BlocBuilder<InventoryBloc, InventoryState>(
           buildWhen: (p, c) => p.stockList != c.stockList,
           builder: (context, state) {

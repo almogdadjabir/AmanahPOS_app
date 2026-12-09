@@ -4,8 +4,10 @@ import 'dart:developer' as developer;
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import 'sync_state_store.dart';
+import 'wire_device_id.dart';
 
 /// Best-effort `POST api/v1/sync/devices/` so the server knows this device
 /// (revocation, last-seen, wake-up pushes).
@@ -90,7 +92,7 @@ class SyncDeviceRegistrar {
       final res = await _dio.post<dynamic>(
         path,
         data: {
-          'device_id': deviceId,
+          'device_id': wireDeviceId(deviceId),
           'name': name,
           'platform': platform,
           'app_version': appVersion,
@@ -109,6 +111,9 @@ class SyncDeviceRegistrar {
     } catch (e, st) {
       // 403 (device of another tenant / revoked), offline, timeout, ...:
       // nothing is stored, the next start tries again.
+      if (kDebugMode && e is DioException) {
+        debugPrint('device registration refused: ${e.response?.data}');
+      }
       developer.log(
         'device registration failed',
         name: 'SyncDeviceRegistrar',

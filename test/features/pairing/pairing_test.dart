@@ -172,9 +172,14 @@ void main() {
         locale: const Locale('ar'),
       ),
     );
+    // The content now starts below the bar, so a short test window has to
+    // scroll to the button.
+    await t.ensureVisible(find.text('عرض الرمز'));
+    await t.pumpAndSettle();
     await t.tap(find.text('عرض الرمز'));
     await t.pump();
     await t.pump();
+    await t.scrollUntilVisible(find.text('رمز جديد'), 100);
     expect(find.text('رمز جديد'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
   });

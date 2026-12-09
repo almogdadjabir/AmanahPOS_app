@@ -6,6 +6,7 @@ import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
 import '../theme/ds_strings.dart';
 import 'ds_pressable.dart';
+import 'ds_scope.dart';
 
 class DsChip extends StatelessWidget {
   const DsChip.common(
@@ -99,7 +100,9 @@ class DsChip extends StatelessWidget {
         : ds.color.globalForegroundPrimary;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(_isTime ? ds.radius.md : ds.radius.full),
-      side: BorderSide(color: ds.color.strokeHcOnlyDefault),
+      side: !selected && DsSheetScope.of(context)
+          ? DsSheetScope.edge(context)
+          : BorderSide(color: ds.color.strokeHcOnlyDefault),
     );
 
     return Semantics(

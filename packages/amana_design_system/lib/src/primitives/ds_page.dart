@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/ds_context.dart';
 import 'ds_nav_bar.dart';
+import 'ds_scope.dart';
 
 typedef DsPageBodyBuilder = Widget Function(BuildContext context, ScrollController controller);
 
@@ -53,8 +54,26 @@ class DsPage extends StatefulWidget {
   final DsPageBodyBuilder? bodyBuilder;
   final bool isTab;
 
+  /// The top inset a page's content must clear, readable from any context:
+  /// inside the page or the tab shell it is the ambient padding; from a screen
+  /// that is still building its [DsPage] it is the height of the bar to come.
+  static double contentTop(BuildContext context) {
+    final inside =
+        DsShellScope.of(context) ||
+        context.dependOnInheritedWidgetOfExactType<_DsPageContent>() != null;
+    return inside ? MediaQuery.paddingOf(context).top : DsNavBar.heightOf(context);
+  }
+
   @override
   State<DsPage> createState() => _DsPageState();
+}
+
+/// Marks the subtree under a page's own bar, for [DsPage.contentTop].
+class _DsPageContent extends InheritedWidget {
+  const _DsPageContent({required super.child});
+
+  @override
+  bool updateShouldNotify(_DsPageContent oldWidget) => false;
 }
 
 class _DsPageState extends State<DsPage> {
@@ -96,29 +115,42 @@ class _DsPageState extends State<DsPage> {
       showTitle: widget.isTab ? _titleInBar : widget.showTitle,
     );
 
-    final body = widget.isTab ? widget.bodyBuilder!(context, _controller) : widget.child!;
+    final body = widget.isTab
+        ? Builder(builder: (context) => widget.bodyBuilder!(context, _controller))
+        : widget.child!;
     final dock = widget.dock;
+    final content = dock == null
+        ? body
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                // The Builder matters: removePadding must start from the
+                // MediaQuery here, which carries the bar height, not from the
+                // page's own context above the bar.
+                child: Builder(
+                  builder: (context) => MediaQuery.removePadding(
+                    context: context,
+                    removeBottom: true,
+                    child: body,
+                  ),
+                ),
+              ),
+              dock,
+            ],
+          );
+
+    // Inside the tab shell there is already a bar above; see [DsShellScope].
+    if (DsShellScope.of(context)) {
+      return DsPageActions(trailing: widget.trailing, child: content);
+    }
 
     return Scaffold(
       backgroundColor: ds.color.globalBackgroundBase,
       resizeToAvoidBottomInset: widget.resizeToAvoidBottomInset,
       body: DsNavBarOverlay(
         navBar: navBar,
-        child: dock == null
-            ? body
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: MediaQuery.removePadding(
-                      context: context,
-                      removeBottom: true,
-                      child: body,
-                    ),
-                  ),
-                  dock,
-                ],
-              ),
+        child: _DsPageContent(child: content),
       ),
     );
   }

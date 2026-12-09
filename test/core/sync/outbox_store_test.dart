@@ -252,6 +252,34 @@ void main() {
     },
   );
 
+  test(
+    'a retry keeps why the server refused, until it stops refusing',
+    () async {
+      final a = await enq('e1');
+      Future<(Object?, Object?)> reason() async {
+        final row = (await db.query(
+          'outbox',
+          where: 'mutation_id = ?',
+          whereArgs: [a.mutationId],
+        )).single;
+        return (row['status'], row['error_message']);
+      }
+
+      await store.claimBatch(scope: 'u1|t1');
+      await store.scheduleRetry(
+        a.mutationId,
+        clock,
+        code: 'http_400',
+        message: 'HTTP 400: Must be a valid UUID.',
+      );
+      expect(await reason(), ('pending', 'HTTP 400: Must be a valid UUID.'));
+
+      await store.claimBatch(scope: 'u1|t1');
+      await store.scheduleRetry(a.mutationId, clock);
+      expect(await reason(), ('pending', null));
+    },
+  );
+
   test('retryRejected resets to pending with attempts 0', () async {
     final a = await enq('e1');
     await store.scheduleRetry(a.mutationId, clock);

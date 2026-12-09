@@ -102,7 +102,7 @@ class ReportsScreen extends StatelessWidget {
           ),
           slivers: [
             SliverPadding(
-              padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+              padding: EdgeInsets.only(top: DsPage.contentTop(context)),
               sliver: CupertinoSliverRefreshControl(
                 onRefresh: () => _refresh(context),
               ),

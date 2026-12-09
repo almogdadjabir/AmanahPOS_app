@@ -4,6 +4,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme/ds_context.dart';
 import '../theme/ds_effects.dart';
+import 'ds_scope.dart';
 import 'ds_text.dart';
 
 class DsFieldFrame extends StatelessWidget {
@@ -33,6 +34,7 @@ class DsFieldFrame extends StatelessWidget {
     final ring = error == null
         ? ds.brand.brandForegroundPrimary
         : colors.systemNegativeForegroundPrimary;
+    final inSheet = DsSheetScope.of(context);
 
     return Container(
       // Focus has no border of its own: the resting hairline stays exactly
@@ -42,7 +44,11 @@ class DsFieldFrame extends StatelessWidget {
       // so it is never covered by the child's own fill.
       foregroundDecoration: BoxDecoration(
         border: Border.all(
-          color: error != null ? colors.systemNegativeForegroundPrimary : colors.strokeHcOnlyDefault,
+          color: error != null
+              ? colors.systemNegativeForegroundPrimary
+              : inSheet
+              ? DsSheetScope.edge(context).color
+              : colors.strokeHcOnlyDefault,
           width: _strokeWidth,
         ),
         borderRadius: radius,
@@ -52,7 +58,11 @@ class DsFieldFrame extends StatelessWidget {
         borderRadius: radius,
         // A soft glow reads as emphasis without a second hard edge.
         boxShadow: isElevated
-            ? (isFocused ? DsEffects.shadowFocus(ring) : DsEffects.shadowDefault(colors.shadowDefault))
+            ? (isFocused
+                  ? DsEffects.shadowFocus(ring)
+                  : inSheet
+                  ? null
+                  : DsEffects.shadowDefault(colors.shadowDefault))
             : null,
       ),
       child: ClipRRect(

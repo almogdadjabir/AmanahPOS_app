@@ -6,7 +6,6 @@ import 'package:amana_pos/features/category/data/models/responses/category_respo
 import 'package:amana_pos/features/category/domain/category_search_filter.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -52,7 +51,12 @@ class _CategoryPickerSheet extends StatefulWidget {
 }
 
 class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
+  // Apple's two detents: opens part way, drags up to nearly full.
+  static const double _medium = 0.6;
+  static const double _large = 0.95;
+
   final _nameCtrl = TextEditingController();
+  final _sheet = DraggableScrollableController();
   bool _creating = false;
 
   @override
@@ -62,7 +66,25 @@ class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The keyboard would leave no room for the list at the medium height.
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _sheet.isAttached && _sheet.size < _large) {
+          _sheet.animateTo(
+            _large,
+            duration: const Duration(milliseconds: 350),
+            curve: DsMotion.sheet,
+          );
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    _sheet.dispose();
     _nameCtrl.dispose();
     super.dispose();
   }
@@ -107,77 +129,100 @@ class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
           CategoryData(name: tr.generalCategory),
         ], _nameCtrl.text).isNotEmpty;
 
-    return DsOverlay(
-      title: tr.category,
-      trailing: DsButton.neutral(
-        onPressed: () => Navigator.of(context).pop(),
-        icon: PhosphorIconsBold.x,
-        semanticLabel: tr.cancel,
-        size: DsButtonSize.md,
-      ),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DsFormGroup(
+    // The keyboard's room is taken outside the sheet, so its heights are
+    // fractions of what is left above the keyboard and nothing overflows.
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: MediaQuery.removeViewInsets(
+        context: context,
+        removeBottom: true,
+        child: DraggableScrollableSheet(
+          controller: _sheet,
+          expand: false,
+          snap: true,
+          // Without this only the two ends snap, and a small scroll would fall
+          // back to the minimum, which closes the sheet.
+          snapSizes: const [_medium],
+          initialChildSize: _medium,
+          minChildSize: 0.4,
+          maxChildSize: _large,
+          builder: (context, scroll) => DsOverlay(
+            title: tr.category,
+            trailing: DsButton.neutral(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: PhosphorIconsBold.x,
+              semanticLabel: tr.cancel,
+              size: DsButtonSize.md,
+            ),
+            padBottom: 0,
+            gap: ds.space.xs,
+            fadeTop: true,
+            search: Row(
+              spacing: ds.space.xs,
               children: [
-                DsFormRow(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: DsRowTextField(
-                          controller: _nameCtrl,
-                          hint: tr.pfCategoryNameHint,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => _create(),
+                Expanded(
+                  child: DsSearchField(
+                    controller: _nameCtrl,
+                    placeholder: tr.pfCategoryNameHint,
+                    showSearchIcon: false,
+                    onSubmitted: (_) => _create(),
+                  ),
+                ),
+                if (_canAdd || _creating)
+                  DsButton.ghost(
+                    label: tr.add,
+                    isLoading: _creating,
+                    onPressed: _canAdd ? _create : () {},
+                  ),
+              ],
+            ),
+            child: ListView(
+              controller: scroll,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.fromLTRB(
+                ds.space.md,
+                0,
+                ds.space.md,
+                ds.space.md,
+              ),
+              children: [
+                DsList(
+                  hasDivider: true,
+                  children: [
+                    if (showGeneral)
+                      DsListItem(
+                        onTap: () => Navigator.of(
+                          context,
+                        ).pop(const CategoryChoice(null)),
+                        trailing: DsListTrailing(
+                          variant: DsListTrailingVariant.radio,
+                          selected: widget.selectedId == null,
+                        ),
+                        child: DsListText.twoLine(
+                          tr.generalCategory,
+                          twoLineType: DsListTextTwoLineType.labelText,
+                          subtitle: tr.pfGeneralHint,
                         ),
                       ),
-                      DsButton.ghost(
-                        label: tr.add,
-                        isLoading: _creating,
-                        onPressed: _canAdd ? _create : () {},
+                    for (final category in categories)
+                      DsListItem(
+                        onTap: () =>
+                            Navigator.of(context).pop(CategoryChoice(category)),
+                        trailing: DsListTrailing(
+                          variant: DsListTrailingVariant.radio,
+                          selected: widget.selectedId == category.id,
+                        ),
+                        child: DsListText.oneLine(
+                          category.name?.trim().isNotEmpty == true
+                              ? category.name!.trim()
+                              : tr.category,
+                        ),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ],
             ),
-            DsGap.v(ds.space.sm),
-            DsList(
-              hasDivider: true,
-              children: [
-                if (showGeneral)
-                  DsListItem(
-                    onTap: () =>
-                        Navigator.of(context).pop(const CategoryChoice(null)),
-                    trailing: DsListTrailing(
-                      variant: DsListTrailingVariant.radio,
-                      selected: widget.selectedId == null,
-                    ),
-                    child: DsListText.twoLine(
-                      tr.generalCategory,
-                      twoLineType: DsListTextTwoLineType.labelText,
-                      subtitle: tr.pfGeneralHint,
-                    ),
-                  ),
-                for (final category in categories)
-                  DsListItem(
-                    onTap: () =>
-                        Navigator.of(context).pop(CategoryChoice(category)),
-                    trailing: DsListTrailing(
-                      variant: DsListTrailingVariant.radio,
-                      selected: widget.selectedId == category.id,
-                    ),
-                    child: DsListText.oneLine(
-                      category.name?.trim().isNotEmpty == true
-                          ? category.name!.trim()
-                          : tr.category,
-                    ),
-                  ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../generated/ds_palette.g.dart';
 import 'ds_backdrop_perf.dart';
+import 'ds_scope.dart';
 
 final Color _sheetTint = DsPalette.gray925.withValues(alpha: 0.5);
 const double _sheetBlur = 8;
@@ -18,7 +19,7 @@ Future<T?> showDsSheet<T>(
   final navigator = Navigator.of(context);
   return navigator.push(
     _DsSheetRoute<T>(
-      builder: builder,
+      builder: (sheetContext) => DsSheetScope(child: Builder(builder: builder)),
       isDismissible: isDismissible,
       dismissible: dismissible,
       capturedThemes: InheritedTheme.capture(from: context, to: navigator.context),

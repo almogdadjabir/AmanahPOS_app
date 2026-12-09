@@ -65,7 +65,7 @@ class NotificationDetailScreen extends StatelessWidget {
         ),
         padding: EdgeInsets.fromLTRB(
           ds.space.md,
-          MediaQuery.paddingOf(context).top + ds.space.md,
+          DsPage.contentTop(context) + ds.space.md,
           ds.space.md,
           ds.space.md,
         ),

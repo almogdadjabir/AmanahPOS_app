@@ -574,6 +574,7 @@ class DependenciesProvider {
       () => OfflineStatusBloc(
         networkMonitor: getIt<NetworkMonitor>(),
         outboxUnsyncedCount: () => getIt<OutboxStore>().unsyncedCount(),
+        outboxChanges: getIt<DbChangeNotifier>().changes,
         // Readiness = the scope's `bootstrapped` flag (spec phase 2,
         // section 2). Kill switch: no sync core, never blocks.
         firstSetup: kSyncEngineEnabled

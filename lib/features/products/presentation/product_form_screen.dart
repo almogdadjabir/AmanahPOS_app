@@ -492,7 +492,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.fromLTRB(
             ds.space.md,
-            MediaQuery.paddingOf(context).top + ds.space.xs,
+            DsPage.contentTop(context) + ds.space.xs,
             ds.space.md,
             ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
           ),

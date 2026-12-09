@@ -7,6 +7,7 @@ import '../theme/ds_context.dart';
 import '../theme/ds_effects.dart';
 import 'ds_gap.dart';
 import 'ds_pressable.dart';
+import 'ds_scope.dart';
 import 'ds_text.dart';
 
 class DsSegment {
@@ -22,6 +23,7 @@ class DsSegmentedControl extends StatefulWidget {
     this.selectedIndex,
     this.onChanged,
     this.controller,
+    this.labelSelectedOnly = false,
     super.key,
   });
 
@@ -29,6 +31,10 @@ class DsSegmentedControl extends StatefulWidget {
   final int? selectedIndex;
   final ValueChanged<int>? onChanged;
   final TabController? controller;
+
+  /// Only the selected segment shows its label (and takes the spare width);
+  /// the others are their icon alone. Every segment needs an icon. Tap only.
+  final bool labelSelectedOnly;
 
   @override
   State<DsSegmentedControl> createState() => _DsSegmentedControlState();
@@ -42,6 +48,7 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
   static const double _iconSize = 24;
   static const double _strokeWidth = 1;
   static const double _gap = DsSpace.xs2;
+  static const double _collapsedWidth = 56;
   static const double _flingLookahead = 0.15;
   static const Duration _slide = Duration(milliseconds: 220);
 
@@ -59,6 +66,14 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
   int get _index => _tabs?.index ?? widget.selectedIndex ?? 0;
 
   bool get _enabled => _tabs != null || widget.onChanged != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Create the thumb now: the label-selected-only form never reads it, and
+    // creating a ticker for the first time inside dispose() throws.
+    _thumb;
+  }
 
   @override
   void didChangeDependencies() {
@@ -210,7 +225,9 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
     final c = ds.color;
     final radius = BorderRadius.circular(ds.radius.full);
     final gap = ds.space(_gap);
-    final canDrag = _enabled && segments.length > 1;
+    final canDrag = _enabled && segments.length > 1 && !widget.labelSelectedOnly;
+
+    final inSheet = DsSheetScope.of(context);
 
     return GestureDetector(
       dragStartBehavior: DragStartBehavior.down,
@@ -225,64 +242,108 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
           borderRadius: radius,
         ),
         decoration: BoxDecoration(color: c.globalBackgroundMuted, borderRadius: radius),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = (constraints.maxWidth - (segments.length - 1) * gap) / segments.length;
-            _step = width + gap;
+        child: widget.labelSelectedOnly
+            ? _expanding(ds)
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final width =
+                      (constraints.maxWidth - (segments.length - 1) * gap) / segments.length;
+                  _step = width + gap;
 
-            return Stack(
-              children: [
-                // Moves a cached layer per frame: no layout, no repaint, no label rebuild.
-                PositionedDirectional(
-                  start: 0,
-                  width: width,
-                  top: 0,
-                  bottom: 0,
-                  child: AnimatedBuilder(
-                    animation: _thumb,
-                    builder: (context, child) => Transform.translate(
-                      offset: Offset(
-                        _thumb.value *
-                            _step *
-                            (Directionality.of(context) == TextDirection.rtl ? -1 : 1),
-                        0,
-                      ),
-                      child: child,
-                    ),
-                    child: RepaintBoundary(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: c.globalBackgroundElevated,
-                          border: Border.all(color: c.strokeHcOnlyDefault, width: _strokeWidth),
-                          borderRadius: BorderRadius.circular(ds.radius.xl),
-                          boxShadow: DsEffects.shadowDefault(c.shadowDefault),
+                  return Stack(
+                    children: [
+                      // Moves a cached layer per frame: no layout, no repaint, no label rebuild.
+                      PositionedDirectional(
+                        start: 0,
+                        width: width,
+                        top: 0,
+                        bottom: 0,
+                        child: AnimatedBuilder(
+                          animation: _thumb,
+                          builder: (context, child) => Transform.translate(
+                            offset: Offset(
+                              _thumb.value *
+                                  _step *
+                                  (Directionality.of(context) == TextDirection.rtl ? -1 : 1),
+                              0,
+                            ),
+                            child: child,
+                          ),
+                          child: RepaintBoundary(
+                            child: DecoratedBox(decoration: _thumbDecoration(ds, inSheet)),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                Row(
-                  spacing: gap,
-                  children: [
-                    for (final (index, segment) in segments.indexed)
-                      Expanded(child: _segment(context, ds, index, segment)),
-                  ],
-                ),
-              ],
-            );
-          },
-        ),
+                      Row(
+                        spacing: gap,
+                        children: [
+                          for (final (index, segment) in segments.indexed)
+                            Expanded(child: _segment(context, ds, index, segment)),
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
       ),
     );
   }
 
-  Widget _segment(BuildContext context, DsTokens ds, int index, DsSegment segment) {
+  BoxDecoration _thumbDecoration(DsTokens ds, bool inSheet) => BoxDecoration(
+    color: ds.color.globalBackgroundElevated,
+    border: Border.all(
+      color: inSheet ? DsSheetScope.edge(context).color : ds.color.strokeHcOnlyDefault,
+      width: _strokeWidth,
+    ),
+    borderRadius: BorderRadius.circular(ds.radius.xl),
+    boxShadow: inSheet ? null : DsEffects.shadowDefault(ds.color.shadowDefault),
+  );
+
+  Widget _expanding(DsTokens ds) {
+    final segments = widget.segments;
+    final gap = ds.space(_gap);
+    final inSheet = DsSheetScope.of(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final others = segments.length - 1;
+        final collapsed = ds.space(_collapsedWidth);
+        final expanded = constraints.maxWidth - others * (collapsed + gap);
+
+        return Row(
+          spacing: gap,
+          children: [
+            for (final (index, segment) in segments.indexed)
+              AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : _slide,
+                curve: Curves.easeOut,
+                width: index == _index ? expanded : collapsed,
+                decoration: index == _index
+                    ? _thumbDecoration(ds, inSheet)
+                    : BoxDecoration(borderRadius: BorderRadius.circular(ds.radius.xl)),
+                child: _segment(context, ds, index, segment, showLabel: index == _index),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _segment(
+    BuildContext context,
+    DsTokens ds,
+    int index,
+    DsSegment segment, {
+    bool showLabel = true,
+  }) {
     final c = ds.color;
     return Semantics(
+      key: ValueKey('ds_segment_${segment.label}'),
       container: true,
       button: true,
       selected: index == _index,
       enabled: _enabled,
+      label: showLabel ? null : segment.label,
       child: DsPressable(
         onPressed: _enabled ? () => _onTap(index) : null,
         child: Padding(
@@ -294,18 +355,23 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (segment.icon != null) ...[
-                DsPlainIcon(segment.icon, size: ds.space(_iconSize), color: c.globalForegroundPrimary),
-                DsGap.h(ds.space.xs),
-              ],
-              Flexible(
-                child: DsText.callout(
-                  segment.label,
+                DsPlainIcon(
+                  segment.icon,
+                  size: ds.space(_iconSize),
                   color: c.globalForegroundPrimary,
-                  maxLines: 1,
-                  align: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
+                if (showLabel) DsGap.h(ds.space.xs),
+              ],
+              if (showLabel)
+                Flexible(
+                  child: DsText.callout(
+                    segment.label,
+                    color: c.globalForegroundPrimary,
+                    maxLines: 1,
+                    align: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
           ),
         ),

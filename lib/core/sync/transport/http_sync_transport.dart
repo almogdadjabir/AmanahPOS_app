@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:amana_pos/core/sync/wire_device_id.dart';
 import 'package:dio/dio.dart';
 
 import '../contract/sync_contract.dart';
@@ -69,6 +70,16 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
       ),
     );
     if (apiHeaders != null) dio.interceptors.add(apiHeaders);
+    // Last, so it covers both sources of the header above.
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          final id = options.headers['X-Device-ID'];
+          if (id is String) options.headers['X-Device-ID'] = wireDeviceId(id);
+          handler.next(options);
+        },
+      ),
+    );
     return dio;
   }
 
@@ -368,8 +379,20 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
     final nested = root['error'] is Map ? root['error'] as Map : null;
     String? str(Object? v) => v is String ? v : null;
     final code = str(nested?['code']) ?? str(root['code']);
+    // A refusal in an unknown shape (e.g. field errors) is kept as it came:
+    // it is the only clue to why the server said no.
+    String? raw() {
+      if (status == null || status < 400 || status >= 500) return null;
+      final text = data?.toString().trim() ?? '';
+      if (text.isEmpty) return null;
+      return text.length <= 300 ? text : text.substring(0, 300);
+    }
+
     final message =
-        str(nested?['message']) ?? str(root['message']) ?? str(root['detail']);
+        str(nested?['message']) ??
+        str(root['message']) ??
+        str(root['detail']) ??
+        raw();
 
     // Retry-After in HTTP-date form is not parsed (-> null); negative values
     // are ignored.

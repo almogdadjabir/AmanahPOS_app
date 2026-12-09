@@ -8120,11 +8120,17 @@ abstract class AppLocalizations {
   /// **'There is no active session. Sign out and sign in again to continue setup.'**
   String get fsNoSessionBody;
 
-  /// No description provided for @syOxRetryAll.
+  /// No description provided for @syOxSyncAll.
   ///
   /// In en, this message translates to:
-  /// **'Retry all rejected'**
-  String get syOxRetryAll;
+  /// **'Sync all'**
+  String get syOxSyncAll;
+
+  /// No description provided for @syOxServerRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not accept this yet. It is saved on this phone and will be sent again. (Error {code})'**
+  String syOxServerRefused(String code);
 
   /// No description provided for @syOxDiscardSending.
   ///

@@ -98,6 +98,7 @@ class ExpandedCart extends StatelessWidget {
 
           return DsOverlay(
             title: context.tr.cart,
+            subtitle: context.tr.itemCount(state.itemCount),
             leading: isLoading
                 ? null
                 : DsButton.ghost(
@@ -128,12 +129,6 @@ class ExpandedCart extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  DsText.subheadline(
-                    context.tr.itemCount(state.itemCount),
-                    color: ds.color.globalForegroundTertiary,
-                    align: TextAlign.center,
-                  ),
-                  DsGap.v(ds.space.sm),
                   AnimatedSize(
                     duration: const Duration(milliseconds: 250),
                     curve: DsMotion.fade,

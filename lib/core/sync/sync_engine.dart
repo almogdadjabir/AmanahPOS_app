@@ -676,6 +676,7 @@ class SyncEngine {
   Future<bool> _pushBatch(String deviceId, List<OutboxEntry> batch) async {
     var cleanup = _Cleanup.retry;
     int? retryAfter;
+    SyncTransportException? refusal;
     var written = false;
     try {
       await _assertScope();
@@ -750,11 +751,13 @@ class SyncEngine {
         return true; // retry right away with a smaller batch
       } else if (e is SyncTransportException) {
         retryAfter = e.retryAfterSeconds;
+        // Only an answer from the server is worth keeping on the rows.
+        if (e.httpStatus != null) refusal = e;
       }
       rethrow;
     } finally {
       if (!written && cleanup != _Cleanup.none) {
-        await _releaseClaimed(batch, cleanup, retryAfter);
+        await _releaseClaimed(batch, cleanup, retryAfter, refusal);
       }
     }
   }
@@ -995,8 +998,9 @@ class SyncEngine {
   Future<void> _releaseClaimed(
     List<OutboxEntry> rows,
     _Cleanup mode,
-    int? retryAfterSeconds,
-  ) async {
+    int? retryAfterSeconds, [
+    SyncTransportException? refusal,
+  ]) async {
     try {
       final now = _now();
       for (final e in rows) {
@@ -1005,6 +1009,11 @@ class SyncEngine {
             e.mutationId,
             now.add(_rowDelay(e, retryAfterSeconds)),
             leaseUntil: e.leaseUntil,
+            code: refusal?.code,
+            message: refusal == null
+                ? null
+                : 'HTTP ${refusal.httpStatus}: '
+                      '${refusal.message ?? refusal.code ?? ''}',
           );
         } else {
           await _outbox.releaseClaim(e.mutationId, leaseUntil: e.leaseUntil);
