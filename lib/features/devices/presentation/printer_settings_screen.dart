@@ -398,7 +398,16 @@ class _IconRow extends StatelessWidget {
       child: Row(
         spacing: ds.space.sm,
         children: [
-          isBusy ? const DsSpinner() : DsBeautifulIcon(icon, tone: tone),
+          // DsSpinner has no intrinsic size by design, so it needs a fixed
+          // box here; matched to the icon it replaces so the row doesn't
+          // jump when the state flips.
+          isBusy
+              ? SizedBox(
+                  width: ds.space(48),
+                  height: ds.space(48),
+                  child: const DsSpinner(),
+                )
+              : DsBeautifulIcon(icon, tone: tone),
           Expanded(
             child: DsText.body(
               title,

@@ -140,10 +140,20 @@ class _DsPhoneFieldState extends State<DsPhoneField> {
                       inputFormatters: widget.inputFormatters,
                       onSubmitted: (_) => widget.onSubmitted?.call(),
                       style: number,
+                      // collapsed() only nulls the generic `border`; the
+                      // per-state ones stay null and would otherwise be
+                      // backfilled from the app's own Material theme,
+                      // drawing a second border this frame never asked for.
                       decoration: InputDecoration.collapsed(
                         hintText: widget.hint,
                         hintTextDirection: TextDirection.ltr,
                         hintStyle: number.copyWith(color: colors.globalForegroundDisabled),
+                      ).copyWith(
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
                       ),
                     ),
                   ),

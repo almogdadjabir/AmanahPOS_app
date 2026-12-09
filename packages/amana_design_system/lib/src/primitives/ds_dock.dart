@@ -1,16 +1,14 @@
 import 'package:flutter/widgets.dart';
 
 import '../theme/ds_context.dart';
-import 'ds_divider.dart';
 
-/// Bottom action dock (Charge, Continue, Save): sits under the content, pads
-/// for the home indicator and the keyboard-free safe area, and draws a
-/// hairline on top so scrolled content reads as passing behind it.
+/// Bottom action dock (Charge, Continue, Save): sits under the content and
+/// pads for the home indicator and the keyboard-free safe area. No hairline
+/// above it — the dock reads as part of the page, not a separate bar.
 class DsDock extends StatelessWidget {
-  const DsDock({required this.child, this.hasDivider = true, super.key});
+  const DsDock({required this.child, super.key});
 
   final Widget child;
-  final bool hasDivider;
 
   @override
   Widget build(BuildContext context) {
@@ -19,21 +17,18 @@ class DsDock extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(color: ds.color.globalBackgroundBase),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (hasDivider) const DsDivider(),
-          Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              ds.space.md,
-              ds.space.sm,
-              ds.space.md,
-              ds.space.sm + bottom,
-            ),
-            child: child,
-          ),
-        ],
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          ds.space.md,
+          ds.space.sm,
+          ds.space.md,
+          ds.space.sm + bottom,
+        ),
+        // A button placed here is meant to always span the dock, whether or
+        // not an ancestor happens to stretch it (DsPage/DsScreen's own
+        // `dock:` slot does; a dock built inline inside a screen's body may
+        // not). Guarantee it here instead of relying on that ancestor.
+        child: SizedBox(width: double.infinity, child: child),
       ),
     );
   }

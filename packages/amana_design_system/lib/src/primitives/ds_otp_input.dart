@@ -230,9 +230,20 @@ class _DsOtpInputState extends State<DsOtpInput> {
                           _Mode.alphanumeric => FilteringTextInputFormatter.allow(_alphanumeric),
                         },
                       ],
+                      // collapsed() only nulls the generic `border`; the
+                      // per-state ones stay null and would otherwise be
+                      // backfilled from the app's own Material theme,
+                      // drawing a second border this frame never asked for.
                       decoration: const InputDecoration.collapsed(
                         hintText: null,
-                      ).copyWith(counterText: ''),
+                      ).copyWith(
+                        counterText: '',
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+                      ),
                       onChanged: _onChanged,
                     ),
                   ),

@@ -143,9 +143,19 @@ class _DsSearchFieldState extends State<DsSearchField> {
               inputFormatters: widget.inputFormatters,
               enabled: widget.enabled,
               style: ds.text.callout.copyWith(color: colors.globalForegroundPrimary),
+              // collapsed() only nulls the generic `border`; the per-state
+              // ones stay null and would otherwise be backfilled from the
+              // app's own Material theme, drawing a second border this
+              // frame never asked for.
               decoration: InputDecoration.collapsed(
                 hintText: widget.placeholder ?? l10n.searchFieldLabel,
                 hintStyle: ds.text.callout.copyWith(color: colors.globalForegroundTertiary),
+              ).copyWith(
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
               ),
               onChanged: widget.onChanged,
               onSubmitted: widget.onSubmitted,

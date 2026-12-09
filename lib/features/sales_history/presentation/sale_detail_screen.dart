@@ -213,6 +213,7 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
           ? DsDock(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: ds.space.xs,
                 children: [
                   if (sale.canBeReturned)

@@ -251,12 +251,23 @@ class _DsTextInputState extends State<DsTextInput> {
             TextField(
               controller: _controller,
               focusNode: _focusNode,
+              // collapsed() only nulls the generic `border`; the per-state
+              // ones stay null and would otherwise be backfilled from the
+              // app's own Material theme, drawing a second border this
+              // frame never asked for.
               decoration: InputDecoration.collapsed(
                 hintText: expanded ? widget.placeholder : widget.label,
                 hintStyle: ds.text.body.copyWith(
                   color: expanded ? ds.color.globalForegroundDisabled : labelColor,
                 ),
-              ).copyWith(counterText: ''),
+              ).copyWith(
+                counterText: '',
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+              ),
               style: ds.text.body.copyWith(color: ds.color.globalForegroundPrimary),
               maxLines: 1,
               enableInteractiveSelection: widget.enableInteractiveSelection,

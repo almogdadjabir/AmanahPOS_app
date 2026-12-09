@@ -2,7 +2,6 @@ import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/offline/presentation/bloc/offline_status_bloc.dart';
-import 'package:amana_pos/core/offline/presentation/widgets/offline_hero.dart';
 import 'package:amana_pos/core/sync/bootstrap/bootstrapper.dart';
 import 'package:amana_pos/core/sync/sync_engine.dart' show SyncBlockReason;
 import 'package:amana_pos/l10n/app_localizations.dart';
@@ -181,47 +180,56 @@ class FirstSetupView extends StatelessWidget {
       _ => tr.fsSubRequired,
     };
 
+    final hasDockContent = _canRetry || status.blocksApp;
+
     return DsPage.tab(
       title: tr.fsTitle,
-      dock: DsDock(
-        hasDivider: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: ds.space.xs,
-          children: [
-            if (_canRetry)
-              status.phase == FirstSetupPhase.required
-                  ? DsButton.secondary(
-                      key: retryKey,
-                      label: tr.fsRetry,
-                      icon: PhosphorIconsRegular.arrowsClockwise,
-                      onPressed: onRetry,
-                    )
-                  : DsButton.primary(
-                      key: retryKey,
-                      label: tr.fsRetry,
-                      icon: PhosphorIconsRegular.arrowsClockwise,
-                      onPressed: onRetry,
+      // An empty dock still paints its background and padding, which reads
+      // as a bare bar for nothing: only build one when it has a button.
+      dock: !hasDockContent
+          ? null
+          : DsDock(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: ds.space.xs,
+                children: [
+                  if (_canRetry)
+                    status.phase == FirstSetupPhase.required
+                        ? DsButton.secondary(
+                            key: retryKey,
+                            label: tr.fsRetry,
+                            icon: PhosphorIconsRegular.arrowsClockwise,
+                            onPressed: onRetry,
+                          )
+                        : DsButton.primary(
+                            key: retryKey,
+                            label: tr.fsRetry,
+                            icon: PhosphorIconsRegular.arrowsClockwise,
+                            onPressed: onRetry,
+                          ),
+                  if (status.blocksApp)
+                    DsButton.ghost(
+                      key: signOutKey,
+                      label: tr.fsSignOut,
+                      onPressed: onSignOut,
                     ),
-            if (status.blocksApp)
-              DsButton.ghost(
-                key: signOutKey,
-                label: tr.fsSignOut,
-                onPressed: onSignOut,
+                ],
               ),
-          ],
-        ),
-      ),
+            ),
       bodyBuilder: (context, controller) => ListView(
         controller: controller,
+        // The nav bar floats over the body (it doesn't reserve space), so
+        // the body has to clear its full height itself, not just the raw
+        // status-bar inset.
         padding: EdgeInsets.fromLTRB(
           ds.space.md,
-          MediaQuery.paddingOf(context).top + ds.space.md,
+          DsNavBar.heightOf(context) + ds.space.md,
           ds.space.md,
           ds.space.md,
         ),
         children: [
-          Center(child: _Header(phase: status.phase)),
+          Center(heightFactor: 1, child: _Header(phase: status.phase)),
           DsGap.v(ds.space.xl),
           DsText.title2(
             status.phase == FirstSetupPhase.done ? tr.fsDoneTitle : tr.fsTitle,
@@ -307,7 +315,9 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (IconData? icon, DsBeautifulIconTone tone) = switch (phase) {
+    // One calm, static mark for every phase: no bobbing, no badge. The
+    // progress bar below already carries the sense of ongoing motion.
+    final (IconData icon, DsBeautifulIconTone tone) = switch (phase) {
       FirstSetupPhase.blockedOffline => (
         PhosphorIconsRegular.wifiSlash,
         DsBeautifulIconTone.warning,
@@ -320,9 +330,8 @@ class _Header extends StatelessWidget {
         PhosphorIconsRegular.check,
         DsBeautifulIconTone.positive,
       ),
-      _ => (null, DsBeautifulIconTone.brand),
+      _ => (PhosphorIconsRegular.cloudArrowUp, DsBeautifulIconTone.brand),
     };
-    if (icon == null) return const OfflineHero();
     return DsBeautifulIcon(icon, tone: tone, size: DsBeautifulIconSize.lg);
   }
 }

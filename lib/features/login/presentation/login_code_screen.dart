@@ -76,7 +76,13 @@ class LoginCodeScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: ds.space.xs,
                 children: [
-                  const DsSpinner(),
+                  // DsSpinner has no intrinsic size by design (it always
+                  // fills what it's given), so it needs a fixed box here.
+                  SizedBox(
+                    width: ds.space(16),
+                    height: ds.space(16),
+                    child: const DsSpinner(),
+                  ),
                   DsText.callout(
                     tr.codeVerifying,
                     color: ds.color.globalForegroundSecondary,

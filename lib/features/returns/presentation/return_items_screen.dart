@@ -143,6 +143,7 @@ class _ReturnBodyState extends State<_ReturnBody> {
           dock: DsDock(
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: ds.space.xs,
               children: [
                 if (hasSel)
