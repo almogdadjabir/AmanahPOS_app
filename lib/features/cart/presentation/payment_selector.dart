@@ -202,8 +202,12 @@ class _BankakSetupRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DsPressable(
-      onPressed: () =>
-          Navigator.of(context).pushNamed(RouteStrings.settingsScreen),
+      onPressed: () {
+        // Only the owner manages the account, as in App settings.
+        if (context.read<AuthBloc>().state.permissions.isOwner) {
+          Navigator.of(context).pushNamed(RouteStrings.bankakScreen);
+        }
+      },
       child: DsInlineAlert.warning(
         message: context.tr.bankakAccountSetupBanner,
       ),

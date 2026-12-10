@@ -3,6 +3,7 @@ import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/settings/data/models/update_profile_request_dto.dart';
 import 'package:amana_pos/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -94,6 +95,18 @@ class _BankakScreenState extends State<BankakScreen> {
     );
   }
 
+  Future<void> _confirmRemove() async {
+    final tr = context.tr;
+    final confirmed = await showDsActionSheet(
+      context,
+      message: tr.bkRemoveBody,
+      actionLabel: tr.bkRemove,
+      cancelLabel: tr.cancel,
+      isDestructive: true,
+    );
+    if (confirmed && mounted) await _submit('');
+  }
+
   @override
   Widget build(BuildContext context) {
     final ds = context.ds;
@@ -121,6 +134,13 @@ class _BankakScreenState extends State<BankakScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: ds.space.xl,
           children: [
+            const Center(
+              child: DsBeautifulIcon(
+                PhosphorIconsFill.bank,
+                tone: DsBeautifulIconTone.negative,
+                size: DsBeautifulIconSize.lg,
+              ),
+            ),
             DsFormGroup(
               footer: tr.bkFoot,
               children: [
@@ -140,18 +160,9 @@ class _BankakScreenState extends State<BankakScreen> {
               ],
             ),
             if (_has)
-              DsFormGroup(
-                children: [
-                  DsFormRow(
-                    onTap: _saving ? null : () => _submit(''),
-                    child: Center(
-                      child: DsText.body(
-                        tr.bkRemove,
-                        color: ds.color.systemNegativeForegroundPrimary,
-                      ),
-                    ),
-                  ),
-                ],
+              SettingsDestructiveRow(
+                label: tr.bkRemove,
+                onTap: _saving ? null : _confirmRemove,
               ),
           ],
         ),

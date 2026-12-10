@@ -3746,13 +3746,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrTeam => 'Team';
 
   @override
-  String get mrBusinessGroup => 'Business';
+  String get mrBusinessGroup => 'My shop';
 
   @override
-  String get mrBusinessRow => 'Business';
+  String get mrBusinessRow => 'Shop details';
 
   @override
-  String get mrBankak => 'Bankak account';
+  String get mrBankak => 'Bankak payments';
 
   @override
   String get mrBankakSetUp => 'Set up';
@@ -3787,13 +3787,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrPreferences => 'Preferences';
 
   @override
-  String get mrLanguage => 'Language';
+  String get mrLanguage => 'Language · اللغة';
 
   @override
-  String get mrAppearance => 'Appearance';
+  String get mrAppearance => 'Screen colour';
 
   @override
-  String get mrThemeSystem => 'System';
+  String get mrThemeSystem => 'Same as my phone';
 
   @override
   String get mrThemeLight => 'Light';
@@ -3802,22 +3802,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrThemeDark => 'Dark';
 
   @override
-  String get mrAnimations => 'Animations';
-
-  @override
-  String get mrAnimAuto => 'Automatic';
-
-  @override
-  String get mrAnimAutoHint => 'Follows your device setting.';
-
-  @override
-  String get mrAnimOn => 'Always on';
-
-  @override
-  String get mrAnimOff => 'Off';
-
-  @override
-  String get mrSecurity => 'Security';
+  String get mrSecurity => 'App lock';
 
   @override
   String get mrFaceId => 'Face ID';
@@ -3826,12 +3811,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrFingerprint => 'Fingerprint';
 
   @override
-  String mrBiometricFoot(String method) {
-    return 'Unlock with $method instead of typing your PIN.';
-  }
-
-  @override
-  String get mrChangePin => 'Change PIN';
+  String get mrChangePin => 'Change PIN code';
 
   @override
   String get mrLockNow => 'Lock now';
@@ -3854,10 +3834,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get mrPinOff => 'Turn off PIN on this device';
-
-  @override
-  String get mrPinOffTitle => 'Turn off PIN?';
+  String get mrPinOff => 'Stop using a PIN on this phone';
 
   @override
   String get mrPinOffBody =>
@@ -3870,11 +3847,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrPinOffDone => 'PIN turned off.';
 
   @override
-  String get mrSignOutTitle => 'Sign out of AmanaPOS?';
+  String get mrSignOutBody =>
+      'You will need your phone number to sign in again.';
 
   @override
-  String get mrSignOutBody =>
-      'Sales that have not synced yet will be lost. Sync first if you can.';
+  String get mrSigningOut => 'Signing out…';
 
   @override
   String get mrRoleOwner => 'Owner';
@@ -3921,7 +3898,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bkRemove => 'Remove account';
 
   @override
-  String get bsTitle => 'Business';
+  String get bsTitle => 'Shop details';
 
   @override
   String get bsName => 'Business name';
@@ -3930,8 +3907,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bsLogo => 'Business logo';
 
   @override
-  String get bsLogoHint =>
-      'Tap to change. Printed at the top of every receipt.';
+  String get bsLogoHint => 'Printed at the top of every receipt.';
 
   @override
   String get bsPhone => 'Phone';
@@ -6540,4 +6516,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scanPlaceBarcodeHint => 'Place the barcode inside the frame';
+
+  @override
+  String get bsLogoChange => 'Change logo';
+
+  @override
+  String get bsLogoAdd => 'Add logo';
+
+  @override
+  String get bkRemoveBody => 'Bankak sales will stop showing this account.';
+
+  @override
+  String get mrShopRowHint => 'Name, logo and tax';
+
+  @override
+  String get mrBankakHint => 'Where customers send money';
+
+  @override
+  String mrOpenWith(String kind) {
+    return 'Open with $kind';
+  }
+
+  @override
+  String get mrOpenWithHint => 'No need to type your PIN';
 }

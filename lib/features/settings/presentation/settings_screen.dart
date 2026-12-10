@@ -14,12 +14,11 @@ import 'package:amana_pos/features/inventory/presentation/expiry_report_screen.d
 import 'package:amana_pos/features/login/data/models/otp_verify_response.dart';
 import 'package:amana_pos/features/pin/data/pin_vault_service.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
-import 'package:amana_pos/features/settings/presentation/widgets/business_hero.dart';
+import 'package:amana_pos/features/settings/presentation/widgets/account_card.dart';
 import 'package:amana_pos/features/settings/presentation/widgets/settings_actions.dart';
 import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:amana_pos/features/stockcount/presentation/stock_count_screen.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/utilities/extension.dart';
 import 'package:flutter/material.dart' show MaterialPageRoute;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -39,7 +38,9 @@ class SettingsScreen extends StatelessWidget {
       builder: (context, authState) {
         final profile = authState.profile;
 
-        if (profile == null || authState.authStatus == AuthStatus.loading) {
+        // Only before the profile exists: a refresh or a sign-out in progress
+        // must not blank the tab.
+        if (profile == null) {
           return DsPage.tab(
             title: context.tr.mrTitle,
             bodyBuilder: (context, controller) =>
@@ -154,22 +155,22 @@ class _MoreScreenState extends State<_MoreScreen> {
     final manage = <Widget>[
       if (perms.canAccessSalesHistory)
         SettingsRow(
-          tile: SettingsTile.slate,
-          icon: PhosphorIconsRegular.receipt,
+          tile: DsIconTileTone.blue,
+          icon: PhosphorIconsFill.receipt,
           title: tr.mrSalesReturns,
           onTap: () => nav.pushNamed(RouteStrings.salesHistoryScreen),
         ),
       if (perms.canAccessCustomers)
         SettingsRow(
-          tile: SettingsTile.teal,
-          icon: PhosphorIconsRegular.addressBook,
+          tile: DsIconTileTone.teal,
+          icon: PhosphorIconsFill.addressBook,
           title: tr.mrCustomers,
           onTap: () => nav.pushNamed(RouteStrings.customersScreen),
         ),
       if (_countOn && perms.canAccessInventory)
         SettingsRow(
-          tile: SettingsTile.blue,
-          icon: PhosphorIconsRegular.list,
+          tile: DsIconTileTone.violet,
+          icon: PhosphorIconsFill.list,
           title: tr.scEntry,
           onTap: () {
             final picked = context.read<PosBloc>().state.selectedShopId;
@@ -186,8 +187,8 @@ class _MoreScreenState extends State<_MoreScreen> {
         ),
       if (perms.canAccessInventory)
         SettingsRow(
-          tile: SettingsTile.amber,
-          icon: PhosphorIconsRegular.hourglass,
+          tile: DsIconTileTone.orange,
+          icon: PhosphorIconsFill.hourglass,
           title: tr.xrTitle,
           onTap: () {
             final picked = context.read<PosBloc>().state.selectedShopId;
@@ -200,43 +201,43 @@ class _MoreScreenState extends State<_MoreScreen> {
         ),
       if (_accountOn)
         SettingsRow(
-          tile: SettingsTile.amber,
-          icon: PhosphorIconsRegular.notebook,
+          tile: DsIconTileTone.red,
+          icon: PhosphorIconsFill.notebook,
           title: tr.dtDebtsTitle,
           onTap: () => nav.pushNamed(RouteStrings.debtsScreen),
         ),
       if (_shiftsOn && perms.canAccessSalesHistory)
         SettingsRow(
-          tile: SettingsTile.blue,
-          icon: PhosphorIconsRegular.clock,
+          tile: DsIconTileTone.sky,
+          icon: PhosphorIconsFill.clock,
           title: tr.sfTitle,
           onTap: () => nav.pushNamed(RouteStrings.shiftsScreen),
         ),
       if (perms.canAccessReports)
         SettingsRow(
-          tile: SettingsTile.green,
-          icon: PhosphorIconsRegular.chartBar,
+          tile: DsIconTileTone.green,
+          icon: PhosphorIconsFill.chartBar,
           title: tr.mrReports,
           onTap: () => nav.pushNamed(RouteStrings.reportsScreen),
         ),
       if (!perms.isCashier && perms.canAccessCategories)
         SettingsRow(
-          tile: SettingsTile.indigo,
-          icon: PhosphorIconsRegular.squaresFour,
+          tile: DsIconTileTone.indigo,
+          icon: PhosphorIconsFill.squaresFour,
           title: tr.mrCategories,
           onTap: () => nav.pushNamed(RouteStrings.categoriesScreen),
         ),
       if (perms.canAccessUsers)
         SettingsRow(
-          tile: SettingsTile.amber,
-          icon: PhosphorIconsRegular.usersThree,
+          tile: DsIconTileTone.pink,
+          icon: PhosphorIconsFill.usersThree,
           title: tr.mrTeam,
           onTap: () => nav.pushNamed(RouteStrings.cashiersScreen),
         ),
       if (perms.isOwner || perms.isManager)
         SettingsRow(
-          tile: SettingsTile.teal,
-          icon: PhosphorIconsRegular.link,
+          tile: DsIconTileTone.brown,
+          icon: PhosphorIconsFill.link,
           title: tr.plTitle,
           onTap: () => nav.pushNamed(
             RouteStrings.linkPosScreen,
@@ -254,33 +255,32 @@ class _MoreScreenState extends State<_MoreScreen> {
         ),
         padding: EdgeInsets.fromLTRB(
           ds.space.md,
-          DsPage.contentTop(context),
+          DsPage.contentTop(context) + ds.space.xs,
           ds.space.md,
-          ds.space.xl + MediaQuery.viewPaddingOf(context).bottom,
+          // Inside the shell this is the tab bar (and cart strip) height.
+          MediaQuery.paddingOf(context).bottom + ds.space.lg,
         ),
         children: [
-          DsLargeTitle(title: tr.mrTitle),
-          Builder(
-            builder: (context) {
-              final business = watchBusiness(context);
-              return Padding(
-                padding: EdgeInsets.only(bottom: ds.space.md),
-                child: BusinessHero(
-                  name: business?.name,
-                  logoUrl: business?.logo,
-                ),
-              );
-            },
-          ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: ds.space.xl,
             children: [
-              _ProfileCard(
-                profile: widget.profile,
-                role: _roleLabel(),
-                isManager: perms.isManager,
-                onTap: () => nav.pushNamed(RouteStrings.profileScreen),
+              Builder(
+                builder: (context) {
+                  final business = watchBusiness(context);
+                  return AccountCard(
+                    name: widget.profile.fullName?.trim() ?? '',
+                    phone: widget.profile.phone?.trim() ?? '',
+                    role: _roleLabel(),
+                    businessName: business?.name,
+                    logoUrl: business?.logo,
+                    onProfileTap: () =>
+                        nav.pushNamed(RouteStrings.profileScreen),
+                    onBusinessTap: perms.isOwner
+                        ? () => nav.pushNamed(RouteStrings.businessDetailScreen)
+                        : null,
+                  );
+                },
               ),
               if (manage.isNotEmpty)
                 SettingsGroup(header: tr.mrManage, children: manage),
@@ -296,8 +296,8 @@ class _MoreScreenState extends State<_MoreScreen> {
                       final saved = state.hasSavedPrinter;
                       final connected = saved && state.status.isConnected;
                       return SettingsRow(
-                        tile: SettingsTile.slate,
-                        icon: PhosphorIconsRegular.printer,
+                        tile: DsIconTileTone.graphite,
+                        icon: PhosphorIconsFill.printer,
                         title: tr.mrPrinter,
                         value: !saved
                             ? tr.mrPrinterNotSetUp
@@ -320,11 +320,11 @@ class _MoreScreenState extends State<_MoreScreen> {
                     builder: (context, state) {
                       final n = state.pendingSalesCount;
                       return SettingsRow(
-                        tile: SettingsTile.blue,
+                        tile: DsIconTileTone.mint,
                         // The icon tells the state before the text does.
                         icon: n > 0
-                            ? PhosphorIconsRegular.cloudArrowUp
-                            : PhosphorIconsRegular.cloudCheck,
+                            ? PhosphorIconsFill.cloudArrowUp
+                            : PhosphorIconsFill.cloudCheck,
                         title: tr.mrSync,
                         value: n > 0 ? tr.mrSyncWaiting(n) : tr.mrSyncUpToDate,
                         valueTone: n > 0
@@ -337,8 +337,8 @@ class _MoreScreenState extends State<_MoreScreen> {
                   ),
                   if (_pinEnrolled)
                     SettingsRow(
-                      tile: SettingsTile.teal,
-                      icon: PhosphorIconsRegular.lockSimple,
+                      tile: DsIconTileTone.yellow,
+                      icon: PhosphorIconsFill.lockSimple,
                       title: tr.mrLockNow,
                       chevron: false,
                       onTap: _lock,
@@ -348,8 +348,8 @@ class _MoreScreenState extends State<_MoreScreen> {
               SettingsGroup(
                 children: [
                   SettingsRow(
-                    tile: SettingsTile.slate,
-                    icon: PhosphorIconsRegular.gearSix,
+                    tile: DsIconTileTone.gray,
+                    icon: PhosphorIconsFill.gearSix,
                     title: tr.mrSettings,
                     onTap: () => nav.pushNamed(RouteStrings.appSettingsScreen),
                   ),
@@ -363,9 +363,14 @@ class _MoreScreenState extends State<_MoreScreen> {
                 children: [
                   DsListItem(
                     onTap: () => confirmLogout(context),
-                    child: DsListText.oneLine(
-                      tr.mrSignOut,
-                      state: DsListTextState.destructive,
+                    minRowHeight: 52,
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: DsText.body(
+                        tr.mrSignOut,
+                        align: TextAlign.center,
+                        color: ds.color.systemNegativeForegroundPrimary,
+                      ),
                     ),
                   ),
                 ],
@@ -374,53 +379,6 @@ class _MoreScreenState extends State<_MoreScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ProfileCard extends StatelessWidget {
-  final User profile;
-  final String role;
-  final bool isManager;
-  final VoidCallback onTap;
-
-  const _ProfileCard({
-    required this.profile,
-    required this.role,
-    required this.isManager,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final ds = context.ds;
-    final name = profile.fullName?.trim() ?? '';
-    final initials = name.isEmpty ? '?' : name.initials;
-
-    return DsList(
-      hasBackground: true,
-      spacing: DsSpace.zero,
-      children: [
-        DsListItem(
-          onTap: onTap,
-          leading: DsAvatar(initials, size: DsAvatarSize.l),
-          trailing: DsIcon(
-            PhosphorIconsRegular.caretRight,
-            size: ds.space.md,
-            mirrorInRtl: true,
-            color: ds.color.globalForegroundDisabled,
-          ),
-          child: DsListText.twoLine(
-            name,
-            twoLineType: DsListTextTwoLineType.labelText,
-            subtitle: '\u2066${profile.phone?.trim() ?? ''}\u2069',
-            badge: DsBadge.text(
-              role,
-              type: isManager ? DsBadgeType.info : DsBadgeType.brand,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

@@ -7,7 +7,8 @@ import 'package:amana_pos/config/enum.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/pin/data/biometric_unlock_service.dart';
 import 'package:amana_pos/features/pin/data/pin_vault_service.dart';
-import 'package:amana_pos/features/settings/presentation/widgets/settings_sheets.dart';
+import 'package:amana_pos/features/settings/data/language_option.dart';
+import 'package:amana_pos/features/settings/data/languages_repository.dart';
 import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
@@ -29,6 +30,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   BiometricKind? _kind;
   bool _bioEnabled = false;
   bool _busy = false;
+  late final Future<List<LanguageOption>> _languages =
+      getIt<LanguagesRepository>().load();
 
   String? get _userId => context.read<AuthBloc>().state.profile?.id;
 
@@ -83,11 +86,10 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     final id = _userId;
     if (id == null || id.isEmpty) return;
     final tr = context.tr;
-    final confirmed = await showDsConfirmSheet(
+    final confirmed = await showDsActionSheet(
       context,
-      title: tr.mrPinOffTitle,
       message: tr.mrPinOffBody,
-      confirmLabel: tr.mrPinOffAction,
+      actionLabel: tr.mrPinOffAction,
       cancelLabel: tr.cancel,
       isDestructive: true,
     );
@@ -110,27 +112,22 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     final nav = Navigator.of(context);
     final auth = context.watch<AuthBloc>().state;
     final isOwner = auth.permissions.isOwner;
-    final businessName = auth.defaultBusiness?.name?.trim() ?? '';
-    final hasBankak =
-        auth.profile?.bankakAccount?.accountNumber?.trim().isNotEmpty == true;
 
     final biometricLabel = _kind == BiometricKind.face
         ? tr.mrFaceId
         : tr.mrFingerprint;
     final showSecurity = _pinEnrolled || _kind != null;
 
-    return DsPage.tab(
+    return DsPage.pushed(
       title: tr.mrSettings,
-      bodyBuilder: (context, controller) => ListView(
-        controller: controller,
+      child: ListView(
         padding: EdgeInsets.fromLTRB(
           ds.space.md,
-          DsPage.contentTop(context),
+          DsPage.contentTop(context) + ds.space.xs,
           ds.space.md,
           ds.space.xl + MediaQuery.viewPaddingOf(context).bottom,
         ),
         children: [
-          DsLargeTitle(title: tr.mrSettings),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: ds.space.xl,
@@ -140,95 +137,97 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   header: tr.mrBusinessGroup,
                   children: [
                     SettingsRow(
-                      tile: SettingsTile.teal,
-                      icon: PhosphorIconsRegular.storefront,
+                      tile: DsIconTileTone.brand,
+                      icon: PhosphorIconsFill.storefront,
                       title: tr.mrBusinessRow,
-                      value: businessName.isEmpty ? null : businessName,
+                      subtitle: tr.mrShopRowHint,
                       onTap: () =>
                           nav.pushNamed(RouteStrings.businessDetailScreen),
                     ),
                     SettingsRow(
-                      tile: SettingsTile.indigo,
-                      icon: PhosphorIconsRegular.bank,
+                      tile: DsIconTileTone.red,
+                      icon: PhosphorIconsFill.bank,
                       title: tr.mrBankak,
-                      value: hasBankak ? tr.active : tr.mrBankakSetUp,
-                      valueTone: hasBankak
-                          ? SettingsValueTone.positive
-                          : SettingsValueTone.normal,
+                      subtitle: tr.mrBankakHint,
                       onTap: () => nav.pushNamed(RouteStrings.bankakScreen),
                     ),
                   ],
                 ),
-              SettingsGroup(
-                header: tr.mrPreferences,
-                children: [
-                  BlocSelector<LocaleBloc, LocaleState, Locale>(
-                    selector: (s) => s.locale,
-                    builder: (context, locale) => SettingsRow(
-                      tile: SettingsTile.blue,
-                      icon: PhosphorIconsRegular.translate,
-                      title: tr.mrLanguage,
-                      value: tr.currentLanguageName,
-                      onTap: () => openLanguageSheet(context),
-                    ),
+              BlocSelector<LocaleBloc, LocaleState, String>(
+                selector: (s) => s.locale.languageCode,
+                builder: (context, code) => FutureBuilder<List<LanguageOption>>(
+                  future: _languages,
+                  initialData: LanguagesRepository.builtIn,
+                  builder: (context, snap) => SettingsGroup(
+                    header: tr.mrLanguage,
+                    children: [
+                      for (final o in snap.data ?? LanguagesRepository.builtIn)
+                        SettingsChoiceRow(
+                          title: o.name,
+                          subtitle: o.englishName == o.name
+                              ? null
+                              : o.englishName,
+                          selected: o.code == code,
+                          onTap: () {
+                            if (o.code == code) return;
+                            context.read<LocaleBloc>().add(
+                              OnLocaleChanged(languageCode: o.code),
+                            );
+                          },
+                        ),
+                    ],
                   ),
-                ],
+                ),
               ),
-              SettingsGroup(
-                header: tr.mrAppearance,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.all(ds.space.sm),
-                    child: BlocSelector<ThemeBloc, ThemeState, ScreenMode?>(
-                      selector: (s) => s.mode,
-                      builder: (context, mode) {
-                        const modes = [
-                          ScreenMode.device,
-                          ScreenMode.light,
-                          ScreenMode.dark,
-                        ];
-                        return DsSegmentedControl(
-                          selectedIndex: modes.indexOf(
-                            mode ?? ScreenMode.device,
-                          ),
-                          segments: [
-                            DsSegment(tr.mrThemeSystem),
-                            DsSegment(tr.mrThemeLight),
-                            DsSegment(tr.mrThemeDark),
-                          ],
-                          onChanged: (i) => context.read<ThemeBloc>().add(
-                            OnThemeChangeEvent(mode: modes[i]),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  BlocSelector<ThemeBloc, ThemeState, AnimationPreference>(
-                    selector: (s) => s.animationPreference,
-                    builder: (context, pref) => SettingsRow(
-                      tile: SettingsTile.amber,
-                      icon: PhosphorIconsRegular.lightning,
-                      title: tr.mrAnimations,
-                      value: animationLabel(context, pref),
-                      onTap: () => openAnimationSheet(context),
-                    ),
-                  ),
-                ],
+              BlocSelector<ThemeBloc, ThemeState, ScreenMode?>(
+                selector: (s) => s.mode,
+                builder: (context, mode) => SettingsGroup(
+                  header: tr.mrAppearance,
+                  children: [
+                    for (final (value, label, icon, tile) in [
+                      (
+                        ScreenMode.device,
+                        tr.mrThemeSystem,
+                        PhosphorIconsFill.deviceMobile,
+                        DsIconTileTone.gray,
+                      ),
+                      (
+                        ScreenMode.light,
+                        tr.mrThemeLight,
+                        PhosphorIconsFill.sun,
+                        DsIconTileTone.orange,
+                      ),
+                      (
+                        ScreenMode.dark,
+                        tr.mrThemeDark,
+                        PhosphorIconsFill.moon,
+                        DsIconTileTone.indigo,
+                      ),
+                    ])
+                      SettingsChoiceRow(
+                        title: label,
+                        icon: icon,
+                        tile: tile,
+                        selected: value == (mode ?? ScreenMode.device),
+                        onTap: () => context.read<ThemeBloc>().add(
+                          OnThemeChangeEvent(mode: value),
+                        ),
+                      ),
+                  ],
+                ),
               ),
               if (showSecurity)
                 SettingsGroup(
                   header: tr.mrSecurity,
-                  footer: _kind != null
-                      ? tr.mrBiometricFoot(biometricLabel)
-                      : null,
                   children: [
                     if (_kind != null)
                       SettingsRow(
-                        tile: SettingsTile.green,
+                        tile: DsIconTileTone.green,
                         icon: _kind == BiometricKind.face
-                            ? PhosphorIconsRegular.scanSmiley
-                            : PhosphorIconsRegular.fingerprintSimple,
-                        title: biometricLabel,
+                            ? PhosphorIconsFill.scanSmiley
+                            : PhosphorIconsFill.fingerprintSimple,
+                        title: tr.mrOpenWith(biometricLabel),
+                        subtitle: tr.mrOpenWithHint,
                         trailing: SettingsSwitch(
                           value: _bioEnabled,
                           onChanged: _toggleBiometric,
@@ -237,8 +236,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       ),
                     if (_pinEnrolled)
                       SettingsRow(
-                        tile: SettingsTile.slate,
-                        icon: PhosphorIconsRegular.password,
+                        tile: DsIconTileTone.gray,
+                        icon: PhosphorIconsFill.password,
                         title: tr.mrChangePin,
                         onTap: () {
                           final id = _userId;
@@ -252,11 +251,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   ],
                 ),
               if (_pinEnrolled)
-                DsButton.ghost(
-                  label: tr.mrPinOff,
-                  isDestructive: true,
-                  onPressed: _turnOffPin,
-                ),
+                SettingsDestructiveRow(label: tr.mrPinOff, onTap: _turnOffPin),
             ],
           ),
         ],

@@ -6869,19 +6869,19 @@ abstract class AppLocalizations {
   /// No description provided for @mrBusinessGroup.
   ///
   /// In en, this message translates to:
-  /// **'Business'**
+  /// **'My shop'**
   String get mrBusinessGroup;
 
   /// No description provided for @mrBusinessRow.
   ///
   /// In en, this message translates to:
-  /// **'Business'**
+  /// **'Shop details'**
   String get mrBusinessRow;
 
   /// No description provided for @mrBankak.
   ///
   /// In en, this message translates to:
-  /// **'Bankak account'**
+  /// **'Bankak payments'**
   String get mrBankak;
 
   /// No description provided for @mrBankakSetUp.
@@ -6947,19 +6947,19 @@ abstract class AppLocalizations {
   /// No description provided for @mrLanguage.
   ///
   /// In en, this message translates to:
-  /// **'Language'**
+  /// **'Language · اللغة'**
   String get mrLanguage;
 
   /// No description provided for @mrAppearance.
   ///
   /// In en, this message translates to:
-  /// **'Appearance'**
+  /// **'Screen colour'**
   String get mrAppearance;
 
   /// No description provided for @mrThemeSystem.
   ///
   /// In en, this message translates to:
-  /// **'System'**
+  /// **'Same as my phone'**
   String get mrThemeSystem;
 
   /// No description provided for @mrThemeLight.
@@ -6974,40 +6974,10 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get mrThemeDark;
 
-  /// No description provided for @mrAnimations.
-  ///
-  /// In en, this message translates to:
-  /// **'Animations'**
-  String get mrAnimations;
-
-  /// No description provided for @mrAnimAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Automatic'**
-  String get mrAnimAuto;
-
-  /// No description provided for @mrAnimAutoHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Follows your device setting.'**
-  String get mrAnimAutoHint;
-
-  /// No description provided for @mrAnimOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Always on'**
-  String get mrAnimOn;
-
-  /// No description provided for @mrAnimOff.
-  ///
-  /// In en, this message translates to:
-  /// **'Off'**
-  String get mrAnimOff;
-
   /// No description provided for @mrSecurity.
   ///
   /// In en, this message translates to:
-  /// **'Security'**
+  /// **'App lock'**
   String get mrSecurity;
 
   /// No description provided for @mrFaceId.
@@ -7022,16 +6992,10 @@ abstract class AppLocalizations {
   /// **'Fingerprint'**
   String get mrFingerprint;
 
-  /// No description provided for @mrBiometricFoot.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock with {method} instead of typing your PIN.'**
-  String mrBiometricFoot(String method);
-
   /// No description provided for @mrChangePin.
   ///
   /// In en, this message translates to:
-  /// **'Change PIN'**
+  /// **'Change PIN code'**
   String get mrChangePin;
 
   /// No description provided for @mrLockNow.
@@ -7073,14 +7037,8 @@ abstract class AppLocalizations {
   /// No description provided for @mrPinOff.
   ///
   /// In en, this message translates to:
-  /// **'Turn off PIN on this device'**
+  /// **'Stop using a PIN on this phone'**
   String get mrPinOff;
-
-  /// No description provided for @mrPinOffTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn off PIN?'**
-  String get mrPinOffTitle;
 
   /// No description provided for @mrPinOffBody.
   ///
@@ -7100,17 +7058,17 @@ abstract class AppLocalizations {
   /// **'PIN turned off.'**
   String get mrPinOffDone;
 
-  /// No description provided for @mrSignOutTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign out of AmanaPOS?'**
-  String get mrSignOutTitle;
-
   /// No description provided for @mrSignOutBody.
   ///
   /// In en, this message translates to:
-  /// **'Sales that have not synced yet will be lost. Sync first if you can.'**
+  /// **'You will need your phone number to sign in again.'**
   String get mrSignOutBody;
+
+  /// No description provided for @mrSigningOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing out…'**
+  String get mrSigningOut;
 
   /// No description provided for @mrRoleOwner.
   ///
@@ -7199,7 +7157,7 @@ abstract class AppLocalizations {
   /// No description provided for @bsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Business'**
+  /// **'Shop details'**
   String get bsTitle;
 
   /// No description provided for @bsName.
@@ -7217,7 +7175,7 @@ abstract class AppLocalizations {
   /// No description provided for @bsLogoHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap to change. Printed at the top of every receipt.'**
+  /// **'Printed at the top of every receipt.'**
   String get bsLogoHint;
 
   /// No description provided for @bsPhone.
@@ -11521,6 +11479,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Place the barcode inside the frame'**
   String get scanPlaceBarcodeHint;
+
+  /// No description provided for @bsLogoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change logo'**
+  String get bsLogoChange;
+
+  /// No description provided for @bsLogoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add logo'**
+  String get bsLogoAdd;
+
+  /// No description provided for @bkRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bankak sales will stop showing this account.'**
+  String get bkRemoveBody;
+
+  /// No description provided for @mrShopRowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, logo and tax'**
+  String get mrShopRowHint;
+
+  /// No description provided for @mrBankakHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where customers send money'**
+  String get mrBankakHint;
+
+  /// No description provided for @mrOpenWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with {kind}'**
+  String mrOpenWith(String kind);
+
+  /// No description provided for @mrOpenWithHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No need to type your PIN'**
+  String get mrOpenWithHint;
 }
 
 class _AppLocalizationsDelegate

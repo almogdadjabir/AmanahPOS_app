@@ -1,19 +1,6 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:flutter/widgets.dart';
 
-/// Tile colour of a More row (maps onto the design system's icon tones).
-enum SettingsTile { teal, indigo, slate, red, green, amber, blue }
-
-DsBeautifulIconTone _tone(SettingsTile t) => switch (t) {
-  SettingsTile.teal => DsBeautifulIconTone.brand,
-  SettingsTile.indigo => DsBeautifulIconTone.violet,
-  SettingsTile.slate => DsBeautifulIconTone.brown,
-  SettingsTile.red => DsBeautifulIconTone.negative,
-  SettingsTile.green => DsBeautifulIconTone.positive,
-  SettingsTile.amber => DsBeautifulIconTone.warning,
-  SettingsTile.blue => DsBeautifulIconTone.info,
-};
-
 /// How a [SettingsRow] value is coloured.
 enum SettingsValueTone { normal, positive, warning, muted }
 
@@ -61,9 +48,13 @@ class SettingsGroup extends StatelessWidget {
 
 /// One More row: icon tile, title, value and chevron at the end.
 class SettingsRow extends StatelessWidget {
-  final SettingsTile tile;
+  /// Unique on its screen, so the colour alone finds the row.
+  final DsIconTileTone tile;
   final IconData icon;
   final String title;
+
+  /// Says in plain words what the row is for.
+  final String? subtitle;
   final String? value;
   final SettingsValueTone valueTone;
   final bool dot;
@@ -76,6 +67,7 @@ class SettingsRow extends StatelessWidget {
     required this.tile,
     required this.icon,
     required this.title,
+    this.subtitle,
     this.value,
     this.valueTone = SettingsValueTone.normal,
     this.dot = false,
@@ -96,7 +88,8 @@ class SettingsRow extends StatelessWidget {
 
     return DsListItem(
       onTap: onTap,
-      leading: DsBeautifulIcon(icon, tone: _tone(tile)),
+      minRowHeight: 52,
+      leading: DsIconTile(icon, tone: tile),
       trailing:
           trailing ??
           Row(
@@ -133,9 +126,88 @@ class SettingsRow extends StatelessWidget {
                 ),
             ],
           ),
-      child: DsListText.oneLine(title),
+      child: subtitle == null
+          ? DsListText.oneLine(title)
+          : DsListText.twoLine(
+              title,
+              twoLineType: DsListTextTwoLineType.labelText,
+              subtitle: subtitle,
+              subtitleMaxLines: 2,
+            ),
     );
   }
+}
+
+/// One option of an inline single-choice group; the chosen one is ticked.
+class SettingsChoiceRow extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// A picture for the choice; give both or neither.
+  final IconData? icon;
+  final DsIconTileTone? tile;
+
+  const SettingsChoiceRow({
+    super.key,
+    required this.title,
+    required this.selected,
+    required this.onTap,
+    this.subtitle,
+    this.icon,
+    this.tile,
+  });
+
+  @override
+  Widget build(BuildContext context) => DsListItem(
+    onTap: onTap,
+    minRowHeight: 52,
+    leading: icon == null ? null : DsIconTile(icon!, tone: tile!),
+    trailing: DsListTrailing(
+      variant: DsListTrailingVariant.checkmark,
+      selected: selected,
+    ),
+    child: subtitle == null
+        ? DsListText.oneLine(title)
+        : DsListText.twoLine(
+            title,
+            twoLineType: DsListTextTwoLineType.labelText,
+            subtitle: subtitle,
+          ),
+  );
+}
+
+/// A destructive action alone in its card, in centred red (iOS Settings).
+class SettingsDestructiveRow extends StatelessWidget {
+  final String label;
+  final VoidCallback? onTap;
+
+  const SettingsDestructiveRow({
+    super.key,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => DsList(
+    hasBackground: true,
+    spacing: DsSpace.zero,
+    children: [
+      DsListItem(
+        onTap: onTap,
+        minRowHeight: 52,
+        child: SizedBox(
+          width: double.infinity,
+          child: DsText.body(
+            label,
+            align: TextAlign.center,
+            color: context.ds.color.systemNegativeForegroundPrimary,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Switch for a [SettingsRow] trailing slot.

@@ -17,6 +17,7 @@ class DsChip extends StatelessWidget {
     this.selected = false,
     this.onTap,
     this.onRemove,
+    this.muted = false,
     super.key,
   }) : time = null,
        price = null,
@@ -31,6 +32,7 @@ class DsChip extends StatelessWidget {
       removeSemanticsLabel = null,
       onRemove = null,
       trailingIcon = null,
+      muted = false,
       _isTime = true,
       _isDisclosure = false;
 
@@ -46,6 +48,7 @@ class DsChip extends StatelessWidget {
        removeSemanticsLabel = null,
        onRemove = null,
        selected = false,
+       muted = false,
        _isTime = false,
        _isDisclosure = true;
 
@@ -56,6 +59,9 @@ class DsChip extends StatelessWidget {
   final Widget? removeIcon;
   final String? removeSemanticsLabel;
   final bool selected;
+
+  /// For a chip on a card: filled, where the page chip is white.
+  final bool muted;
   final VoidCallback? onTap;
   final VoidCallback? onRemove;
   final IconData? trailingIcon;
@@ -110,7 +116,11 @@ class DsChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? ds.brand.brandBackgroundPrimary : ds.color.globalBackgroundElevated,
+        color: selected
+            ? ds.brand.brandBackgroundPrimary
+            : muted
+            ? ds.color.globalBackgroundMuted
+            : ds.color.globalBackgroundElevated,
         shape: shape,
         child: InkWell(
           onTap: onTap,

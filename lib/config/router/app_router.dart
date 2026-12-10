@@ -31,7 +31,6 @@ import 'package:amana_pos/features/sales_history/presentation/sales_history_scre
 import 'package:amana_pos/features/category/presentation/category_screen.dart';
 import 'package:amana_pos/features/customers/presentation/customers_screen.dart';
 import 'package:amana_pos/features/settings/presentation/app_settings_screen.dart';
-import 'package:amana_pos/features/settings/presentation/settings_screen.dart';
 import 'package:amana_pos/features/splash/presentation/splash_screen.dart';
 import 'package:amana_pos/features/inventory/presentation/expiry_batches_screen.dart';
 import 'package:amana_pos/features/notification/presentation/notifications_screen.dart';
@@ -116,12 +115,6 @@ class AppRouter {
           FeatureBlocProviders.inventory(
             child: ProductDetailScreen(product: args['product'] as ProductData),
           ),
-          settings,
-        );
-
-      case RouteStrings.settingsScreen:
-        return _materialOrInstant(
-          FeatureBlocProviders.settings(child: const SettingsScreen()),
           settings,
         );
 

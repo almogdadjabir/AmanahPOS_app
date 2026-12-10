@@ -1,10 +1,8 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/features/business/presentation/widgets/business_brand.dart';
 import 'package:amana_pos/features/settings/data/models/update_profile_request_dto.dart';
 import 'package:amana_pos/features/settings/presentation/bloc/settings_bloc.dart';
-import 'package:amana_pos/features/settings/presentation/widgets/business_hero.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -141,14 +139,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: ds.space.xl,
           children: [
-            Builder(
-              builder: (context) {
-                final business = watchBusiness(context);
-                return BusinessHero(
-                  name: name.isEmpty ? business?.name : name,
-                  logoUrl: business?.logo,
-                );
-              },
+            Column(
+              spacing: ds.space(4),
+              children: [
+                DsAvatar(name.isEmpty ? '?' : name, size: DsAvatarSize.xxxl),
+                if (name.isNotEmpty)
+                  DsText.title2(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    align: TextAlign.center,
+                  ),
+                DsText.subheadline(
+                  role,
+                  color: ds.color.globalForegroundSecondary,
+                ),
+              ],
             ),
             DsFormGroup(
               children: [
@@ -186,16 +192,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           isNumeric: true,
                         ),
                       ),
-                      lock(),
-                    ],
-                  ),
-                ),
-                DsFormRow(
-                  label: tr.prfRole,
-                  child: Row(
-                    spacing: ds.space.xs,
-                    children: [
-                      Expanded(child: DsRowValue(role)),
                       lock(),
                     ],
                   ),

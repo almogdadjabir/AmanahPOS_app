@@ -1,12 +1,11 @@
 import 'package:amana_design_system/amana_design_system.dart';
-import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/main_screen/data/nav_tab.dart';
 import 'package:amana_pos/features/main_screen/presentation/bloc/navigation_bloc.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// The tab bar: the design system's floating pill driven by the navigation
-/// bloc. "More" opens the settings hub instead of switching tab.
+/// bloc.
 class NavShell extends StatelessWidget {
   final List<NavTab> tabs;
   final NavigationState state;
@@ -42,11 +41,6 @@ class NavShell extends StatelessWidget {
 
   void _onChanged(BuildContext context, int index) {
     final tab = tabs[index];
-    if (tab.isMore) {
-      Navigator.of(context).pushNamed(RouteStrings.settingsScreen);
-      return;
-    }
-
     final feature = tab.feature;
     if (feature == null || feature == state.currentFeature) return;
 

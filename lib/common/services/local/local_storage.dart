@@ -11,7 +11,6 @@ const _fastKeys = {
   Constants.appTheme,
   Constants.appLocale,
   Constants.deviceId,
-  Constants.animationPreference,
 };
 
 class CacheStorage {

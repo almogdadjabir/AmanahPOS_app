@@ -1,4 +1,5 @@
 import 'package:amana_design_system/amana_design_system.dart';
+import 'package:amana_pos/config/enum.dart';
 import 'package:amana_pos/common/locale_bloc/locale_bloc.dart';
 import 'package:amana_pos/common/motion/motion.dart';
 import 'package:amana_pos/common/services/app_lock_observer.dart';
@@ -40,6 +41,7 @@ class App extends StatelessWidget {
         child: BlocBuilder<ThemeBloc, ThemeState>(
           buildWhen: (previous, current) =>
               previous.isDarkTheme != current.isDarkTheme ||
+              previous.mode != current.mode ||
               previous.isBigFontSize != current.isBigFontSize,
           builder: (context, themeState) {
             return BlocBuilder<LocaleBloc, LocaleState>(
@@ -63,7 +65,10 @@ class App extends StatelessWidget {
                     isDark: true,
                     isBigFont: themeState.isBigFontSize,
                   ),
-                  themeMode: themeState.isDarkTheme
+                  // "Same as my phone" keeps following it while open.
+                  themeMode: themeState.mode == ScreenMode.device
+                      ? ThemeMode.system
+                      : themeState.isDarkTheme
                       ? ThemeMode.dark
                       : ThemeMode.light,
                   locale: localeState.locale,
@@ -79,7 +84,10 @@ class App extends StatelessWidget {
                       valueListenable: Motion.animationsEnabled,
                       builder: (context, enabled, _) {
                         final data = MediaQuery.of(context).copyWith(
-                          disableAnimations: !enabled,
+                          // The phone's "reduce motion" wins.
+                          disableAnimations:
+                              MediaQuery.disableAnimationsOf(context) ||
+                              !Motion.on,
                           textScaler: MediaQuery.textScalerOf(
                             context,
                           ).clamp(minScaleFactor: 0.9, maxScaleFactor: 1.15),

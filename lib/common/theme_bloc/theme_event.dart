@@ -27,22 +27,10 @@ class OnThemeLoadedEvent extends ThemeEvent {
   });
 }
 
-class OnAnimationsPreferenceChanged extends ThemeEvent {
-  final AnimationPreference preference;
-  const OnAnimationsPreferenceChanged(this.preference);
-
-  @override
-  List<Object?> get props => [preference];
-}
-
 class OnAnimationsLoadedEvent extends ThemeEvent {
-  final AnimationPreference preference;
   final bool animationsEnabled;
-  const OnAnimationsLoadedEvent({
-    required this.preference,
-    required this.animationsEnabled,
-  });
+  const OnAnimationsLoadedEvent({required this.animationsEnabled});
 
   @override
-  List<Object?> get props => [preference, animationsEnabled];
+  List<Object?> get props => [animationsEnabled];
 }

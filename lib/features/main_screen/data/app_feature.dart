@@ -9,6 +9,9 @@ enum AppFeature {
   inventory,
   customers,
   salesHistory,
+
+  /// The More hub: always allowed, its rows check their own permissions.
+  more,
 }
 
 extension FeaturePermission on AppPermissions {
@@ -30,6 +33,8 @@ extension FeaturePermission on AppPermissions {
         return canAccessBusiness;
       case AppFeature.salesHistory:
         return canAccessSalesHistory;
+      case AppFeature.more:
+        return true;
     }
   }
 }

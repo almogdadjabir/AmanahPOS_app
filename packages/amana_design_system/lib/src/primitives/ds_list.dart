@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'dart:ui';
 
 import 'package:amana_design_system/amana_design_system.dart';
@@ -52,7 +54,18 @@ class DsList extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (header != null) ...[header!, if (children.isNotEmpty) DsGap.v(ds.space(spacing))],
+        if (header != null) ...[
+          // Over a card the title lines up with the row content.
+          if (hasBackground && !flat)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+              child: header,
+            )
+          else
+            header!,
+          // Never glued to the first row, however tight the rows are.
+          if (children.isNotEmpty) DsGap.v(ds.space(math.max(spacing, DsSpace.xs))),
+        ],
         if (hasBackground && !flat)
           Container(
             decoration: _listBackground(ds, hasShadow: hasShadow),
@@ -391,6 +404,13 @@ class DsListItem extends StatelessWidget {
 
   bool get _selected => state == DsListItemState.selected;
 
+  bool get _isChoice {
+    final trailing = this.trailing;
+    return trailing is DsListTrailing && trailing.variant == DsListTrailingVariant.checkmark;
+  }
+
+  bool get _checkmarked => _isChoice && (trailing! as DsListTrailing).selected;
+
   bool get _hugsContent {
     final trailing = this.trailing;
     if (leading != null) return false;
@@ -410,7 +430,8 @@ class DsListItem extends StatelessWidget {
       container: true,
       button: onTap != null,
       enabled: _enabled,
-      selected: _selected,
+      selected: _selected || _checkmarked,
+      inMutuallyExclusiveGroup: _isChoice ? true : null,
       label: semanticLabel,
       child: DsPressable(
         onPressed: state == DsListItemState.disabled ? null : onTap,
@@ -1117,6 +1138,7 @@ class DsListTrailing extends StatelessWidget {
       DsListTrailingVariant.expandCollapse => _ExpandCollapse(expanded: expanded, onTap: onTap),
       DsListTrailingVariant.radio => _Radio(selected: selected, onChanged: onChanged),
       DsListTrailingVariant.checkbox => _CheckBox(selected: selected, onChanged: onChanged),
+      DsListTrailingVariant.checkmark => _Checkmark(selected: selected),
     };
 
     final rowOwnsSemantics = semanticLabel == null && _DsListRowScope.ownsSemanticsOf(context);
@@ -1166,6 +1188,8 @@ class DsListTrailing extends StatelessWidget {
         label: semanticLabel,
         child: child,
       ),
+      // The row speaks for it: see [DsListItem].
+      DsListTrailingVariant.checkmark => ExcludeSemantics(child: child),
     };
   }
 }
@@ -1179,6 +1203,10 @@ enum DsListTrailingVariant {
   expandCollapse,
   checkbox,
   radio,
+
+  /// The iOS single-choice mark: a tick on the chosen row, nothing on the
+  /// others. The row is the control, so give it the `onTap`.
+  checkmark,
 }
 
 class Text1Line extends StatelessWidget {
@@ -1368,6 +1396,27 @@ class _ExpandCollapse extends StatelessWidget {
         size: 24,
         color: ds.color.globalForegroundSecondary,
       ),
+    );
+  }
+}
+
+class _Checkmark extends StatelessWidget {
+  const _Checkmark({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final size = ds.space(20);
+
+    // The slot stays when unselected, so titles never reflow on a pick.
+    return SizedBox(
+      width: size,
+      height: size,
+      child: selected
+          ? DsPlainIcon(PhosphorIconsBold.check, size: size, color: ds.brand.brandForegroundPrimary)
+          : null,
     );
   }
 }

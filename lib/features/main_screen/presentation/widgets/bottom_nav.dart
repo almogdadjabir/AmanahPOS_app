@@ -83,13 +83,16 @@ class BottomNav extends StatelessWidget {
     final hasMore =
         perms.isOwner ||
         AppFeature.values.any(
-          (f) => perms.allows(f) && !directFeatures.contains(f),
+          (f) =>
+              f != AppFeature.more &&
+              perms.allows(f) &&
+              !directFeatures.contains(f),
         );
 
     if (hasMore) {
       tabs.add(
         NavTab(
-          feature: null,
+          feature: AppFeature.more,
           icon: PhosphorIconsRegular.dotsThree,
           activeIcon: PhosphorIconsRegular.dotsThree,
           label: tr.navMore,

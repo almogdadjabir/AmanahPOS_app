@@ -3695,13 +3695,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mrTeam => 'الفريق';
 
   @override
-  String get mrBusinessGroup => 'النشاط';
+  String get mrBusinessGroup => 'متجري';
 
   @override
-  String get mrBusinessRow => 'النشاط';
+  String get mrBusinessRow => 'بيانات المتجر';
 
   @override
-  String get mrBankak => 'حساب بنكك';
+  String get mrBankak => 'الدفع ببنكك';
 
   @override
   String get mrBankakSetUp => 'إعداد';
@@ -3736,13 +3736,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mrPreferences => 'التفضيلات';
 
   @override
-  String get mrLanguage => 'اللغة';
+  String get mrLanguage => 'اللغة · Language';
 
   @override
-  String get mrAppearance => 'المظهر';
+  String get mrAppearance => 'لون الشاشة';
 
   @override
-  String get mrThemeSystem => 'النظام';
+  String get mrThemeSystem => 'مثل هاتفي';
 
   @override
   String get mrThemeLight => 'فاتح';
@@ -3751,22 +3751,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mrThemeDark => 'داكن';
 
   @override
-  String get mrAnimations => 'الحركة';
-
-  @override
-  String get mrAnimAuto => 'تلقائي';
-
-  @override
-  String get mrAnimAutoHint => 'يتبع إعداد جهازك.';
-
-  @override
-  String get mrAnimOn => 'دائمًا';
-
-  @override
-  String get mrAnimOff => 'إيقاف';
-
-  @override
-  String get mrSecurity => 'الأمان';
+  String get mrSecurity => 'قفل التطبيق';
 
   @override
   String get mrFaceId => 'Face ID';
@@ -3775,12 +3760,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mrFingerprint => 'البصمة';
 
   @override
-  String mrBiometricFoot(String method) {
-    return 'افتح التطبيق بـ $method بدل كتابة الرقم السري.';
-  }
-
-  @override
-  String get mrChangePin => 'تغيير الرقم السري';
+  String get mrChangePin => 'تغيير الرمز السري';
 
   @override
   String get mrLockNow => 'قفل الآن';
@@ -3803,10 +3783,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get mrPinOff => 'إيقاف الرقم السري على هذا الجهاز';
-
-  @override
-  String get mrPinOffTitle => 'إيقاف الرقم السري؟';
+  String get mrPinOff => 'إيقاف الرمز على هذا الهاتف';
 
   @override
   String get mrPinOffBody =>
@@ -3819,11 +3796,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mrPinOffDone => 'تم إيقاف الرقم السري.';
 
   @override
-  String get mrSignOutTitle => 'تسجيل الخروج من أمانة؟';
+  String get mrSignOutBody => 'ستحتاج إلى رقم هاتفك لتسجيل الدخول مرة أخرى.';
 
   @override
-  String get mrSignOutBody =>
-      'المبيعات التي لم تتم مزامنتها ستضيع. زامن أولًا إن أمكن.';
+  String get mrSigningOut => 'جارٍ تسجيل الخروج…';
 
   @override
   String get mrRoleOwner => 'المالك';
@@ -3870,7 +3846,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bkRemove => 'إزالة الحساب';
 
   @override
-  String get bsTitle => 'النشاط';
+  String get bsTitle => 'بيانات المتجر';
 
   @override
   String get bsName => 'اسم النشاط';
@@ -3879,7 +3855,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bsLogo => 'شعار النشاط';
 
   @override
-  String get bsLogoHint => 'اضغط للتغيير. يُطبع أعلى كل إيصال.';
+  String get bsLogoHint => 'يُطبع أعلى كل إيصال.';
 
   @override
   String get bsPhone => 'الهاتف';
@@ -6534,4 +6510,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get scanPlaceBarcodeHint => 'ضع الباركود داخل الإطار';
+
+  @override
+  String get bsLogoChange => 'تغيير الشعار';
+
+  @override
+  String get bsLogoAdd => 'إضافة شعار';
+
+  @override
+  String get bkRemoveBody => 'لن تعرض مبيعات بنكك هذا الحساب بعد الآن.';
+
+  @override
+  String get mrShopRowHint => 'الاسم والشعار والضريبة';
+
+  @override
+  String get mrBankakHint => 'الحساب الذي يحوّل إليه الزبائن';
+
+  @override
+  String mrOpenWith(String kind) {
+    return 'الفتح باستخدام $kind';
+  }
+
+  @override
+  String get mrOpenWithHint => 'دون كتابة الرمز';
 }

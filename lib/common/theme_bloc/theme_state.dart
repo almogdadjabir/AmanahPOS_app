@@ -5,7 +5,6 @@ class ThemeState extends Equatable {
   final bool isDarkTheme;
   final bool isBigFontSize;
   final bool isLoaded;
-  final AnimationPreference animationPreference;
   final bool animationsEnabled;
 
   const ThemeState({
@@ -13,7 +12,6 @@ class ThemeState extends Equatable {
     this.isDarkTheme = false,
     this.isBigFontSize = false,
     this.isLoaded = false,
-    this.animationPreference = AnimationPreference.auto,
     this.animationsEnabled = true,
   });
 
@@ -23,7 +21,6 @@ class ThemeState extends Equatable {
       isDarkTheme: false,
       isBigFontSize: false,
       isLoaded: false,
-      animationPreference: AnimationPreference.auto,
       animationsEnabled: true,
     );
   }
@@ -33,7 +30,6 @@ class ThemeState extends Equatable {
     bool? isDarkTheme,
     bool? isBigFontSize,
     bool? isLoaded,
-    AnimationPreference? animationPreference,
     bool? animationsEnabled,
   }) {
     return ThemeState(
@@ -41,7 +37,6 @@ class ThemeState extends Equatable {
       isDarkTheme: isDarkTheme ?? this.isDarkTheme,
       isBigFontSize: isBigFontSize ?? this.isBigFontSize,
       isLoaded: isLoaded ?? this.isLoaded,
-      animationPreference: animationPreference ?? this.animationPreference,
       animationsEnabled: animationsEnabled ?? this.animationsEnabled,
     );
   }
@@ -52,7 +47,6 @@ class ThemeState extends Equatable {
     isDarkTheme,
     isBigFontSize,
     isLoaded,
-    animationPreference,
     animationsEnabled,
   ];
 }

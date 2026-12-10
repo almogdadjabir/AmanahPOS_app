@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/core/sync/outbox/outbox_store.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:flutter/widgets.dart';
 
 bool _confirming = false;
@@ -39,16 +42,49 @@ Future<void> _confirmLogout(BuildContext context) async {
     return;
   }
   if (!context.mounted) return;
-  final confirmed = await showDsConfirmSheet(
+  final confirmed = await showDsActionSheet(
     context,
-    title: tr.mrSignOutTitle,
     message: tr.mrSignOutBody,
-    confirmLabel: tr.mrSignOut,
+    actionLabel: tr.mrSignOut,
     cancelLabel: tr.cancel,
     isDestructive: true,
   );
 
-  if (confirmed) {
-    getIt<AuthBloc>().add(const OnLogoutEvent());
+  if (confirmed && context.mounted) await _signOut(context);
+}
+
+/// Signs out behind a blocking HUD, and says why when the bloc refuses.
+Future<void> _signOut(BuildContext context) async {
+  final auth = getIt<AuthBloc>();
+  final tr = context.tr;
+  final hud = showDsProgressHud(context, label: tr.mrSigningOut);
+  // The HUD blocks everything, so a lost answer must not leave it up. Far
+  // longer than any step of a logout.
+  const patience = Duration(seconds: 45);
+  try {
+    // The bloc drops a logout that arrives during a profile refresh.
+    if (auth.state.authStatus == AuthStatus.loading) {
+      await auth.stream
+          .firstWhere((s) => s.authStatus != AuthStatus.loading)
+          .timeout(patience);
+    }
+    // Only a logout returns to the initial state.
+    final done = auth.stream
+        .firstWhere(
+          (s) =>
+              s.authStatus == AuthStatus.failure ||
+              s.authStatus == AuthStatus.initial,
+        )
+        .timeout(patience);
+    auth.add(const OnLogoutEvent());
+    final result = await done;
+    final error = result.responseError;
+    if (result.authStatus == AuthStatus.failure && error != null) {
+      GlobalSnackBar.showError(message: error);
+    }
+  } on TimeoutException {
+    GlobalSnackBar.showError(message: tr.authLogoutFailed);
+  } finally {
+    hud.close();
   }
 }

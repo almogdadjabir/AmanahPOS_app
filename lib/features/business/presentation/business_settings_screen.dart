@@ -2,11 +2,11 @@ import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart' hide BusinessStatus;
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/services/image/app_image_picker.dart';
-import 'package:amana_pos/common/widgets/image_upload_box.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
 import 'package:amana_pos/features/business/presentation/widgets/settings/business_helpers.dart';
+import 'package:amana_pos/features/business/presentation/widgets/settings/business_logo_field.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -243,11 +243,10 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: ds.space.lg,
         children: [
-          ImageUploadBox(
-            pickedImage: _pickedLogo,
-            imageUrl: business.logo,
-            title: tr.bsLogo,
-            subtitle: tr.bsLogoHint,
+          BusinessLogoField(
+            name: business.name?.trim() ?? '',
+            logoUrl: business.logo,
+            picked: _pickedLogo,
             onChanged: (image) => setState(() => _pickedLogo = image),
           ),
           DsFormGroup(

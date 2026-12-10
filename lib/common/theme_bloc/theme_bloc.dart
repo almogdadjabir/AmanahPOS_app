@@ -16,10 +16,6 @@ class ThemeBloc extends Bloc<ThemeEvent, ThemeState> {
   final CacheStorage cacheStorage;
   final DeviceMemoryProbe memoryProbe;
 
-  /// True once the user has explicitly changed the animation preference.
-  /// Prevents the startup load from overwriting a user-triggered change.
-  bool _userAnimationPreferenceSet = false;
-
   ThemeBloc({
     required this.cacheStorage,
     this.memoryProbe = const SystemMemoryProbe(),
@@ -27,11 +23,10 @@ class ThemeBloc extends Bloc<ThemeEvent, ThemeState> {
     on<OnThemeChangeEvent>(_changeTheme);
     on<OnChangeFontSizeEvent>(_onChangeFontSizeEvent);
     on<OnThemeLoadedEvent>(_onThemeLoaded);
-    on<OnAnimationsPreferenceChanged>(_onAnimationsPreferenceChanged);
     on<OnAnimationsLoadedEvent>(_onAnimationsLoaded);
 
     _loadAccessibilitySettings();
-    _loadAnimationPreference();
+    _loadAnimations();
   }
 
   Future<void> _loadAccessibilitySettings() async {
@@ -101,51 +96,21 @@ class ThemeBloc extends Bloc<ThemeEvent, ThemeState> {
     emit(state.copyWith(isBigFontSize: event.isBigFontSize));
   }
 
-  Future<void> _loadAnimationPreference() async {
-    final stored = await cacheStorage.getValue(Constants.animationPreference);
-    final pref = AnimationPreference.values.firstWhere(
-      (e) => e.name == stored,
-      orElse: () => AnimationPreference.auto,
+  /// Not a user setting: low-end phones go without, the rest animate. The
+  /// phone's own "reduce motion" switch is honoured where the app is built.
+  Future<void> _loadAnimations() async {
+    final enabled = resolveAnimationsEnabled(
+      AnimationPreference.auto,
+      await memoryProbe.totalMemoryMb(),
     );
-    final memMb = pref == AnimationPreference.auto
-        ? await memoryProbe.totalMemoryMb()
-        : null;
-    final enabled = resolveAnimationsEnabled(pref, memMb);
-    add(OnAnimationsLoadedEvent(preference: pref, animationsEnabled: enabled));
-  }
-
-  void _applyResolved(
-    AnimationPreference pref,
-    bool enabled,
-    Emitter<ThemeState> emit,
-  ) {
-    Motion.on = enabled;
-    emit(state.copyWith(animationPreference: pref, animationsEnabled: enabled));
+    add(OnAnimationsLoadedEvent(animationsEnabled: enabled));
   }
 
   void _onAnimationsLoaded(
     OnAnimationsLoadedEvent event,
     Emitter<ThemeState> emit,
   ) {
-    // Skip if the user has already explicitly changed the preference —
-    // prevents the startup async load from overwriting a user-triggered change.
-    if (_userAnimationPreferenceSet) return;
-    _applyResolved(event.preference, event.animationsEnabled, emit);
-  }
-
-  Future<void> _onAnimationsPreferenceChanged(
-    OnAnimationsPreferenceChanged event,
-    Emitter<ThemeState> emit,
-  ) async {
-    _userAnimationPreferenceSet = true;
-    await cacheStorage.save(
-      Constants.animationPreference,
-      event.preference.name,
-    );
-    final memMb = event.preference == AnimationPreference.auto
-        ? await memoryProbe.totalMemoryMb()
-        : null;
-    final enabled = resolveAnimationsEnabled(event.preference, memMb);
-    _applyResolved(event.preference, enabled, emit);
+    Motion.on = event.animationsEnabled;
+    emit(state.copyWith(animationsEnabled: event.animationsEnabled));
   }
 }
