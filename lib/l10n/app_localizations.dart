@@ -6737,7 +6737,7 @@ abstract class AppLocalizations {
   /// No description provided for @prnForget.
   ///
   /// In en, this message translates to:
-  /// **'Forget printer'**
+  /// **'Forget this printer'**
   String get prnForget;
 
   /// No description provided for @prnOther.
@@ -6749,7 +6749,7 @@ abstract class AppLocalizations {
   /// No description provided for @prnSearchNearby.
   ///
   /// In en, this message translates to:
-  /// **'Search nearby'**
+  /// **'Search for printers'**
   String get prnSearchNearby;
 
   /// No description provided for @prnSearching.
@@ -6761,25 +6761,19 @@ abstract class AppLocalizations {
   /// No description provided for @prnAddByIp.
   ///
   /// In en, this message translates to:
-  /// **'Add by IP address'**
+  /// **'Cable or Wi-Fi printer'**
   String get prnAddByIp;
 
   /// No description provided for @prnIpFoot.
   ///
   /// In en, this message translates to:
-  /// **'For network printers that listen on port 9100, like the SAM4s GIANT-100.'**
+  /// **'To find the address: hold the FEED button while turning the printer on. It prints a page that shows it (IP). Leave the port as it is.'**
   String get prnIpFoot;
-
-  /// No description provided for @prnNearFoot.
-  ///
-  /// In en, this message translates to:
-  /// **'Printers paired in your phone settings or found over Bluetooth appear here.'**
-  String get prnNearFoot;
 
   /// No description provided for @prnNetworkTitle.
   ///
   /// In en, this message translates to:
-  /// **'Network printer'**
+  /// **'Cable or Wi-Fi'**
   String get prnNetworkTitle;
 
   /// No description provided for @prnName.
@@ -6797,25 +6791,25 @@ abstract class AppLocalizations {
   /// No description provided for @prnNoPrinterBody.
   ///
   /// In en, this message translates to:
-  /// **'Search for a Bluetooth printer or add a network printer by its IP address.'**
+  /// **'Turn the printer on and keep it near this phone.'**
   String get prnNoPrinterBody;
 
   /// No description provided for @prnBtOffTitle.
   ///
   /// In en, this message translates to:
-  /// **'Bluetooth is off for Amana'**
+  /// **'Amana cannot use Bluetooth'**
   String get prnBtOffTitle;
 
   /// No description provided for @prnBtOffBody.
   ///
   /// In en, this message translates to:
-  /// **'Allow Bluetooth in Settings to find printers near you.'**
+  /// **'Turn Bluetooth on, and allow it for Amana.'**
   String get prnBtOffBody;
 
   /// No description provided for @prnOpenSettings.
   ///
   /// In en, this message translates to:
-  /// **'Open Settings'**
+  /// **'Open phone settings'**
   String get prnOpenSettings;
 
   /// No description provided for @mrTitle.
@@ -6923,7 +6917,7 @@ abstract class AppLocalizations {
   /// No description provided for @mrSync.
   ///
   /// In en, this message translates to:
-  /// **'Sync'**
+  /// **'Sent and waiting'**
   String get mrSync;
 
   /// No description provided for @mrSyncUpToDate.
@@ -7421,7 +7415,7 @@ abstract class AppLocalizations {
   /// No description provided for @syTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sync'**
+  /// **'Sent and waiting'**
   String get syTitle;
 
   /// No description provided for @syWaitingLabel.
@@ -7433,13 +7427,13 @@ abstract class AppLocalizations {
   /// No description provided for @syAllDoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'Everything is synced'**
+  /// **'Everything is sent'**
   String get syAllDoneTitle;
 
   /// No description provided for @syAllDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Sales are sent as soon as you are online.'**
+  /// **'Sales are sent by themselves when there is internet.'**
   String get syAllDoneBody;
 
   /// No description provided for @sySyncNow.
@@ -7451,13 +7445,13 @@ abstract class AppLocalizations {
   /// No description provided for @sySyncing.
   ///
   /// In en, this message translates to:
-  /// **'Syncing…'**
+  /// **'Sending…'**
   String get sySyncing;
 
   /// No description provided for @syLastSynced.
   ///
   /// In en, this message translates to:
-  /// **'Last synced {time}'**
+  /// **'Last sent {time}'**
   String syLastSynced(String time);
 
   /// No description provided for @syNeverSynced.
@@ -7541,7 +7535,7 @@ abstract class AppLocalizations {
   /// No description provided for @syOxSyncing.
   ///
   /// In en, this message translates to:
-  /// **'Syncing'**
+  /// **'Sending'**
   String get syOxSyncing;
 
   /// No description provided for @syOxServerUnreachable.
@@ -7553,13 +7547,13 @@ abstract class AppLocalizations {
   /// No description provided for @syOxNeedsLogin.
   ///
   /// In en, this message translates to:
-  /// **'Sign in again to sync'**
+  /// **'Sign in again to send'**
   String get syOxNeedsLogin;
 
   /// No description provided for @syOxAllSynced.
   ///
   /// In en, this message translates to:
-  /// **'All synced'**
+  /// **'All sent'**
   String get syOxAllSynced;
 
   /// No description provided for @syOxStatePending.
@@ -7577,13 +7571,13 @@ abstract class AppLocalizations {
   /// No description provided for @syOxStateBlocked.
   ///
   /// In en, this message translates to:
-  /// **'Blocked'**
+  /// **'Waiting for another item'**
   String get syOxStateBlocked;
 
   /// No description provided for @syOxStateInflight.
   ///
   /// In en, this message translates to:
-  /// **'Sending'**
+  /// **'Sending now'**
   String get syOxStateInflight;
 
   /// No description provided for @syOxEntitySale.
@@ -7613,19 +7607,19 @@ abstract class AppLocalizations {
   /// No description provided for @syOxOtherAccount.
   ///
   /// In en, this message translates to:
-  /// **'Other account'**
+  /// **'Sign in with that account to send it.'**
   String get syOxOtherAccount;
 
   /// No description provided for @syOxRetry.
   ///
   /// In en, this message translates to:
-  /// **'Retry'**
+  /// **'Try again'**
   String get syOxRetry;
 
   /// No description provided for @syOxDiscard.
   ///
   /// In en, this message translates to:
-  /// **'Discard'**
+  /// **'Don\'t send'**
   String get syOxDiscard;
 
   /// No description provided for @syOxErrorFallback.
@@ -7637,19 +7631,19 @@ abstract class AppLocalizations {
   /// No description provided for @syOxDiscardSaleTitle.
   ///
   /// In en, this message translates to:
-  /// **'Discard this sale?'**
+  /// **'Don\'t send this sale?'**
   String get syOxDiscardSaleTitle;
 
   /// No description provided for @syOxDiscardSaleBody.
   ///
   /// In en, this message translates to:
-  /// **'The sale stays on this phone marked as rejected, but it will never be sent to the server.'**
+  /// **'The sale stays on this phone marked as not accepted, but it will never be sent.'**
   String get syOxDiscardSaleBody;
 
   /// No description provided for @syOxDiscardRowTitle.
   ///
   /// In en, this message translates to:
-  /// **'Discard this change?'**
+  /// **'Don\'t send this change?'**
   String get syOxDiscardRowTitle;
 
   /// No description provided for @syOxDiscardRowBody.
@@ -7661,19 +7655,19 @@ abstract class AppLocalizations {
   /// No description provided for @syOxDiscardOtherAction.
   ///
   /// In en, this message translates to:
-  /// **'Discard other account\'s changes'**
+  /// **'Delete the other account\'s unsent work'**
   String get syOxDiscardOtherAction;
 
   /// No description provided for @syOxDiscardOtherTitle.
   ///
   /// In en, this message translates to:
-  /// **'Discard the other account\'s changes?'**
+  /// **'Delete the other account\'s unsent work?'**
   String get syOxDiscardOtherTitle;
 
   /// No description provided for @syOxDiscardOtherBody.
   ///
   /// In en, this message translates to:
-  /// **'Everything that account has not synced will be removed from this phone.'**
+  /// **'Everything that account has not sent will be removed from this phone.'**
   String get syOxDiscardOtherBody;
 
   /// No description provided for @syOxLogoutTitle.
@@ -7691,19 +7685,19 @@ abstract class AppLocalizations {
   /// No description provided for @syOxWaitsBehind.
   ///
   /// In en, this message translates to:
-  /// **'Waiting behind {label}'**
+  /// **'Waits for {label} to be sent first'**
   String syOxWaitsBehind(String label);
 
   /// No description provided for @syOxUnsynced.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 not synced} other{{count} not synced}}'**
+  /// **'{count, plural, =1{1 not sent} other{{count} not sent}}'**
   String syOxUnsynced(int count);
 
   /// No description provided for @syOxLogoutBody.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 change has} other{{count} changes have}} not reached the server. Review them to retry or discard before signing out.'**
+  /// **'{count, plural, =1{1 change has} other{{count} changes have}} not reached the server. Open them to send or remove them before signing out.'**
   String syOxLogoutBody(int count);
 
   /// No description provided for @obCreateTitle.
@@ -8081,25 +8075,25 @@ abstract class AppLocalizations {
   /// No description provided for @syOxSyncAll.
   ///
   /// In en, this message translates to:
-  /// **'Sync all'**
+  /// **'Send now'**
   String get syOxSyncAll;
 
   /// No description provided for @syOxServerRefused.
   ///
   /// In en, this message translates to:
-  /// **'The server did not accept this yet. It is saved on this phone and will be sent again. (Error {code})'**
+  /// **'The server did not accept this yet. It is saved on this phone and will be sent again. (Code {code})'**
   String syOxServerRefused(String code);
 
   /// No description provided for @syOxDiscardSending.
   ///
   /// In en, this message translates to:
-  /// **'This change is being sent right now, so it was not discarded. Check again in a moment.'**
+  /// **'This change is being sent right now, so it was not removed. Check again in a moment.'**
   String get syOxDiscardSending;
 
   /// No description provided for @syOxDiscardAlreadySynced.
   ///
   /// In en, this message translates to:
-  /// **'This change already reached the server, so it was not discarded.'**
+  /// **'This change already reached the server, so it was not removed.'**
   String get syOxDiscardAlreadySynced;
 
   /// No description provided for @syOxActionFailed.
@@ -8129,13 +8123,13 @@ abstract class AppLocalizations {
   /// No description provided for @syOxDiscardMaybeOnServer.
   ///
   /// In en, this message translates to:
-  /// **'This may already be on the server. Sync first, or discarding may lead to a duplicate if you ring it up again.'**
+  /// **'This may already be on the server. Send it first, or you may end up with it twice if you ring it up again.'**
   String get syOxDiscardMaybeOnServer;
 
   /// No description provided for @syOxDiscardOtherMaybeOnServer.
   ///
   /// In en, this message translates to:
-  /// **'Some of these changes may already be on the server. Sign in as that account and sync first, or discarding may lead to duplicates.'**
+  /// **'Some of these changes may already be on the server. Sign in as that account and send them first, or deleting may lead to duplicates.'**
   String get syOxDiscardOtherMaybeOnServer;
 
   /// No description provided for @syOxSendNow.
@@ -8147,7 +8141,7 @@ abstract class AppLocalizations {
   /// No description provided for @syOxDiscardOtherScope.
   ///
   /// In en, this message translates to:
-  /// **'This change belongs to another account. Use “Discard other account\'s changes” instead.'**
+  /// **'This change belongs to another account. Use “Delete the other account\'s unsent work” instead.'**
   String get syOxDiscardOtherScope;
 
   /// No description provided for @syOxEntityProduct.
@@ -8171,19 +8165,19 @@ abstract class AppLocalizations {
   /// No description provided for @syOxEditRetry.
   ///
   /// In en, this message translates to:
-  /// **'Edit and retry'**
+  /// **'Fix and send'**
   String get syOxEditRetry;
 
   /// No description provided for @syOxMerge.
   ///
   /// In en, this message translates to:
-  /// **'Merge into existing'**
+  /// **'Use the one I have'**
   String get syOxMerge;
 
   /// No description provided for @syOxMergeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Merge into the existing item?'**
+  /// **'Use the one you already have?'**
   String get syOxMergeTitle;
 
   /// No description provided for @syOxMergeBody.
@@ -8207,7 +8201,7 @@ abstract class AppLocalizations {
   /// No description provided for @syOxMergeRefused.
   ///
   /// In en, this message translates to:
-  /// **'This change can no longer be merged. Refresh and try again.'**
+  /// **'This change can no longer use the existing item. Refresh and try again.'**
   String get syOxMergeRefused;
 
   /// No description provided for @syOxEditNotSaved.
@@ -8231,19 +8225,19 @@ abstract class AppLocalizations {
   /// No description provided for @syOxDiscardBlockedByDependents.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 change waits on this item (a sale, stock or a product), so it cannot be discarded. Merge it into the existing item, or edit and retry.} other{{count} changes wait on this item (sales, stock or products), so it cannot be discarded. Merge it into the existing item, or edit and retry.}}'**
+  /// **'{count, plural, =1{1 change waits on this item (a sale, stock or a product), so it cannot be removed. Use the one you have, or fix and send.} other{{count} changes wait on this item (sales, stock or products), so it cannot be removed. Use the one you have, or fix and send.}}'**
   String syOxDiscardBlockedByDependents(int count);
 
   /// No description provided for @syOxDiscardHasDependents.
   ///
   /// In en, this message translates to:
-  /// **'This item was not discarded: other changes (sales, stock or products) wait on it. Merge it into the existing item, or edit and retry.'**
+  /// **'This item was not removed: other changes (sales, stock or products) wait on it. Use the one you have, or fix and send.'**
   String get syOxDiscardHasDependents;
 
   /// No description provided for @syOxDiscardMayBeOnServerFailure.
   ///
   /// In en, this message translates to:
-  /// **'This item was not discarded: it may already be on the server. Tap Send now first; once it has synced, delete it from its own list.'**
+  /// **'This item was not removed: it may already be on the server. Tap Send now first; once it is sent, delete it from its own list.'**
   String get syOxDiscardMayBeOnServerFailure;
 
   /// No description provided for @syOxRetryMissingTitle.
@@ -8273,7 +8267,7 @@ abstract class AppLocalizations {
   /// No description provided for @syOxStaleHint.
   ///
   /// In en, this message translates to:
-  /// **'Could not restore the server copy. It is replaced at the next sync.'**
+  /// **'Could not restore the saved copy. It is replaced the next time this phone updates.'**
   String get syOxStaleHint;
 
   /// No description provided for @syOxMergeStockAdded.
@@ -8291,7 +8285,7 @@ abstract class AppLocalizations {
   /// No description provided for @syOxMergeTargetInactive.
   ///
   /// In en, this message translates to:
-  /// **'The existing item is deleted. Merged sales and stock will belong to an item that the till does not show.'**
+  /// **'The existing item is deleted. Sales and stock moved to it will belong to an item that the till does not show.'**
   String get syOxMergeTargetInactive;
 
   /// No description provided for @syOxDiscardCatalogEditBody.
@@ -8303,7 +8297,7 @@ abstract class AppLocalizations {
   /// No description provided for @syOxUploadFailed.
   ///
   /// In en, this message translates to:
-  /// **'Image upload failed'**
+  /// **'Photo not sent'**
   String get syOxUploadFailed;
 
   /// No description provided for @invNoVendorsYet.
@@ -11521,6 +11515,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No need to type your PIN'**
   String get mrOpenWithHint;
+
+  /// No description provided for @syHeroHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 needs your help} other{{count} need your help}}'**
+  String syHeroHelp(int count);
+
+  /// No description provided for @syHeroHelpBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Read why below, then choose what to do.'**
+  String get syHeroHelpBody;
+
+  /// No description provided for @syHeroWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting to be sent'**
+  String syHeroWaiting(int count);
+
+  /// No description provided for @syHeroSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'They are safe on this phone.'**
+  String get syHeroSafe;
+
+  /// No description provided for @syHeroOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. They are safe on this phone.'**
+  String get syHeroOffline;
+
+  /// No description provided for @syHeroSendingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep selling.'**
+  String get syHeroSendingBody;
+
+  /// No description provided for @syHeroSignInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your unsent work is safe on this phone.'**
+  String get syHeroSignInBody;
+
+  /// No description provided for @syHeroOtherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Another account still has unsent work.'**
+  String get syHeroOtherAccount;
+
+  /// No description provided for @syGroupHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs your help'**
+  String get syGroupHelp;
+
+  /// No description provided for @syGroupPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos not sent'**
+  String get syGroupPhotos;
+
+  /// No description provided for @syGroupOtherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'From another account'**
+  String get syGroupOtherAccount;
+
+  /// No description provided for @syNothingRemovedFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is removed unless you choose it and confirm.'**
+  String get syNothingRemovedFoot;
+
+  /// No description provided for @prnMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My printer'**
+  String get prnMine;
+
+  /// No description provided for @prnReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to print'**
+  String get prnReady;
+
+  /// No description provided for @prnOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the printer on, then tap Connect.'**
+  String get prnOffHint;
+
+  /// No description provided for @prnNearby.
+  ///
+  /// In en, this message translates to:
+  /// **'Printers nearby'**
+  String get prnNearby;
+
+  /// No description provided for @prnTapConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Connect next to your printer.'**
+  String get prnTapConnect;
+
+  /// No description provided for @prnFindMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Find my printer'**
+  String get prnFindMine;
+
+  /// No description provided for @prnCableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For printers that do not use Bluetooth'**
+  String get prnCableHint;
+
+  /// No description provided for @prnAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Printer address'**
+  String get prnAddress;
+
+  /// No description provided for @prnPleaseWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait'**
+  String get prnPleaseWait;
 }
 
 class _AppLocalizationsDelegate

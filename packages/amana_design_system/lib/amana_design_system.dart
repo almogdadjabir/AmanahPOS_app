@@ -59,6 +59,7 @@ export 'src/primitives/ds_pin_field.dart';
 export 'src/primitives/ds_otp_input.dart';
 export 'src/primitives/ds_overlay.dart';
 export 'src/primitives/ds_pagination.dart';
+export 'src/primitives/ds_photo_button.dart';
 export 'src/primitives/ds_pill.dart';
 export 'src/primitives/ds_scrim.dart';
 export 'src/primitives/ds_scope.dart';

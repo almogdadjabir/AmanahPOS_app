@@ -3,6 +3,7 @@ import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/sync/presentation/bloc/pending_sync_bloc.dart';
 import 'package:amana_pos/features/sync/presentation/pending_sync_outbox_view.dart';
 import 'package:amana_pos/features/sync/presentation/widgets/data_drift_banner.dart';
+import 'package:amana_pos/features/sync/presentation/widgets/sync_hero.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
 import 'package:flutter/widgets.dart';
@@ -112,20 +113,22 @@ class _PendingSyncScreenState extends State<PendingSyncScreen> {
       );
     }
 
-    if (state.rows.isEmpty && state.failedUploads.isEmpty) {
-      return DsEmptyView(
-        icon: PhosphorIconsRegular.checkCircle,
-        title: tr.syAllDoneTitle,
-        message: tr.syAllDoneBody,
-        actionLabel: tr.close,
-        onAction: () => Navigator.of(context).maybePop(),
-      );
-    }
-
-    return PendingSyncOutboxView(
-      rows: state.rows,
-      failedUploads: state.failedUploads,
-      busy: state.busy,
+    final ds = context.ds;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.md,
+      children: [
+        SyncHero(
+          rows: state.rows,
+          failedUploads: state.failedUploads,
+          busy: state.busy,
+        ),
+        PendingSyncOutboxView(
+          rows: state.rows,
+          failedUploads: state.failedUploads,
+          busy: state.busy,
+        ),
+      ],
     );
   }
 }

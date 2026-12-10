@@ -7,7 +7,7 @@ import 'package:amana_pos/common/widgets/image_upload_box.dart';
 import 'package:amana_pos/features/business/presentation/widgets/business_avatar.dart';
 import 'package:flutter/widgets.dart';
 
-/// The logo as a contact photo: a circle with a text button under it.
+/// The logo as a contact photo: the picture itself is the button.
 class BusinessLogoField extends StatelessWidget {
   final String name;
   final String? logoUrl;
@@ -33,26 +33,20 @@ class BusinessLogoField extends StatelessWidget {
     return Column(
       spacing: ds.space(4),
       children: [
-        // The button below says what this does; one control for readers.
-        ExcludeSemantics(
-          child: DsPressable(
-            onPressed: pick,
-            child: image != null
-                ? DsAvatar(
-                    name,
-                    image: FileImage(File(image.path)),
-                    size: DsAvatarSize.xxxl,
-                  )
-                : BusinessAvatar(
-                    name: name,
-                    logoUrl: logoUrl,
-                    size: DsAvatarSize.xxxl,
-                  ),
-          ),
-        ),
-        DsButton.ghost(
-          label: hasLogo ? tr.bsLogoChange : tr.bsLogoAdd,
+        DsPhotoButton(
+          semanticLabel: hasLogo ? tr.bsLogoChange : tr.bsLogoAdd,
           onPressed: pick,
+          child: image != null
+              ? DsAvatar(
+                  name,
+                  image: FileImage(File(image.path)),
+                  size: DsAvatarSize.hero,
+                )
+              : BusinessAvatar(
+                  name: name,
+                  logoUrl: logoUrl,
+                  size: DsAvatarSize.hero,
+                ),
         ),
         DsText.footnote(
           tr.bsLogoHint,

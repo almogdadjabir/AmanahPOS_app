@@ -513,8 +513,8 @@ void main() {
     testWidgets('rejected create with a conflict id: edit and retry, merge, '
         'discard (en + ar)', (t) async {
       for (final (locale, labels) in [
-        (const Locale('en'), ['Edit and retry', 'Merge into existing']),
-        (const Locale('ar'), ['تعديل وإعادة المحاولة', 'دمج مع الموجود']),
+        (const Locale('en'), ['Fix and send', 'Use the one I have']),
+        (const Locale('ar'), ['عدّل وأرسل', 'استخدم الموجود']),
       ]) {
         await pump(t, mock(), [row()], locale: locale);
         for (final l in labels) {
@@ -522,16 +522,16 @@ void main() {
         }
       }
       await pump(t, mock(), [row()]);
-      expect(find.text('Discard'), findsOneWidget);
-      expect(find.text('Retry'), findsNothing);
+      expect(find.text("Don't send"), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
       expect(find.textContaining('Product · Cola'), findsOneWidget);
     });
 
     testWidgets('I3: a create others wait on offers no discard and says '
         'why (en + ar)', (t) async {
       await pump(t, mock(), [row(dependents: 2)]);
-      expect(find.text('Discard'), findsNothing);
-      expect(find.text('Merge into existing'), findsOneWidget);
+      expect(find.text("Don't send"), findsNothing);
+      expect(find.text('Use the one I have'), findsOneWidget);
       expect(
         find.textContaining('2 changes wait on this item'),
         findsOneWidget,
@@ -540,7 +540,7 @@ void main() {
       expect(find.textContaining('تغييران ينتظران'), findsOneWidget);
       // An update with the same count is unaffected.
       await pump(t, mock(), [row(op: 'update', dependents: 2)]);
-      expect(find.text('Discard'), findsOneWidget);
+      expect(find.text("Don't send"), findsOneWidget);
     });
 
     testWidgets('T5 I4: retry of a row naming a gone item asks first', (
@@ -559,7 +559,7 @@ void main() {
         find.text('Refers to an item that is no longer on this phone.'),
         findsOneWidget,
       );
-      await t.tap(find.text('Retry'));
+      await t.tap(find.text('Try again'));
       await t.pumpAndSettle();
       verifyNever(() => bloc.add(const OnPendingSyncRetryRow('m1')));
       await t.tap(find.text('Send anyway'));
@@ -567,23 +567,23 @@ void main() {
       verify(() => bloc.add(const OnPendingSyncRetryRow('m1'))).called(1);
     });
 
-    testWidgets('a stale row says it is replaced at the next sync', (t) async {
+    testWidgets('a stale row says it is replaced the next time', (t) async {
       await pump(t, mock(), [row(op: 'update', stale: true)]);
-      expect(find.textContaining('replaced at the next sync'), findsOneWidget);
+      expect(find.textContaining('replaced the next time'), findsOneWidget);
     });
 
     testWidgets('merge hidden without conflict_entity_id', (t) async {
       await pump(t, mock(), [row(conflict: null, code: 'limit_exceeded')]);
-      expect(find.text('Merge into existing'), findsNothing);
-      expect(find.text('Edit and retry'), findsOneWidget);
+      expect(find.text('Use the one I have'), findsNothing);
+      expect(find.text('Fix and send'), findsOneWidget);
     });
 
     testWidgets('a cascade-failed catalog row gets plain retry', (t) async {
       await pump(t, mock(), [
         row(op: 'update', code: 'dependency_failed', conflict: null),
       ]);
-      expect(find.text('Edit and retry'), findsNothing);
-      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Fix and send'), findsNothing);
+      expect(find.text('Try again'), findsOneWidget);
     });
 
     testWidgets('merge shows a standard confirm with the counts, then '
@@ -593,7 +593,7 @@ void main() {
         (_) async => const MergeReport(saleLines: 2, stockRows: 1, requeued: 3),
       );
       await pump(t, bloc, [row()]);
-      await t.tap(find.text('Merge into existing'));
+      await t.tap(find.text('Use the one I have'));
       await t.pumpAndSettle();
       expect(find.textContaining('Cola Classic'), findsOneWidget);
       expect(
@@ -611,7 +611,7 @@ void main() {
       );
       expect(find.textContaining('The existing item is deleted'), findsNothing);
       // Confirm button of the sheet carries the action label.
-      await t.tap(find.text('Merge into existing').last);
+      await t.tap(find.text('Use the one I have').last);
       await t.pumpAndSettle();
       verify(() => bloc.add(const OnPendingSyncMerge('m1'))).called(1);
     });
@@ -622,7 +622,7 @@ void main() {
         (_) async => const MergeReport(saleLines: 1, targetInactive: true),
       );
       await pump(t, bloc, [row()]);
-      await t.tap(find.text('Merge into existing'));
+      await t.tap(find.text('Use the one I have'));
       await t.pumpAndSettle();
       expect(
         find.textContaining('The existing item is deleted'),
@@ -638,7 +638,7 @@ void main() {
       );
       final opened = <String>[];
       await pump(t, bloc, [row()], opened: opened);
-      await t.tap(find.text('Edit and retry'));
+      await t.tap(find.text('Fix and send'));
       await t.pumpAndSettle();
       expect(opened, ['product:Cola']);
       verify(
@@ -661,8 +661,8 @@ void main() {
           ),
         ],
       );
-      expect(find.text('Image upload failed'), findsOneWidget);
-      await t.tap(find.text('Retry'));
+      expect(find.text('Photo not sent'), findsOneWidget);
+      await t.tap(find.text('Try again'));
       verify(
         () => bloc.add(const OnPendingSyncRetryUpload('product', 'p1')),
       ).called(1);

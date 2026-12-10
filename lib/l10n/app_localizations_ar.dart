@@ -3622,33 +3622,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tmUpdated => 'تم تحديث العضو';
 
   @override
-  String get prnTestReceipt => 'طباعة إيصال تجريبي';
+  String get prnTestReceipt => 'اطبع إيصالاً تجريبياً';
 
   @override
-  String get prnForget => 'إزالة الطابعة';
+  String get prnForget => 'انسَ هذه الطابعة';
 
   @override
   String get prnOther => 'طابعات أخرى';
 
   @override
-  String get prnSearchNearby => 'بحث في المنطقة';
+  String get prnSearchNearby => 'ابحث عن طابعات';
 
   @override
   String get prnSearching => 'جارٍ البحث…';
 
   @override
-  String get prnAddByIp => 'إضافة بعنوان IP';
+  String get prnAddByIp => 'طابعة بسلك أو واي فاي';
 
   @override
   String get prnIpFoot =>
-      'للطابعات المتصلة بالشبكة على المنفذ 9100 مثل SAM4s GIANT-100.';
+      'لمعرفة العنوان: اضغط مطولاً على زر FEED أثناء تشغيل الطابعة، فتطبع ورقة فيها العنوان (IP). اترك المنفذ كما هو.';
 
   @override
-  String get prnNearFoot =>
-      'تظهر هنا الطابعات المقترنة في إعدادات الهاتف أو التي تُكتشف عبر بلوتوث.';
-
-  @override
-  String get prnNetworkTitle => 'طابعة شبكة';
+  String get prnNetworkTitle => 'سلك أو واي فاي';
 
   @override
   String get prnName => 'الاسم';
@@ -3657,18 +3653,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get prnNoPrinterTitle => 'لا توجد طابعة بعد';
 
   @override
-  String get prnNoPrinterBody =>
-      'ابحث عن طابعة بلوتوث أو أضف طابعة شبكة بعنوان IP.';
+  String get prnNoPrinterBody => 'شغّل الطابعة وقرّبها من الهاتف.';
 
   @override
-  String get prnBtOffTitle => 'البلوتوث متوقف لتطبيق أمانة';
+  String get prnBtOffTitle => 'أمانة لا تستطيع استخدام البلوتوث';
 
   @override
-  String get prnBtOffBody =>
-      'اسمح بالبلوتوث من الإعدادات للعثور على الطابعات القريبة.';
+  String get prnBtOffBody => 'شغّل البلوتوث واسمح به لأمانة.';
 
   @override
-  String get prnOpenSettings => 'فتح الإعدادات';
+  String get prnOpenSettings => 'افتح إعدادات الهاتف';
 
   @override
   String get mrTitle => 'المزيد';
@@ -3722,7 +3716,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get mrPrinterNotSetUp => 'غير معدّة';
 
   @override
-  String get mrSync => 'المزامنة';
+  String get mrSync => 'المُرسل والمنتظر';
 
   @override
   String get mrSyncUpToDate => 'محدّث';
@@ -3994,7 +3988,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nfDetailTitle => 'إشعار';
 
   @override
-  String get syTitle => 'المزامنة';
+  String get syTitle => 'المُرسل والمنتظر';
 
   @override
   String syWaitingLabel(int count) {
@@ -4008,20 +4002,20 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get syAllDoneTitle => 'كل شيء متزامن';
+  String get syAllDoneTitle => 'تم إرسال كل شيء';
 
   @override
-  String get syAllDoneBody => 'تُرسل المبيعات فور اتصالك بالإنترنت.';
+  String get syAllDoneBody => 'تُرسل المبيعات تلقائياً عند توفر الإنترنت.';
 
   @override
   String get sySyncNow => 'زامن الآن';
 
   @override
-  String get sySyncing => 'جارٍ المزامنة…';
+  String get sySyncing => 'جارٍ الإرسال…';
 
   @override
   String syLastSynced(String time) {
-    return 'آخر مزامنة $time';
+    return 'آخر إرسال $time';
   }
 
   @override
@@ -4076,16 +4070,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syFailedFallback => 'لم يقبل الخادم هذه العملية.';
 
   @override
-  String get syOxSyncing => 'جارٍ المزامنة';
+  String get syOxSyncing => 'جارٍ الإرسال';
 
   @override
   String get syOxServerUnreachable => 'الخادم غير متاح';
 
   @override
-  String get syOxNeedsLogin => 'سجّل الدخول مجدداً للمزامنة';
+  String get syOxNeedsLogin => 'سجّل الدخول مجدداً للإرسال';
 
   @override
-  String get syOxAllSynced => 'تمت المزامنة';
+  String get syOxAllSynced => 'تم الإرسال';
 
   @override
   String get syOxStatePending => 'بالانتظار';
@@ -4094,10 +4088,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syOxStateRejected => 'مرفوض';
 
   @override
-  String get syOxStateBlocked => 'معلّق';
+  String get syOxStateBlocked => 'ينتظر عنصراً آخر';
 
   @override
-  String get syOxStateInflight => 'قيد الإرسال';
+  String get syOxStateInflight => 'يُرسل الآن';
 
   @override
   String get syOxEntitySale => 'عملية بيع';
@@ -4112,39 +4106,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syOxEntityOther => 'تغيير';
 
   @override
-  String get syOxOtherAccount => 'حساب آخر';
+  String get syOxOtherAccount => 'سجّل الدخول بذلك الحساب لإرساله.';
 
   @override
-  String get syOxRetry => 'إعادة المحاولة';
+  String get syOxRetry => 'حاول مجدداً';
 
   @override
-  String get syOxDiscard => 'تجاهل';
+  String get syOxDiscard => 'لا ترسل';
 
   @override
   String get syOxErrorFallback => 'لم يقبل الخادم هذا التغيير.';
 
   @override
-  String get syOxDiscardSaleTitle => 'تجاهل عملية البيع؟';
+  String get syOxDiscardSaleTitle => 'عدم إرسال عملية البيع؟';
 
   @override
   String get syOxDiscardSaleBody =>
-      'تبقى عملية البيع على هذا الهاتف مُعلَّمة كمرفوضة، ولن تُرسل إلى الخادم أبداً.';
+      'تبقى عملية البيع على هذا الهاتف بعلامة «غير مقبولة»، ولن تُرسل أبداً.';
 
   @override
-  String get syOxDiscardRowTitle => 'تجاهل هذا التغيير؟';
+  String get syOxDiscardRowTitle => 'عدم إرسال هذا التغيير؟';
 
   @override
   String get syOxDiscardRowBody => 'لن يُرسل إلى الخادم.';
 
   @override
-  String get syOxDiscardOtherAction => 'تجاهل تغييرات الحساب الآخر';
+  String get syOxDiscardOtherAction => 'احذف ما لم يُرسل للحساب الآخر';
 
   @override
-  String get syOxDiscardOtherTitle => 'تجاهل تغييرات الحساب الآخر؟';
+  String get syOxDiscardOtherTitle => 'حذف ما لم يُرسل للحساب الآخر؟';
 
   @override
   String get syOxDiscardOtherBody =>
-      'سيُحذف من هذا الهاتف كل ما لم يتم مزامنته لذلك الحساب.';
+      'سيُحذف من هذا الهاتف كل ما لم يُرسل لذلك الحساب.';
 
   @override
   String get syOxLogoutTitle => 'تغييرات غير مُرسلة';
@@ -4154,7 +4148,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String syOxWaitsBehind(String label) {
-    return 'بانتظار $label';
+    return 'ينتظر إرسال $label أولاً';
   }
 
   @override
@@ -4162,8 +4156,8 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count غير مُزامنة',
-      one: '1 غير مُزامن',
+      other: '$count لم تُرسل',
+      one: '1 لم يُرسل',
     );
     return '$_temp0';
   }
@@ -4176,7 +4170,7 @@ class AppLocalizationsAr extends AppLocalizations {
       other: '$count تغييرات لم تصل',
       one: 'تغيير واحد لم يصل',
     );
-    return '$_temp0 إلى الخادم. راجعها لإعادة المحاولة أو التجاهل قبل تسجيل الخروج.';
+    return '$_temp0 إلى الخادم. افتحها لإرسالها أو إزالتها قبل تسجيل الخروج.';
   }
 
   @override
@@ -4417,20 +4411,20 @@ class AppLocalizationsAr extends AppLocalizations {
       'لا توجد جلسة نشطة. سجّل الخروج ثم سجّل الدخول مرة أخرى لمتابعة الإعداد.';
 
   @override
-  String get syOxSyncAll => 'مزامنة الكل';
+  String get syOxSyncAll => 'أرسل الآن';
 
   @override
   String syOxServerRefused(String code) {
-    return 'لم يقبل الخادم هذه العملية بعد. هي محفوظة على هذا الهاتف وستُرسل مرة أخرى. (خطأ $code)';
+    return 'لم يقبل الخادم هذه العملية بعد. هي محفوظة على هذا الهاتف وستُرسل مرة أخرى. (رمز $code)';
   }
 
   @override
   String get syOxDiscardSending =>
-      'يتم إرسال هذا التغيير الآن، لذلك لم يتم تجاهله. تحقّق مرة أخرى بعد قليل.';
+      'يتم إرسال هذا التغيير الآن، لذلك لم تتم إزالته. تحقّق مرة أخرى بعد قليل.';
 
   @override
   String get syOxDiscardAlreadySynced =>
-      'وصل هذا التغيير إلى الخادم بالفعل، لذلك لم يتم تجاهله.';
+      'وصل هذا التغيير إلى الخادم بالفعل، لذلك لم تتم إزالته.';
 
   @override
   String get syOxActionFailed => 'تعذّر تحديث هذا التغيير. حاول مرة أخرى.';
@@ -4456,18 +4450,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syOxDiscardMaybeOnServer =>
-      'قد يكون هذا موجودًا على الخادم بالفعل. زامِن أولًا، وإلا فقد يؤدي التجاهل إلى تكرار إذا سجّلته مرة أخرى.';
+      'قد يكون هذا موجودًا على الخادم بالفعل. أرسله أولًا، وإلا فقد يتكرر إذا سجّلته مرة أخرى.';
 
   @override
   String get syOxDiscardOtherMaybeOnServer =>
-      'قد تكون بعض هذه التغييرات موجودة على الخادم بالفعل. سجّل الدخول بذلك الحساب وزامِن أولًا، وإلا فقد يؤدي التجاهل إلى تكرار.';
+      'قد تكون بعض هذه التغييرات موجودة على الخادم بالفعل. سجّل الدخول بذلك الحساب وأرسلها أولًا، وإلا فقد يؤدي الحذف إلى تكرار.';
 
   @override
   String get syOxSendNow => 'إرسال الآن';
 
   @override
   String get syOxDiscardOtherScope =>
-      'هذا التغيير يخص حسابًا آخر. استخدم «تجاهل تغييرات الحساب الآخر» بدلًا من ذلك.';
+      'هذا التغيير يخص حسابًا آخر. استخدم «احذف ما لم يُرسل للحساب الآخر» بدلًا من ذلك.';
 
   @override
   String get syOxEntityProduct => 'منتج';
@@ -4479,13 +4473,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syOxEntityVendor => 'مورّد';
 
   @override
-  String get syOxEditRetry => 'تعديل وإعادة المحاولة';
+  String get syOxEditRetry => 'عدّل وأرسل';
 
   @override
-  String get syOxMerge => 'دمج مع الموجود';
+  String get syOxMerge => 'استخدم الموجود';
 
   @override
-  String get syOxMergeTitle => 'دمج مع العنصر الموجود؟';
+  String get syOxMergeTitle => 'استخدام العنصر الموجود؟';
 
   @override
   String syOxMergeBody(String name) {
@@ -4512,7 +4506,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syOxMergeRefused =>
-      'لم يعد بالإمكان دمج هذا التغيير. حدّث الصفحة وحاول مرة أخرى.';
+      'لم يعد بالإمكان استخدام العنصر الموجود لهذا التغيير. حدّث الصفحة وحاول مرة أخرى.';
 
   @override
   String get syOxEditNotSaved => 'لم يتغير شيء، لذلك لم يُرسل مرة أخرى.';
@@ -4530,26 +4524,26 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'هناك $count تغيير ينتظر هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن تجاهله. ادمجه مع العنصر الموجود، أو عدّله وأعد المحاولة.',
+          'هناك $count تغيير ينتظر هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
       many:
-          'هناك $count تغييرًا ينتظر هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن تجاهله. ادمجه مع العنصر الموجود، أو عدّله وأعد المحاولة.',
+          'هناك $count تغييرًا ينتظر هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
       few:
-          'هناك $count تغييرات تنتظر هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن تجاهله. ادمجه مع العنصر الموجود، أو عدّله وأعد المحاولة.',
+          'هناك $count تغييرات تنتظر هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
       two:
-          'هناك تغييران ينتظران هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن تجاهله. ادمجه مع العنصر الموجود، أو عدّله وأعد المحاولة.',
+          'هناك تغييران ينتظران هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
       one:
-          'هناك تغيير واحد ينتظر هذا العنصر (عملية بيع أو مخزون أو منتج)، لذلك لا يمكن تجاهله. ادمجه مع العنصر الموجود، أو عدّله وأعد المحاولة.',
+          'هناك تغيير واحد ينتظر هذا العنصر (عملية بيع أو مخزون أو منتج)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
     );
     return '$_temp0';
   }
 
   @override
   String get syOxDiscardHasDependents =>
-      'لم يتم تجاهل هذا العنصر: هناك تغييرات أخرى (مبيعات أو مخزون أو منتجات) تنتظره. ادمجه مع العنصر الموجود، أو عدّله وأعد المحاولة.';
+      'لم تتم إزالة هذا العنصر: هناك تغييرات أخرى (مبيعات أو مخزون أو منتجات) تنتظره. استخدم الموجود، أو عدّل وأرسل.';
 
   @override
   String get syOxDiscardMayBeOnServerFailure =>
-      'لم يتم تجاهل هذا العنصر: قد يكون موجودًا على الخادم بالفعل. اضغط «إرسال الآن» أولًا، وبعد اكتمال المزامنة احذفه من قائمته.';
+      'لم تتم إزالة هذا العنصر: قد يكون موجودًا على الخادم بالفعل. اضغط «إرسال الآن» أولًا، وبعد إرساله احذفه من قائمته.';
 
   @override
   String get syOxRetryMissingTitle => 'إرسال بدون العنصر المرتبط؟';
@@ -4567,7 +4561,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syOxStaleHint =>
-      'تعذّرت استعادة نسخة الخادم. سيتم استبدالها عند المزامنة التالية.';
+      'تعذّرت استعادة النسخة المحفوظة. سيتم استبدالها عند تحديث الهاتف التالي.';
 
   @override
   String get syOxMergeStockAdded =>
@@ -4579,13 +4573,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syOxMergeTargetInactive =>
-      'العنصر الموجود محذوف. ستنتمي المبيعات والمخزون المدمجة إلى عنصر لا تعرضه شاشة البيع.';
+      'العنصر الموجود محذوف. المبيعات والمخزون المنقولة إليه ستتبع عنصراً لا تعرضه شاشة البيع.';
 
   @override
   String get syOxDiscardCatalogEditBody => 'سيعود العنصر كما هو على الخادم.';
 
   @override
-  String get syOxUploadFailed => 'فشل رفع الصورة';
+  String get syOxUploadFailed => 'لم تُرسل الصورة';
 
   @override
   String get invNoVendorsYet => 'لا يوجد موردون بعد';
@@ -6533,4 +6527,79 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get mrOpenWithHint => 'دون كتابة الرمز';
+
+  @override
+  String syHeroHelp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عنصرًا يحتاج مساعدتك',
+      few: '$count عناصر تحتاج مساعدتك',
+      two: 'عنصران يحتاجان مساعدتك',
+      one: 'عنصر يحتاج مساعدتك',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syHeroHelpBody => 'اقرأ السبب بالأسفل ثم اختر.';
+
+  @override
+  String syHeroWaiting(int count) {
+    return '$count تنتظر الإرسال';
+  }
+
+  @override
+  String get syHeroSafe => 'هي محفوظة على هذا الهاتف.';
+
+  @override
+  String get syHeroOffline => 'لا يوجد إنترنت. هي محفوظة على هذا الهاتف.';
+
+  @override
+  String get syHeroSendingBody => 'يمكنك متابعة البيع.';
+
+  @override
+  String get syHeroSignInBody => 'ما لم يُرسل محفوظ على هذا الهاتف.';
+
+  @override
+  String get syHeroOtherAccount => 'لدى حساب آخر عمل لم يُرسل بعد.';
+
+  @override
+  String get syGroupHelp => 'يحتاج مساعدتك';
+
+  @override
+  String get syGroupPhotos => 'صور لم تُرسل';
+
+  @override
+  String get syGroupOtherAccount => 'من حساب آخر';
+
+  @override
+  String get syNothingRemovedFoot => 'لا يُحذف شيء إلا إذا اخترته وأكدت.';
+
+  @override
+  String get prnMine => 'طابعتي';
+
+  @override
+  String get prnReady => 'جاهزة للطباعة';
+
+  @override
+  String get prnOffHint => 'شغّل الطابعة ثم اضغط «اتصال».';
+
+  @override
+  String get prnNearby => 'طابعات قريبة';
+
+  @override
+  String get prnTapConnect => 'اضغط «اتصال» بجانب طابعتك.';
+
+  @override
+  String get prnFindMine => 'ابحث عن طابعتي';
+
+  @override
+  String get prnCableHint => 'للطابعات التي لا تعمل بالبلوتوث';
+
+  @override
+  String get prnAddress => 'عنوان الطابعة';
+
+  @override
+  String get prnPleaseWait => 'انتظر قليلاً';
 }

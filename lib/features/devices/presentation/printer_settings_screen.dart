@@ -13,8 +13,8 @@ import 'package:permission_handler/permission_handler.dart';
 
 /// Settings → Receipt printer.
 ///
-/// iOS Settings style page: the default printer is a card with its status and
-/// two actions; nearby search and add-by-IP sit below it.
+/// Laid out like the iOS Bluetooth screen: my printer on top with what it is
+/// doing, other printers below, cable / Wi-Fi printers added by address.
 class PrinterSettingsScreen extends StatefulWidget {
   const PrinterSettingsScreen({super.key});
 
@@ -111,19 +111,10 @@ class _Body extends StatelessWidget {
     final devices = state.availableDevices
         .where((d) => d != state.savedPrinter)
         .toList();
-    final showEmpty =
-        !state.hasSavedPrinter &&
-        !state.isScanning &&
-        devices.isEmpty &&
-        !permError;
-
-    final ipRow = _IconRow(
-      icon: PhosphorIconsRegular.plus,
-      tone: DsBeautifulIconTone.violet,
-      title: tr.prnAddByIp,
-      hasChevron: true,
-      onTap: () => _addByIp(context),
-    );
+    final isFirstTime =
+        !state.hasSavedPrinter && !state.isScanning && devices.isEmpty;
+    void scan() =>
+        context.read<PrinterBloc>().add(const PrinterScanRequested());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -142,49 +133,135 @@ class _Body extends StatelessWidget {
               ),
             ],
           ),
-          if (state.hasSavedPrinter) _SavedCard(state: state),
-        ] else ...[
-          if (otherError)
-            DsInlineAlert.negative(
-              message: printerErrorMessage(context, error),
+        ] else if (otherError)
+          DsInlineAlert.negative(message: printerErrorMessage(context, error)),
+        if (state.hasSavedPrinter) _SavedCard(state: state),
+        if (!permError)
+          if (isFirstTime)
+            _FirstTimeCard(onFind: scan)
+          else
+            _NearbyGroup(state: state, devices: devices, onSearch: scan),
+        DsFormGroup(
+          children: [
+            _IconRow(
+              icon: PhosphorIconsFill.wifiHigh,
+              tone: DsIconTileTone.indigo,
+              title: tr.prnAddByIp,
+              subtitle: tr.prnCableHint,
+              hasChevron: true,
+              onTap: () => _addByIp(context),
             ),
-          if (state.hasSavedPrinter) _SavedCard(state: state),
-        ],
-        if (showEmpty) ...[
-          DsEmptyView(
-            icon: PhosphorIconsRegular.printer,
-            title: tr.prnNoPrinterTitle,
-            message: tr.prnNoPrinterBody,
-            actionLabel: tr.prnSearchNearby,
-            onAction: () =>
-                context.read<PrinterBloc>().add(const PrinterScanRequested()),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// No printer yet and nothing found: one thing to do.
+class _FirstTimeCard extends StatelessWidget {
+  const _FirstTimeCard({required this.onFind});
+
+  final VoidCallback onFind;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final tr = context.tr;
+    final colors = ds.color;
+
+    return Container(
+      padding: EdgeInsets.all(ds.space.md),
+      decoration: BoxDecoration(
+        color: colors.globalBackgroundElevated,
+        borderRadius: BorderRadius.circular(ds.radius.xl3),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Center(
+            child: DsBeautifulIcon(
+              PhosphorIconsFill.printer,
+              tone: DsBeautifulIconTone.info,
+              size: DsBeautifulIconSize.lg,
+            ),
           ),
-          DsFormGroup(footer: tr.prnIpFoot, children: [ipRow]),
-        ] else if (permError && !state.hasSavedPrinter)
-          DsFormGroup(footer: tr.prnIpFoot, children: [ipRow])
-        else
-          DsFormGroup(
-            header: tr.prnOther,
-            footer: state.isScanning ? tr.prnNearFoot : tr.prnIpFoot,
+          SizedBox(height: ds.space.sm),
+          DsText.title2(tr.prnNoPrinterTitle, align: TextAlign.center),
+          SizedBox(height: ds.space.xs2),
+          DsText.footnote(
+            tr.prnNoPrinterBody,
+            align: TextAlign.center,
+            color: colors.globalForegroundSecondary,
+          ),
+          SizedBox(height: ds.space.md),
+          DsButton.primary(label: tr.prnFindMine, onPressed: onFind),
+        ],
+      ),
+    );
+  }
+}
+
+/// Printers found around the phone. The spinner sits beside the header, as
+/// on the iOS Bluetooth screen.
+class _NearbyGroup extends StatelessWidget {
+  const _NearbyGroup({
+    required this.state,
+    required this.devices,
+    required this.onSearch,
+  });
+
+  final PrinterState state;
+  final List<PrinterDevice> devices;
+  final VoidCallback onSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final tr = context.tr;
+    final header = state.hasSavedPrinter ? tr.prnOther : tr.prnNearby;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            ds.space.md,
+            0,
+            ds.space.md,
+            ds.space.xs,
+          ),
+          child: Row(
+            spacing: ds.space.xs,
             children: [
-              if (!permError)
-                _IconRow(
-                  icon: PhosphorIconsRegular.magnifyingGlass,
-                  tone: DsBeautifulIconTone.brand,
-                  isBusy: state.isScanning,
-                  title: state.isScanning
-                      ? tr.prnSearching
-                      : tr.prnSearchNearby,
-                  onTap: state.isScanning
-                      ? null
-                      : () => context.read<PrinterBloc>().add(
-                          const PrinterScanRequested(),
-                        ),
+              DsText.footnote(
+                header,
+                color: ds.color.globalForegroundSecondary,
+              ),
+              if (state.isScanning)
+                SizedBox.square(
+                  dimension: ds.space(14),
+                  child: DsSpinner(color: ds.color.globalForegroundSecondary),
                 ),
-              for (final d in devices) _DeviceRow(device: d),
-              ipRow,
             ],
           ),
+        ),
+        DsFormGroup(
+          footer: devices.isEmpty ? null : tr.prnTapConnect,
+          children: [
+            for (final d in devices) _DeviceRow(device: d),
+            if (!state.isScanning)
+              _ActionRow(label: tr.prnSearchNearby, onTap: onSearch)
+            else if (devices.isEmpty)
+              DsFormRow(
+                minHeight: 54,
+                child: DsText.body(
+                  tr.prnSearching,
+                  color: ds.color.globalForegroundSecondary,
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -232,84 +309,38 @@ class _SavedCard extends StatelessWidget {
         ? colors.systemWarningForegroundPrimary
         : connected
         ? colors.systemPositiveForegroundPrimary
-        : colors.globalForegroundTertiary;
+        : colors.globalForegroundSecondary;
     final statusLabel = busy
         ? status.label(context)
         : connected
-        ? tr.printerStatusConnected
+        ? tr.prnReady
         : tr.printerStatusNotConnected;
 
     return DsFormGroup(
+      header: tr.prnMine,
+      footer: connected || busy ? null : tr.prnOffHint,
       children: [
-        Padding(
-          padding: EdgeInsets.all(ds.space.md),
-          child: Row(
-            spacing: ds.space.sm,
-            children: [
-              DsBeautifulIcon(
-                PhosphorIconsRegular.printer,
-                tone: connected
-                    ? DsBeautifulIconTone.brand
-                    : DsBeautifulIconTone.info,
-                size: DsBeautifulIconSize.lg,
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: ds.space.xs2,
-                  children: [
-                    DsText.headline(
-                      printer.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: DsText.footnote(
-                          printer.displayAddress,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          color: colors.globalForegroundTertiary,
-                        ),
-                      ),
-                    ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: ds.space.xs,
-                      children: [
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: statusColor,
-                            shape: BoxShape.circle,
-                          ),
-                          child: SizedBox.square(dimension: ds.space(7)),
-                        ),
-                        DsText.footnote(statusLabel, color: statusColor),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        _IconRow(
+          icon: PhosphorIconsFill.printer,
+          tone: connected ? DsIconTileTone.green : DsIconTileTone.gray,
+          title: printer.name,
+          subtitle: statusLabel,
+          subtitleColor: statusColor,
         ),
-        if (connected)
+        if (busy)
+          _ActionRow(label: tr.prnPleaseWait, isBusy: true, onTap: null)
+        else if (connected)
           _ActionRow(
             label: tr.prnTestReceipt,
             icon: PhosphorIconsRegular.receipt,
-            onTap: busy ? null : () => _testPrint(context),
+            onTap: () => _testPrint(context),
           )
         else
           _ActionRow(
             label: tr.printerConnect,
-            isBusy: busy,
-            onTap: busy
-                ? null
-                : () => context.read<PrinterBloc>().add(
-                    const PrinterConnectRequested(),
-                  ),
+            onTap: () => context.read<PrinterBloc>().add(
+              const PrinterConnectRequested(),
+            ),
           ),
         _ActionRow(
           label: tr.prnForget,
@@ -341,7 +372,9 @@ class _ActionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final colors = ds.color;
-    final color = isDestructive
+    final color = onTap == null
+        ? colors.globalForegroundDisabled
+        : isDestructive
         ? colors.systemNegativeForegroundPrimary
         : ds.brand.brandForegroundPrimary;
 
@@ -353,15 +386,13 @@ class _ActionRow extends StatelessWidget {
         spacing: ds.space.xs,
         children: [
           if (isBusy)
-            DsSpinner(color: color)
+            SizedBox.square(
+              dimension: ds.space(18),
+              child: DsSpinner(color: color),
+            )
           else if (icon != null)
             DsIcon(icon!, color: color),
-          DsText.headline(
-            label,
-            color: onTap == null && !isBusy
-                ? colors.globalForegroundDisabled
-                : color,
-          ),
+          Flexible(child: DsText.headline(label, color: color)),
         ],
       ),
     );
@@ -375,15 +406,19 @@ class _IconRow extends StatelessWidget {
     required this.icon,
     required this.tone,
     required this.title,
-    required this.onTap,
-    this.isBusy = false,
+    this.subtitle,
+    this.subtitleColor,
+    this.trailing,
+    this.onTap,
     this.hasChevron = false,
   });
 
   final IconData icon;
-  final DsBeautifulIconTone tone;
+  final DsIconTileTone tone;
   final String title;
-  final bool isBusy;
+  final String? subtitle;
+  final Color? subtitleColor;
+  final Widget? trailing;
   final bool hasChevron;
   final VoidCallback? onTap;
 
@@ -394,29 +429,34 @@ class _IconRow extends StatelessWidget {
     return DsFormRow(
       onTap: onTap,
       hasChevron: hasChevron,
-      minHeight: 54,
-      child: Row(
-        spacing: ds.space.sm,
-        children: [
-          // DsSpinner has no intrinsic size by design, so it needs a fixed
-          // box here; matched to the icon it replaces so the row doesn't
-          // jump when the state flips.
-          isBusy
-              ? SizedBox(
-                  width: ds.space(48),
-                  height: ds.space(48),
-                  child: const DsSpinner(),
-                )
-              : DsBeautifulIcon(icon, tone: tone),
-          Expanded(
-            child: DsText.body(
-              title,
-              color: hasChevron
-                  ? ds.color.globalForegroundPrimary
-                  : ds.brand.brandForegroundPrimary,
+      minHeight: 60,
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: ds.space.xs),
+        child: Row(
+          spacing: ds.space.sm,
+          children: [
+            DsIconTile(icon, tone: tone),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DsText.body(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle != null)
+                    DsText.footnote(
+                      subtitle!,
+                      color:
+                          subtitleColor ?? ds.color.globalForegroundSecondary,
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+            ?trailing,
+          ],
+        ),
       ),
     );
   }
@@ -433,53 +473,21 @@ class _DeviceRow extends StatelessWidget {
     final tr = context.tr;
     final network = device.isNetwork;
 
-    return DsFormRow(
+    return _IconRow(
+      icon: network ? PhosphorIconsFill.wifiHigh : PhosphorIconsFill.bluetooth,
+      tone: network ? DsIconTileTone.indigo : DsIconTileTone.blue,
+      title: device.name.isEmpty ? device.address : device.name,
+      // The address tells two printers of the same name apart. Isolated so it
+      // stays left-to-right inside an Arabic row.
+      subtitle: '\u2066${device.displayAddress}\u2069',
+      trailing: DsText.headline(
+        tr.printerConnect,
+        color: ds.brand.brandForegroundPrimary,
+      ),
       onTap: () {
         context.read<PrinterBloc>().add(PrinterDeviceSelected(device));
         GlobalSnackBar.showSuccess(message: tr.printerSavedAsDefault);
       },
-      minHeight: 64,
-      child: Row(
-        spacing: ds.space.sm,
-        children: [
-          DsBeautifulIcon(
-            network
-                ? PhosphorIconsRegular.wifiHigh
-                : PhosphorIconsRegular.bluetooth,
-            tone: network
-                ? DsBeautifulIconTone.violet
-                : DsBeautifulIconTone.info,
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DsText.body(
-                  device.name.isEmpty ? device.address : device.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: DsText.footnote(
-                      device.displayAddress,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      color: ds.color.globalForegroundTertiary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          DsText.headline(
-            tr.printerConnect,
-            color: ds.brand.brandForegroundPrimary,
-          ),
-        ],
-      ),
     );
   }
 }
@@ -565,7 +573,7 @@ class _NetworkPrinterSheetState extends State<_NetworkPrinterSheet> {
               ),
             ),
             DsFormRow(
-              label: '${tr.printerIpAddress} *',
+              label: '${tr.prnAddress} *',
               child: DsRowTextField(
                 controller: _ipController,
                 hint: '192.168.1.50',

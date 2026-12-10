@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../theme/ds_context.dart';
 import 'ds_text.dart';
 
-enum DsAvatarSize { s, base, m, l, xl, xxl, xxxl }
+enum DsAvatarSize { s, base, m, l, xl, xxl, xxxl, hero }
 
 class DsAvatar extends StatelessWidget {
   const DsAvatar(this.name, {this.image, this.size = DsAvatarSize.base, super.key});
@@ -25,6 +25,7 @@ class DsAvatar extends StatelessWidget {
     DsAvatarSize.xl => 64,
     DsAvatarSize.xxl => 72,
     DsAvatarSize.xxxl => 86,
+    DsAvatarSize.hero => 112,
   };
 
   String get _initials {
@@ -77,6 +78,10 @@ class DsAvatar extends StatelessWidget {
     DsAvatarSize.s => DsText.subheadline(_initials, color: color, maxLines: 1),
     DsAvatarSize.base || DsAvatarSize.m => DsText.body(_initials, color: color, maxLines: 1),
     DsAvatarSize.l || DsAvatarSize.xl => DsText.title3(_initials, color: color, maxLines: 1),
-    DsAvatarSize.xxl || DsAvatarSize.xxxl => DsText.title2(_initials, color: color, maxLines: 1),
+    DsAvatarSize.xxl || DsAvatarSize.xxxl || DsAvatarSize.hero => DsText.title2(
+      _initials,
+      color: color,
+      maxLines: 1,
+    ),
   };
 }

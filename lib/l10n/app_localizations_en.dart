@@ -3676,30 +3676,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get prnTestReceipt => 'Print a test receipt';
 
   @override
-  String get prnForget => 'Forget printer';
+  String get prnForget => 'Forget this printer';
 
   @override
   String get prnOther => 'Other printers';
 
   @override
-  String get prnSearchNearby => 'Search nearby';
+  String get prnSearchNearby => 'Search for printers';
 
   @override
   String get prnSearching => 'Searching nearby…';
 
   @override
-  String get prnAddByIp => 'Add by IP address';
+  String get prnAddByIp => 'Cable or Wi-Fi printer';
 
   @override
   String get prnIpFoot =>
-      'For network printers that listen on port 9100, like the SAM4s GIANT-100.';
+      'To find the address: hold the FEED button while turning the printer on. It prints a page that shows it (IP). Leave the port as it is.';
 
   @override
-  String get prnNearFoot =>
-      'Printers paired in your phone settings or found over Bluetooth appear here.';
-
-  @override
-  String get prnNetworkTitle => 'Network printer';
+  String get prnNetworkTitle => 'Cable or Wi-Fi';
 
   @override
   String get prnName => 'Name';
@@ -3709,17 +3705,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prnNoPrinterBody =>
-      'Search for a Bluetooth printer or add a network printer by its IP address.';
+      'Turn the printer on and keep it near this phone.';
 
   @override
-  String get prnBtOffTitle => 'Bluetooth is off for Amana';
+  String get prnBtOffTitle => 'Amana cannot use Bluetooth';
 
   @override
-  String get prnBtOffBody =>
-      'Allow Bluetooth in Settings to find printers near you.';
+  String get prnBtOffBody => 'Turn Bluetooth on, and allow it for Amana.';
 
   @override
-  String get prnOpenSettings => 'Open Settings';
+  String get prnOpenSettings => 'Open phone settings';
 
   @override
   String get mrTitle => 'More';
@@ -3773,7 +3768,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mrPrinterNotSetUp => 'Not set up';
 
   @override
-  String get mrSync => 'Sync';
+  String get mrSync => 'Sent and waiting';
 
   @override
   String get mrSyncUpToDate => 'Up to date';
@@ -4045,7 +4040,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nfDetailTitle => 'Notification';
 
   @override
-  String get syTitle => 'Sync';
+  String get syTitle => 'Sent and waiting';
 
   @override
   String syWaitingLabel(int count) {
@@ -4059,20 +4054,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get syAllDoneTitle => 'Everything is synced';
+  String get syAllDoneTitle => 'Everything is sent';
 
   @override
-  String get syAllDoneBody => 'Sales are sent as soon as you are online.';
+  String get syAllDoneBody =>
+      'Sales are sent by themselves when there is internet.';
 
   @override
   String get sySyncNow => 'Sync now';
 
   @override
-  String get sySyncing => 'Syncing…';
+  String get sySyncing => 'Sending…';
 
   @override
   String syLastSynced(String time) {
-    return 'Last synced $time';
+    return 'Last sent $time';
   }
 
   @override
@@ -4125,16 +4121,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syFailedFallback => 'The server did not accept this sale.';
 
   @override
-  String get syOxSyncing => 'Syncing';
+  String get syOxSyncing => 'Sending';
 
   @override
   String get syOxServerUnreachable => 'Server unreachable';
 
   @override
-  String get syOxNeedsLogin => 'Sign in again to sync';
+  String get syOxNeedsLogin => 'Sign in again to send';
 
   @override
-  String get syOxAllSynced => 'All synced';
+  String get syOxAllSynced => 'All sent';
 
   @override
   String get syOxStatePending => 'Waiting';
@@ -4143,10 +4139,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOxStateRejected => 'Rejected';
 
   @override
-  String get syOxStateBlocked => 'Blocked';
+  String get syOxStateBlocked => 'Waiting for another item';
 
   @override
-  String get syOxStateInflight => 'Sending';
+  String get syOxStateInflight => 'Sending now';
 
   @override
   String get syOxEntitySale => 'Sale';
@@ -4161,39 +4157,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOxEntityOther => 'Change';
 
   @override
-  String get syOxOtherAccount => 'Other account';
+  String get syOxOtherAccount => 'Sign in with that account to send it.';
 
   @override
-  String get syOxRetry => 'Retry';
+  String get syOxRetry => 'Try again';
 
   @override
-  String get syOxDiscard => 'Discard';
+  String get syOxDiscard => 'Don\'t send';
 
   @override
   String get syOxErrorFallback => 'The server did not accept this change.';
 
   @override
-  String get syOxDiscardSaleTitle => 'Discard this sale?';
+  String get syOxDiscardSaleTitle => 'Don\'t send this sale?';
 
   @override
   String get syOxDiscardSaleBody =>
-      'The sale stays on this phone marked as rejected, but it will never be sent to the server.';
+      'The sale stays on this phone marked as not accepted, but it will never be sent.';
 
   @override
-  String get syOxDiscardRowTitle => 'Discard this change?';
+  String get syOxDiscardRowTitle => 'Don\'t send this change?';
 
   @override
   String get syOxDiscardRowBody => 'It will not be sent to the server.';
 
   @override
-  String get syOxDiscardOtherAction => 'Discard other account\'s changes';
+  String get syOxDiscardOtherAction =>
+      'Delete the other account\'s unsent work';
 
   @override
-  String get syOxDiscardOtherTitle => 'Discard the other account\'s changes?';
+  String get syOxDiscardOtherTitle =>
+      'Delete the other account\'s unsent work?';
 
   @override
   String get syOxDiscardOtherBody =>
-      'Everything that account has not synced will be removed from this phone.';
+      'Everything that account has not sent will be removed from this phone.';
 
   @override
   String get syOxLogoutTitle => 'Unsent changes';
@@ -4203,7 +4201,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String syOxWaitsBehind(String label) {
-    return 'Waiting behind $label';
+    return 'Waits for $label to be sent first';
   }
 
   @override
@@ -4211,8 +4209,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count not synced',
-      one: '1 not synced',
+      other: '$count not sent',
+      one: '1 not sent',
     );
     return '$_temp0';
   }
@@ -4225,7 +4223,7 @@ class AppLocalizationsEn extends AppLocalizations {
       other: '$count changes have',
       one: '1 change has',
     );
-    return '$_temp0 not reached the server. Review them to retry or discard before signing out.';
+    return '$_temp0 not reached the server. Open them to send or remove them before signing out.';
   }
 
   @override
@@ -4458,20 +4456,20 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is no active session. Sign out and sign in again to continue setup.';
 
   @override
-  String get syOxSyncAll => 'Sync all';
+  String get syOxSyncAll => 'Send now';
 
   @override
   String syOxServerRefused(String code) {
-    return 'The server did not accept this yet. It is saved on this phone and will be sent again. (Error $code)';
+    return 'The server did not accept this yet. It is saved on this phone and will be sent again. (Code $code)';
   }
 
   @override
   String get syOxDiscardSending =>
-      'This change is being sent right now, so it was not discarded. Check again in a moment.';
+      'This change is being sent right now, so it was not removed. Check again in a moment.';
 
   @override
   String get syOxDiscardAlreadySynced =>
-      'This change already reached the server, so it was not discarded.';
+      'This change already reached the server, so it was not removed.';
 
   @override
   String get syOxActionFailed =>
@@ -4498,18 +4496,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syOxDiscardMaybeOnServer =>
-      'This may already be on the server. Sync first, or discarding may lead to a duplicate if you ring it up again.';
+      'This may already be on the server. Send it first, or you may end up with it twice if you ring it up again.';
 
   @override
   String get syOxDiscardOtherMaybeOnServer =>
-      'Some of these changes may already be on the server. Sign in as that account and sync first, or discarding may lead to duplicates.';
+      'Some of these changes may already be on the server. Sign in as that account and send them first, or deleting may lead to duplicates.';
 
   @override
   String get syOxSendNow => 'Send now';
 
   @override
   String get syOxDiscardOtherScope =>
-      'This change belongs to another account. Use “Discard other account\'s changes” instead.';
+      'This change belongs to another account. Use “Delete the other account\'s unsent work” instead.';
 
   @override
   String get syOxEntityProduct => 'Product';
@@ -4521,13 +4519,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syOxEntityVendor => 'Vendor';
 
   @override
-  String get syOxEditRetry => 'Edit and retry';
+  String get syOxEditRetry => 'Fix and send';
 
   @override
-  String get syOxMerge => 'Merge into existing';
+  String get syOxMerge => 'Use the one I have';
 
   @override
-  String get syOxMergeTitle => 'Merge into the existing item?';
+  String get syOxMergeTitle => 'Use the one you already have?';
 
   @override
   String syOxMergeBody(String name) {
@@ -4551,7 +4549,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syOxMergeRefused =>
-      'This change can no longer be merged. Refresh and try again.';
+      'This change can no longer use the existing item. Refresh and try again.';
 
   @override
   String get syOxEditNotSaved =>
@@ -4570,20 +4568,20 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count changes wait on this item (sales, stock or products), so it cannot be discarded. Merge it into the existing item, or edit and retry.',
+          '$count changes wait on this item (sales, stock or products), so it cannot be removed. Use the one you have, or fix and send.',
       one:
-          '1 change waits on this item (a sale, stock or a product), so it cannot be discarded. Merge it into the existing item, or edit and retry.',
+          '1 change waits on this item (a sale, stock or a product), so it cannot be removed. Use the one you have, or fix and send.',
     );
     return '$_temp0';
   }
 
   @override
   String get syOxDiscardHasDependents =>
-      'This item was not discarded: other changes (sales, stock or products) wait on it. Merge it into the existing item, or edit and retry.';
+      'This item was not removed: other changes (sales, stock or products) wait on it. Use the one you have, or fix and send.';
 
   @override
   String get syOxDiscardMayBeOnServerFailure =>
-      'This item was not discarded: it may already be on the server. Tap Send now first; once it has synced, delete it from its own list.';
+      'This item was not removed: it may already be on the server. Tap Send now first; once it is sent, delete it from its own list.';
 
   @override
   String get syOxRetryMissingTitle => 'Send without its item?';
@@ -4601,7 +4599,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syOxStaleHint =>
-      'Could not restore the server copy. It is replaced at the next sync.';
+      'Could not restore the saved copy. It is replaced the next time this phone updates.';
 
   @override
   String get syOxMergeStockAdded =>
@@ -4613,14 +4611,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syOxMergeTargetInactive =>
-      'The existing item is deleted. Merged sales and stock will belong to an item that the till does not show.';
+      'The existing item is deleted. Sales and stock moved to it will belong to an item that the till does not show.';
 
   @override
   String get syOxDiscardCatalogEditBody =>
       'The item goes back to how it is on the server.';
 
   @override
-  String get syOxUploadFailed => 'Image upload failed';
+  String get syOxUploadFailed => 'Photo not sent';
 
   @override
   String get invNoVendorsYet => 'No vendors yet';
@@ -6539,4 +6537,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mrOpenWithHint => 'No need to type your PIN';
+
+  @override
+  String syHeroHelp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count need your help',
+      one: '1 needs your help',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get syHeroHelpBody => 'Read why below, then choose what to do.';
+
+  @override
+  String syHeroWaiting(int count) {
+    return '$count waiting to be sent';
+  }
+
+  @override
+  String get syHeroSafe => 'They are safe on this phone.';
+
+  @override
+  String get syHeroOffline => 'No internet. They are safe on this phone.';
+
+  @override
+  String get syHeroSendingBody => 'You can keep selling.';
+
+  @override
+  String get syHeroSignInBody => 'Your unsent work is safe on this phone.';
+
+  @override
+  String get syHeroOtherAccount => 'Another account still has unsent work.';
+
+  @override
+  String get syGroupHelp => 'Needs your help';
+
+  @override
+  String get syGroupPhotos => 'Photos not sent';
+
+  @override
+  String get syGroupOtherAccount => 'From another account';
+
+  @override
+  String get syNothingRemovedFoot =>
+      'Nothing is removed unless you choose it and confirm.';
+
+  @override
+  String get prnMine => 'My printer';
+
+  @override
+  String get prnReady => 'Ready to print';
+
+  @override
+  String get prnOffHint => 'Turn the printer on, then tap Connect.';
+
+  @override
+  String get prnNearby => 'Printers nearby';
+
+  @override
+  String get prnTapConnect => 'Tap Connect next to your printer.';
+
+  @override
+  String get prnFindMine => 'Find my printer';
+
+  @override
+  String get prnCableHint => 'For printers that do not use Bluetooth';
+
+  @override
+  String get prnAddress => 'Printer address';
+
+  @override
+  String get prnPleaseWait => 'Please wait';
 }

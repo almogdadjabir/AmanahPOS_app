@@ -29,6 +29,7 @@ class SyncBadgeState extends Equatable {
     status.block,
     status.serverReachable,
     status.rejected,
+    status.lastSyncedAt,
   ];
 }
 
