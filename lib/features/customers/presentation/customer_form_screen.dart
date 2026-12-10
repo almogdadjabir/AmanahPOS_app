@@ -1,11 +1,13 @@
 import 'package:amana_design_system/amana_design_system.dart';
-import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
 import 'package:amana_pos/core/features/business_features.dart';
+import 'package:amana_pos/features/customers/data/customer_profile_reader.dart';
 import 'package:amana_pos/features/customers/data/models/requests/customer_request_dto.dart';
 import 'package:amana_pos/features/customers/data/models/responses/customer_response_dto.dart';
 import 'package:amana_pos/features/customers/presentation/bloc/customers_bloc.dart';
+import 'package:amana_pos/features/customers/presentation/widgets/customer_row.dart';
+import 'package:amana_pos/features/customers/presentation/widgets/customer_style.dart';
 import 'package:amana_pos/features/debts/data/debt_reader.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
@@ -125,6 +127,13 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
   bool _saving = false;
   bool _showMore = false;
 
+  /// What the fields held when the screen opened.
+  late final List<String> _initial;
+
+  /// Another customer with the typed number.
+  CustomerData? _duplicate;
+  int _phoneCheck = 0;
+
   bool get _isEdit => widget.customer != null;
 
   @override
@@ -140,7 +149,52 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
         _emailCtrl.text.isNotEmpty ||
         _addressCtrl.text.isNotEmpty ||
         _notesCtrl.text.isNotEmpty;
-    _nameCtrl.addListener(_refresh);
+    _initial = [for (final f in _fields) f.text.trim()];
+    for (final f in _fields) {
+      f.addListener(_refresh);
+    }
+    _phoneCtrl.addListener(_checkPhone);
+    _checkPhone();
+  }
+
+  List<TextEditingController> get _fields => [
+    _nameCtrl,
+    _phoneCtrl,
+    _emailCtrl,
+    _addressCtrl,
+    _notesCtrl,
+  ];
+
+  bool get _isDirty {
+    for (var i = 0; i < _fields.length; i++) {
+      if (_fields[i].text.trim() != _initial[i]) return true;
+    }
+    return false;
+  }
+
+  Future<void> _checkPhone() async {
+    if (!getIt.isRegistered<CustomerProfileReader>()) return;
+    final check = ++_phoneCheck;
+    final found = await getIt<CustomerProfileReader>().withPhone(
+      _phoneCtrl.text,
+      excludeId: widget.customer?.id,
+    );
+    if (!mounted || check != _phoneCheck) return;
+    if (found?.id != _duplicate?.id) setState(() => _duplicate = found);
+  }
+
+  Future<void> _confirmDiscard() async {
+    final tr = context.tr;
+    final navigator = Navigator.of(context);
+    final discard = await showDsConfirmSheet(
+      context,
+      title: tr.cuDiscardTitle,
+      message: tr.cuDiscardBody,
+      confirmLabel: tr.cuDiscard,
+      cancelLabel: tr.cuKeepEditing,
+      isDestructive: true,
+    );
+    if (discard && mounted) navigator.pop();
   }
 
   @override
@@ -159,12 +213,13 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
 
   bool get _canSave => _nameCtrl.text.trim().isNotEmpty;
 
-  /// Create sends only what was filled; edit sends every field so a cleared
-  /// one is cleared on the server too.
+  /// Create sends only what was filled. Edit sends only what changed ('' when
+  /// cleared), so a field this screen never had cannot be blanked.
   CustomerRequestDto _dto() {
     String? field(TextEditingController c) {
       final v = c.text.trim();
-      return v.isEmpty && !_isEdit ? null : v;
+      if (_isEdit) return v == _initial[_fields.indexOf(c)] ? null : v;
+      return v.isEmpty ? null : v;
     }
 
     return CustomerRequestDto(
@@ -216,35 +271,13 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
     );
   }
 
-  Future<void> _toggleActive(CustomerData customer, bool wasActive) async {
-    final navigator = Navigator.of(context);
-    final done = wasActive
-        ? await confirmDeactivateCustomer(context, customer)
-        : await reactivateCustomer(context, customer);
-    if (!done || !mounted) return;
-    navigator.pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     final ds = context.ds;
     final tr = context.tr;
-    final canManage = !context.select<AuthBloc, bool>(
-      (b) => b.state.permissions.isCashier,
-    );
+    final duplicate = _duplicate;
 
-    // Latest copy from the bloc, so the Deactivate row follows live status.
-    final customer = widget.customer == null
-        ? null
-        : context.select<CustomersBloc, CustomerData>((bloc) {
-            for (final c in bloc.state.customers) {
-              if (c.id == widget.customer!.id) return c;
-            }
-            return widget.customer!;
-          });
-    final active = customer?.isActive != false;
-
-    return DsPage.pushed(
+    final page = DsPage.pushed(
       title: _isEdit ? tr.cuEditTitle : tr.cuNew,
       trailing: DsButton.primary(
         label: tr.save,
@@ -265,10 +298,9 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
           spacing: ds.space.xl,
           children: [
             DsFormGroup(
-              footer: tr.cuPhoneFoot,
               children: [
                 DsFormRow(
-                  label: '${tr.cuName} *',
+                  label: tr.cuName,
                   child: DsRowTextField(
                     controller: _nameCtrl,
                     hint: tr.cuName,
@@ -280,12 +312,18 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
                   child: DsRowTextField(
                     controller: _phoneCtrl,
                     hint: tr.fmOptional,
-                    isNumeric: true,
                     keyboardType: TextInputType.phone,
                   ),
                 ),
               ],
             ),
+            if (duplicate != null)
+              CustomerAlert(
+                warning: true,
+                message: tr.cuDuplicate(duplicate.name?.trim() ?? ''),
+                actionLabel: tr.cuOpen,
+                onAction: () => openCustomerDetail(context, duplicate),
+              ),
             if (_showMore)
               DsFormGroup(
                 children: [
@@ -343,27 +381,17 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
                   ),
                 ],
               ),
-            if (_isEdit && canManage && customer != null)
-              DsFormGroup(
-                children: [
-                  DsFormRow(
-                    onTap: _saving
-                        ? null
-                        : () => _toggleActive(customer, active),
-                    child: Center(
-                      child: DsText.body(
-                        active ? tr.cuDeactivate : tr.cuReactivate,
-                        color: active
-                            ? ds.color.systemNegativeForegroundPrimary
-                            : ds.brand.brandForegroundPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
           ],
         ),
       ),
+    );
+
+    return PopScope(
+      canPop: !_isDirty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmDiscard();
+      },
+      child: page,
     );
   }
 }

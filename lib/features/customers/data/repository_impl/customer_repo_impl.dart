@@ -47,7 +47,7 @@ class CustomerRepoImpl extends CustomerRepository {
           whereArgs: q.isEmpty ? null : List.filled(3, _like(q)),
           orderBy: 'name COLLATE NOCASE ASC, id ASC',
         );
-        return [for (final r in rows) _data(r, marks)];
+        return [for (final r in rows) fromRow(r, marks)];
       });
       final filtered = [
         for (final c in all)
@@ -111,10 +111,11 @@ class CustomerRepoImpl extends CustomerRepository {
       await _service().update(
         customerId,
         name: request.name,
-        phone: request.phone ?? '',
-        email: request.email ?? '',
-        address: request.address ?? '',
-        notes: request.notes ?? '',
+        // null = not changed, '' = cleared.
+        phone: request.phone,
+        email: request.email,
+        address: request.address,
+        notes: request.notes,
       );
       if (request.isActive != null) {
         await _service().setActive(customerId, request.isActive!);
@@ -158,7 +159,7 @@ class CustomerRepoImpl extends CustomerRepository {
           whereArgs: [id],
           limit: 1,
         );
-        return rows.isEmpty ? null : _data(rows.first, marks);
+        return rows.isEmpty ? null : fromRow(rows.first, marks);
       });
       return Right(AddCustomerResponseDto(success: true, data: data));
     } catch (_) {
@@ -170,7 +171,8 @@ class CustomerRepoImpl extends CustomerRepository {
   static String _like(String q) =>
       '%${q.replaceAllMapped(RegExp(r'[\\%_]'), (m) => '\\${m[0]}')}%';
 
-  static CustomerData _data(Map<String, Object?> r, CatalogSyncMarks marks) {
+  /// One `customers` row with its sync mark.
+  static CustomerData fromRow(Map<String, Object?> r, CatalogSyncMarks marks) {
     final j = jsonDecode('${r['json']}') as Map<String, dynamic>;
     final id = r['id'] as String;
     return CustomerData(

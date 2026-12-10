@@ -3,11 +3,19 @@ import 'dart:async';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/core/features/business_features.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
+import 'package:amana_pos/features/customers/data/models/responses/customer_response_dto.dart';
+import 'package:amana_pos/features/debts/data/debt_reader.dart';
+import 'package:amana_pos/features/debts/domain/debt.dart';
+import 'package:amana_pos/features/debts/presentation/customer_debt_section.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/features/customers/domain/repositories/customer_repository.dart';
 import 'package:amana_pos/features/customers/presentation/bloc/customers_bloc.dart';
 import 'package:amana_pos/features/customers/presentation/customer_form_screen.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_row.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_states.dart';
+import 'package:amana_pos/features/customers/presentation/widgets/customer_style.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
 import 'package:flutter/widgets.dart';
@@ -17,7 +25,10 @@ class CustomersScreen extends StatefulWidget {
   /// True when pushed from More: shows Back and no tab bar underneath.
   final bool isWithAppbar;
 
-  const CustomersScreen({super.key, this.isWithAppbar = false});
+  /// Defaults to the app's own.
+  final DebtReader? debts;
+
+  const CustomersScreen({super.key, this.isWithAppbar = false, this.debts});
 
   @override
   State<CustomersScreen> createState() => _CustomersScreenState();
@@ -28,9 +39,41 @@ class _CustomersScreenState extends State<CustomersScreen> {
   ScrollController? _bound;
   final _searchCtrl = TextEditingController();
 
+  StreamSubscription<List<Debtor>>? _debtorsSub;
+  StreamSubscription<BusinessFeatures>? _featuresSub;
+
+  /// Everyone who owes money, biggest first.
+  List<Debtor> _debtors = const [];
+  bool _onAccount = true;
+
+  /// The Owes chip is on.
+  bool _owesOnly = false;
+
   bool _initialized = false;
   bool _isRequestingMore = false;
   Timer? _loadMoreTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (getIt.isRegistered<BusinessFeaturesService>()) {
+      final features = getIt<BusinessFeaturesService>();
+      _onAccount = features.current.onAccount;
+      _featuresSub = features.changes.listen((f) {
+        if (!mounted) return;
+        setState(() {
+          _onAccount = f.onAccount;
+          if (!_onAccount) _owesOnly = false;
+        });
+      });
+    }
+    final reader =
+        widget.debts ??
+        (getIt.isRegistered<DebtReader>() ? getIt<DebtReader>() : null);
+    _debtorsSub = reader?.watchDebtors().listen((list) {
+      if (mounted) setState(() => _debtors = list);
+    }, onError: (_) {});
+  }
 
   @override
   void didChangeDependencies() {
@@ -43,6 +86,8 @@ class _CustomersScreenState extends State<CustomersScreen> {
   @override
   void dispose() {
     _loadMoreTimer?.cancel();
+    _debtorsSub?.cancel();
+    _featuresSub?.cancel();
     _bound?.removeListener(_onScroll);
     _ownCtrl.dispose();
     _searchCtrl.dispose();
@@ -59,6 +104,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final controller = _bound;
     if (controller == null || !controller.hasClients) return;
 
+    if (_owesOnly) return;
     final state = context.read<CustomersBloc>().state;
     if (!state.hasMorePages) return;
     if (state.status == CustomersStatus.loading) return;
@@ -90,6 +136,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
   }
 
   void _setFilter(CustomerActiveFilter filter) {
+    setState(() => _owesOnly = false);
     context.read<CustomersBloc>().add(OnCustomerFilterChanged(filter));
     if (_bound?.hasClients ?? false) _bound!.jumpTo(0);
   }
@@ -154,13 +201,23 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final visible = state.visibleCustomers;
     final plainActive =
         state.filter == CustomerActiveFilter.active && !state.isSearching;
+    final debtors = _onAccount ? _debtors : const <Debtor>[];
+    // Stays while it is on, so the user can leave it.
+    final owesChip = _onAccount && (debtors.isNotEmpty || _owesOnly);
     // The chips only make sense once there is something to filter, or when
-    // the Inactive chip is on (so the user can leave it).
+    // another chip than the first is on (so the user can leave it).
     final showChips =
-        canManage && !(plainActive && (loading || failed || visible.isEmpty));
+        (canManage || owesChip) &&
+        !(plainActive &&
+            !_owesOnly &&
+            debtors.isEmpty &&
+            (loading || failed || visible.isEmpty));
+    final owes = {for (final d in debtors) d.customerId: d.balance};
 
     final Widget body;
-    if (loading) {
+    if (_owesOnly) {
+      body = _OwesList(debtors: debtors, query: _searchCtrl.text);
+    } else if (loading) {
       body = const CustomerSkeleton();
     } else if (failed && visible.isEmpty) {
       body = CustomerStateCard(
@@ -202,6 +259,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
             customers: visible,
             canManage: canManage,
             grouped: plainActive,
+            owes: owes,
           ),
           if (state.status == CustomersStatus.loadingMore)
             Padding(
@@ -212,7 +270,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
       );
     }
 
-    final showCount = !loading && !failed && visible.isNotEmpty;
+    final showCount = !_owesOnly && !loading && !failed && visible.isNotEmpty;
     final countText = state.filter == CustomerActiveFilter.inactive
         ? tr.cuCountInactive(state.totalCount)
         : tr.cuCount(state.totalCount);
@@ -244,8 +302,11 @@ class _CustomersScreenState extends State<CustomersScreen> {
             child: DsSearchField(
               controller: _searchCtrl,
               placeholder: tr.cuSearch,
-              onChanged: (q) =>
-                  context.read<CustomersBloc>().add(OnCustomerSearchChanged(q)),
+              placeholderColor: ds.color.globalForegroundSecondary,
+              onChanged: (q) {
+                context.read<CustomersBloc>().add(OnCustomerSearchChanged(q));
+                if (_owesOnly) setState(() {});
+              },
             ),
           ),
         ),
@@ -263,15 +324,32 @@ class _CustomersScreenState extends State<CustomersScreen> {
                 spacing: ds.space.xs,
                 children: [
                   DsChip.common(
-                    tr.cuChipActive,
-                    selected: state.filter == CustomerActiveFilter.active,
+                    tr.cuChipAll,
+                    outlined: true,
+                    selected:
+                        !_owesOnly &&
+                        state.filter == CustomerActiveFilter.active,
                     onTap: () => _setFilter(CustomerActiveFilter.active),
                   ),
-                  DsChip.common(
-                    tr.cuChipInactive,
-                    selected: state.filter == CustomerActiveFilter.inactive,
-                    onTap: () => _setFilter(CustomerActiveFilter.inactive),
-                  ),
+                  if (owesChip)
+                    DsChip.common(
+                      tr.cuOwesChip(debtors.length),
+                      outlined: true,
+                      selected: _owesOnly,
+                      onTap: () {
+                        setState(() => _owesOnly = true);
+                        if (_bound?.hasClients ?? false) _bound!.jumpTo(0);
+                      },
+                    ),
+                  if (canManage)
+                    DsChip.common(
+                      tr.cuChipInactive,
+                      outlined: true,
+                      selected:
+                          !_owesOnly &&
+                          state.filter == CustomerActiveFilter.inactive,
+                      onTap: () => _setFilter(CustomerActiveFilter.inactive),
+                    ),
                 ],
               ),
             ),
@@ -295,8 +373,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
                       horizontal: ds.space.xs2,
                       vertical: ds.space.xs,
                     ),
-                    child: DsText.subheadline(
+                    child: CustomerText(
                       countText,
+                      size: 15,
                       color: ds.color.globalForegroundSecondary,
                     ),
                   ),
@@ -306,6 +385,106 @@ class _CustomersScreenState extends State<CustomersScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The Owes chip: the total, then everyone who owes, biggest first. Includes
+/// deactivated customers, since the money is still owed.
+class _OwesList extends StatelessWidget {
+  final List<Debtor> debtors;
+  final String query;
+
+  const _OwesList({required this.debtors, required this.query});
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final tr = context.tr;
+
+    if (debtors.isEmpty) {
+      return DsEmptyView(
+        icon: PhosphorIconsRegular.notebook,
+        title: tr.dtNoDebts,
+      );
+    }
+
+    final q = query.trim().toLowerCase();
+    final shown = [
+      for (final d in debtors)
+        if (q.isEmpty ||
+            d.name.toLowerCase().contains(q) ||
+            d.phone.contains(q))
+          d,
+    ];
+    final total = debtors.fold<BigInt>(BigInt.zero, (a, d) => a + d.balance);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.sm,
+      children: [
+        DecoratedBox(
+          decoration: customerCardDecoration(context),
+          child: Padding(
+            padding: EdgeInsetsDirectional.all(ds.space.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: ds.space.xs2,
+              children: [
+                CustomerText(
+                  tr.cuOwesTitle,
+                  size: 15,
+                  color: ds.color.globalForegroundSecondary,
+                ),
+                CustomerAmount(
+                  value: debtNumber(total),
+                  unit: tr.shUnit,
+                  size: 28,
+                  unitSize: 14,
+                  unitColor: ds.color.globalForegroundSecondary,
+                ),
+                CustomerText(
+                  tr.cuOwesCount(debtors.length),
+                  size: 13,
+                  color: ds.color.globalForegroundSecondary,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (shown.isEmpty)
+          DsEmptyView(
+            icon: PhosphorIconsRegular.magnifyingGlass,
+            title: tr.customersNoMatchTitle,
+            message: tr.customersNoMatchMsg(query),
+          )
+        else
+          CustomerCard(
+            children: [for (final d in shown) _debtorRow(context, d)],
+          ),
+      ],
+    );
+  }
+
+  Widget _debtorRow(BuildContext context, Debtor d) {
+    final tr = context.tr;
+    final customer = CustomerData(
+      id: d.customerId,
+      name: d.name,
+      phone: d.phone,
+      isActive: !d.inactive,
+    );
+    final since = d.since;
+
+    return CustomerRowTile(
+      onTap: () => openCustomerDetail(context, customer),
+      leading: CustomerAvatar(customer: customer, inactive: d.inactive),
+      title: d.name,
+      subtitle: since == null
+          ? null
+          : tr.cuOwesDays(getIt<BusinessClock>().daysAgo(since)),
+      pill: d.inactive ? CustomerPill(tr.cuInactiveTag) : null,
+      trailing: CustomerOwesTrailing(owes: d.balance),
     );
   }
 }

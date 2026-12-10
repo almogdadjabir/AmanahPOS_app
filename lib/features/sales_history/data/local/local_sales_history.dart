@@ -175,6 +175,31 @@ class LocalSalesHistory {
     return {for (final r in rows) r['id'] as String: _unit(r['json'])};
   }
 
+  /// Every sale of one customer that counts (not cancelled, not rejected),
+  /// newest first.
+  Future<List<SaleHistoryItem>> forCustomer(String customerId) async {
+    final db = await _db.database;
+    final visible = SaleLocalStore.visibleShopSql('shop_id', _tenantId());
+    final rows = await db.rawQuery(
+      'SELECT * FROM sales WHERE ${visible.sql} AND customer_id = ? '
+      "AND status != 'cancelled' AND sync_state != 'rejected' "
+      'ORDER BY occurred_at DESC, id DESC',
+      [...visible.args, customerId],
+    );
+    final ids = [for (final r in rows) r['id'] as String];
+    final lines = <String, List<Map<String, Object?>>>{};
+    final refunds = <String, List<Map<String, Object?>>>{};
+    for (var i = 0; i < ids.length; i += 500) {
+      final chunk = ids.sublist(i, i + 500 > ids.length ? ids.length : i + 500);
+      lines.addAll(await _lines(db, chunk));
+      refunds.addAll(await _refunds(db, chunk));
+    }
+    return [
+      for (final r in rows)
+        _item(r, lines[r['id']] ?? const [], refunds[r['id']] ?? const []),
+    ];
+  }
+
   /// One sale with its lines and refunds (pending and voided included), or
   /// null when it is not in the local tables.
   Future<SaleHistoryItem?> byId(String id) async {

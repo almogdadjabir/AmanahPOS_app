@@ -99,6 +99,7 @@ import 'package:amana_pos/features/business/domain/usecases/business_usecase.dar
 import 'package:amana_pos/features/category/data/repository_impl/category_repo_impl.dart';
 import 'package:amana_pos/features/category/domain/repositories/category_repository.dart';
 import 'package:amana_pos/features/category/domain/usecases/category_usecase.dart';
+import 'package:amana_pos/features/customers/data/customer_profile_reader.dart';
 import 'package:amana_pos/features/customers/data/repository_impl/customer_repo_impl.dart';
 import 'package:amana_pos/features/customers/domain/repositories/customer_repository.dart';
 import 'package:amana_pos/features/customers/domain/usecases/customer_usecase.dart';
@@ -644,6 +645,16 @@ class DependenciesProvider {
 
     getIt.registerLazySingleton<ExpiryReportStore>(
       () => ExpiryReportStore(db: getIt<OfflineDb>()),
+    );
+
+    getIt.registerLazySingleton<CustomerProfileReader>(
+      () => CustomerProfileReader(
+        db: getIt<OfflineDb>(),
+        notifier: getIt<DbChangeNotifier>(),
+        outbox: getIt<OutboxStore>(),
+        tenantId: () => getIt<AuthBloc>().state.defaultBusiness?.id,
+        syncNow: appSyncNow(),
+      ),
     );
 
     getIt.registerLazySingleton<DebtReader>(

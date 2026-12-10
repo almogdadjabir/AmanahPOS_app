@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/features/customers/domain/customer_service.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
@@ -111,6 +112,10 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
   Widget build(BuildContext context) {
     final tr = context.tr;
     final ds = context.ds;
+    // Amounts owed are part of On account.
+    final showOwes =
+        !getIt.isRegistered<BusinessFeaturesService>() ||
+        getIt<BusinessFeaturesService>().current.onAccount;
 
     if (_creating) {
       return DsOverlay(
@@ -195,7 +200,7 @@ class _CustomerPickerSheetState extends State<CustomerPickerSheet> {
                     for (final c in _rows)
                       DsListItem(
                         onTap: () => Navigator.of(context).pop(c),
-                        trailing: c.owes > BigInt.zero
+                        trailing: showOwes && c.owes > BigInt.zero
                             ? Directionality(
                                 textDirection: TextDirection.ltr,
                                 child: DsText.callout(

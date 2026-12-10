@@ -199,7 +199,8 @@ class _MoreScreenState extends State<_MoreScreen> {
             openExpiryReport(context, shopId: shop);
           },
         ),
-      if (_accountOn)
+      // Customers has the Owes filter; only roles without it need this row.
+      if (_accountOn && !perms.canAccessCustomers)
         SettingsRow(
           tile: DsIconTileTone.red,
           icon: PhosphorIconsFill.notebook,

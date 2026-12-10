@@ -11695,6 +11695,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cash drawer'**
   String get rtCashDrawer;
+
+  /// No description provided for @cuChipAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get cuChipAll;
+
+  /// No description provided for @cuOwesChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Owes · {count}'**
+  String cuOwesChip(int count);
+
+  /// No description provided for @cuOwesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers owe you'**
+  String get cuOwesTitle;
+
+  /// No description provided for @cuOwesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 customer} other{{count} customers}} · from this phone\'s records'**
+  String cuOwesCount(int count);
+
+  /// No description provided for @cuOwesTag.
+  ///
+  /// In en, this message translates to:
+  /// **'owes'**
+  String get cuOwesTag;
+
+  /// No description provided for @cuOwesDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Owes since today} =1{Owes for 1 day} other{Owes for {count} days}}'**
+  String cuOwesDays(int count);
+
+  /// No description provided for @cuOwesNowDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Owes now · since today} =1{Owes now · 1 day} other{Owes now · {count} days}}'**
+  String cuOwesNowDays(int count);
+
+  /// No description provided for @cuReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reminder on WhatsApp'**
+  String get cuReminder;
+
+  /// No description provided for @cuReminderText.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello {name}, your balance at {shop} is {amount}. Thank you.'**
+  String cuReminderText(String name, String shop, String amount);
+
+  /// No description provided for @cuBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought in total'**
+  String get cuBought;
+
+  /// No description provided for @cuLastVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Last visit'**
+  String get cuLastVisit;
+
+  /// No description provided for @cuPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases'**
+  String get cuPurchases;
+
+  /// No description provided for @cuSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get cuSeeAll;
+
+  /// No description provided for @cuPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get cuPayments;
+
+  /// No description provided for @cuPaidCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid in cash'**
+  String get cuPaidCash;
+
+  /// No description provided for @cuPaidBankak.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid by Bankak'**
+  String get cuPaidBankak;
+
+  /// No description provided for @cuByUser.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · by {name}'**
+  String cuByUser(String date, String name);
+
+  /// No description provided for @cuDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get cuDetails;
+
+  /// No description provided for @cuNewSale.
+  ///
+  /// In en, this message translates to:
+  /// **'New sale for {name}'**
+  String cuNewSale(String name);
+
+  /// No description provided for @cuNoPurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases yet'**
+  String get cuNoPurchases;
+
+  /// No description provided for @cuNoPurchasesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales you make for {name} show here.'**
+  String cuNoPurchasesBody(String name);
+
+  /// No description provided for @cuSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save this customer to the server.'**
+  String get cuSaveFailed;
+
+  /// No description provided for @cuTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get cuTryAgain;
+
+  /// No description provided for @cuDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} already has this number.'**
+  String cuDuplicate(String name);
+
+  /// No description provided for @cuOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get cuOpen;
+
+  /// No description provided for @cuDiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get cuDiscardTitle;
+
+  /// No description provided for @cuDiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you typed will be lost.'**
+  String get cuDiscardBody;
+
+  /// No description provided for @cuDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get cuDiscard;
+
+  /// No description provided for @cuKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get cuKeepEditing;
 }
 
 class _AppLocalizationsDelegate

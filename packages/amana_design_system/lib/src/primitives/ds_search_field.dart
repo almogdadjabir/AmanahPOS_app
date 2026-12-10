@@ -23,6 +23,7 @@ class DsSearchField extends StatefulWidget {
     this.showSearchIcon = true,
     this.leading,
     this.trailing,
+    this.placeholderColor,
     super.key,
   }) : _onTap = null;
 
@@ -42,7 +43,8 @@ class DsSearchField extends StatefulWidget {
        enabled = true,
        showSearchIcon = true,
        leading = null,
-       trailing = null;
+       trailing = null,
+       placeholderColor = null;
 
   final String? placeholder;
   final TextEditingController? controller;
@@ -57,6 +59,9 @@ class DsSearchField extends StatefulWidget {
   final bool showSearchIcon;
   final Widget? leading;
   final Widget? trailing;
+
+  /// Defaults to the tertiary grey.
+  final Color? placeholderColor;
   final VoidCallback? _onTap;
 
   @override
@@ -152,7 +157,11 @@ class _DsSearchFieldState extends State<DsSearchField> {
               decoration:
                   InputDecoration.collapsed(
                     hintText: widget.placeholder ?? l10n.searchFieldLabel,
-                    hintStyle: ds.text.callout.copyWith(color: colors.globalForegroundTertiary),
+                    hintStyle: ds.text.callout.copyWith(
+                      color: widget.placeholderColor ?? colors.globalForegroundTertiary,
+                      // A quiet hint is also regular weight.
+                      fontWeight: widget.placeholderColor == null ? null : FontWeight.w400,
+                    ),
                   ).copyWith(
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,

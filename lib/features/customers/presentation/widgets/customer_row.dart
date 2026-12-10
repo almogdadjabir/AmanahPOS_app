@@ -6,7 +6,8 @@ import 'package:amana_pos/features/customers/presentation/bloc/customers_bloc.da
 import 'package:amana_pos/features/customers/presentation/customer_detail_screen.dart';
 import 'package:amana_pos/features/customers/presentation/customer_form_screen.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_format.dart';
-import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
+import 'package:amana_pos/features/customers/presentation/widgets/customer_style.dart';
+import 'package:amana_pos/features/debts/presentation/customer_debt_section.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -23,7 +24,8 @@ void openCustomerDetail(BuildContext context, CustomerData customer) {
   );
 }
 
-/// Round initials avatar. Base size in rows, [isHero] on the detail hero.
+/// Round initials avatar: soft brand fill, brand letters. [isHero] on the
+/// detail page.
 class CustomerAvatar extends StatelessWidget {
   final CustomerData customer;
   final bool isHero;
@@ -38,9 +40,23 @@ class CustomerAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = DsAvatar(
-      customerInitials(customer),
-      size: isHero ? DsAvatarSize.xxxl : DsAvatarSize.base,
+    final ds = context.ds;
+    final side = ds.space(isHero ? 88 : 44);
+    final avatar = Container(
+      width: side,
+      height: side,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: ds.brand.brandBackgroundSecondary,
+        shape: BoxShape.circle,
+      ),
+      child: CustomerText(
+        customerInitials(customer),
+        size: isHero ? 30 : 15,
+        weight: 600,
+        color: ds.brand.brandForegroundPrimary,
+        maxLines: 1,
+      ),
     );
 
     return inactive ? Opacity(opacity: DsOpacity.o50, child: avatar) : avatar;
@@ -56,11 +72,15 @@ class CustomerListGroups extends StatelessWidget {
   /// Inactive list are one flat card.
   final bool grouped;
 
+  /// Customer id to what they owe, in cents.
+  final Map<String, BigInt> owes;
+
   const CustomerListGroups({
     super.key,
     required this.customers,
     required this.canManage,
     this.grouped = true,
+    this.owes = const {},
   });
 
   @override
@@ -72,19 +92,21 @@ class CustomerListGroups extends StatelessWidget {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: ds.space.sm,
+      spacing: ds.space.xs2,
       children: [
-        for (final group in groups)
-          DsList(
-            header: grouped ? DsListHeader(title: group.key) : null,
-            hasBackground: true,
-            hasDivider: true,
-            spacing: DsSpace.zero,
+        for (final group in groups) ...[
+          if (grouped) CustomerSectionHeader(group.key),
+          CustomerCard(
             children: [
               for (final customer in group.value)
-                _SwipeRow(customer: customer, canManage: canManage),
+                _SwipeRow(
+                  customer: customer,
+                  canManage: canManage,
+                  owes: owes[customer.id],
+                ),
             ],
           ),
+        ],
       ],
     );
   }
@@ -94,7 +116,9 @@ class _SwipeRow extends StatelessWidget {
   final CustomerData customer;
   final bool canManage;
 
-  const _SwipeRow({required this.customer, required this.canManage});
+  final BigInt? owes;
+
+  const _SwipeRow({required this.customer, required this.canManage, this.owes});
 
   @override
   Widget build(BuildContext context) {
@@ -126,6 +150,7 @@ class _SwipeRow extends StatelessWidget {
       child: CustomerRow(
         key: ValueKey(customer.id ?? customer.name),
         customer: customer,
+        owes: owes,
       ),
     );
   }
@@ -134,61 +159,78 @@ class _SwipeRow extends StatelessWidget {
 class CustomerRow extends StatelessWidget {
   final CustomerData customer;
 
-  const CustomerRow({super.key, required this.customer});
+  final BigInt? owes;
+
+  const CustomerRow({super.key, required this.customer, this.owes});
 
   @override
   Widget build(BuildContext context) {
-    final ds = context.ds;
     final tr = context.tr;
 
     final active = customer.isActive != false;
     final name = customer.name?.trim() ?? '';
     final phone = customer.phone?.trim() ?? '';
-    final spent = double.tryParse(customer.totalPurchases ?? '') ?? 0;
     final isSynced = customer.syncMark == CustomerSyncMark.synced;
     final isFailed = customer.syncMark == CustomerSyncMark.failed;
 
-    final badge = !active
-        ? DsBadge.textBasic(tr.cuInactiveTag)
+    final pill = !active
+        ? CustomerPill(tr.cuInactiveTag)
         : isSynced
         ? null
-        : DsBadge.text(
+        : CustomerPill(
             isFailed ? tr.shPillSyncFailed : tr.shPillNotSynced,
-            type: isFailed ? DsBadgeType.negative : DsBadgeType.neutral,
+            negative: isFailed,
           );
 
-    return DsListItem(
+    return CustomerRowTile(
       onTap: () => openCustomerDetail(context, customer),
       leading: CustomerAvatar(customer: customer, inactive: !active),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: ds.space.xs,
-        children: [
-          if (spent > 0)
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: DsText.footnote(
-                saleNumber(spent),
-                color: ds.color.globalForegroundTertiary,
+      title: name,
+      subtitle: phone.isEmpty ? null : ltrIsolate(groupPhone(phone)),
+      pill: pill,
+      muted: !active,
+      trailing: CustomerOwesTrailing(owes: owes),
+    );
+  }
+}
+
+/// "12,500 / owes" in red when money is owed, then the chevron.
+class CustomerOwesTrailing extends StatelessWidget {
+  final BigInt? owes;
+
+  const CustomerOwesTrailing({super.key, this.owes});
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final amount = owes;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: ds.space(12),
+      children: [
+        if (amount != null && amount > BigInt.zero)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: CustomerText(
+                  debtNumber(amount),
+                  size: 16,
+                  color: ds.color.systemNegativeBackgroundPrimary,
+                ),
               ),
-            ),
-          DsIcon(
-            PhosphorIconsRegular.caretRight,
-            size: ds.space.md,
-            mirrorInRtl: true,
-            color: ds.color.globalForegroundDisabled,
+              CustomerText(
+                context.tr.cuOwesTag,
+                size: 12,
+                color: ds.color.globalForegroundSecondary,
+              ),
+            ],
           ),
-        ],
-      ),
-      child: DsListText.twoLine(
-        name,
-        twoLineType: DsListTextTwoLineType.labelText,
-        subtitle: phone.isEmpty ? null : ltrIsolate(phone),
-        state: active
-            ? DsListTextState.defaultState
-            : DsListTextState.secondary,
-        badge: badge,
-      ),
+        const CustomerCaret(),
+      ],
     );
   }
 }

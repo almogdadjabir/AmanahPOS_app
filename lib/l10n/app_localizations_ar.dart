@@ -6629,4 +6629,135 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rtCashDrawer => 'من درج النقد';
+
+  @override
+  String get cuChipAll => 'الكل';
+
+  @override
+  String cuOwesChip(int count) {
+    return 'مدينون · $count';
+  }
+
+  @override
+  String get cuOwesTitle => 'لك عند العملاء';
+
+  @override
+  String cuOwesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عميلًا',
+      few: '$count عملاء',
+      two: 'عميلان',
+      one: 'عميل واحد',
+    );
+    return '$_temp0 · من سجلات هذا الهاتف';
+  }
+
+  @override
+  String get cuOwesTag => 'مدين';
+
+  @override
+  String cuOwesDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'مدين منذ $count يومًا',
+      few: 'مدين منذ $count أيام',
+      two: 'مدين منذ يومين',
+      one: 'مدين منذ يوم',
+      zero: 'مدين منذ اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cuOwesNowDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'المستحق الآن · منذ $count يومًا',
+      few: 'المستحق الآن · منذ $count أيام',
+      two: 'المستحق الآن · منذ يومين',
+      one: 'المستحق الآن · منذ يوم',
+      zero: 'المستحق الآن · منذ اليوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cuReminder => 'إرسال تذكير عبر واتساب';
+
+  @override
+  String cuReminderText(String name, String shop, String amount) {
+    return 'مرحباً $name، المبلغ المستحق عليك لدى $shop هو $amount. شكراً لك.';
+  }
+
+  @override
+  String get cuBought => 'إجمالي المشتريات';
+
+  @override
+  String get cuLastVisit => 'آخر زيارة';
+
+  @override
+  String get cuPurchases => 'المشتريات';
+
+  @override
+  String get cuSeeAll => 'عرض الكل';
+
+  @override
+  String get cuPayments => 'الدفعات';
+
+  @override
+  String get cuPaidCash => 'دُفع نقداً';
+
+  @override
+  String get cuPaidBankak => 'دُفع عبر بنكك';
+
+  @override
+  String cuByUser(String date, String name) {
+    return '$date · بواسطة $name';
+  }
+
+  @override
+  String get cuDetails => 'التفاصيل';
+
+  @override
+  String cuNewSale(String name) {
+    return 'بيع جديد لـ$name';
+  }
+
+  @override
+  String get cuNoPurchases => 'لا توجد مشتريات بعد';
+
+  @override
+  String cuNoPurchasesBody(String name) {
+    return 'المبيعات التي تسجلها لـ$name تظهر هنا.';
+  }
+
+  @override
+  String get cuSaveFailed => 'تعذّر حفظ هذا العميل على الخادم.';
+
+  @override
+  String get cuTryAgain => 'أعد المحاولة';
+
+  @override
+  String cuDuplicate(String name) {
+    return '$name لديه هذا الرقم بالفعل.';
+  }
+
+  @override
+  String get cuOpen => 'فتح';
+
+  @override
+  String get cuDiscardTitle => 'تجاهل التغييرات؟';
+
+  @override
+  String get cuDiscardBody => 'سيضيع ما كتبته.';
+
+  @override
+  String get cuDiscard => 'تجاهل';
+
+  @override
+  String get cuKeepEditing => 'متابعة التعديل';
 }

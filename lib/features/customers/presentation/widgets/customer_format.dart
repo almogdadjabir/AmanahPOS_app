@@ -30,11 +30,31 @@ String customerInitials(CustomerData c) {
       .join();
 }
 
+/// "0912 345 678" for a local 10-digit number; anything else as typed.
+String groupPhone(String phone) {
+  final p = phone.trim();
+  return RegExp(r'^0\d{9}$').hasMatch(p)
+      ? '${p.substring(0, 4)} ${p.substring(4, 7)} ${p.substring(7)}'
+      : p;
+}
+
 /// Keeps a phone number left-to-right inside right-to-left text.
 String ltrIsolate(String s) => '\u2066$s\u2069';
 
-/// Digits only, for wa.me links.
-String phoneDigits(String phone) => phone.replaceAll(RegExp(r'[^0-9]'), '');
+/// The number as wa.me wants it: digits with the country code. Local numbers
+/// are Sudan (0…, or 9 digits) or UAE (05…). Also how two numbers compare.
+String whatsappNumber(String phone) {
+  var d = phone.replaceAll(RegExp(r'[^0-9]'), '');
+  if (d.isEmpty) return '';
+  if (phone.trim().startsWith('+')) return d;
+  if (d.startsWith('00')) return d.substring(2);
+  if (d.startsWith('05') && d.length == 10) return '971${d.substring(1)}';
+  if (d.startsWith('0') && d.length == 10) return '249${d.substring(1)}';
+  if (d.length == 9 && (d.startsWith('9') || d.startsWith('1'))) {
+    return '249$d';
+  }
+  return d;
+}
 
 /// Groups consecutive customers that share a header letter.
 List<MapEntry<String, List<CustomerData>>> groupCustomers(

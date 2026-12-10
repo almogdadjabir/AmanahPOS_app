@@ -108,9 +108,15 @@ class DebtStore {
       if (o == null || t.isAfter(o)) last[id] = t;
     }
 
+    final sales = <String, List<(DateTime, BigInt)>>{};
+    final settled = <String, BigInt>{};
     for (final r in await _creditSales(db)) {
       final id = r['customer_id'] as String;
       bal[id] = (bal[id] ?? BigInt.zero) + _c(r['amount']);
+      (sales[id] ??= []).add((
+        DateTime.parse('${r['occurred_at']}').toUtc(),
+        _c(r['amount']),
+      ));
       seen(id, '${r['occurred_at']}');
     }
     for (final r in await db.query(
@@ -119,20 +125,37 @@ class DebtStore {
     )) {
       final id = r['customer_id'] as String;
       bal[id] = (bal[id] ?? BigInt.zero) - _c(r['amount']);
+      settled[id] = (settled[id] ?? BigInt.zero) + _c(r['amount']);
       seen(id, '${r['occurred_at']}');
     }
-    final names = <String, String>{
-      for (final c in await db.query('customers', columns: ['id', 'name']))
-        c['id'] as String: (c['name'] as String?) ?? '',
+    DateTime? since(String id) {
+      final list = (sales[id] ?? [])..sort((a, b) => a.$1.compareTo(b.$1));
+      var left = settled[id] ?? BigInt.zero;
+      for (final (at, amount) in list) {
+        if (amount > left) return at;
+        left -= amount;
+      }
+      return null;
+    }
+
+    final rows = {
+      for (final c in await db.query(
+        'customers',
+        columns: ['id', 'name', 'phone', 'json'],
+      ))
+        c['id'] as String: c,
     };
     final out = [
       for (final e in bal.entries)
         if (e.value > BigInt.zero)
           Debtor(
             customerId: e.key,
-            name: names[e.key] ?? '',
+            name: (rows[e.key]?['name'] as String?) ?? '',
+            phone: (rows[e.key]?['phone'] as String?) ?? '',
+            inactive: '${rows[e.key]?['json']}'.contains('"is_active":false'),
             balance: e.value,
             lastAt: last[e.key],
+            since: since(e.key),
           ),
     ]..sort((a, b) => b.balance.compareTo(a.balance));
     return out;

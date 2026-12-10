@@ -137,7 +137,7 @@ void main() {
   testWidgets('On account off: no Account option, no customer row', (t) async {
     await boot(t, onAccount: false);
     expect(segment('Account'), findsNothing);
-    expect(find.text('Add (optional)'), findsNothing);
+    expect(find.text('Add (optional)'), findsOneWidget);
     expect(segment('Split'), findsOneWidget);
   });
 

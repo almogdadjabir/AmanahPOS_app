@@ -6638,4 +6638,129 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rtCashDrawer => 'Cash drawer';
+
+  @override
+  String get cuChipAll => 'All';
+
+  @override
+  String cuOwesChip(int count) {
+    return 'Owes · $count';
+  }
+
+  @override
+  String get cuOwesTitle => 'Customers owe you';
+
+  @override
+  String cuOwesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count customers',
+      one: '1 customer',
+    );
+    return '$_temp0 · from this phone\'s records';
+  }
+
+  @override
+  String get cuOwesTag => 'owes';
+
+  @override
+  String cuOwesDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Owes for $count days',
+      one: 'Owes for 1 day',
+      zero: 'Owes since today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cuOwesNowDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Owes now · $count days',
+      one: 'Owes now · 1 day',
+      zero: 'Owes now · since today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cuReminder => 'Send reminder on WhatsApp';
+
+  @override
+  String cuReminderText(String name, String shop, String amount) {
+    return 'Hello $name, your balance at $shop is $amount. Thank you.';
+  }
+
+  @override
+  String get cuBought => 'Bought in total';
+
+  @override
+  String get cuLastVisit => 'Last visit';
+
+  @override
+  String get cuPurchases => 'Purchases';
+
+  @override
+  String get cuSeeAll => 'See all';
+
+  @override
+  String get cuPayments => 'Payments';
+
+  @override
+  String get cuPaidCash => 'Paid in cash';
+
+  @override
+  String get cuPaidBankak => 'Paid by Bankak';
+
+  @override
+  String cuByUser(String date, String name) {
+    return '$date · by $name';
+  }
+
+  @override
+  String get cuDetails => 'Details';
+
+  @override
+  String cuNewSale(String name) {
+    return 'New sale for $name';
+  }
+
+  @override
+  String get cuNoPurchases => 'No purchases yet';
+
+  @override
+  String cuNoPurchasesBody(String name) {
+    return 'Sales you make for $name show here.';
+  }
+
+  @override
+  String get cuSaveFailed => 'Could not save this customer to the server.';
+
+  @override
+  String get cuTryAgain => 'Try again';
+
+  @override
+  String cuDuplicate(String name) {
+    return '$name already has this number.';
+  }
+
+  @override
+  String get cuOpen => 'Open';
+
+  @override
+  String get cuDiscardTitle => 'Discard changes?';
+
+  @override
+  String get cuDiscardBody => 'What you typed will be lost.';
+
+  @override
+  String get cuDiscard => 'Discard';
+
+  @override
+  String get cuKeepEditing => 'Keep editing';
 }

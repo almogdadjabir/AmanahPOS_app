@@ -141,7 +141,7 @@ class PaymentSelector extends StatelessWidget {
             },
             segments: [for (final m in methods) DsSegment(m.$2, icon: m.$3)],
           ),
-          if (accountOn) _CustomerRow(onPick: () => _pickCustomer(context)),
+          _CustomerRow(onPick: () => _pickCustomer(context)),
           if (isCredit && accountOn)
             const _OwesLine()
           else if (isSplit && splitOn)
@@ -309,9 +309,10 @@ class _CustomerRow extends StatelessWidget {
           ),
         DsPressable(
           onPressed: onPick,
-          child: DsText.footnote(
+          child: DsText.subheadline(
             name == null ? tr.dtAddOptional : tr.dtChange,
             color: ds.brand.brandForegroundPrimary,
+            weight: 600,
           ),
         ),
       ],

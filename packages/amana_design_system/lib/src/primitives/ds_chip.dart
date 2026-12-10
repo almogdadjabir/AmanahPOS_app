@@ -19,6 +19,7 @@ class DsChip extends StatelessWidget {
     this.onRemove,
     this.muted = false,
     this.compact = false,
+    this.outlined = false,
     super.key,
   }) : time = null,
        price = null,
@@ -35,6 +36,7 @@ class DsChip extends StatelessWidget {
       trailingIcon = null,
       muted = false,
       compact = false,
+      outlined = false,
       _isTime = true,
       _isDisclosure = false;
 
@@ -52,6 +54,7 @@ class DsChip extends StatelessWidget {
        selected = false,
        muted = false,
        compact = false,
+       outlined = false,
        _isTime = false,
        _isDisclosure = true;
 
@@ -68,6 +71,10 @@ class DsChip extends StatelessWidget {
 
   /// As tall as a [DsChip.disclosure], for the two to sit in one row.
   final bool compact;
+
+  /// A quiet filter chip: brand text on the surface; selected is shown by a
+  /// ring and bold text instead of a brand fill.
+  final bool outlined;
   final VoidCallback? onTap;
   final VoidCallback? onRemove;
   final IconData? trailingIcon;
@@ -89,7 +96,12 @@ class DsChip extends StatelessWidget {
 
   bool get _showRemove => selected && onRemove != null;
 
-  EdgeInsetsDirectional _padding(DsTokens ds) => compact
+  EdgeInsetsDirectional _padding(DsTokens ds) => outlined
+      ? EdgeInsetsDirectional.symmetric(
+          horizontal: ds.space(14),
+          vertical: ds.space.xs,
+        )
+      : compact
       ? EdgeInsetsDirectional.symmetric(horizontal: ds.space.sm)
       : _isTime
       ? EdgeInsetsDirectional.only(
@@ -109,12 +121,18 @@ class DsChip extends StatelessWidget {
   Widget build(BuildContext context) {
     if (_isDisclosure) return _disclosure(context);
     final ds = context.ds;
-    final foreground = selected
+    final foreground = outlined
+        ? (selected
+              ? ds.color.globalForegroundPrimary
+              : ds.brand.brandForegroundPrimary)
+        : selected
         ? ds.color.globalForegroundOnAccent
         : ds.color.globalForegroundPrimary;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(_isTime ? ds.radius.md : ds.radius.full),
-      side: !selected && DsSheetScope.of(context)
+      side: outlined && selected
+          ? BorderSide(color: ds.color.globalForegroundPrimary, width: 1.5)
+          : !selected && DsSheetScope.of(context)
           ? DsSheetScope.edge(context)
           : BorderSide(color: ds.color.strokeHcOnlyDefault),
     );
@@ -124,7 +142,7 @@ class DsChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected
+        color: selected && !outlined
             ? ds.brand.brandBackgroundPrimary
             : muted
             ? ds.color.globalBackgroundMuted
@@ -158,9 +176,14 @@ class DsChip extends StatelessWidget {
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,
-          style: (compact ? ds.text.subheadline : ds.text.callout).copyWith(
+          style: (compact || outlined ? ds.text.subheadline : ds.text.callout)
+              .copyWith(
             color: foreground,
-            fontWeight: compact ? FontWeight.w600 : null,
+            fontWeight: compact || (outlined && selected)
+                ? FontWeight.w600
+                : outlined
+                ? FontWeight.w500
+                : null,
             fontFeatures: _figures,
           ),
         ),

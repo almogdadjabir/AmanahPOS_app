@@ -38,10 +38,21 @@ class Debtor {
     required this.name,
     required this.balance,
     this.lastAt,
+    this.phone = '',
+    this.since,
+    this.inactive = false,
   });
 
   final String customerId;
   final String name;
   final BigInt balance;
   final DateTime? lastAt;
+  final String phone;
+
+  /// When the oldest sale on account not yet paid off was made. Payments and
+  /// write-offs settle the oldest sales first.
+  final DateTime? since;
+
+  /// Deactivated, but the money is still owed.
+  final bool inactive;
 }

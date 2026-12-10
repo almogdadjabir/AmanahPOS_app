@@ -1,11 +1,11 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/common/motion/motion_route.dart';
 import 'package:amana_pos/config/providers/feature_bloc_providers.dart';
 import 'package:amana_pos/features/customers/data/models/responses/customer_response_dto.dart';
 import 'package:amana_pos/features/customers/presentation/customer_detail_screen.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:flutter/material.dart' show MaterialPageRoute;
 import 'package:flutter/widgets.dart';
 
 import '../data/debt_reader.dart';
@@ -107,8 +107,8 @@ class _DebtsScreenState extends State<DebtsScreen> {
                     for (final d in list)
                       DsListItem(
                         onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => FeatureBlocProviders.customers(
+                          motionPageRoute(
+                            FeatureBlocProviders.customers(
                               child: CustomerDetailScreen(
                                 customer: CustomerData(
                                   id: d.customerId,
