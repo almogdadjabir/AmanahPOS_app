@@ -52,6 +52,8 @@ class DsConfirmSheet extends StatelessWidget {
 
     return Align(
       alignment: Alignment.bottomCenter,
+      // Shrink to the card: a full-height root swallows taps above it.
+      heightFactor: 1,
       child: Padding(
         padding: EdgeInsets.all(ds.space.md),
         child: DsAlertDialog(

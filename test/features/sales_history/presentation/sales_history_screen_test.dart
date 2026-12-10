@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
@@ -142,4 +143,55 @@ void main() {
       expect(find.text('OK1'), findsOneWidget);
     },
   );
+
+  testWidgets('with no filter, an empty list offers nothing to clear', (
+    t,
+  ) async {
+    stub(
+      const Right(SalesHistoryPage(items: [], hasMore: false, totalCount: 0)),
+    );
+    await pump(t);
+
+    expect(find.text('No sales yet'), findsOneWidget);
+    expect(find.text('Clear filters'), findsNothing);
+  });
+
+  testWidgets('filter choices are checkmarks and an active chip clears', (
+    t,
+  ) async {
+    stub(
+      const Right(SalesHistoryPage(items: [], hasMore: false, totalCount: 0)),
+    );
+    await pump(t);
+
+    await t.tap(find.text('Payment'));
+    await t.pumpAndSettle();
+    final items = t.widgetList<DsListItem>(find.byType(DsListItem));
+    expect(items.map((i) => (i.trailing! as DsListTrailing).variant).toSet(), {
+      DsListTrailingVariant.checkmark,
+    });
+    await t.tap(find.text('Cash'));
+    await t.pumpAndSettle();
+    expect(bloc.state.filters.payment, 'cash');
+    expect(find.text('No sales found'), findsOneWidget);
+
+    await t.tap(find.byIcon(PhosphorIconsFill.xCircle));
+    await t.pumpAndSettle();
+    expect(bloc.state.filters.payment, isNull);
+  });
+
+  testWidgets('the custom range has one button: Apply', (t) async {
+    stub(
+      const Right(SalesHistoryPage(items: [], hasMore: false, totalCount: 0)),
+    );
+    await pump(t);
+
+    await t.tap(find.text('Date'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Custom range'));
+    await t.pumpAndSettle();
+
+    expect(find.byType(DsCalendar), findsOneWidget);
+    expect(find.text('Cancel'), findsNothing);
+  });
 }

@@ -9,6 +9,7 @@ import '../theme/ds_strings.dart';
 import 'ds_field_frame.dart';
 import 'ds_pressable.dart';
 import 'ds_text.dart';
+import 'ds_field_scroll_padding.dart';
 
 class DsTextInput extends StatefulWidget {
   const DsTextInput({
@@ -249,25 +250,27 @@ class _DsTextInputState extends State<DsTextInput> {
             ds,
             expanded,
             TextField(
+              scrollPadding: dsFieldScrollPadding(context),
               controller: _controller,
               focusNode: _focusNode,
               // collapsed() only nulls the generic `border`; the per-state
               // ones stay null and would otherwise be backfilled from the
               // app's own Material theme, drawing a second border this
               // frame never asked for.
-              decoration: InputDecoration.collapsed(
-                hintText: expanded ? widget.placeholder : widget.label,
-                hintStyle: ds.text.body.copyWith(
-                  color: expanded ? ds.color.globalForegroundDisabled : labelColor,
-                ),
-              ).copyWith(
-                counterText: '',
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
-              ),
+              decoration:
+                  InputDecoration.collapsed(
+                    hintText: expanded ? widget.placeholder : widget.label,
+                    hintStyle: ds.text.body.copyWith(
+                      color: expanded ? ds.color.globalForegroundDisabled : labelColor,
+                    ),
+                  ).copyWith(
+                    counterText: '',
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                  ),
               style: ds.text.body.copyWith(color: ds.color.globalForegroundPrimary),
               maxLines: 1,
               enableInteractiveSelection: widget.enableInteractiveSelection,

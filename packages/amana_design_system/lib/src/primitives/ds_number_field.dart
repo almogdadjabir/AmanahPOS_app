@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
+import 'ds_field_scroll_padding.dart';
 
 /// A short number typed inside a list row (a counted quantity). A small
 /// filled box with a one-word [placeholder] that shows while it is empty;
@@ -48,6 +49,7 @@ class DsNumberField extends StatelessWidget {
             selectionHandleColor: accent,
           ),
           child: TextField(
+            scrollPadding: dsFieldScrollPadding(context),
             controller: controller,
             onChanged: onChanged,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),

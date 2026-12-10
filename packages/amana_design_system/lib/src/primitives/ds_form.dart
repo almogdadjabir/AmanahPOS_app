@@ -10,6 +10,7 @@ import 'ds_pressable.dart';
 import 'ds_scope.dart';
 import 'ds_switch.dart';
 import 'ds_text.dart';
+import 'ds_field_scroll_padding.dart';
 
 /// Inset grouped form card (iOS Settings): rounded surface, hairlines inset
 /// from the start. Children are [DsFormRow]s or any widget.
@@ -178,6 +179,7 @@ class DsRowTextField extends StatelessWidget {
     final field = Semantics(
       label: semanticLabel ?? hint,
       child: TextField(
+        scrollPadding: dsFieldScrollPadding(context),
         controller: controller,
         focusNode: focusNode,
         onChanged: onChanged,

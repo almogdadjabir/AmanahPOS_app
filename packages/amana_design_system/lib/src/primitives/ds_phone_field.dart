@@ -7,6 +7,7 @@ import 'ds_field_frame.dart';
 import 'ds_plain_icon.dart';
 import 'ds_pressable.dart';
 import 'ds_text.dart';
+import 'ds_field_scroll_padding.dart';
 
 /// Phone number row: tappable country chip (flag, dial code, caret), a hairline
 /// and the number field, in one rounded frame. Always laid out left to right,
@@ -126,10 +127,9 @@ class _DsPhoneFieldState extends State<DsPhoneField> {
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: ds.space.md),
                   child: TextSelectionTheme(
-                    data: TextSelectionThemeData(
-                      cursorColor: ds.brand.brandForegroundPrimary,
-                    ),
+                    data: TextSelectionThemeData(cursorColor: ds.brand.brandForegroundPrimary),
                     child: TextField(
+                      scrollPadding: dsFieldScrollPadding(context),
                       controller: widget.controller,
                       focusNode: widget.focusNode,
                       autofocus: widget.autofocus,
@@ -144,17 +144,18 @@ class _DsPhoneFieldState extends State<DsPhoneField> {
                       // per-state ones stay null and would otherwise be
                       // backfilled from the app's own Material theme,
                       // drawing a second border this frame never asked for.
-                      decoration: InputDecoration.collapsed(
-                        hintText: widget.hint,
-                        hintTextDirection: TextDirection.ltr,
-                        hintStyle: number.copyWith(color: colors.globalForegroundDisabled),
-                      ).copyWith(
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        focusedErrorBorder: InputBorder.none,
-                      ),
+                      decoration:
+                          InputDecoration.collapsed(
+                            hintText: widget.hint,
+                            hintTextDirection: TextDirection.ltr,
+                            hintStyle: number.copyWith(color: colors.globalForegroundDisabled),
+                          ).copyWith(
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            disabledBorder: InputBorder.none,
+                            errorBorder: InputBorder.none,
+                            focusedErrorBorder: InputBorder.none,
+                          ),
                     ),
                   ),
                 ),

@@ -58,38 +58,40 @@ class NotificationDetailScreen extends StatelessWidget {
                 ).pushNamed(link.route, arguments: link.arguments),
               ),
             ),
-      child: ListView(
-        clipBehavior: Clip.none,
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
-        padding: EdgeInsets.fromLTRB(
-          ds.space.md,
-          DsPage.contentTop(context) + ds.space.md,
-          ds.space.md,
-          ds.space.md,
-        ),
-        children: [
-          Center(child: NotificationTile(item: item, large: true)),
-          DsGap.v(ds.space.sm),
-          DsText.title2(title, align: TextAlign.center),
-          if (item.createdAt != null) ...[
-            DsGap.v(ds.space.xs2),
-            DsText.footnote(
-              saleWhen(context, item.createdAt!),
-              align: TextAlign.center,
-              color: ds.color.globalForegroundTertiary,
-            ),
-          ],
-          if (body.isNotEmpty) ...[
+      child: Builder(
+        builder: (context) => ListView(
+          clipBehavior: Clip.none,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            ds.space.md,
+            DsPage.contentTop(context) + ds.space.md,
+            ds.space.md,
+            ds.space.md + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            Center(child: NotificationTile(item: item, large: true)),
             DsGap.v(ds.space.sm),
-            DsText.body(
-              body,
-              align: TextAlign.center,
-              color: ds.color.globalForegroundSecondary,
-            ),
+            DsText.title2(title, align: TextAlign.center),
+            if (item.createdAt != null) ...[
+              DsGap.v(ds.space.xs2),
+              DsText.footnote(
+                saleWhen(context, item.createdAt!),
+                align: TextAlign.center,
+                color: ds.color.globalForegroundTertiary,
+              ),
+            ],
+            if (body.isNotEmpty) ...[
+              DsGap.v(ds.space.sm),
+              DsText.body(
+                body,
+                align: TextAlign.center,
+                color: ds.color.globalForegroundSecondary,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -16,9 +16,9 @@ class SaleSectionLabel extends StatelessWidget {
     final ds = context.ds;
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
-        ds.space.lg,
+        ds.space.md,
         isFirst ? ds.space.xs : ds.space.lg,
-        ds.space.lg,
+        ds.space.md,
         ds.space.xs,
       ),
       child: DsText.footnote(text, color: ds.color.globalForegroundTertiary),
@@ -286,44 +286,53 @@ class SaleRefundsCard extends StatelessWidget {
         for (final r in sale.refunds)
           DsFormRow(
             minHeight: 46,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  spacing: ds.space.sm,
-                  children: [
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: DsText.body(r.reference),
-                    ),
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: ds.space.xs),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    spacing: ds.space.sm,
+                    children: [
+                      // The reference is a long id on the device that made it.
+                      Expanded(
                         child: Directionality(
                           textDirection: TextDirection.ltr,
                           child: DsText.body(
-                            '−${saleMoney(context, r.total)}  ${saleTime(r.createdAt)}',
-                            color: r.isRejected
-                                ? ds.color.globalForegroundTertiary
-                                : ds.color.systemNegativeForegroundPrimary,
+                            r.reference,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                if (r.isPending || r.isRejected)
-                  DsText.footnote(
-                    r.isRejected
-                        ? '${tr.shRefundRejected}'
-                              '${(r.errorMessage ?? '').isEmpty ? '' : ': ${r.errorMessage}'}'
-                        : tr.shRefundPending,
-                    color: r.isRejected
-                        ? ds.color.systemNegativeForegroundPrimary
-                        : ds.color.globalForegroundTertiary,
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: DsText.body(
+                          '−${saleMoney(context, r.total)}',
+                          color: r.isRejected
+                              ? ds.color.globalForegroundTertiary
+                              : ds.color.systemNegativeForegroundPrimary,
+                        ),
+                      ),
+                    ],
                   ),
-              ],
+                  DsText.footnote(
+                    saleTime(r.createdAt),
+                    color: ds.color.globalForegroundTertiary,
+                  ),
+                  if (r.isPending || r.isRejected)
+                    DsText.footnote(
+                      r.isRejected
+                          ? '${tr.shRefundRejected}'
+                                '${(r.errorMessage ?? '').isEmpty ? '' : ': ${r.errorMessage}'}'
+                          : tr.shRefundPending,
+                      color: r.isRejected
+                          ? ds.color.systemNegativeForegroundPrimary
+                          : ds.color.globalForegroundTertiary,
+                    ),
+                ],
+              ),
             ),
           ),
       ],

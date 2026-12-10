@@ -195,6 +195,7 @@ void main() {
     'successive partial refunds of one line sum exactly to its line total',
     () async {
       await f.db.update('sale_items', {'quantity': '2', 'line_total': '0.05'});
+      await f.db.update('sales', {'net_amount': '0.05'});
       await svc.refund(
         saleId: _sale,
         quantitiesByLineId: {_item: '1'},
@@ -229,4 +230,25 @@ void main() {
       expect((await saleRow())['status'], 'completed');
     },
   );
+
+  // The server refunds a line at its share of what was really paid.
+  test('a sale discount is shared out, as the server does it', () async {
+    await f.db.update('sales', {'net_amount': '6.00'});
+    await svc.refund(
+      saleId: _sale,
+      quantitiesByLineId: {_item: '1'},
+      method: 'cash',
+    );
+    expect((await refunds()).single['total'], '2.00');
+  });
+
+  test('tax on top is given back with the line', () async {
+    await f.db.update('sales', {'net_amount': '8.25'});
+    await svc.refund(
+      saleId: _sale,
+      quantitiesByLineId: {_item: '3'},
+      method: 'cash',
+    );
+    expect((await refunds()).single['total'], '8.25');
+  });
 }

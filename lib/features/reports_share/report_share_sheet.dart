@@ -74,9 +74,16 @@ Future<void> showReportShareSheet(
   required ReportShareDoc doc,
   ShareFileFn shareFile = shareExportFile,
 }) {
+  // Locked while a file is being written.
+  final dismissible = ValueNotifier<bool>(true);
   return showAdaptivePanel<void>(
     context,
-    builder: (ctx) => ReportShareView(doc: doc, shareFile: shareFile),
+    dismissible: dismissible,
+    builder: (ctx) => ReportShareView(
+      doc: doc,
+      shareFile: shareFile,
+      dismissible: dismissible,
+    ),
   );
 }
 
@@ -85,8 +92,10 @@ class ReportShareView extends StatefulWidget {
     super.key,
     required this.doc,
     this.shareFile = shareExportFile,
+    this.dismissible,
   });
 
+  final ValueNotifier<bool>? dismissible;
   final ReportShareDoc doc;
   final ShareFileFn shareFile;
 
@@ -120,13 +129,17 @@ class _ReportShareViewState extends State<ReportShareView> {
   Future<void> _run(Future<void> Function() job) async {
     if (_busy.value) return;
     _busy.value = true;
+    widget.dismissible?.value = false;
     try {
       await job();
     } catch (e, st) {
       debugPrint('Report share failed: $e\n$st');
       if (mounted) GlobalSnackBar.showError(message: context.tr.rsFailed);
     } finally {
-      if (!_disposed) _busy.value = false;
+      if (!_disposed) {
+        _busy.value = false;
+        widget.dismissible?.value = true;
+      }
     }
   }
 
@@ -164,38 +177,31 @@ class _ReportShareViewState extends State<ReportShareView> {
     final ds = context.ds;
     return ValueListenableBuilder<bool>(
       valueListenable: _busy,
-      builder: (context, busy, _) => Padding(
-        padding: EdgeInsets.all(ds.space.md),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: ds.space.sm,
-          children: [
-            DsText.headline(tr.rsTitle, align: TextAlign.center),
-            DsList(
-              hasDivider: true,
-              spacing: DsSpace.zero,
-              children: [
-                DsListItem(
-                  onTap: busy ? null : _image,
-                  state: busy
-                      ? DsListItemState.disabled
-                      : DsListItemState.normal,
-                  leading: DsListLeading.glyph(PhosphorIconsRegular.export),
-                  child: DsListText.oneLine(tr.rcShareImage),
-                ),
-                DsListItem(
-                  onTap: busy ? null : _pdf,
-                  state: busy
-                      ? DsListItemState.disabled
-                      : DsListItemState.normal,
-                  leading: DsListLeading.glyph(PhosphorIconsRegular.export),
-                  child: DsListText.oneLine(tr.rcSharePdf),
-                ),
-              ],
-            ),
-          ],
-        ),
+      builder: (context, busy, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ds.space.sm,
+        children: [
+          DsText.headline(tr.rsTitle, align: TextAlign.center),
+          DsList(
+            hasDivider: true,
+            spacing: DsSpace.zero,
+            children: [
+              DsListItem(
+                onTap: busy ? null : _image,
+                state: busy ? DsListItemState.disabled : DsListItemState.normal,
+                leading: DsListLeading.glyph(PhosphorIconsRegular.export),
+                child: DsListText.oneLine(tr.rcShareImage),
+              ),
+              DsListItem(
+                onTap: busy ? null : _pdf,
+                state: busy ? DsListItemState.disabled : DsListItemState.normal,
+                leading: DsListLeading.glyph(PhosphorIconsRegular.export),
+                child: DsListText.oneLine(tr.rcSharePdf),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

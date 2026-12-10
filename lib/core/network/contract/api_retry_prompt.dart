@@ -81,6 +81,7 @@ class _RetryDialogState extends State<_RetryDialog> {
 
     return Align(
       alignment: Alignment.bottomCenter,
+      heightFactor: 1,
       child: Padding(
         padding: EdgeInsets.all(ds.space.md),
         child: DsAlertDialog(

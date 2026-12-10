@@ -97,11 +97,9 @@ class DsAlertDialog extends StatelessWidget {
                       child: art,
                     ),
                   Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      ds.space.xs,
-                      ds.space.xs,
-                      ds.space.xs,
-                      isCentered ? ds.space.xs : ds.space.md,
+                    padding: EdgeInsets.only(
+                      top: ds.space.xs,
+                      bottom: isCentered ? ds.space.xs : ds.space.md,
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,

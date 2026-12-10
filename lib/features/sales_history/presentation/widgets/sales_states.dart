@@ -72,8 +72,8 @@ class SalesStateCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String body;
-  final String actionLabel;
-  final VoidCallback onAction;
+  final String? actionLabel;
+  final VoidCallback? onAction;
   final SalesStateTone tone;
 
   const SalesStateCard({
@@ -81,8 +81,8 @@ class SalesStateCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.body,
-    required this.actionLabel,
-    required this.onAction,
+    this.actionLabel,
+    this.onAction,
     this.tone = SalesStateTone.brand,
   });
 
@@ -93,8 +93,8 @@ class SalesStateCard extends StatelessWidget {
         ? DsErrorView(
             title: title,
             message: body,
-            retryLabel: actionLabel,
-            onRetry: onAction,
+            retryLabel: actionLabel!,
+            onRetry: onAction!,
             icon: icon,
           )
         : DsEmptyView(

@@ -7,6 +7,7 @@ import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.da
 import 'package:amana_pos/features/receipt/presentation/receipt_view.dart';
 import 'package:amana_pos/features/returns/presentation/return_items_screen.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
+import 'package:amana_pos/features/settings/presentation/widgets/settings_widgets.dart';
 import 'package:amana_pos/features/sales_history/domain/cancel_sale_service.dart';
 import 'package:amana_pos/features/sales_history/domain/usecases/sales_history_usecase.dart';
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_history_bloc.dart';
@@ -196,117 +197,108 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     final customer = sale.customerName?.trim() ?? '';
     final note = sale.notes?.trim() ?? '';
 
-    final hasActions = sale.canBeReturned || _canCancel;
-
     return DsPage.pushed(
       title: tr.shTitle,
       showTitle: false,
       trailing: DsPressable(
         onPressed: _share,
         child: DsIcon(
-          PhosphorIconsRegular.export,
+          PhosphorIconsRegular.receipt,
           size: 24,
           color: ds.brand.brandForegroundPrimary,
+          semanticLabel: tr.shSwipeReceipt,
         ),
       ),
-      dock: hasActions
+      dock: sale.canBeReturned
           ? DsDock(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: ds.space.xs,
-                children: [
-                  if (sale.canBeReturned)
-                    DsButton.primary(
-                      label: tr.shReturnItems,
-                      onPressed: _return,
-                    ),
-                  if (_canCancel)
-                    DsButton.neutral(label: tr.cnBtn, onPressed: _cancel),
-                ],
+              child: DsButton.primary(
+                label: tr.shReturnItems,
+                onPressed: _return,
               ),
             )
           : null,
-      child: ListView(
-        clipBehavior: Clip.none,
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
-        padding: EdgeInsets.fromLTRB(
-          ds.space.md,
-          DsPage.contentTop(context),
-          ds.space.md,
-          ds.space.md,
-        ),
-        children: [
-          SaleDetailHero(sale: sale),
-          if (pending) SaleBanner(text: tr.shBannerPending),
-          if (sale.status == SaleHistoryStatus.cancelled)
-            SaleBanner(
-              text: _justCancelled
-                  ? '${tr.cnCancelled}. ${tr.cnWaiting}'
-                  : tr.cnCancelled,
-            ),
-          if (failed)
-            SaleBanner(
-              text: reason.isEmpty
-                  ? tr.shBannerFailedNoReason
-                  : tr.shBannerFailed(reason),
-              bad: true,
-            ),
-          DsFormGroup(
-            children: [
-              SaleKvRow(
-                label: tr.shReceipt,
-                onTap: _copyRef,
-                valueWidget: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: ds.space.xs,
-                    children: [
-                      DsText.body(
-                        sale.displayRef,
-                        color: ds.color.globalForegroundSecondary,
-                      ),
-                      DsIcon(
-                        kSaleCopyIcon,
-                        size: 16,
-                        color: ds.color.globalForegroundSecondary,
-                      ),
-                    ],
+      child: Builder(
+        builder: (context) => ListView(
+          clipBehavior: Clip.none,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            ds.space.md,
+            DsPage.contentTop(context),
+            ds.space.md,
+            ds.space.md + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            SaleDetailHero(sale: sale),
+            if (pending) SaleBanner(text: tr.shBannerPending),
+            if (sale.status == SaleHistoryStatus.cancelled)
+              SaleBanner(
+                text: _justCancelled
+                    ? '${tr.cnCancelled}. ${tr.cnWaiting}'
+                    : tr.cnCancelled,
+              ),
+            if (failed)
+              SaleBanner(
+                text: reason.isEmpty
+                    ? tr.shBannerFailedNoReason
+                    : tr.shBannerFailed(reason),
+                bad: true,
+              ),
+            DsFormGroup(
+              children: [
+                SaleKvRow(
+                  label: tr.shReceipt,
+                  onTap: _copyRef,
+                  valueWidget: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: ds.space.xs,
+                      children: [
+                        DsText.body(
+                          sale.displayRef,
+                          color: ds.color.globalForegroundSecondary,
+                        ),
+                        DsIcon(
+                          kSaleCopyIcon,
+                          size: 16,
+                          color: ds.color.globalForegroundSecondary,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              SaleKvRow(
-                label: tr.shDate,
-                value: saleWhen(context, sale.createdAt),
-              ),
-              if (cashier.isNotEmpty)
-                SaleKvRow(label: tr.shCashier, value: cashier),
-              if (shop.isNotEmpty) SaleKvRow(label: tr.shShop, value: shop),
-              if (customer.isNotEmpty)
-                SaleKvRow(label: tr.shCustomer, value: customer),
-              SaleKvRow(label: tr.shPayment, value: _paymentValue(context)),
-              if (note.isNotEmpty) SaleKvRow(label: tr.shNote, value: note),
-            ],
-          ),
-          SaleSectionLabel(tr.shItemsHeader(sale.items.length)),
-          SaleItemsCard(sale: sale),
-          DsGap.v(ds.space.sm),
-          SaleTotalsCard(sale: sale),
-          if (sale.refunds.isNotEmpty) ...[
-            SaleSectionLabel(tr.shReturnsHeader),
-            SaleRefundsCard(sale: sale),
-          ],
-          if (sale.refunds.any((r) => !r.isRejected) &&
-              sale.status != SaleHistoryStatus.cancelled)
-            Padding(
-              padding: EdgeInsets.only(top: ds.space.sm),
-              child: SaleBanner(text: tr.cnHasRefund),
+                if (cashier.isNotEmpty)
+                  SaleKvRow(label: tr.shCashier, value: cashier),
+                if (shop.isNotEmpty) SaleKvRow(label: tr.shShop, value: shop),
+                if (customer.isNotEmpty)
+                  SaleKvRow(label: tr.shCustomer, value: customer),
+                SaleKvRow(label: tr.shPayment, value: _paymentValue(context)),
+                if (note.isNotEmpty) SaleKvRow(label: tr.shNote, value: note),
+              ],
             ),
-          DsGap.v(ds.space.md),
-        ],
+            SaleSectionLabel(tr.shItemsHeader(sale.items.length)),
+            SaleItemsCard(sale: sale),
+            DsGap.v(ds.space.sm),
+            SaleTotalsCard(sale: sale),
+            if (sale.refunds.isNotEmpty) ...[
+              SaleSectionLabel(tr.shReturnsHeader),
+              SaleRefundsCard(sale: sale),
+            ],
+            if (sale.refunds.any((r) => !r.isRejected) &&
+                sale.status != SaleHistoryStatus.cancelled)
+              Padding(
+                padding: EdgeInsets.only(top: ds.space.sm),
+                child: SaleBanner(text: tr.cnHasRefund),
+              ),
+            if (_canCancel) ...[
+              DsGap.v(ds.space.md),
+              SettingsDestructiveRow(label: tr.cnBtn, onTap: _cancel),
+            ],
+            DsGap.v(ds.space.md),
+          ],
+        ),
       ),
     );
   }

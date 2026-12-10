@@ -6602,4 +6602,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get prnPleaseWait => 'انتظر قليلاً';
+
+  @override
+  String get shNoSalesTitle => 'لا توجد مبيعات بعد';
+
+  @override
+  String get shNoSalesBody => 'ستظهر هنا المبيعات التي تقوم بها.';
+
+  @override
+  String get rtWhy => 'السبب (اختياري)';
+
+  @override
+  String get rtDamaged => 'تالف';
+
+  @override
+  String get rtWrongItem => 'صنف خاطئ';
+
+  @override
+  String get rtChangedMind => 'العميل غيّر رأيه';
+
+  @override
+  String get rtOther => 'سبب آخر';
+
+  @override
+  String get rtMoneyBack => 'إعادة المبلغ';
+
+  @override
+  String get rtCashDrawer => 'من درج النقد';
 }

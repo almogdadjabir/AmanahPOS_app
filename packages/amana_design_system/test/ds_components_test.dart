@@ -425,24 +425,39 @@ void main() {
       expect(t.widget<DsNavBar>(find.byType(DsNavBar)).showTitle, isTrue);
     });
 
-    testWidgets('dock sits under the content and content stops above it', (t) async {
-      await t.pumpWidget(
-        _host(
-          const DsPage.pushed(
-            title: 'Cart',
-            dock: DsDock(child: SizedBox(height: 56, key: Key('charge'))),
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: SizedBox(height: 10, key: Key('end')),
+    for (final (name, page) in <(String, Widget Function(Widget, Widget))>[
+      ('DsPage', (body, dock) => DsPage.pushed(title: 'Cart', dock: dock, child: body)),
+      ('DsScreen', (body, dock) => DsScreen(dock: dock, child: body)),
+    ]) {
+      testWidgets('$name: content runs under a blurred dock and clears it', (t) async {
+        late double inset;
+        await t.pumpWidget(
+          _host(
+            page(
+              Builder(
+                builder: (context) {
+                  inset = MediaQuery.paddingOf(context).bottom;
+                  return const SizedBox.expand(key: Key('body'));
+                },
+              ),
+              const DsDock(child: SizedBox(height: 56)),
             ),
           ),
-        ),
-      );
-      expect(
-        t.getRect(find.byKey(const Key('end'))).bottom,
-        lessThanOrEqualTo(t.getRect(find.byType(DsDock)).top),
-      );
-    });
+        );
+        final dock = t.getRect(find.byType(DsDock));
+        expect(t.getRect(find.byKey(const Key('body'))).bottom, dock.bottom);
+        expect(inset, dock.height);
+        expect(
+          find.ancestor(of: find.byType(DsDock), matching: find.byType(DsBottomNavBackdrop)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: find.byType(DsDock), matching: find.byType(DecoratedBox)),
+          findsNothing,
+          reason: 'a dock paints no fill of its own',
+        );
+      });
+    }
   });
 
   group('states and confirm', () {

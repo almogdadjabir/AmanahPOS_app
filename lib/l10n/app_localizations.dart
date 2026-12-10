@@ -11641,6 +11641,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please wait'**
   String get prnPleaseWait;
+
+  /// No description provided for @shNoSalesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales yet'**
+  String get shNoSalesTitle;
+
+  /// No description provided for @shNoSalesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales you make will show here.'**
+  String get shNoSalesBody;
+
+  /// No description provided for @rtWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Why? (optional)'**
+  String get rtWhy;
+
+  /// No description provided for @rtDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged'**
+  String get rtDamaged;
+
+  /// No description provided for @rtWrongItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong item'**
+  String get rtWrongItem;
+
+  /// No description provided for @rtChangedMind.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed mind'**
+  String get rtChangedMind;
+
+  /// No description provided for @rtOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get rtOther;
+
+  /// No description provided for @rtMoneyBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Money goes back'**
+  String get rtMoneyBack;
+
+  /// No description provided for @rtCashDrawer.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash drawer'**
+  String get rtCashDrawer;
 }
 
 class _AppLocalizationsDelegate

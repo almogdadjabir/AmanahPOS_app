@@ -7,6 +7,7 @@ import '../../../core/sync/local_writer.dart';
 import '../../../core/sync/sync_schema.dart';
 import '../../pos/data/local/sale_local_store.dart';
 import '../../pos/domain/sale_math.dart';
+import 'refund_math.dart';
 
 class RefundValidationException implements Exception {
   const RefundValidationException(this.message);
@@ -87,6 +88,11 @@ class RefundService {
             l['id'] as String: l,
         };
         final done = await _store.refundedQuantities(txn, saleId);
+        final paid = ExactDecimal.parse('${s['net_amount']}');
+        final weight = lines.values.fold(
+          ExactDecimal.zero,
+          (sum, l) => sum + ExactDecimal.parse('${l['line_total']}'),
+        );
         var cents = BigInt.zero;
         final items = <Map<String, String>>[];
         final payloadItems = <Map<String, String>>[];
@@ -107,13 +113,18 @@ class RefundService {
             );
           }
           final lineTotal = ExactDecimal.parse('${line['line_total']}');
-          // Cumulative proration: successive partial refunds of one line sum
-          // exactly to its total (never 0.03 + 0.03 of a 0.05 line).
-          BigInt prorated(BigInt qty) => ExactDecimal.divRoundHalfUp(
-            lineTotal.units * qty * BigInt.from(100),
-            sold * BigInt.from(10).pow(lineTotal.scale),
-          );
-          final amount = prorated(back + q) - prorated(back);
+          // Cumulative: successive partial refunds of one line sum exactly to
+          // its share (never 0.03 + 0.03 of a 0.05 line).
+          BigInt upTo(BigInt qty) => weight.units > BigInt.zero
+              ? refundShareCents(
+                  paid: paid,
+                  line: lineTotal,
+                  weight: weight,
+                  qty: qty,
+                  sold: sold,
+                )
+              : BigInt.zero;
+          final amount = upTo(back + q) - upTo(back);
           cents += amount;
           final qs = Decimal3.format(q);
           items.add({

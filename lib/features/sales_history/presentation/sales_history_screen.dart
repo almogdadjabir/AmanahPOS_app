@@ -217,13 +217,19 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     } else if (empty) {
       content = Padding(
         padding: EdgeInsets.only(top: ds.space.sm),
-        child: SalesStateCard(
-          icon: PhosphorIconsRegular.receipt,
-          title: tr.shEmptyTitle,
-          body: tr.shEmptyBody,
-          actionLabel: tr.shClearFilters,
-          onAction: _clearFilters,
-        ),
+        child: state.searchQuery.isNotEmpty || state.filters.isActive
+            ? SalesStateCard(
+                icon: PhosphorIconsRegular.receipt,
+                title: tr.shEmptyTitle,
+                body: tr.shEmptyBody,
+                actionLabel: tr.shClearFilters,
+                onAction: _clearFilters,
+              )
+            : SalesStateCard(
+                icon: PhosphorIconsRegular.receipt,
+                title: tr.shNoSalesTitle,
+                body: tr.shNoSalesBody,
+              ),
       );
     } else {
       groups = _group(context, state.items);
@@ -270,7 +276,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
         SliverPersistentHeader(
           floating: true,
           delegate: SalesFilterHeaderDelegate(
-            extent: ds.space(54),
+            extent: ds.space(SalesFilterBar.height),
             background: ds.color.globalBackgroundBase,
             child: SalesFilterBar(
               filters: state.filters,
@@ -279,6 +285,13 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
               onDate: _pickDate,
               onPayment: _pickPayment,
               onStatus: _pickStatus,
+              onClearDate: () => _setFilters(
+                state.filters.copyWith(date: SalesDatePreset.any),
+              ),
+              onClearPayment: () =>
+                  _setFilters(state.filters.copyWith(clearPayment: true)),
+              onClearStatus: () =>
+                  _setFilters(state.filters.copyWith(clearStatus: true)),
               onUnsynced: () => _setFilters(
                 state.filters.copyWith(
                   onlyUnsynced: !state.filters.onlyUnsynced,
@@ -290,9 +303,9 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
         if (showCount && !widget.pickMode)
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
-              ds.space.xl,
+              ds.space.md,
               ds.space.xs2 / 2,
-              ds.space.xl,
+              ds.space.md,
               ds.space.xs,
             ),
             sliver: SliverToBoxAdapter(

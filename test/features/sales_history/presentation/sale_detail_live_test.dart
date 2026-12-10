@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/features/sales_history/presentation/sale_detail_screen.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
@@ -83,5 +84,35 @@ void main() {
       find.text('Could not sync this sale: Your plan limit reached'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the date shows once, and cancel is not a dock button', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(800, 1800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('en'),
+        home: SaleDetailScreen(
+          item: _sale(status: SaleHistoryStatus.completed),
+        ),
+      ),
+    );
+    await t.pump();
+
+    expect(find.text('Date'), findsNothing);
+    expect(find.text('Cancel sale'), findsOneWidget);
+    expect(find.widgetWithText(DsButton, 'Cancel sale'), findsNothing);
+    expect(find.byIcon(PhosphorIconsRegular.receipt), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.export), findsNothing);
   });
 }

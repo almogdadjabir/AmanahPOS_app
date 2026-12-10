@@ -12,15 +12,21 @@ Future<bool?> showCancelSaleSheet(
   required String saleId,
   required String receipt,
   required String amount,
-}) => showAdaptivePanel<bool>(
-  context,
-  builder: (_) => CancelSaleSheet(
-    service: service,
-    saleId: saleId,
-    receipt: receipt,
-    amount: amount,
-  ),
-);
+}) {
+  // Locked while the cancel is running: closing then would lose its result.
+  final dismissible = ValueNotifier<bool>(true);
+  return showAdaptivePanel<bool>(
+    context,
+    dismissible: dismissible,
+    builder: (_) => CancelSaleSheet(
+      service: service,
+      saleId: saleId,
+      receipt: receipt,
+      amount: amount,
+      dismissible: dismissible,
+    ),
+  );
+}
 
 class CancelSaleSheet extends StatefulWidget {
   const CancelSaleSheet({
@@ -29,8 +35,10 @@ class CancelSaleSheet extends StatefulWidget {
     required this.saleId,
     required this.receipt,
     required this.amount,
+    this.dismissible,
   });
 
+  final ValueNotifier<bool>? dismissible;
   final CancelSaleService service;
   final String saleId;
   final String receipt;
@@ -58,6 +66,7 @@ class _CancelSaleSheetState extends State<CancelSaleSheet> {
       _busy = true;
       _error = null;
     });
+    widget.dismissible?.value = false;
     try {
       final r = await widget.service.cancel(
         saleId: widget.saleId,
@@ -68,11 +77,13 @@ class _CancelSaleSheetState extends State<CancelSaleSheet> {
         case CancelOutcome.done:
           navigator.pop(true);
         case CancelOutcome.hasRefunds:
+          widget.dismissible?.value = true;
           setState(() {
             _busy = false;
             _error = tr.cnHasRefund;
           });
         case CancelOutcome.notAllowed || CancelOutcome.notFound:
+          widget.dismissible?.value = true;
           setState(() {
             _busy = false;
             _error = tr.cnGone;
@@ -80,6 +91,7 @@ class _CancelSaleSheetState extends State<CancelSaleSheet> {
       }
     } catch (_) {
       if (!mounted) return;
+      widget.dismissible?.value = true;
       setState(() {
         _busy = false;
         _error = tr.cnErr;
@@ -91,71 +103,65 @@ class _CancelSaleSheetState extends State<CancelSaleSheet> {
   Widget build(BuildContext context) {
     final tr = context.tr;
     final ds = context.ds;
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(ds.space.md),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ds.space.sm,
-        children: [
-          DsText.headline(tr.cnTitle, align: TextAlign.center),
-          DsFormGroup(
-            children: [
-              DsFormRow(
-                label: tr.cnReceipt,
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: DsText.body(widget.receipt),
-                ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.sm,
+      children: [
+        DsText.headline(tr.cnTitle, align: TextAlign.center),
+        DsFormGroup(
+          children: [
+            DsFormRow(
+              label: tr.cnReceipt,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: DsText.body(widget.receipt),
               ),
-              DsFormRow(
-                label: tr.cnAmount,
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: DsText.body(widget.amount),
-                ),
-              ),
-              DsFormRow(
-                label: tr.cnReason,
-                child: DsRowTextField(
-                  controller: _reason,
-                  hint: tr.cnReasonHint,
-                ),
-              ),
-            ],
-          ),
-          DsText.subheadline(
-            tr.cnBody,
-            color: ds.color.globalForegroundSecondary,
-          ),
-          if (_error != null)
-            DsText.subheadline(
-              _error!,
-              color: ds.color.systemNegativeForegroundPrimary,
             ),
-          Row(
-            spacing: ds.space.sm,
-            children: [
-              Expanded(
-                child: DsButton.neutral(
-                  label: tr.cnKeep,
-                  onPressed: _busy
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                ),
+            DsFormRow(
+              label: tr.cnAmount,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: DsText.body(widget.amount),
               ),
-              Expanded(
-                child: DsButton.primary(
-                  label: tr.cnConfirm,
-                  isDestructive: true,
-                  isLoading: _busy,
-                  onPressed: _busy ? null : _confirm,
-                ),
-              ),
-            ],
+            ),
+            DsFormRow(
+              label: tr.cnReason,
+              child: DsRowTextField(controller: _reason, hint: tr.cnReasonHint),
+            ),
+          ],
+        ),
+        DsText.subheadline(
+          tr.cnBody,
+          color: ds.color.globalForegroundSecondary,
+        ),
+        if (_error != null)
+          DsText.subheadline(
+            _error!,
+            color: ds.color.systemNegativeForegroundPrimary,
           ),
-        ],
-      ),
+        Row(
+          spacing: ds.space.sm,
+          children: [
+            Expanded(
+              child: DsButton.neutral(
+                label: tr.cnKeep,
+                onPressed: _busy
+                    ? null
+                    : () => Navigator.of(context).pop(false),
+              ),
+            ),
+            Expanded(
+              child: DsButton.primary(
+                label: tr.cnConfirm,
+                isDestructive: true,
+                isLoading: _busy,
+                onPressed: _busy ? null : _confirm,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

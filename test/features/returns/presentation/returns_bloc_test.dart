@@ -20,7 +20,7 @@ SaleHistoryItem _sale() => SaleHistoryItem(
   customerId: null,
   customerName: null,
   paymentMethod: 'cash',
-  total: 48000,
+  total: 48500,
   itemCount: 3,
   status: SaleHistoryStatus.partialRefund,
   createdAt: DateTime(2026, 11, 15),
@@ -129,7 +129,7 @@ void main() {
     },
   );
 
-  test('refundTotal is unit price times the chosen quantity', () async {
+  test('refundTotal is the paid share of the chosen quantity', () async {
     await settle();
     bloc.add(const ReturnsLineToggled('oil'));
     bloc.add(const ReturnsLineToggled('tomato'));

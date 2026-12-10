@@ -36,33 +36,31 @@ class _OptionList<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ds = context.ds;
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(ds.space.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ds.space.sm,
-        children: [
-          DsText.headline(title, align: TextAlign.center),
-          DsList(
-            hasDivider: true,
-            spacing: DsSpace.zero,
-            children: [
-              for (final (value, label) in options)
-                DsListItem(
-                  onTap: () => Navigator.of(context).pop((value: value)),
-                  state: value == selected
-                      ? DsListItemState.selected
-                      : DsListItemState.normal,
-                  trailing: DsListTrailing(
-                    variant: DsListTrailingVariant.radio,
-                    selected: value == selected,
-                  ),
-                  child: DsListText.oneLine(label),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.sm,
+      children: [
+        DsText.headline(title, align: TextAlign.center),
+        DsList(
+          hasDivider: true,
+          spacing: DsSpace.zero,
+          children: [
+            for (final (value, label) in options)
+              DsListItem(
+                onTap: () => Navigator.of(context).pop((value: value)),
+                state: value == selected
+                    ? DsListItemState.selected
+                    : DsListItemState.normal,
+                trailing: DsListTrailing(
+                  variant: DsListTrailingVariant.checkmark,
+                  selected: value == selected,
                 ),
-            ],
-          ),
-        ],
-      ),
+                child: DsListText.oneLine(label),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

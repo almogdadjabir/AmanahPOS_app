@@ -713,7 +713,7 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
         ds.space.md,
         DsPage.contentTop(context) + ds.space.xs,
         ds.space.md,
-        ds.space.xl,
+        ds.space.xl + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
         DsSurface(

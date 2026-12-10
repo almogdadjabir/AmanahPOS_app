@@ -147,11 +147,32 @@ class LocalSalesHistory {
       whereArgs: ids,
       orderBy: 'sale_id, position ASC',
     );
+    final units = await _productUnits(db, {
+      for (final r in rows)
+        if (r['product_id'] case final String id) id,
+    });
     final out = <String, List<Map<String, Object?>>>{};
-    for (final r in rows) {
+    for (final row in rows) {
+      final r = {...row, 'product_unit': units[row['product_id']]};
       (out[r['sale_id'] as String] ??= []).add(r);
     }
     return out;
+  }
+
+  /// Unit per product from the local catalog: lines pulled from another
+  /// device carry no snapshot.
+  Future<Map<String, String>> _productUnits(
+    Database db,
+    Set<String> ids,
+  ) async {
+    if (ids.isEmpty) return const {};
+    final rows = await db.query(
+      'products',
+      columns: ['id', 'json'],
+      where: 'id IN (${List.filled(ids.length, '?').join(',')})',
+      whereArgs: ids.toList(),
+    );
+    return {for (final r in rows) r['id'] as String: _unit(r['json'])};
   }
 
   /// One sale with its lines and refunds (pending and voided included), or
@@ -266,6 +287,10 @@ class LocalSalesHistory {
             unitPrice: _d(l['unit_price']),
             subtotal: _d(l['line_total']),
             discount: _d(l['discount']),
+            unit: switch (_unit(l['snapshot_json'])) {
+              '' => (l['product_unit'] as String?) ?? '',
+              final unit => unit,
+            },
           ),
       ],
       discount: _d(r['discount']),
@@ -292,6 +317,15 @@ class LocalSalesHistory {
           ),
       ],
     );
+  }
+
+  static String _unit(Object? snapshot) {
+    try {
+      final j = jsonDecode('${snapshot ?? '{}'}');
+      return j is Map ? '${j['unit'] ?? ''}'.trim().toLowerCase() : '';
+    } on FormatException {
+      return '';
+    }
   }
 
   /// Display-only conversion of a stored decimal string.

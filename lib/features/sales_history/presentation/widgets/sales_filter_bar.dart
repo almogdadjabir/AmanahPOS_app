@@ -45,6 +45,11 @@ class SalesFilterBar extends StatelessWidget {
   final VoidCallback onPayment;
   final VoidCallback onStatus;
   final VoidCallback onUnsynced;
+  final VoidCallback onClearDate;
+  final VoidCallback onClearPayment;
+  final VoidCallback onClearStatus;
+
+  static const double height = 54;
 
   const SalesFilterBar({
     super.key,
@@ -55,6 +60,9 @@ class SalesFilterBar extends StatelessWidget {
     required this.onPayment,
     required this.onStatus,
     required this.onUnsynced,
+    required this.onClearDate,
+    required this.onClearPayment,
+    required this.onClearStatus,
   });
 
   @override
@@ -62,53 +70,72 @@ class SalesFilterBar extends StatelessWidget {
     final ds = context.ds;
     final tr = context.tr;
 
-    Widget chip(String label, bool isSelected, VoidCallback onTap) => isSelected
-        ? DsChip.common(label, selected: true, onTap: onTap)
+    Widget chip(
+      String label,
+      bool isSelected,
+      VoidCallback onTap,
+      VoidCallback onClear,
+    ) => isSelected
+        ? DsChip.common(
+            label,
+            compact: true,
+            selected: true,
+            onTap: onTap,
+            onRemove: onClear,
+          )
         : DsChip.disclosure(label, onTap: onTap);
 
+    // A Row, not a ListView: a list forces every chip to the row's height,
+    // which squeezed the label under the chip's own padding.
     return SizedBox(
-      height: ds.space(54),
-      child: ListView(
+      height: ds.space(SalesFilterBar.height),
+      child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(
-          horizontal: ds.space.md,
-          vertical: ds.space.xs,
-        ),
-        children: [
-          chip(
-            filters.date == SalesDatePreset.any
-                ? tr.shChipDate
-                : salesDateLabel(context, filters.date),
-            filters.date != SalesDatePreset.any,
-            onDate,
-          ),
-          DsGap.h(ds.space.xs),
-          chip(
-            filters.payment == null
-                ? tr.shChipPayment
-                : salesPaymentLabel(context, filters.payment),
-            filters.payment != null,
-            onPayment,
-          ),
-          DsGap.h(ds.space.xs),
-          chip(
-            filters.status == null
-                ? tr.shChipStatus
-                : salesStatusLabel(context, filters.status),
-            filters.status != null,
-            onStatus,
-          ),
-          if (showUnsynced) ...[
+        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+        child: Row(
+          children: [
+            // First, and only when there is something to find: after the
+            // three menus it fell off the screen.
+            if (showUnsynced &&
+                (unsyncedCount > 0 || filters.onlyUnsynced)) ...[
+              DsChip.common(
+                unsyncedCount > 0
+                    ? '${tr.shChipUnsynced} · $unsyncedCount'
+                    : tr.shChipUnsynced,
+                compact: true,
+                selected: filters.onlyUnsynced,
+                onTap: onUnsynced,
+              ),
+              DsGap.h(ds.space.xs),
+            ],
+            chip(
+              filters.date == SalesDatePreset.any
+                  ? tr.shChipDate
+                  : salesDateLabel(context, filters.date),
+              filters.date != SalesDatePreset.any,
+              onDate,
+              onClearDate,
+            ),
             DsGap.h(ds.space.xs),
-            DsChip.common(
-              unsyncedCount > 0
-                  ? '${tr.shChipUnsynced} · $unsyncedCount'
-                  : tr.shChipUnsynced,
-              selected: filters.onlyUnsynced,
-              onTap: onUnsynced,
+            chip(
+              filters.payment == null
+                  ? tr.shChipPayment
+                  : salesPaymentLabel(context, filters.payment),
+              filters.payment != null,
+              onPayment,
+              onClearPayment,
+            ),
+            DsGap.h(ds.space.xs),
+            chip(
+              filters.status == null
+                  ? tr.shChipStatus
+                  : salesStatusLabel(context, filters.status),
+              filters.status != null,
+              onStatus,
+              onClearStatus,
             ),
           ],
-        ],
+        ),
       ),
     );
   }

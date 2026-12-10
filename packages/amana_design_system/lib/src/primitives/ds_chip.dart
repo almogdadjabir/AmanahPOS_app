@@ -18,6 +18,7 @@ class DsChip extends StatelessWidget {
     this.onTap,
     this.onRemove,
     this.muted = false,
+    this.compact = false,
     super.key,
   }) : time = null,
        price = null,
@@ -33,6 +34,7 @@ class DsChip extends StatelessWidget {
       onRemove = null,
       trailingIcon = null,
       muted = false,
+      compact = false,
       _isTime = true,
       _isDisclosure = false;
 
@@ -49,6 +51,7 @@ class DsChip extends StatelessWidget {
        onRemove = null,
        selected = false,
        muted = false,
+       compact = false,
        _isTime = false,
        _isDisclosure = true;
 
@@ -62,6 +65,9 @@ class DsChip extends StatelessWidget {
 
   /// For a chip on a card: filled, where the page chip is white.
   final bool muted;
+
+  /// As tall as a [DsChip.disclosure], for the two to sit in one row.
+  final bool compact;
   final VoidCallback? onTap;
   final VoidCallback? onRemove;
   final IconData? trailingIcon;
@@ -83,7 +89,9 @@ class DsChip extends StatelessWidget {
 
   bool get _showRemove => selected && onRemove != null;
 
-  EdgeInsetsDirectional _padding(DsTokens ds) => _isTime
+  EdgeInsetsDirectional _padding(DsTokens ds) => compact
+      ? EdgeInsetsDirectional.symmetric(horizontal: ds.space.sm)
+      : _isTime
       ? EdgeInsetsDirectional.only(
           top: ds.space.xs2,
           bottom: ds.space.xs,
@@ -128,7 +136,8 @@ class DsChip extends StatelessWidget {
           overlayColor: WidgetStatePropertyAll(foreground.withValues(alpha: DsOpacity.o10)),
           child: IconTheme(
             data: IconThemeData(size: _iconSize, color: foreground),
-            child: Padding(
+            child: Container(
+              height: compact ? ds.space(36) : null,
               padding: _padding(ds),
               child: _isTime ? _time(ds, foreground) : _common(context, ds, foreground),
             ),
@@ -149,7 +158,11 @@ class DsChip extends StatelessWidget {
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,
-          style: ds.text.callout.copyWith(color: foreground, fontFeatures: _figures),
+          style: (compact ? ds.text.subheadline : ds.text.callout).copyWith(
+            color: foreground,
+            fontWeight: compact ? FontWeight.w600 : null,
+            fontFeatures: _figures,
+          ),
         ),
       ),
       if (_showRemove)
@@ -160,7 +173,9 @@ class DsChip extends StatelessWidget {
           child: InkWell(
             onTap: onRemove,
             customBorder: const CircleBorder(),
-            child: removeIcon ?? const DsPlainIcon(PhosphorIconsFill.xCircle),
+            child:
+                removeIcon ??
+                DsPlainIcon(PhosphorIconsFill.xCircle, size: compact ? ds.space(18) : null),
           ),
         ),
     ],

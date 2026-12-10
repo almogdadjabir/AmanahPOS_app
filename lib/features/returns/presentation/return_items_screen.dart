@@ -51,6 +51,23 @@ class _ReturnBody extends StatefulWidget {
 class _ReturnBodyState extends State<_ReturnBody> {
   final TextEditingController _reason = TextEditingController();
 
+  /// The picked reason button; [_otherReason] opens the text field.
+  int? _reasonIndex;
+  static const _otherReason = 3;
+
+  List<String> _reasons(BuildContext context) => [
+    context.tr.rtDamaged,
+    context.tr.rtWrongItem,
+    context.tr.rtChangedMind,
+    context.tr.rtOther,
+  ];
+
+  String get _notes {
+    final i = _reasonIndex;
+    if (i == null) return '';
+    return i == _otherReason ? _reason.text.trim() : _reasons(context)[i];
+  }
+
   @override
   void initState() {
     super.initState();
@@ -82,9 +99,7 @@ class _ReturnBodyState extends State<_ReturnBody> {
       confirmLabel: tr.rtConfirmGo,
     );
     if (!ok || !mounted) return;
-    context.read<ReturnsBloc>().add(
-      ReturnsSubmitted(notes: _reason.text.trim()),
-    );
+    context.read<ReturnsBloc>().add(ReturnsSubmitted(notes: _notes));
   }
 
   Future<void> _onSubmit(BuildContext ctx, ReturnsState state) async {
@@ -162,65 +177,92 @@ class _ReturnBodyState extends State<_ReturnBody> {
               ],
             ),
           ),
-          child: ListView(
-            clipBehavior: Clip.none,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            padding: EdgeInsets.fromLTRB(
-              ds.space.md,
-              DsPage.contentTop(context),
-              ds.space.md,
-              ds.space.md,
-            ),
-            children: [
-              _MiniSale(
-                sale: sale,
-                subtitle: customer.isEmpty
-                    ? saleWhen(context, sale.createdAt)
-                    : '${saleWhen(context, sale.createdAt)} · $customer',
+          child: Builder(
+            builder: (context) => ListView(
+              clipBehavior: Clip.none,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
               ),
-              _SectionRow(
-                title: tr.rtItemsToReturn,
-                action: hasSel ? tr.rtClear : tr.rtSelectAll,
-                onAction: () {
-                  if (hasSel) {
-                    // Clear everything that is selected.
-                    for (final id in state.selected.keys.toList()) {
-                      bloc.add(ReturnsLineToggled(id));
+              padding: EdgeInsets.fromLTRB(
+                ds.space.md,
+                DsPage.contentTop(context),
+                ds.space.md,
+                ds.space.md + MediaQuery.paddingOf(context).bottom,
+              ),
+              children: [
+                _MiniSale(
+                  sale: sale,
+                  subtitle: customer.isEmpty
+                      ? saleWhen(context, sale.createdAt)
+                      : '${saleWhen(context, sale.createdAt)} · $customer',
+                ),
+                _SectionRow(
+                  title: tr.rtItemsToReturn,
+                  action: hasSel ? tr.rtClear : tr.rtSelectAll,
+                  onAction: () {
+                    if (hasSel) {
+                      // Clear everything that is selected.
+                      for (final id in state.selected.keys.toList()) {
+                        bloc.add(ReturnsLineToggled(id));
+                      }
+                    } else {
+                      bloc.add(const ReturnsAllToggled());
                     }
-                  } else {
-                    bloc.add(const ReturnsAllToggled());
-                  }
-                },
-              ),
-              ReturnLinesCard(
-                lines: sale.items,
-                selected: state.selected,
-                onToggle: (id) => bloc.add(ReturnsLineToggled(id)),
-                onQuantity: (id, q) => bloc.add(ReturnsQuantityChanged(id, q)),
-              ),
-              DsGap.v(ds.space.xl),
-              DsFormGroup(
-                children: [
-                  DsFormRow(
-                    label: tr.rtReason,
-                    labelWidth: 90,
-                    child: DsRowTextField(
-                      controller: _reason,
-                      hint: tr.rtOptional,
-                      textInputAction: TextInputAction.done,
-                    ),
-                  ),
-                  SaleKvRow(
-                    label: tr.rtPayBack,
-                    value: salePaymentName(context, sale.paymentMethod),
+                  },
+                ),
+                ReturnLinesCard(
+                  sale: sale,
+                  selected: state.selected,
+                  onToggle: (id) => bloc.add(ReturnsLineToggled(id)),
+                  onQuantity: (id, q) =>
+                      bloc.add(ReturnsQuantityChanged(id, q)),
+                ),
+                SaleSectionLabel(tr.rtWhy),
+                Wrap(
+                  spacing: ds.space.xs,
+                  runSpacing: ds.space.xs,
+                  children: [
+                    for (final (i, label) in _reasons(context).indexed)
+                      DsChip.common(
+                        label,
+                        selected: _reasonIndex == i,
+                        onTap: () => setState(
+                          () => _reasonIndex = _reasonIndex == i ? null : i,
+                        ),
+                      ),
+                  ],
+                ),
+                if (_reasonIndex == _otherReason) ...[
+                  DsGap.v(ds.space.sm),
+                  DsFormGroup(
+                    children: [
+                      DsFormRow(
+                        label: tr.rtReason,
+                        labelWidth: 90,
+                        child: DsRowTextField(
+                          controller: _reason,
+                          hint: tr.rtOptional,
+                          textInputAction: TextInputAction.done,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-              DsGap.v(ds.space.md),
-            ],
+                DsGap.v(ds.space.md),
+                DsFormGroup(
+                  children: [
+                    SaleKvRow(
+                      label: tr.rtMoneyBack,
+                      value: _isCash
+                          ? tr.rtCashDrawer
+                          : salePaymentName(context, sale.paymentMethod),
+                    ),
+                  ],
+                ),
+                DsGap.v(ds.space.md),
+              ],
+            ),
           ),
         );
       },
@@ -301,9 +343,9 @@ class _SectionRow extends StatelessWidget {
     final ds = context.ds;
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
+        ds.space.md,
         ds.space.lg,
-        ds.space.lg,
-        ds.space.lg,
+        ds.space.md,
         ds.space.xs,
       ),
       child: Row(

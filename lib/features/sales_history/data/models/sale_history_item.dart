@@ -1,3 +1,5 @@
+import 'package:amana_pos/features/pos/domain/sale_math.dart';
+import 'package:amana_pos/features/returns/domain/refund_math.dart';
 import 'package:amana_pos/features/sales_history/data/models/sales_list_response_dto.dart';
 
 enum SaleHistoryStatus {
@@ -95,7 +97,16 @@ class SaleHistoryLineItem {
     required this.unitPrice,
     required this.subtotal,
     this.discount = 0,
+    this.unit = '',
   });
+
+  /// The product's unit at the time of sale ('kg', 'pcs'); empty when unknown.
+  final String unit;
+
+  static const _measuredUnits = {'kg', 'g', 'l', 'ml', 'm'};
+
+  /// Sold by weight or length: a return quantity can be typed.
+  bool get isMeasured => _measuredUnits.contains(unit) || quantity % 1 != 0;
 
   /// What can still be returned on this line.
   double get returnableQuantity =>
@@ -114,6 +125,30 @@ class SaleHistoryLineItem {
 }
 
 class SaleHistoryItem {
+  /// Money given back for returning [quantity] more of [line]: its share of
+  /// what was paid, matching [RefundService] and the server.
+  double refundFor(SaleHistoryLineItem line, double quantity) {
+    ExactDecimal money(double v) => ExactDecimal.parse(v.toStringAsFixed(2));
+    BigInt thousandths(double v) => BigInt.from((v * 1000).round());
+    final weight = items.fold(
+      ExactDecimal.zero,
+      (sum, l) => sum + money(l.subtotal),
+    );
+    final sold = thousandths(line.quantity);
+    if (weight.units <= BigInt.zero || sold <= BigInt.zero) {
+      return line.unitPrice * quantity;
+    }
+    BigInt upTo(BigInt qty) => refundShareCents(
+      paid: money(total),
+      line: money(line.subtotal),
+      weight: weight,
+      qty: qty,
+      sold: sold,
+    );
+    final back = thousandths(line.returnedQuantity);
+    return (upTo(back + thousandths(quantity)) - upTo(back)).toInt() / 100;
+  }
+
   final String? id;
   final String clientSaleId;
   final String? receiptNumber;

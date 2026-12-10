@@ -147,9 +147,9 @@ class SalesDayGroup extends StatelessWidget {
       children: [
         Padding(
           padding: EdgeInsetsDirectional.fromSTEB(
-            ds.space.lg,
+            ds.space.md,
             first ? ds.space.xs2 : ds.space.lg,
-            ds.space.lg,
+            ds.space.md,
             ds.space.xs,
           ),
           child: DsText.footnote(

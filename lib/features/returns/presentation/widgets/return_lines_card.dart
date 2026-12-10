@@ -8,14 +8,14 @@ import 'package:flutter/widgets.dart';
 
 /// Lines of the sale as tick rows. A selected line grows a stepper row.
 class ReturnLinesCard extends StatelessWidget {
-  final List<SaleHistoryLineItem> lines;
+  final SaleHistoryItem sale;
   final Map<String, double> selected;
   final ValueChanged<String> onToggle;
   final void Function(String lineId, double quantity) onQuantity;
 
   const ReturnLinesCard({
     super.key,
-    required this.lines,
+    required this.sale,
     required this.selected,
     required this.onToggle,
     required this.onQuantity,
@@ -25,6 +25,7 @@ class ReturnLinesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final radius = BorderRadius.circular(ds.radius.lg);
+    final lines = sale.items;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: ds.color.globalBackgroundElevated,
@@ -36,6 +37,7 @@ class ReturnLinesCard extends StatelessWidget {
           children: [
             for (var i = 0; i < lines.length; i++) ...[
               _LineRow(
+                sale: sale,
                 line: lines[i],
                 quantity: selected[lines[i].lineId],
                 onToggle: () => onToggle(lines[i].lineId),
@@ -55,12 +57,14 @@ class ReturnLinesCard extends StatelessWidget {
 }
 
 class _LineRow extends StatelessWidget {
+  final SaleHistoryItem sale;
   final SaleHistoryLineItem line;
   final double? quantity;
   final VoidCallback onToggle;
   final ValueChanged<double> onQuantity;
 
   const _LineRow({
+    required this.sale,
     required this.line,
     required this.quantity,
     required this.onToggle,
@@ -69,8 +73,15 @@ class _LineRow extends StatelessWidget {
 
   bool get _gone => line.returnableQuantity <= 0;
   bool get _on => quantity != null;
-  bool get _fractional => line.quantity % 1 != 0;
-  double get _step => _fractional ? 0.5 : 1;
+  double get _step => line.quantity % 1 != 0 ? 0.5 : 1;
+
+  /// A quantity with its unit when the item is weighed or measured.
+  String _amount(double q) => line.isMeasured && line.unit.isNotEmpty
+      ? '${saleQty(q)} ${line.unit}'
+      : saleQty(q);
+
+  /// [_amount] inside a sentence: kept left to right in Arabic.
+  String _isolated(double q) => '\u2066${_amount(q)}\u2069';
 
   @override
   Widget build(BuildContext context) {
@@ -79,12 +90,22 @@ class _LineRow extends StatelessWidget {
     final name = line.productName.trim().isEmpty
         ? tr.product
         : line.productName.trim();
-    final sold = line.returnedQuantity > 0
+    var sold = line.returnedQuantity > 0
         ? tr.rtSoldReturned(
-            saleQty(line.quantity),
+            _isolated(line.quantity),
             saleQty(line.returnedQuantity),
           )
-        : tr.rtSold(saleQty(line.quantity));
+        : tr.rtSold(_isolated(line.quantity));
+    if (line.quantity != 1) {
+      final per = line.isMeasured && line.unit.isNotEmpty
+          ? ' / ${line.unit}'
+          : ' ×';
+      sold = '$sold · \u202A${saleNumber(line.unitPrice)}$per\u202C';
+    }
+    // What goes back: for the picked quantity, else for all that is left.
+    final money = _gone
+        ? line.subtotal
+        : sale.refundFor(line, quantity ?? line.returnableQuantity);
 
     final row = Container(
       constraints: BoxConstraints(minHeight: ds.space(64)),
@@ -108,10 +129,12 @@ class _LineRow extends StatelessWidget {
               ],
             ),
           ),
-          DsAmount(
-            value: saleNumber(line.unitPrice),
-            size: DsAmountSize.body,
-            singleLine: true,
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: DsText.body(
+              _on ? '−${saleNumber(money)}' : saleNumber(money),
+              color: _on ? ds.color.systemNegativeForegroundPrimary : null,
+            ),
           ),
         ],
       ),
@@ -148,7 +171,7 @@ class _LineRow extends StatelessWidget {
                       color: ds.color.globalForegroundSecondary,
                     ),
                     DsText.footnote(
-                      tr.rtUpTo(saleQty(max)),
+                      tr.rtUpTo(_isolated(max)),
                       color: ds.color.globalForegroundTertiary,
                     ),
                   ],
@@ -156,7 +179,8 @@ class _LineRow extends StatelessWidget {
               ),
               _Stepper(
                 quantity: q,
-                typed: _fractional,
+                label: _amount(q),
+                typed: line.isMeasured,
                 canMinus: q > min,
                 canPlus: q < max,
                 onMinus: () => onQuantity(q - _step < min ? min : q - _step),
@@ -164,7 +188,11 @@ class _LineRow extends StatelessWidget {
                 onTapNumber: () async {
                   final v = await showAdaptivePanel<double>(
                     context,
-                    builder: (_) => _QtyEntrySheet(initial: q, max: max),
+                    builder: (_) => _QtyEntrySheet(
+                      initial: q,
+                      max: max,
+                      maxLabel: _isolated(max),
+                    ),
                   );
                   if (v != null) onQuantity(v);
                 },
@@ -179,6 +207,7 @@ class _LineRow extends StatelessWidget {
 
 class _Stepper extends StatelessWidget {
   final double quantity;
+  final String label;
   final bool typed;
   final bool canMinus;
   final bool canPlus;
@@ -188,6 +217,7 @@ class _Stepper extends StatelessWidget {
 
   const _Stepper({
     required this.quantity,
+    required this.label,
     required this.typed,
     required this.canMinus,
     required this.canPlus,
@@ -234,7 +264,7 @@ class _Stepper extends StatelessWidget {
               child: Directionality(
                 textDirection: TextDirection.ltr,
                 child: DsText.headline(
-                  saleQty(quantity),
+                  label,
                   align: TextAlign.center,
                   color: typed
                       ? ds.brand.brandForegroundPrimary
@@ -254,8 +284,13 @@ class _Stepper extends StatelessWidget {
 class _QtyEntrySheet extends StatefulWidget {
   final double initial;
   final double max;
+  final String maxLabel;
 
-  const _QtyEntrySheet({required this.initial, required this.max});
+  const _QtyEntrySheet({
+    required this.initial,
+    required this.max,
+    required this.maxLabel,
+  });
 
   @override
   State<_QtyEntrySheet> createState() => _QtyEntrySheetState();
@@ -281,37 +316,32 @@ class _QtyEntrySheetState extends State<_QtyEntrySheet> {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final tr = context.tr;
-    return Padding(
-      padding: EdgeInsets.all(ds.space.md),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ds.space.sm,
-        children: [
-          DsText.headline(tr.rtQuantity, align: TextAlign.center),
-          DsText.footnote(
-            tr.rtUpTo(saleQty(widget.max)),
-            align: TextAlign.center,
-            color: ds.color.globalForegroundTertiary,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.sm,
+      children: [
+        DsText.headline(tr.rtQuantity, align: TextAlign.center),
+        DsText.footnote(
+          tr.rtUpTo(widget.maxLabel),
+          align: TextAlign.center,
+          color: ds.color.globalForegroundTertiary,
+        ),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: DsTextInput(
+            label: tr.rtQuantity,
+            controller: _ctrl,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+            ],
+            onSubmitted: (_) => _done(),
           ),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: DsTextInput(
-              label: tr.rtQuantity,
-              controller: _ctrl,
-              autofocus: true,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-              ],
-              onSubmitted: (_) => _done(),
-            ),
-          ),
-          DsButton.primary(label: tr.done, onPressed: _done),
-        ],
-      ),
+        ),
+        DsButton.primary(label: tr.done, onPressed: _done),
+      ],
     );
   }
 }

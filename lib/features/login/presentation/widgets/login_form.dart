@@ -70,83 +70,79 @@ class _LoginFormState extends State<LoginForm> {
         builder: (context, state) {
           final hasError = state.mobileError != null;
 
-          return Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    ds.space.xl,
-                    MediaQuery.paddingOf(context).top + ds.space.xl3,
-                    ds.space.xl,
-                    ds.space.md,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Hero(
-                        tag: dsAmanaMarkHeroTag,
-                        child: DsAmanaMark(size: ds.space(44)),
-                      ),
-                      DsGap.v(ds.space.md),
-                      DsText.largeTitle(tr.signInTitle),
-                      DsGap.v(ds.space.xs),
-                      DsText.body(
-                        tr.signInSubtitle,
-                        color: ds.color.globalForegroundSecondary,
-                      ),
-                      DsGap.v(ds.space.xl),
-                      DsPhoneField(
-                        controller: _phone,
-                        focusNode: _focus,
-                        flag: state.country.flag,
-                        dialCode: state.country.dialCode,
-                        hint: PhoneGroupFormatter.group(state.country.hint),
-                        errorText: hasError ? tr.signInInvalidNumber : null,
-                        inputFormatters: const [PhoneGroupFormatter()],
-                        onCountryTap: () => _pickCountry(state.country),
-                        onSubmitted: _submit,
-                      ),
-                      if (!hasError) ...[
-                        DsGap.v(ds.space.sm),
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: ds.space.md,
-                          ),
-                          child: DsRichText(
-                            role: DsRichTextRole.footnote,
-                            color: ds.color.globalForegroundTertiary,
-                            spans: [
-                              DsTextSpan(tr.loginTermsPrefix),
-                              DsTextSpan(tr.loginTermsLink, isAccent: true),
-                              DsTextSpan(tr.loginTermsSeparator),
-                              DsTextSpan(tr.loginPrivacyLink, isAccent: true),
-                              const DsTextSpan('.'),
-                            ],
-                          ),
-                        ),
-                      ],
-                      DsGap.v(ds.space.xl),
+          return DsDockLayout(
+            dock: DsDock(
+              child: DsButton.primary(
+                label: tr.loginContinue,
+                isLoading: state.isLoading,
+                onPressed: state.isMobileValid ? _submit : null,
+              ),
+            ),
+            body: Builder(
+              builder: (context) => SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  ds.space.xl,
+                  MediaQuery.paddingOf(context).top + ds.space.xl3,
+                  ds.space.xl,
+                  ds.space.md + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Hero(
+                      tag: dsAmanaMarkHeroTag,
+                      child: DsAmanaMark(size: ds.space(44)),
+                    ),
+                    DsGap.v(ds.space.md),
+                    DsText.largeTitle(tr.signInTitle),
+                    DsGap.v(ds.space.xs),
+                    DsText.body(
+                      tr.signInSubtitle,
+                      color: ds.color.globalForegroundSecondary,
+                    ),
+                    DsGap.v(ds.space.xl),
+                    DsPhoneField(
+                      controller: _phone,
+                      focusNode: _focus,
+                      flag: state.country.flag,
+                      dialCode: state.country.dialCode,
+                      hint: PhoneGroupFormatter.group(state.country.hint),
+                      errorText: hasError ? tr.signInInvalidNumber : null,
+                      inputFormatters: const [PhoneGroupFormatter()],
+                      onCountryTap: () => _pickCountry(state.country),
+                      onSubmitted: _submit,
+                    ),
+                    if (!hasError) ...[
+                      DsGap.v(ds.space.sm),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: ds.space.md),
-                        child: DsText.callout(
-                          tr.signInNeedAccess,
-                          color: ds.color.globalForegroundSecondary,
+                        child: DsRichText(
+                          role: DsRichTextRole.footnote,
+                          color: ds.color.globalForegroundTertiary,
+                          spans: [
+                            DsTextSpan(tr.loginTermsPrefix),
+                            DsTextSpan(tr.loginTermsLink, isAccent: true),
+                            DsTextSpan(tr.loginTermsSeparator),
+                            DsTextSpan(tr.loginPrivacyLink, isAccent: true),
+                            const DsTextSpan('.'),
+                          ],
                         ),
                       ),
                     ],
-                  ),
+                    DsGap.v(ds.space.xl),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+                      child: DsText.callout(
+                        tr.signInNeedAccess,
+                        color: ds.color.globalForegroundSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              DsDock(
-                child: DsButton.primary(
-                  label: tr.loginContinue,
-                  isLoading: state.isLoading,
-                  onPressed: state.isMobileValid ? _submit : null,
-                ),
-              ),
-            ],
+            ),
           );
         },
       ),

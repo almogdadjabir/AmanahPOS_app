@@ -63,6 +63,9 @@ class SubscriptionExpiredScreen extends StatelessWidget {
         bodyBuilder: (context, controller) => Center(
           child: SingleChildScrollView(
             controller: controller,
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.paddingOf(context).bottom,
+            ),
             child: DsEmptyView(
               icon: PhosphorIconsRegular.clock,
               title: tr.obExpiredTitle,

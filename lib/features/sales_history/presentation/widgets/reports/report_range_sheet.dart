@@ -102,83 +102,66 @@ class _RangeSheetState extends State<_RangeSheet> {
     final fmt = DateFormat.yMMMd(locale);
     final narrow = DateFormat.EEEEE(locale);
 
-    return Padding(
-      padding: EdgeInsets.all(ds.space.md),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ds.space.sm,
-        children: [
-          DsText.headline(tr.rpCustomRange, align: TextAlign.center),
-          DsList(
-            hasBackground: true,
-            hasDivider: true,
-            spacing: DsSpace.zero,
-            children: [
-              DsListItem(
-                onTap: () => setState(() => _editingTo = false),
-                state: _editingTo
-                    ? DsListItemState.normal
-                    : DsListItemState.selected,
-                trailing: DsListTrailing(
-                  variant: DsListTrailingVariant.text1Line,
-                  text: fmt.format(_from),
-                  isBold: !_editingTo,
-                ),
-                child: DsListText.oneLine(tr.rpFrom),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.sm,
+      children: [
+        DsText.headline(tr.rpCustomRange, align: TextAlign.center),
+        DsList(
+          hasBackground: true,
+          hasDivider: true,
+          spacing: DsSpace.zero,
+          children: [
+            DsListItem(
+              onTap: () => setState(() => _editingTo = false),
+              state: _editingTo
+                  ? DsListItemState.normal
+                  : DsListItemState.selected,
+              trailing: DsListTrailing(
+                variant: DsListTrailingVariant.text1Line,
+                text: fmt.format(_from),
+                isBold: !_editingTo,
               ),
-              DsListItem(
-                onTap: () => setState(() => _editingTo = true),
-                state: _editingTo
-                    ? DsListItemState.selected
-                    : DsListItemState.normal,
-                trailing: DsListTrailing(
-                  variant: DsListTrailingVariant.text1Line,
-                  text: fmt.format(_to),
-                  isBold: _editingTo,
-                ),
-                child: DsListText.oneLine(tr.rpTo),
-              ),
-            ],
-          ),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: DsCalendar.range(
-              weekdayLabels: [
-                for (var i = 0; i < 7; i++)
-                  narrow.format(DateTime(2023, 1, 1 + i)),
-              ],
-              days: _days(),
-              monthLabel: DateFormat.yMMMM(locale).format(_month),
-              rangeStart: _from,
-              rangeEnd: _to,
-              today: _today,
-              onDaySelected: _pick,
-              onPreviousMonth: () => _shiftMonth(-1),
-              onNextMonth: () => _shiftMonth(1),
+              child: DsListText.oneLine(tr.rpFrom),
             ),
-          ),
-          Row(
-            spacing: ds.space.sm,
-            children: [
-              Expanded(
-                child: DsButton.neutral(
-                  label: tr.cancel,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
+            DsListItem(
+              onTap: () => setState(() => _editingTo = true),
+              state: _editingTo
+                  ? DsListItemState.selected
+                  : DsListItemState.normal,
+              trailing: DsListTrailing(
+                variant: DsListTrailingVariant.text1Line,
+                text: fmt.format(_to),
+                isBold: _editingTo,
               ),
-              Expanded(
-                child: DsButton.primary(
-                  label: tr.rpApply,
-                  onPressed: () => Navigator.of(
-                    context,
-                  ).pop(DateTimeRange(start: _from, end: _to)),
-                ),
-              ),
+              child: DsListText.oneLine(tr.rpTo),
+            ),
+          ],
+        ),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: DsCalendar.range(
+            weekdayLabels: [
+              for (var i = 0; i < 7; i++)
+                narrow.format(DateTime(2023, 1, 1 + i)),
             ],
+            days: _days(),
+            monthLabel: DateFormat.yMMMM(locale).format(_month),
+            rangeStart: _from,
+            rangeEnd: _to,
+            today: _today,
+            onDaySelected: _pick,
+            onPreviousMonth: () => _shiftMonth(-1),
+            onNextMonth: () => _shiftMonth(1),
           ),
-        ],
-      ),
+        ),
+        DsButton.primary(
+          label: tr.rpApply,
+          onPressed: () =>
+              Navigator.of(context).pop(DateTimeRange(start: _from, end: _to)),
+        ),
+      ],
     );
   }
 }

@@ -3456,5 +3456,14 @@
   "prnFindMine": "Find my printer",
   "prnCableHint": "For printers that do not use Bluetooth",
   "prnAddress": "Printer address",
-  "prnPleaseWait": "Please wait"
+  "prnPleaseWait": "Please wait",
+  "shNoSalesTitle": "No sales yet",
+  "shNoSalesBody": "Sales you make will show here.",
+  "rtWhy": "Why? (optional)",
+  "rtDamaged": "Damaged",
+  "rtWrongItem": "Wrong item",
+  "rtChangedMind": "Changed mind",
+  "rtOther": "Other",
+  "rtMoneyBack": "Money goes back",
+  "rtCashDrawer": "Cash drawer"
 }

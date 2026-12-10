@@ -38,7 +38,7 @@ class ReturnsState extends Equatable {
     double total = 0;
     for (final e in selected.entries) {
       final line = lineById(e.key);
-      if (line != null) total += line.unitPrice * e.value;
+      if (line != null) total += sale!.refundFor(line, e.value);
     }
     return total;
   }

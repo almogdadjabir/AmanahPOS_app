@@ -21,6 +21,7 @@ Future<SyncConfirmChoice> showSyncConfirmChoice(
       final ds = sheetContext.ds;
       return Align(
         alignment: Alignment.bottomCenter,
+        heightFactor: 1,
         child: Padding(
           padding: EdgeInsets.all(ds.space.md),
           child: DsAlertDialog(

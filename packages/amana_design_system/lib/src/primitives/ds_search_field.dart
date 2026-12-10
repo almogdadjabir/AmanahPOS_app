@@ -6,6 +6,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
 import 'ds_pressable.dart';
+import 'ds_field_scroll_padding.dart';
 
 class DsSearchField extends StatefulWidget {
   const DsSearchField({
@@ -134,6 +135,7 @@ class _DsSearchFieldState extends State<DsSearchField> {
           child: Semantics(
             label: _isEmpty ? null : widget.placeholder ?? l10n.searchFieldLabel,
             child: TextField(
+              scrollPadding: dsFieldScrollPadding(context),
               controller: _controller,
               focusNode: widget.focusNode,
               autofocus: widget.autofocus,
@@ -147,16 +149,17 @@ class _DsSearchFieldState extends State<DsSearchField> {
               // ones stay null and would otherwise be backfilled from the
               // app's own Material theme, drawing a second border this
               // frame never asked for.
-              decoration: InputDecoration.collapsed(
-                hintText: widget.placeholder ?? l10n.searchFieldLabel,
-                hintStyle: ds.text.callout.copyWith(color: colors.globalForegroundTertiary),
-              ).copyWith(
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
-              ),
+              decoration:
+                  InputDecoration.collapsed(
+                    hintText: widget.placeholder ?? l10n.searchFieldLabel,
+                    hintStyle: ds.text.callout.copyWith(color: colors.globalForegroundTertiary),
+                  ).copyWith(
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                  ),
               onChanged: widget.onChanged,
               onSubmitted: widget.onSubmitted,
             ),

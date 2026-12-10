@@ -225,7 +225,7 @@ class FirstSetupView extends StatelessWidget {
           ds.space.md,
           DsPage.contentTop(context) + ds.space.md,
           ds.space.md,
-          ds.space.md,
+          ds.space.md + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
           Center(heightFactor: 1, child: _Header(phase: status.phase)),

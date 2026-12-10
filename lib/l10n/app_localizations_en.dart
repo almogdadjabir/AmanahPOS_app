@@ -6611,4 +6611,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get prnPleaseWait => 'Please wait';
+
+  @override
+  String get shNoSalesTitle => 'No sales yet';
+
+  @override
+  String get shNoSalesBody => 'Sales you make will show here.';
+
+  @override
+  String get rtWhy => 'Why? (optional)';
+
+  @override
+  String get rtDamaged => 'Damaged';
+
+  @override
+  String get rtWrongItem => 'Wrong item';
+
+  @override
+  String get rtChangedMind => 'Changed mind';
+
+  @override
+  String get rtOther => 'Other';
+
+  @override
+  String get rtMoneyBack => 'Money goes back';
+
+  @override
+  String get rtCashDrawer => 'Cash drawer';
 }

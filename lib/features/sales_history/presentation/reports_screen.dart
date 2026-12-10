@@ -160,27 +160,28 @@ class _Chips extends StatelessWidget {
     ];
     return BlocSelector<SalesReportBloc, SalesReportState, ReportPreset>(
       selector: (s) => s.preset,
-      builder: (context, preset) => ListView(
+      builder: (context, preset) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(
-          horizontal: ds.space.md,
-          vertical: ds.space.xs,
-        ),
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) DsGap.h(ds.space.xs),
-            if (items[i].$1 == ReportPreset.custom && preset != items[i].$1)
-              DsChip.disclosure(items[i].$2, onTap: onCustom)
-            else
-              DsChip.common(
-                items[i].$2,
-                selected: preset == items[i].$1,
-                onTap: items[i].$1 == ReportPreset.custom
-                    ? onCustom
-                    : () => onPreset(items[i].$1),
-              ),
+        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+        // Chips keep their own height; see SalesFilterBar.
+        child: Row(
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) DsGap.h(ds.space.xs),
+              if (items[i].$1 == ReportPreset.custom && preset != items[i].$1)
+                DsChip.disclosure(items[i].$2, onTap: onCustom)
+              else
+                DsChip.common(
+                  items[i].$2,
+                  compact: true,
+                  selected: preset == items[i].$1,
+                  onTap: items[i].$1 == ReportPreset.custom
+                      ? onCustom
+                      : () => onPreset(items[i].$1),
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

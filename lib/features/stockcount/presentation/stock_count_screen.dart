@@ -262,7 +262,6 @@ class _StockCountScreenState extends State<StockCountScreen> {
               ),
             ),
             dock: DsDock(child: _ApplyBar(onApply: _apply)),
-            floatingDock: true,
             child: CustomScrollView(
               clipBehavior: Clip.none,
               physics: const BouncingScrollPhysics(

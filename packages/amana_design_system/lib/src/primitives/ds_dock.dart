@@ -1,10 +1,11 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/ds_context.dart';
+import 'ds_bottom_nav_backdrop.dart';
 
-/// Bottom action dock (Charge, Continue, Save): sits under the content and
-/// pads for the home indicator and the keyboard-free safe area. No hairline
-/// above it — the dock reads as part of the page, not a separate bar.
+/// Bottom action dock (Charge, Continue, Save): pads for the home indicator.
+/// It paints no fill of its own; [DsDockLayout] puts the bottom bar's blur
+/// behind it, so place it through a page's `dock:` slot or that layout.
 class DsDock extends StatelessWidget {
   const DsDock({required this.child, super.key});
 
@@ -15,32 +16,38 @@ class DsDock extends StatelessWidget {
     final ds = context.ds;
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
 
-    final floating = context.dependOnInheritedWidgetOfExactType<DsDockSurface>() != null;
-
-    return DecoratedBox(
-      // A floating dock is see-through: the backdrop behind it does the work.
-      decoration: BoxDecoration(color: floating ? null : ds.color.globalBackgroundBase),
-      child: Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          ds.space.md,
-          ds.space.sm,
-          ds.space.md,
-          ds.space.sm + bottom,
-        ),
-        // A button placed here is meant to always span the dock, whether or
-        // not an ancestor happens to stretch it (DsPage/DsScreen's own
-        // `dock:` slot does; a dock built inline inside a screen's body may
-        // not). Guarantee it here instead of relying on that ancestor.
-        child: SizedBox(width: double.infinity, child: child),
+    return Padding(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        ds.space.md,
+        ds.space.sm,
+        ds.space.md,
+        ds.space.sm + bottom,
       ),
+      // A button placed here is meant to always span the dock, whether or
+      // not an ancestor happens to stretch it.
+      child: SizedBox(width: double.infinity, child: child),
     );
   }
 }
 
-/// Marks a dock that floats over scrolling content (see `DsPage.floatingDock`).
-class DsDockSurface extends InheritedWidget {
-  const DsDockSurface({required super.child, super.key});
+/// [body] with [dock] floating over its bottom edge on the bottom bar's blur.
+///
+/// The body runs under the dock and reads the dock's height as
+/// `MediaQuery.paddingOf(context).bottom`: a scroll view with its own padding
+/// must add that after its last row. The keyboard is the outer scaffold's job.
+class DsDockLayout extends StatelessWidget {
+  const DsDockLayout({required this.body, required this.dock, super.key});
+
+  final Widget body;
+  final Widget dock;
 
   @override
-  bool updateShouldNotify(DsDockSurface oldWidget) => false;
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.transparent,
+    resizeToAvoidBottomInset: false,
+    extendBody: true,
+    body: body,
+    // A Scaffold measures the dock and hands its height to the body.
+    bottomNavigationBar: DsBottomNavBackdrop(child: dock),
+  );
 }

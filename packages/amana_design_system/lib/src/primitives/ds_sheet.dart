@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../generated/ds_palette.g.dart';
+import '../theme/ds_context.dart';
 import 'ds_backdrop_perf.dart';
 import 'ds_scope.dart';
 
@@ -19,11 +20,30 @@ Future<T?> showDsSheet<T>(
   final navigator = Navigator.of(context);
   return navigator.push(
     _DsSheetRoute<T>(
-      builder: (sheetContext) => DsSheetScope(child: Builder(builder: builder)),
+      builder: (sheetContext) => DsSheetScope(
+        child: _TapStrip(child: Builder(builder: builder)),
+      ),
       isDismissible: isDismissible,
       dismissible: dismissible,
       capturedThemes: InheritedTheme.capture(from: context, to: navigator.context),
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    ),
+  );
+}
+
+/// Caps a sheet below the status bar, so there is always backdrop to tap.
+class _TapStrip extends StatelessWidget {
+  const _TapStrip({required this.child});
+
+  final Widget child;
+
+  static const double _height = 56;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: box.maxHeight - context.ds.space(_height)),
+      child: child,
     ),
   );
 }

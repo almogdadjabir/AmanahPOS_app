@@ -5,6 +5,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
+import 'ds_scope.dart';
 import '../theme/ds_effects.dart';
 import 'ds_gap.dart';
 import 'ds_pressable.dart';
@@ -177,20 +178,26 @@ class DsCalendar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ds.color;
+    final flat = DsSheetScope.of(context);
 
     return Semantics(
       container: true,
       child: Container(
-        padding: EdgeInsets.all(context.ds.space.md),
-        foregroundDecoration: BoxDecoration(
-          border: Border.all(color: c.strokeHcOnlyDefault),
-          borderRadius: BorderRadius.circular(context.ds.radius.xl3),
-        ),
-        decoration: BoxDecoration(
-          color: c.globalBackgroundElevated,
-          borderRadius: BorderRadius.circular(context.ds.radius.xl3),
-          boxShadow: DsEffects.shadowDefault(c.shadowDefault),
-        ),
+        // In a sheet the sheet is already the card and pads once.
+        padding: flat ? EdgeInsets.zero : EdgeInsets.all(context.ds.space.md),
+        foregroundDecoration: flat
+            ? null
+            : BoxDecoration(
+                border: Border.all(color: c.strokeHcOnlyDefault),
+                borderRadius: BorderRadius.circular(context.ds.radius.xl3),
+              ),
+        decoration: flat
+            ? null
+            : BoxDecoration(
+                color: c.globalBackgroundElevated,
+                borderRadius: BorderRadius.circular(context.ds.radius.xl3),
+                boxShadow: DsEffects.shadowDefault(c.shadowDefault),
+              ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -269,7 +276,11 @@ class DsCalendar extends StatelessWidget {
             color: c.globalBackgroundMuted,
             borderRadius: BorderRadius.circular(context.ds.radius.full),
           ),
-          child: DsPlainIcon(icon, size: context.ds.space(_iconSize), color: c.globalForegroundPrimary),
+          child: DsPlainIcon(
+            icon,
+            size: context.ds.space(_iconSize),
+            color: c.globalForegroundPrimary,
+          ),
         ),
       ),
     );

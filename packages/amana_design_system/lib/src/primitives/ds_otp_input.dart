@@ -5,6 +5,7 @@ import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
 import '../theme/ds_strings.dart';
 import 'ds_field_frame.dart';
+import 'ds_field_scroll_padding.dart';
 
 enum _Mode { digits, alphanumeric }
 
@@ -207,6 +208,7 @@ class _DsOtpInputState extends State<DsOtpInput> {
                   child: Semantics(
                     label: DsStringsScope.of(context).smsCode,
                     child: TextField(
+                      scrollPadding: dsFieldScrollPadding(context),
                       controller: _controller,
                       style: ds.text.largeTitle.copyWith(color: invisible),
                       focusNode: _focusNode,
@@ -234,9 +236,7 @@ class _DsOtpInputState extends State<DsOtpInput> {
                       // per-state ones stay null and would otherwise be
                       // backfilled from the app's own Material theme,
                       // drawing a second border this frame never asked for.
-                      decoration: const InputDecoration.collapsed(
-                        hintText: null,
-                      ).copyWith(
+                      decoration: const InputDecoration.collapsed(hintText: null).copyWith(
                         counterText: '',
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,

@@ -2142,5 +2142,14 @@
   "prnFindMine": "ابحث عن طابعتي",
   "prnCableHint": "للطابعات التي لا تعمل بالبلوتوث",
   "prnAddress": "عنوان الطابعة",
-  "prnPleaseWait": "انتظر قليلاً"
+  "prnPleaseWait": "انتظر قليلاً",
+  "shNoSalesTitle": "لا توجد مبيعات بعد",
+  "shNoSalesBody": "ستظهر هنا المبيعات التي تقوم بها.",
+  "rtWhy": "السبب (اختياري)",
+  "rtDamaged": "تالف",
+  "rtWrongItem": "صنف خاطئ",
+  "rtChangedMind": "العميل غيّر رأيه",
+  "rtOther": "سبب آخر",
+  "rtMoneyBack": "إعادة المبلغ",
+  "rtCashDrawer": "من درج النقد"
 }

@@ -77,69 +77,60 @@ class _ReturnDoneSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final tr = context.tr;
-    final bottom = MediaQuery.viewPaddingOf(context).bottom;
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(
-        ds.space.md,
-        ds.space.sm,
-        ds.space.md,
-        bottom + ds.space.md,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ds.space.sm,
-        children: [
-          Center(
-            child: DsBeautifulIcon(
-              PhosphorIconsBold.check,
-              tone: DsBeautifulIconTone.positive,
-              size: DsBeautifulIconSize.lg,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.sm,
+      children: [
+        Center(
+          child: DsBeautifulIcon(
+            PhosphorIconsBold.check,
+            tone: DsBeautifulIconTone.positive,
+            size: DsBeautifulIconSize.lg,
+          ),
+        ),
+        DsText.title2(tr.rtDoneTitle, align: TextAlign.center),
+        DsAmount(
+          value: saleNumber(result.refundTotalAsDouble),
+          unit: tr.shUnit,
+          size: DsAmountSize.largeTitle,
+          align: DsAmountAlign.center,
+          singleLine: true,
+        ),
+        DsText.subheadline(
+          tr.rtDoneBody,
+          align: TextAlign.center,
+          color: ds.color.globalForegroundSecondary,
+        ),
+        DsFormGroup(
+          children: [
+            SaleKvRow(
+              label: tr.rtReference,
+              value: result.safeRefundReference,
+              numeric: true,
             ),
-          ),
-          DsText.title2(tr.rtDoneTitle, align: TextAlign.center),
-          DsAmount(
-            value: saleNumber(result.refundTotalAsDouble),
-            unit: tr.shUnit,
-            size: DsAmountSize.largeTitle,
-            align: DsAmountAlign.center,
-            singleLine: true,
-          ),
-          DsText.subheadline(
-            tr.rtDoneBody,
-            align: TextAlign.center,
-            color: ds.color.globalForegroundSecondary,
-          ),
-          DsFormGroup(
-            children: [
-              SaleKvRow(
-                label: tr.rtReference,
-                value: result.safeRefundReference,
-                numeric: true,
-              ),
-              SaleKvRow(
-                label: tr.shReceipt,
-                value: sale.displayRef,
-                numeric: true,
-              ),
-              SaleKvRow(
-                label: tr.shDate,
-                value: saleWhen(context, DateTime.now()),
-              ),
-            ],
-          ),
-          DsButton.primary(
-            label: tr.rtShareWhatsApp,
-            icon: PhosphorIconsRegular.whatsappLogo,
-            onPressed: () => _whatsapp(context),
-          ),
-          DsButton.neutral(
-            label: tr.done,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
+            SaleKvRow(
+              label: tr.shReceipt,
+              value: sale.displayRef,
+              numeric: true,
+            ),
+            SaleKvRow(
+              label: tr.shDate,
+              value: saleWhen(context, DateTime.now()),
+            ),
+          ],
+        ),
+        DsButton.primary(
+          label: tr.rtShareWhatsApp,
+          icon: PhosphorIconsRegular.whatsappLogo,
+          onPressed: () => _whatsapp(context),
+        ),
+        DsButton.neutral(
+          label: tr.done,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
     );
   }
 }

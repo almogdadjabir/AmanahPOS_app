@@ -136,7 +136,7 @@ class _CreateBusinessScreenState extends State<_CreateBusinessScreen> {
               ds.space.md,
               DsPage.contentTop(context),
               ds.space.md,
-              ds.space.xl,
+              ds.space.xl + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
               DsLargeTitle(title: tr.obCreateTitle, subtitle: tr.obCreateBody),

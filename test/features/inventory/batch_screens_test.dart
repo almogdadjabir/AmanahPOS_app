@@ -165,6 +165,35 @@ void main() {
     await _real(t);
   }
 
+  testWidgets('the note field stays above the dock with the keyboard up', (
+    t,
+  ) async {
+    await seed(t);
+    await pump(
+      t,
+      const UpdateStockScreen(product: _product),
+      size: const Size(390, 844),
+    );
+    final note = find.descendant(
+      of: find.byType(DsRowTextField),
+      matching: find.byType(TextField),
+    );
+    await t.scrollUntilVisible(
+      find.byType(DsRowTextField),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await t.showKeyboard(note);
+    t.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await _real(t);
+    await t.pumpAndSettle();
+
+    expect(
+      t.getRect(note).bottom,
+      lessThanOrEqualTo(t.getRect(find.byType(DsDock)).top),
+    );
+  });
+
   testWidgets('add stock: the date choice and what is on the shelf', (t) async {
     await seed(t);
     await pump(t, const UpdateStockScreen(product: _product));
