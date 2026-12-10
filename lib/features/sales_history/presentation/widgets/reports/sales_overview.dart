@@ -8,6 +8,7 @@ import 'package:amana_pos/features/sales_history/presentation/bloc/sales_report_
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_text.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
 import 'package:flutter/widgets.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 /// Chart colours from the design system.
 BarChartColors reportBarColors(BuildContext context) {
@@ -33,12 +34,21 @@ class SalesOverview extends StatefulWidget {
     required this.previous,
     required this.preset,
     required this.money,
+    this.previousSoFar,
+    this.offset = 0,
+    this.updatedAt,
   });
 
   final SalesReport report;
   final SalesReport? previous;
   final ReportPreset preset;
   final bool money;
+
+  /// Yesterday up to this time of day (today only); the pill compares with
+  /// it while the chart keeps all of [previous].
+  final SalesReport? previousSoFar;
+  final int offset;
+  final DateTime? updatedAt;
 
   @override
   State<SalesOverview> createState() => _SalesOverviewState();
@@ -74,15 +84,16 @@ class _SalesOverviewState extends State<SalesOverview> {
       ...?marks,
     ].fold<double>(0, (a, b) => b > a ? b : a);
     final total = headlineValue(r, money: money);
+    final soFar = widget.previousSoFar;
+    final compared = soFar ?? widget.previous;
     final delta = deltaPercent(
       total,
-      widget.previous == null
-          ? null
-          : headlineValue(widget.previous!, money: money),
+      compared == null ? null : headlineValue(compared, money: money),
     );
-    final unit = money
-        ? (r.currency.isEmpty ? tr.shUnit : r.currency)
-        : tr.rpSalesWord;
+    final byTime = soFar == null
+        ? null
+        : DateFormat.j(locale).format(widget.updatedAt ?? DateTime.now());
+    final unit = money ? reportUnit(tr, r.currency) : tr.rpSalesWord;
     final axis = trendAxisLabels(series, locale);
     final colorsBar = reportBarColors(context);
 
@@ -92,18 +103,21 @@ class _SalesOverviewState extends State<SalesOverview> {
         final scrubbing = sel != null && sel < series.values.length;
         final label = scrubbing
             ? scrubTitle(series, sel, locale)
-            : headlineLabel(tr, widget.preset, money);
+            : headlineLabel(tr, widget.preset, money, offset: widget.offset);
         final value = scrubbing ? series.values[sel] : total;
-        final String sub;
+        // A cashier's headline already is the number of sales.
+        final String? sub;
         if (scrubbing) {
           sub = tr.rpSalesOnly(series.counts[sel]);
-        } else if (money) {
+        } else if (!money) {
+          sub = null;
+        } else if (r.summary.salesCount == 1) {
+          sub = tr.rpFromOneSale(saleNumber(r.summary.averageSaleAmount));
+        } else {
           sub = tr.rpFromSales(
             saleNumber(r.summary.salesCount),
             saleNumber(r.summary.averageSaleAmount),
           );
-        } else {
-          sub = tr.rpSalesOnly(r.summary.salesCount);
         }
         final pill = (!scrubbing && delta != null) ? deltaPill(delta) : null;
         return Column(
@@ -126,11 +140,20 @@ class _SalesOverviewState extends State<SalesOverview> {
                 if (pill != null) ...[
                   DeltaPill(text: pill.text, up: pill.up),
                   DsText.footnote(
-                    versusLabel(tr, widget.preset),
+                    versusLabel(
+                      tr,
+                      widget.preset,
+                      offset: widget.offset,
+                      byTime: byTime,
+                    ),
                     color: ds.color.globalForegroundSecondary,
                   ),
                 ],
-                DsText.footnote(sub, color: ds.color.globalForegroundSecondary),
+                if (sub != null)
+                  DsText.footnote(
+                    sub,
+                    color: ds.color.globalForegroundSecondary,
+                  ),
               ],
             ),
             DsGap.v(ds.space.sm),

@@ -3,7 +3,8 @@ import 'package:amana_pos/features/inventory/presentation/widgets/expiry_chart.d
     show compactNumber;
 import 'package:amana_pos/features/reports_share/report_share_doc.dart';
 import 'package:amana_pos/features/reports_share/widgets/scrub_bar_chart.dart';
-import 'package:flutter/material.dart' show Theme, ThemeExtension;
+import 'package:flutter/material.dart'
+    show Material, MaterialType, Theme, ThemeExtension;
 import 'package:flutter/widgets.dart';
 
 /// The branded page that becomes the shared picture and PDF: light surface,
@@ -46,7 +47,12 @@ class ReportSharePage extends StatelessWidget {
               DsTheme(mode: DsThemeMode.light, scale: DsTypeScale.regular),
             ],
           ),
-          child: DsScaleScope.fixed(scale: 1, child: _Page(doc: doc)),
+          // The page is drawn in a bare overlay: without a Material above
+          // it every line gets Flutter's yellow "no style" underline.
+          child: Material(
+            type: MaterialType.transparency,
+            child: DsScaleScope.fixed(scale: 1, child: _Page(doc: doc)),
+          ),
         ),
       ),
     );
@@ -85,16 +91,23 @@ class _Page extends StatelessWidget {
             DsGap.v(ds.space.md),
             if (d.headlineLabel != null)
               DsText.footnote(d.headlineLabel!, color: grey),
+            // Amount and unit stay side by side.
             Directionality(
               textDirection: TextDirection.ltr,
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: DsAmount(
-                  value: d.headlineValue!,
-                  unit: d.headlineUnit,
-                  size: DsAmountSize.title1,
-                  align: DsAmountAlign.start,
-                  singleLine: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  spacing: ds.space.xs2,
+                  children: [
+                    Flexible(
+                      child: DsText.title1(d.headlineValue!, maxLines: 1),
+                    ),
+                    if (d.headlineUnit != null)
+                      DsText.headline(d.headlineUnit!, color: grey),
+                  ],
                 ),
               ),
             ),
@@ -257,6 +270,7 @@ class _Row extends StatelessWidget {
               ),
               child: FractionallySizedBox(
                 widthFactor: f.isNaN ? 0 : f.clamp(0.0, 1.0),
+                heightFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: ReportSharePage.brand,
@@ -290,6 +304,7 @@ class _Stacked extends StatelessWidget {
           child: SizedBox(
             height: ds.space(12),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: ds.space.xs2 / 2,
               children: [
                 for (final s in live)

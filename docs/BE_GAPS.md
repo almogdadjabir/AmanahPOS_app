@@ -435,15 +435,6 @@ Deliberately NOT done:
 
 ## Reports: product ranking (sales report redesign)
 
-The new Sales Reports screen ("See all products": by value / by quantity / slow movers, searchable) is built on `GET api/v1/sales/reports/`. That endpoint returns only a fixed `top_products` list (no documented limit; the old screen assumed about 20) and `top_categories`. It takes `date_from`, `date_to`, `shop_id`, `timezone` and has no page, sort, search or product-level paging.
-
-What the app does today (no backend change needed to ship):
-- By value / by quantity: sorts the list the server sent, on the phone.
-- Slow movers: the LOWEST sellers among the products the server sent. Products that sold nothing never appear, and a real slow seller outside the top list is invisible. The screen says so in a note.
-- Change per product (the arrow and percent): matches `product_id` against the same list from the previous period (a second report request); a product missing from that list shows a dash.
-
-Needed from the backend for the real thing:
-1. A paged, sortable ranking: `GET sales/reports/products/?date_from&date_to&shop_id&sort=value|quantity|slow&search=&page=&page_size=` with `product_id, name, quantity_sold, gross_amount` (and `thumbnail_url`).
-2. `sort=slow` must include products with zero sales in the range (join the catalog), ordered by quantity ascending, so the owner sees what to discount.
-3. Optional: `compare=previous` returning each row's previous-period quantity and amount, so the app needs no second request.
-4. The "previous period" is today a second `GET sales/reports/` call with the shifted dates (today: yesterday; week: same weekdays of last week; month: same days of last month; custom: the period of equal length before). A `compare=previous` flag on the report itself would halve the requests.
+Closed on the app side (2026-12-10): Reports is read from the phone's own database, so "See all
+products", the sorts, "Slow movers" and "Sold nothing" cover the whole catalog with no backend work.
+The web dashboard's `GET sales/reports/` still returns only a short `top_products` list.

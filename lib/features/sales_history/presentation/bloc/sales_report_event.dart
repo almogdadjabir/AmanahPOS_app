@@ -9,10 +9,17 @@ sealed class SalesReportEvent extends Equatable {
 class SalesReportRangeChanged extends SalesReportEvent {
   final ReportPreset preset;
   final DateTimeRange? customRange;
-  const SalesReportRangeChanged({required this.preset, this.customRange});
+
+  /// Whole periods back from the running one.
+  final int offset;
+  const SalesReportRangeChanged({
+    required this.preset,
+    this.customRange,
+    this.offset = 0,
+  });
 
   @override
-  List<Object?> get props => [preset, customRange];
+  List<Object?> get props => [preset, customRange, offset];
 }
 
 class SalesReportRefreshed extends SalesReportEvent {

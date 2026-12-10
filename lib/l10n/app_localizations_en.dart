@@ -6376,8 +6376,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rpSlowMovers => 'Slow movers';
 
   @override
-  String get rpSlowNote =>
-      'The lowest sellers among the products this report lists. Products that sold nothing are not in the list.';
+  String get rpSlowNote => 'The lowest sellers among the products that sold.';
 
   @override
   String get rpNoProductMatch => 'No product matches';
@@ -6763,4 +6762,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cuKeepEditing => 'Keep editing';
+
+  @override
+  String get rpDay => 'Day';
+
+  @override
+  String get rpWeekShort => 'Week';
+
+  @override
+  String get rpMonthShort => 'Month';
+
+  @override
+  String get rpEarlier => 'Earlier';
+
+  @override
+  String get rpLater => 'Later';
+
+  @override
+  String rpTodayDate(Object date) {
+    return 'Today, $date';
+  }
+
+  @override
+  String rpYesterdayDate(Object date) {
+    return 'Yesterday, $date';
+  }
+
+  @override
+  String get rpVsWeekBefore => 'vs the week before';
+
+  @override
+  String get rpVsMonthBefore => 'vs the month before';
+
+  @override
+  String rpVsYesterdayBy(Object time) {
+    return 'vs yesterday by $time';
+  }
+
+  @override
+  String get rpNetSalesCount => 'Sales';
+
+  @override
+  String get rpMoney => 'The money';
+
+  @override
+  String get rpSalesLine => 'Sales';
+
+  @override
+  String get rpReturnsLine => 'Returns';
+
+  @override
+  String get rpNetLine => 'Net';
+
+  @override
+  String rpTaxIncluded(Object amount) {
+    return 'Tax collected: $amount';
+  }
+
+  @override
+  String get rpHowPaid => 'How customers paid';
+
+  @override
+  String get rpNoSalesYet => 'No sales yet today';
+
+  @override
+  String rpYesterdaySold(Object amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sales',
+      one: '1 sale',
+    );
+    return 'Yesterday you sold $amount in $_temp0.';
+  }
+
+  @override
+  String get rpSeeYesterday => 'See yesterday';
+
+  @override
+  String get rpUncategorized => 'Uncategorized';
+
+  @override
+  String get rpSoldNothing => 'Sold nothing';
+
+  @override
+  String get rpNothingUnsold => 'Every product sold something';
+
+  @override
+  String rpSeeAllCount(Object count) {
+    return 'See all $count products';
+  }
+
+  @override
+  String get rpReadErrorBody => 'Could not read your sales on this phone.';
+
+  @override
+  String rpLastSynced(Object time) {
+    return 'Last synced $time';
+  }
+
+  @override
+  String rpWaitingUpload(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes waiting to upload',
+      one: '1 change waiting to upload',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rpLast7 => 'Last 7 days';
+
+  @override
+  String get rpLastMonth => 'Last month';
+
+  @override
+  String rpFromOneSale(String avg) {
+    return 'From 1 sale · average $avg';
+  }
 }

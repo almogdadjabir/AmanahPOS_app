@@ -16,6 +16,39 @@ import 'package:intl/intl.dart' show DateFormat;
 String hourLabel(String locale, int hour) =>
     DateFormat.j(locale).format(DateTime(2000, 1, 1, hour % 24));
 
+/// The unit written after money: the translated pound unless the business
+/// uses another currency.
+String reportUnit(AppLocalizations tr, String currency) =>
+    currency.isEmpty || currency == 'SDG' ? tr.shUnit : currency;
+
+/// The dates on screen: "Today, Thu, Dec 10", "Dec 5 – Dec 11",
+/// "December 2026".
+String periodDates(
+  AppLocalizations tr,
+  String locale,
+  ReportPreset preset,
+  int offset,
+  DateTime? from,
+  DateTime? to,
+) {
+  if (from == null || to == null) return '';
+  if (preset == ReportPreset.thisMonth) {
+    return DateFormat.yMMMM(locale).format(from);
+  }
+  if (from == to) {
+    final day = DateFormat.MMMEd(locale).format(from);
+    if (preset == ReportPreset.today && offset == 0) {
+      return tr.rpTodayDate(day);
+    }
+    if (preset == ReportPreset.today && offset == 1) {
+      return tr.rpYesterdayDate(day);
+    }
+    return day;
+  }
+  final md = DateFormat.MMMd(locale);
+  return '${md.format(from)} – ${md.format(to)}';
+}
+
 /// "today", "this week"... as it reads inside "Net sales today".
 String periodWord(AppLocalizations tr, ReportPreset p) => switch (p) {
   ReportPreset.today => tr.rpPeriodToday,
@@ -26,14 +59,38 @@ String periodWord(AppLocalizations tr, ReportPreset p) => switch (p) {
 };
 
 /// "Net sales this week" (owner) or "Sales this week" (cashier).
-String headlineLabel(AppLocalizations tr, ReportPreset p, bool money) =>
-    money ? tr.rpHeadNet(periodWord(tr, p)) : tr.rpHeadCount(periodWord(tr, p));
+/// An older period has its dates above it, so it is just "Net sales".
+String headlineLabel(
+  AppLocalizations tr,
+  ReportPreset p,
+  bool money, {
+  int offset = 0,
+}) {
+  if (offset > 0 && !(p == ReportPreset.today && offset == 1)) {
+    return money ? tr.rpNetSales : tr.rpNetSalesCount;
+  }
+  final word = periodWord(
+    tr,
+    p == ReportPreset.today && offset == 1 ? ReportPreset.yesterday : p,
+  );
+  return money ? tr.rpHeadNet(word) : tr.rpHeadCount(word);
+}
 
 /// "vs last week".
-String versusLabel(AppLocalizations tr, ReportPreset p) => switch (p) {
+/// [byTime] is set for today, which is compared with yesterday up to now.
+String versusLabel(
+  AppLocalizations tr,
+  ReportPreset p, {
+  int offset = 0,
+  String? byTime,
+}) => switch (p) {
+  ReportPreset.today when offset > 0 => tr.rpVsDayBefore,
+  ReportPreset.today when byTime != null => tr.rpVsYesterdayBy(byTime),
   ReportPreset.today => tr.rpVsYesterday,
   ReportPreset.yesterday => tr.rpVsDayBefore,
+  ReportPreset.thisWeek when offset > 0 => tr.rpVsWeekBefore,
   ReportPreset.thisWeek => tr.rpVsLastWeek,
+  ReportPreset.thisMonth when offset > 0 => tr.rpVsMonthBefore,
   ReportPreset.thisMonth => tr.rpVsLastMonth,
   ReportPreset.custom => tr.rpVsPrevious,
 };

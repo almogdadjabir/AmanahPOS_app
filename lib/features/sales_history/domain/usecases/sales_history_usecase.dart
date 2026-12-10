@@ -37,10 +37,12 @@ class SalesHistoryUseCase {
     required DateTime to,
     String? shopId,
     String? timezone,
+    Duration? within,
   }) => repository.getSalesReport(
     from: from,
     to: to,
     shopId: shopId,
     timezone: timezone,
+    within: within,
   );
 }

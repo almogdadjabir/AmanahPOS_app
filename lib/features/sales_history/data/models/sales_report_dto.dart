@@ -119,6 +119,9 @@ class SalesReport {
   final List<PeakHourStat> peakHours;
   final List<DayOfWeekStat> dayOfWeek;
 
+  /// Active catalog products that sold nothing in the range. Not cached.
+  final List<SalesTopProduct> unsoldProducts;
+
   const SalesReport({
     required this.rangeFrom,
     required this.rangeTo,
@@ -130,9 +133,11 @@ class SalesReport {
     required this.topCategories,
     required this.peakHours,
     required this.dayOfWeek,
+    this.unsoldProducts = const [],
   });
 
-  bool get isEmpty => summary.salesCount == 0;
+  /// A day with only a return still has something to show.
+  bool get isEmpty => summary.salesCount == 0 && summary.refundCount == 0;
 
   /// The server's own JSON shape, so a cached copy reads back through
   /// [SalesReportDto.fromJson] (offline "last loaded report").

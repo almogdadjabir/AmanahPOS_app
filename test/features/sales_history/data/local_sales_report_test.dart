@@ -86,4 +86,94 @@ void main() {
       r.summary.grossSalesAmount,
     );
   });
+
+  Future<void> refundHalfOfFirstLine(String sale, String at) async {
+    final line = (await f.db.query(
+      'sale_items',
+      where: 'sale_id = ?',
+      whereArgs: [sale],
+      limit: 1,
+    )).first;
+    await f.db.insert('sale_refunds', {
+      'id': 'r-$sale',
+      'sale_id': sale,
+      'shop_id': kShop,
+      'total': '300.00',
+      'occurred_at': at,
+      'method': 'cash',
+      'sync_state': 'synced',
+      'json':
+          '{"items":[{"sale_item":"${line['id']}","quantity":"1","amount":"300.00"}]}',
+    });
+  }
+
+  test('a return comes off its payment method, product and category, so '
+      'every block adds up to the net', () async {
+    await pullSale(f, 'a', feedSale('a', '2026-11-28T10:00:00Z'));
+    await pullSale(f, 'b', feedSale('b', '2026-11-29T10:00:00Z'));
+    final before = await build();
+    await refundHalfOfFirstLine('a', '2026-11-29T10:00:00Z');
+
+    final r = await build();
+    double sum(Iterable<double> v) => v.fold(0, (a, b) => a + b);
+
+    expect(
+      sum(r.paymentMethods.map((m) => m.amount)),
+      r.summary.netSalesAmount,
+    );
+    expect(
+      sum(r.topProducts.map((p) => p.grossAmount)),
+      sum(before.topProducts.map((p) => p.grossAmount)) - 300,
+    );
+    expect(
+      sum(r.topCategories.map((c) => c.grossAmount)),
+      sum(before.topCategories.map((c) => c.grossAmount)) - 300,
+    );
+  });
+
+  test('a day with only a return is not empty', () async {
+    await pullSale(f, 'a', feedSale('a', '2026-11-20T10:00:00Z'));
+    await refundHalfOfFirstLine('a', '2026-11-29T10:00:00Z');
+
+    final r = await build();
+
+    expect(r.summary.salesCount, 0);
+    expect(r.isEmpty, isFalse);
+    expect(r.summary.netSalesAmount, -300);
+  });
+
+  test('"within" stops the range that long after it starts', () async {
+    await pullSale(f, 'a', feedSale('a', '2026-11-28T06:00:00Z'));
+    await pullSale(f, 'b', feedSale('b', '2026-11-28T18:00:00Z'));
+
+    final r = await report.build(
+      from: DateTime(2026, 11, 28),
+      to: DateTime(2026, 11, 28),
+      timezone: _tz,
+      // Khartoum is UTC+2: the day starts 22:00Z, so this ends at 10:00Z.
+      within: const Duration(hours: 12),
+    );
+
+    expect(r.summary.salesCount, 1);
+  });
+
+  test('products that did not sell are listed apart', () async {
+    await pullSale(f, 'a', feedSale('a', '2026-11-28T10:00:00Z'));
+    await f.db.insert('products', {
+      'id': 'idle',
+      'name': 'Idle thing',
+      'json': '{"is_active":true}',
+    });
+    await f.db.insert('products', {
+      'id': 'off',
+      'name': 'Retired thing',
+      'json': '{"is_active": false}',
+    });
+
+    final r = await build();
+
+    final names = r.unsoldProducts.map((p) => p.name);
+    expect(names, contains('Idle thing'));
+    expect(names, isNot(contains('Retired thing')));
+  });
 }

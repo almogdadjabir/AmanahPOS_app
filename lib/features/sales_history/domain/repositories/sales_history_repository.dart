@@ -22,5 +22,6 @@ abstract class SalesHistoryRepository {
     required DateTime to,
     String? shopId,
     String? timezone,
+    Duration? within,
   });
 }

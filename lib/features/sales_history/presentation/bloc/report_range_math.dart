@@ -7,25 +7,38 @@ typedef DayRange = ({DateTime from, DateTime to});
 
 DateTime _day(int y, int m, int d) => DateTime(y, m, d);
 
+/// The first day of a report week, used by the numbers and the calendar.
+const int kReportWeekStart = DateTime.monday;
+
 /// The inclusive days a report [preset] covers when the business day is
-/// [today] ([customRange] feeds [ReportPreset.custom]). Weeks start Monday.
+/// [today] ([customRange] feeds [ReportPreset.custom]). [offset] counts whole
+/// periods back: 0 is the running one, which ends today; older ones are whole.
 DayRange resolveRange(
   ReportPreset preset,
   BusinessDay today, {
   required DateTimeRange? customRange,
+  int offset = 0,
 }) {
   final day = today.date;
+  final sinceStart = (day.weekday - kReportWeekStart) % 7;
+  final weekStart = today.addDays(-sinceStart - 7 * offset);
   return switch (preset) {
-    ReportPreset.today => (from: day, to: day),
+    ReportPreset.today => (
+      from: today.addDays(-offset).date,
+      to: today.addDays(-offset).date,
+    ),
     ReportPreset.yesterday => (
       from: today.addDays(-1).date,
       to: today.addDays(-1).date,
     ),
     ReportPreset.thisWeek => (
-      from: today.addDays(1 - day.weekday).date,
-      to: day,
+      from: weekStart.date,
+      to: offset == 0 ? day : weekStart.addDays(6).date,
     ),
-    ReportPreset.thisMonth => (from: DateTime(day.year, day.month, 1), to: day),
+    ReportPreset.thisMonth => (
+      from: DateTime(day.year, day.month - offset, 1),
+      to: offset == 0 ? day : DateTime(day.year, day.month - offset + 1, 0),
+    ),
     ReportPreset.custom => (
       from: customRange?.start ?? day,
       to: customRange?.end ?? day,
@@ -46,8 +59,14 @@ int rangeDays(DateTime from, DateTime to) =>
 /// - today / yesterday / custom: the period of the same length right before;
 /// - this week (Monday to today): the same weekdays of last week;
 /// - this month (1st to today): the 1st to the same day of last month (cut at
-///   its last day).
-DayRange previousRange(ReportPreset preset, DateTime from, DateTime to) {
+///   its last day). A past month ([offset] > 0) compares with the whole month
+///   before it.
+DayRange previousRange(
+  ReportPreset preset,
+  DateTime from,
+  DateTime to, {
+  int offset = 0,
+}) {
   switch (preset) {
     case ReportPreset.thisWeek:
       return (
@@ -57,7 +76,7 @@ DayRange previousRange(ReportPreset preset, DateTime from, DateTime to) {
     case ReportPreset.thisMonth:
       final first = _day(from.year, from.month - 1, 1);
       final lastDay = _day(from.year, from.month, 0).day;
-      final day = to.day < lastDay ? to.day : lastDay;
+      final day = offset > 0 || to.day > lastDay ? lastDay : to.day;
       return (from: first, to: _day(first.year, first.month, day));
     case ReportPreset.today:
     case ReportPreset.yesterday:

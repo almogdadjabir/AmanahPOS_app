@@ -199,6 +199,7 @@ class StackSegment {
     required this.percentText,
     required this.fraction,
     required this.color,
+    this.onTap,
   });
 
   final String label;
@@ -206,6 +207,7 @@ class StackSegment {
   final String percentText;
   final double fraction;
   final Color color;
+  final VoidCallback? onTap;
 }
 
 /// ONE bar split by share, with a legend of name, percent and value under it.
@@ -228,6 +230,8 @@ class StackedBar extends StatelessWidget {
           child: SizedBox(
             height: ds.space(14),
             child: Row(
+              // Without this the childless segments are 0 high.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: ds.space.xs2 / 2,
               children: [
                 for (final s in live)
@@ -240,46 +244,66 @@ class StackedBar extends StatelessWidget {
           ),
         ),
         for (final s in segments)
-          Row(
-            spacing: ds.space.xs,
-            children: [
-              Container(
-                width: ds.space(10),
-                height: ds.space(10),
-                decoration: BoxDecoration(
-                  color: s.color,
-                  borderRadius: BorderRadius.circular(ds.radius.xs / 2),
-                ),
-              ),
-              Expanded(
-                child: DsText.callout(
-                  s.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: DsText.callout(s.percentText),
-              ),
-              SizedBox(
-                width: ds.space(72),
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: DsText.footnote(
-                    s.valueText,
-                    align: TextAlign.end,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    color: ds.color.globalForegroundSecondary,
+          _tappable(
+            s.onTap,
+            Row(
+              spacing: ds.space.xs,
+              children: [
+                Container(
+                  width: ds.space(10),
+                  height: ds.space(10),
+                  decoration: BoxDecoration(
+                    color: s.color,
+                    borderRadius: BorderRadius.circular(ds.radius.xs / 2),
                   ),
                 ),
-              ),
-            ],
+                Expanded(
+                  child: DsText.callout(
+                    s.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: DsText.callout(s.percentText),
+                ),
+                SizedBox(
+                  width: ds.space(72),
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: DsText.footnote(
+                      s.valueText,
+                      align: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      color: ds.color.globalForegroundSecondary,
+                    ),
+                  ),
+                ),
+                if (s.onTap != null)
+                  DsIcon(
+                    PhosphorIconsRegular.caretRight,
+                    size: 14,
+                    color: ds.color.globalForegroundDisabled,
+                    mirrorInRtl: true,
+                  ),
+              ],
+            ),
           ),
       ],
     );
   }
+
+  Widget _tappable(VoidCallback? onTap, Widget row) => onTap == null
+      ? row
+      : DsPressable(
+          onPressed: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: DsSpace.xs2),
+            child: row,
+          ),
+        );
 }
 
 /// A name, a number and a thin bar under them.
@@ -305,7 +329,7 @@ class HBarRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final f = fraction.isNaN ? 0.0 : fraction.clamp(0.0, 1.0);
-    return Padding(
+    final row = Padding(
       padding: EdgeInsets.only(top: ds.space.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,6 +362,8 @@ class HBarRow extends StatelessWidget {
             ),
             child: FractionallySizedBox(
               widthFactor: f,
+              // Without this the childless fill is 0 high.
+              heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: ds.brand.brandBackgroundPrimary,
@@ -349,6 +375,7 @@ class HBarRow extends StatelessWidget {
         ],
       ),
     );
+    return onTap == null ? row : DsPressable(onPressed: onTap, child: row);
   }
 }
 

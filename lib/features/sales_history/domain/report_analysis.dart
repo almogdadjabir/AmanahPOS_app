@@ -248,12 +248,10 @@ List<Insight> computeInsights(
 }
 
 /// How the product list is ordered.
-enum ProductSort { byValue, byQuantity, slowMovers }
+enum ProductSort { byValue, byQuantity, slowMovers, soldNothing }
 
-/// Orders [items]. Slow movers = the LOWEST sellers among the products the
-/// server sent (its `top_products` list): the server cannot sort or page the
-/// ranking yet, so products that sold nothing never appear. See
-/// docs/BE_GAPS.md "Reports: product ranking".
+/// Orders [items]. Slow movers = the lowest sellers among the products that
+/// sold; the ones that sold nothing are their own list.
 List<SalesTopProduct> sortProducts(
   List<SalesTopProduct> items,
   ProductSort sort,
@@ -266,6 +264,8 @@ List<SalesTopProduct> sortProducts(
       l.sort((a, b) => b.quantitySold.compareTo(a.quantitySold));
     case ProductSort.slowMovers:
       l.sort((a, b) => a.quantitySold.compareTo(b.quantitySold));
+    case ProductSort.soldNothing:
+      l.sort((a, b) => a.name.compareTo(b.name));
   }
   return l;
 }

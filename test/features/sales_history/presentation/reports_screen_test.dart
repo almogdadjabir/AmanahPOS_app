@@ -101,12 +101,13 @@ void main() {
       find.textContaining('Friday was your best day', findRichText: true),
       findsOneWidget,
     );
-    expect(find.text('Where the money came from'), findsOneWidget);
+    expect(find.text('The money'), findsOneWidget);
+    expect(find.text('How customers paid'), findsOneWidget);
     expect(find.text('Best sellers'), findsOneWidget);
     expect(find.text('Brown sugar 1 kg'), findsOneWidget);
-    expect(find.text('See all products'), findsOneWidget);
+    expect(find.text('See all 4 products'), findsOneWidget);
     expect(find.byType(ScrubBarChart), findsWidgets);
-    expect(find.text('This week'), findsOneWidget); // chip
+    expect(find.text('Week'), findsOneWidget); // segment
     expect(t.takeException(), isNull);
   });
 
@@ -187,8 +188,8 @@ void main() {
     t,
   ) async {
     await pump(t, _state(), money: true);
-    await t.ensureVisible(find.text('See all products'));
-    await t.tap(find.text('See all products'));
+    await t.ensureVisible(find.text('See all 4 products'));
+    await t.tap(find.text('See all 4 products'));
     await t.pumpAndSettle();
     // DsPage.tab keeps an invisible copy of the title in its nav bar until
     // the body scrolls past the large title, so this can legitimately

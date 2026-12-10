@@ -6369,8 +6369,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rpSlowMovers => 'الأبطأ مبيعًا';
 
   @override
-  String get rpSlowNote =>
-      'الأقل مبيعًا بين المنتجات التي يعرضها هذا التقرير. المنتجات التي لم تُبع لا تظهر في القائمة.';
+  String get rpSlowNote => 'الأقل مبيعًا بين المنتجات التي بيعت.';
 
   @override
   String get rpNoProductMatch => 'لا يوجد منتج مطابق';
@@ -6760,4 +6759,128 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cuKeepEditing => 'متابعة التعديل';
+
+  @override
+  String get rpDay => 'يوم';
+
+  @override
+  String get rpWeekShort => 'أسبوع';
+
+  @override
+  String get rpMonthShort => 'شهر';
+
+  @override
+  String get rpEarlier => 'السابق';
+
+  @override
+  String get rpLater => 'التالي';
+
+  @override
+  String rpTodayDate(Object date) {
+    return 'اليوم، $date';
+  }
+
+  @override
+  String rpYesterdayDate(Object date) {
+    return 'أمس، $date';
+  }
+
+  @override
+  String get rpVsWeekBefore => 'مقارنة بالأسبوع الذي قبله';
+
+  @override
+  String get rpVsMonthBefore => 'مقارنة بالشهر الذي قبله';
+
+  @override
+  String rpVsYesterdayBy(Object time) {
+    return 'مقارنة بأمس حتى $time';
+  }
+
+  @override
+  String get rpNetSalesCount => 'المبيعات';
+
+  @override
+  String get rpMoney => 'المال';
+
+  @override
+  String get rpSalesLine => 'المبيعات';
+
+  @override
+  String get rpReturnsLine => 'المرتجعات';
+
+  @override
+  String get rpNetLine => 'الصافي';
+
+  @override
+  String rpTaxIncluded(Object amount) {
+    return 'الضريبة المحصّلة: $amount';
+  }
+
+  @override
+  String get rpHowPaid => 'طريقة دفع الزبائن';
+
+  @override
+  String get rpNoSalesYet => 'لا مبيعات اليوم بعد';
+
+  @override
+  String rpYesterdaySold(Object amount, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عملية',
+      few: '$count عمليات',
+      two: 'عمليتين',
+      one: 'عملية واحدة',
+    );
+    return 'بعت أمس $amount في $_temp0.';
+  }
+
+  @override
+  String get rpSeeYesterday => 'عرض أمس';
+
+  @override
+  String get rpUncategorized => 'بدون فئة';
+
+  @override
+  String get rpSoldNothing => 'لم تُبع';
+
+  @override
+  String get rpNothingUnsold => 'كل المنتجات بيع منها';
+
+  @override
+  String rpSeeAllCount(Object count) {
+    return 'عرض كل المنتجات ($count)';
+  }
+
+  @override
+  String get rpReadErrorBody => 'تعذرت قراءة مبيعاتك على هذا الهاتف.';
+
+  @override
+  String rpLastSynced(Object time) {
+    return 'آخر مزامنة $time';
+  }
+
+  @override
+  String rpWaitingUpload(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count تغييرًا بانتظار الرفع',
+      few: '$count تغييرات بانتظار الرفع',
+      two: 'تغييران بانتظار الرفع',
+      one: 'تغيير واحد بانتظار الرفع',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rpLast7 => 'آخر ٧ أيام';
+
+  @override
+  String get rpLastMonth => 'الشهر الماضي';
+
+  @override
+  String rpFromOneSale(String avg) {
+    return 'من عملية بيع واحدة · المتوسط $avg';
+  }
 }

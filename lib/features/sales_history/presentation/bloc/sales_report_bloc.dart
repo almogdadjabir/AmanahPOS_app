@@ -39,12 +39,13 @@ class SalesReportBloc extends Bloc<SalesReportEvent, SalesReportState> {
     Emitter<SalesReportState> emit,
   ) async {
     final token = ++_seq;
+    // The old numbers stay on screen until the new ones arrive.
     emit(
       state.copyWith(
         status: SalesReportBlocStatus.loading,
         preset: event.preset,
+        offset: event.offset,
         customRange: event.customRange,
-        clearReport: true,
         offline: false,
         clearCustomRange: event.preset != ReportPreset.custom,
       ),
@@ -66,17 +67,32 @@ class SalesReportBloc extends Bloc<SalesReportEvent, SalesReportState> {
       state.preset,
       _clock.today(),
       customRange: state.customRange,
+      offset: state.offset,
     );
-    final prevRange = previousRange(state.preset, from, to);
+    final prevRange = previousRange(
+      state.preset,
+      from,
+      to,
+      offset: state.offset,
+    );
     // Both periods at once. The previous one only decorates the screen: any
     // failure there is a null, never an error.
     final previousF = _previous(prevRange);
+    final soFarF = state.preset == ReportPreset.today && state.offset == 0
+        ? _previous(
+            prevRange,
+            within: _clock.now().toUtc().difference(
+              _clock.today().startUtc(_clock.zone),
+            ),
+          )
+        : Future<SalesReport?>.value();
     final result = await _useCase.getSalesReport(
       from: from,
       to: to,
       shopId: _shopId?.call(),
     );
     final previous = await previousF;
+    final soFar = await soFarF;
     if (emit.isDone || token != _seq) return;
 
     if (result.isRight()) {
@@ -98,7 +114,10 @@ class SalesReportBloc extends Bloc<SalesReportEvent, SalesReportState> {
           status: SalesReportBlocStatus.loaded,
           report: report,
           previous: previous,
+          previousSoFar: soFar,
           clearPrevious: previous == null,
+          from: from,
+          to: to,
           updatedAt: now,
           offline: false,
           clearError: true,
@@ -123,6 +142,8 @@ class SalesReportBloc extends Bloc<SalesReportEvent, SalesReportState> {
           report: cached.report,
           previous: cached.previous,
           clearPrevious: cached.previous == null,
+          from: from,
+          to: to,
           updatedAt: cached.cachedAt,
           offline: true,
           clearError: true,
@@ -138,12 +159,13 @@ class SalesReportBloc extends Bloc<SalesReportEvent, SalesReportState> {
     );
   }
 
-  Future<SalesReport?> _previous(DayRange r) async {
+  Future<SalesReport?> _previous(DayRange r, {Duration? within}) async {
     try {
       final res = await _useCase.getSalesReport(
         from: r.from,
         to: r.to,
         shopId: _shopId?.call(),
+        within: within,
       );
       final rep = res.fold((_) => null, (x) => x);
       return (rep == null || rep.isEmpty) ? null : rep;

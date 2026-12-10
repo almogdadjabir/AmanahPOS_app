@@ -65,6 +65,7 @@ class SalesHistoryRepoImpl extends SalesHistoryRepository {
     required DateTime to,
     String? shopId,
     String? timezone,
+    Duration? within,
   }) async {
     try {
       return Right(
@@ -73,6 +74,7 @@ class SalesHistoryRepoImpl extends SalesHistoryRepository {
           to: to,
           shopId: shopId,
           timezone: timezone ?? _clock.zone,
+          within: within,
         ),
       );
     } catch (_) {

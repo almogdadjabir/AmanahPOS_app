@@ -84,9 +84,9 @@ class ReportMessageCard extends StatelessWidget {
     BuildContext context, {
     required VoidCallback onRetry,
   }) => ReportMessageCard(
-    icon: PhosphorIconsRegular.wifiSlash,
+    icon: PhosphorIconsRegular.warningCircle,
     title: context.tr.rpErrorTitle,
-    body: context.tr.shErrorBody,
+    body: context.tr.rpReadErrorBody,
     actionLabel: context.tr.shTryAgain,
     onAction: onRetry,
     danger: true,

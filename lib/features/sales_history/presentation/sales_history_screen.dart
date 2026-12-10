@@ -24,7 +24,14 @@ class SalesHistoryScreen extends StatefulWidget {
   /// return flow and the screen closes once a return was recorded.
   final bool pickMode;
 
-  const SalesHistoryScreen({super.key, this.pickMode = false});
+  /// Filters already on when the screen opens (from a report row).
+  final SalesHistoryFilters? initialFilters;
+
+  const SalesHistoryScreen({
+    super.key,
+    this.pickMode = false,
+    this.initialFilters,
+  });
 
   @override
   State<SalesHistoryScreen> createState() => _SalesHistoryScreenState();
@@ -39,7 +46,12 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<SalesHistoryBloc>().add(const SalesHistoryStarted());
+      final filters = widget.initialFilters;
+      context.read<SalesHistoryBloc>().add(
+        filters == null
+            ? const SalesHistoryStarted()
+            : SalesHistoryFiltersChanged(filters),
+      );
       if (widget.pickMode) _searchFocus.requestFocus();
     });
   }

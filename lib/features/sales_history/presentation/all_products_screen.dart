@@ -2,7 +2,7 @@ import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/sales_history/data/models/sales_report_dto.dart';
 import 'package:amana_pos/features/sales_history/domain/report_analysis.dart';
-import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_states.dart';
+import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_links.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
 import 'package:flutter/widgets.dart';
 
@@ -20,12 +20,14 @@ class AllProductsScreen extends StatefulWidget {
     required this.previous,
     required this.money,
     required this.currency,
+    this.unsold = const [],
   });
 
   final List<SalesTopProduct> products;
   final List<SalesTopProduct> previous;
   final bool money;
   final String currency;
+  final List<SalesTopProduct> unsold;
 
   @override
   State<AllProductsScreen> createState() => _AllProductsScreenState();
@@ -68,9 +70,15 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
         builder: (context, _) {
           final sort = _sort.value;
           final q = _query.value;
-          final rows = sortProducts(widget.products, sort)
-              .where((p) => q.isEmpty || p.name.toLowerCase().contains(q))
-              .toList();
+          final rows =
+              sortProducts(
+                    sort == ProductSort.soldNothing
+                        ? widget.unsold
+                        : widget.products,
+                    sort,
+                  )
+                  .where((p) => q.isEmpty || p.name.toLowerCase().contains(q))
+                  .toList();
           return CustomScrollView(
             clipBehavior: Clip.none,
             physics: const BouncingScrollPhysics(
@@ -79,9 +87,7 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               SliverPadding(
-                padding: EdgeInsets.only(
-                  top: DsPage.contentTop(context),
-                ),
+                padding: EdgeInsets.only(top: DsPage.contentTop(context)),
                 sliver: SliverPadding(
                   padding: gutter,
                   sliver: SliverToBoxAdapter(
@@ -89,11 +95,10 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
                   ),
                 ),
               ),
-              SliverPersistentHeader(
-                floating: true,
-                delegate: ReportChipsHeaderDelegate(
-                  extent: ds.space(108),
-                  background: ds.color.globalBackgroundBase,
+              // Sized by its content, so larger text never clips it.
+              SliverFloatingHeader(
+                child: ColoredBox(
+                  color: ds.color.globalBackgroundBase,
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(
                       ds.space.md,
@@ -135,6 +140,12 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
                                 onTap: () =>
                                     _sort.value = ProductSort.slowMovers,
                               ),
+                              DsChip.common(
+                                tr.rpSoldNothing,
+                                selected: sort == ProductSort.soldNothing,
+                                onTap: () =>
+                                    _sort.value = ProductSort.soldNothing,
+                              ),
                             ],
                           ),
                         ),
@@ -163,7 +174,9 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
                   hasScrollBody: false,
                   child: Center(
                     child: DsText.body(
-                      tr.rpNoProductMatch,
+                      sort == ProductSort.soldNothing && q.isEmpty
+                          ? tr.rpNothingUnsold
+                          : tr.rpNoProductMatch,
                       color: ds.color.globalForegroundSecondary,
                     ),
                   ),
@@ -178,11 +191,16 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
                     itemCount: rows.length,
                     itemBuilder: (context, i) {
                       final p = rows[i];
-                      return _ProductRow(
-                        rank: i + 1,
-                        product: p,
-                        previous: prevById[p.productId],
-                        money: widget.money,
+                      return DsPressable(
+                        onPressed: () =>
+                            openReportProduct(context, p.productId),
+                        child: _ProductRow(
+                          rank: i + 1,
+                          product: p,
+                          previous: prevById[p.productId],
+                          money:
+                              widget.money && sort != ProductSort.soldNothing,
+                        ),
                       );
                     },
                   ),

@@ -32,7 +32,7 @@ class SalesInsightsCard extends StatelessWidget {
       locale,
       computeInsights(report, previous, money: money),
       money: money,
-      currency: report.currency.isEmpty ? tr.shUnit : report.currency,
+      currency: reportUnit(tr, report.currency),
     );
     if (lines.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -50,16 +50,19 @@ class SalesInsightsCard extends StatelessWidget {
   }
 }
 
-/// How it was paid: ONE stacked bar and a legend (replaces the donut).
+/// Sales, returns and what is left, then how customers paid: one stacked bar
+/// and a row per method that opens the sales behind it.
 class SalesPaymentsCard extends StatelessWidget {
   const SalesPaymentsCard({
     super.key,
     required this.report,
     required this.money,
+    this.onMethod,
   });
 
   final SalesReport report;
   final bool money;
+  final ValueChanged<String>? onMethod;
 
   @override
   Widget build(BuildContext context) {
@@ -69,8 +72,13 @@ class SalesPaymentsCard extends StatelessWidget {
     double v(PaymentMethodBreakdown p) => money ? p.amount : p.count.toDouble();
     final all = [...report.paymentMethods]
       ..sort((a, b) => v(b).compareTo(v(a)));
-    final total = all.fold<double>(0, (a, p) => a + v(p));
-    if (total <= 0) return const SizedBox.shrink();
+    // A method with more returns than sales is below zero: it is listed, but
+    // takes no part of the bar.
+    final total = all.fold<double>(0, (a, p) => v(p) > 0 ? a + v(p) : a);
+    final summary = report.summary;
+    final hasMoney =
+        money && (summary.grossSalesAmount != 0 || summary.refundAmount != 0);
+    if (all.isEmpty && !hasMoney) return const SizedBox.shrink();
     final palette = [
       ds.brand.brandBackgroundPrimary,
       c.accentOrangeBackgroundPrimary,
@@ -78,51 +86,80 @@ class SalesPaymentsCard extends StatelessWidget {
       c.systemPositiveBackgroundPrimary,
       c.systemNegativeBackgroundPrimary,
     ];
-    final shown = all.length > 5 ? all.take(4).toList() : all;
-    final rest = all.length > 5
-        ? all.skip(4).toList()
-        : const <PaymentMethodBreakdown>[];
-    final restSum = rest.fold<double>(0, (a, p) => a + v(p));
-    String share(double x) => '${(x / total * 100).round()}%';
+    double fraction(double x) => total <= 0 || x <= 0 ? 0 : x / total;
     final segs = <StackSegment>[
-      for (var i = 0; i < shown.length; i++)
+      for (var i = 0; i < all.length; i++)
         StackSegment(
-          label: salePaymentName(context, shown[i].method),
-          valueText: money ? axisValue(shown[i].amount) : '${shown[i].count}',
-          percentText: share(v(shown[i])),
-          fraction: v(shown[i]) / total,
+          label: salePaymentName(context, all[i].method),
+          valueText: money ? saleNumber(all[i].amount) : '${all[i].count}',
+          percentText: '${(fraction(v(all[i])) * 100).round()}%',
+          fraction: fraction(v(all[i])),
           color: palette[i % palette.length],
-        ),
-      if (rest.isNotEmpty)
-        StackSegment(
-          label: tr.xrOther,
-          valueText: money
-              ? axisValue(restSum)
-              : '${rest.fold<int>(0, (a, p) => a + p.count)}',
-          percentText: share(restSum),
-          fraction: restSum / total,
-          color: c.globalForegroundTertiary,
+          onTap: onMethod == null ? null : () => onMethod!(all[i].method),
         ),
     ];
-    final unit = report.currency.isEmpty ? tr.shUnit : report.currency;
+    final unit = reportUnit(tr, report.currency);
     return Padding(
-      padding: EdgeInsets.only(top: context.ds.space.sm),
+      padding: EdgeInsets.only(top: ds.space.sm),
       child: ReportCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ReportCardTitle(
-              money ? tr.rpWhereMoney : tr.rpWhereSales,
-              sub: money
-                  ? tr.rpPaySub(
-                      '$unit ${axisValue(report.summary.netSalesAmount)}',
-                      '$unit ${axisValue(report.summary.grossSalesAmount)}',
-                    )
-                  : null,
-            ),
-            StackedBar(segments: segs),
+            if (money) ...[
+              ReportCardTitle(tr.rpMoney),
+              _SumRow(tr.rpSalesLine, saleNumber(summary.grossSalesAmount)),
+              if (summary.refundAmount != 0)
+                _SumRow(
+                  tr.rpReturnsLine,
+                  '−${saleNumber(summary.refundAmount)}',
+                ),
+              const DsDivider(),
+              _SumRow(
+                tr.rpNetLine,
+                '${saleNumber(summary.netSalesAmount)} $unit',
+                strong: true,
+              ),
+              if (summary.totalTaxCollected > 0)
+                DsText.footnote(
+                  tr.rpTaxIncluded(saleNumber(summary.totalTaxCollected)),
+                  color: c.globalForegroundSecondary,
+                ),
+              if (segs.isNotEmpty) DsGap.v(ds.space.md),
+            ],
+            if (segs.isNotEmpty) ...[
+              ReportCardTitle(money ? tr.rpHowPaid : tr.rpWhereSales),
+              StackedBar(segments: segs),
+            ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SumRow extends StatelessWidget {
+  const _SumRow(this.label, this.value, {this.strong = false});
+
+  final String label;
+  final String value;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: ds.space.xs2),
+      child: Row(
+        spacing: ds.space.xs,
+        children: [
+          Expanded(
+            child: strong ? DsText.headline(label) : DsText.callout(label),
+          ),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: strong ? DsText.headline(value) : DsText.callout(value),
+          ),
+        ],
       ),
     );
   }
@@ -135,11 +172,13 @@ class SalesBestSellersCard extends StatelessWidget {
     required this.report,
     required this.money,
     required this.onSeeAll,
+    this.onProduct,
   });
 
   final SalesReport report;
   final bool money;
   final VoidCallback onSeeAll;
+  final ValueChanged<String>? onProduct;
 
   @override
   Widget build(BuildContext context) {
@@ -170,6 +209,7 @@ class SalesBestSellersCard extends StatelessWidget {
                     : saleQty(p.quantitySold),
                 sub: money ? tr.rpSold(saleQty(p.quantitySold)) : null,
                 fraction: maxV <= 0 ? 0 : v(p) / maxV,
+                onTap: onProduct == null ? null : () => onProduct!(p.productId),
               ),
             DsGap.v(ds.space.xs),
             DsPressable(
@@ -180,7 +220,7 @@ class SalesBestSellersCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: DsText.subheadline(
-                        tr.rpSeeAllProducts,
+                        tr.rpSeeAllCount('${report.topProducts.length}'),
                         color: ds.brand.brandForegroundPrimary,
                       ),
                     ),
@@ -229,7 +269,7 @@ class SalesCategoriesCard extends StatelessWidget {
             ReportCardTitle(tr.rpTopCategories),
             for (final c in top)
               HBarRow(
-                label: c.name,
+                label: c.categoryId.isEmpty ? tr.rpUncategorized : c.name,
                 valueText: money
                     ? saleNumber(c.grossAmount)
                     : saleQty(c.quantitySold),

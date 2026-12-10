@@ -2,6 +2,7 @@ import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
+import 'package:amana_pos/features/sales_history/presentation/bloc/report_range_math.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:flutter/material.dart' show DateTimeRange, DateUtils;
 import 'package:flutter/widgets.dart';
@@ -34,7 +35,9 @@ class _RangeSheetState extends State<_RangeSheet> {
   late DateTime _from;
   late DateTime _to;
   late DateTime _month;
-  bool _editingTo = true;
+
+  /// False until the first tap, which sets the start; the next sets the end.
+  bool _editingTo = false;
 
   @override
   void initState() {
@@ -56,19 +59,27 @@ class _RangeSheetState extends State<_RangeSheet> {
         }
       } else {
         _from = d;
-        if (_to.isBefore(d)) _to = d;
+        _to = d;
         _editingTo = true;
       }
     });
   }
 
+  void _choose(DateTime from, DateTime to) => setState(() {
+    _from = from;
+    _to = to;
+    _month = DateTime(to.year, to.month);
+    _editingTo = false;
+  });
+
   void _shiftMonth(int delta) =>
       setState(() => _month = DateTime(_month.year, _month.month + delta));
 
-  /// Whole weeks (Sunday first) covering [_month]; padding days are disabled.
+  /// Whole weeks covering [_month], starting on [kReportWeekStart]; padding
+  /// days are disabled.
   List<DsCalendarDay> _days() {
     final first = DateTime(_month.year, _month.month);
-    final lead = first.weekday % 7;
+    final lead = (first.weekday - kReportWeekStart) % 7;
     final count = DateUtils.getDaysInMonth(_month.year, _month.month);
     final days = <DsCalendarDay>[
       for (var i = 0; i < lead; i++)
@@ -139,12 +150,37 @@ class _RangeSheetState extends State<_RangeSheet> {
             ),
           ],
         ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: ds.space.xs,
+          children: [
+            DsChip.common(
+              tr.rpLast7,
+              compact: true,
+              onTap: () => _choose(
+                DateTime(_today.year, _today.month, _today.day - 6),
+                _today,
+              ),
+            ),
+            DsChip.common(
+              tr.rpLastMonth,
+              compact: true,
+              onTap: () => _choose(
+                DateTime(_today.year, _today.month - 1),
+                DateTime(_today.year, _today.month, 0),
+              ),
+            ),
+          ],
+        ),
         Directionality(
           textDirection: TextDirection.ltr,
           child: DsCalendar.range(
             weekdayLabels: [
               for (var i = 0; i < 7; i++)
-                narrow.format(DateTime(2023, 1, 1 + i)),
+                // 2023-01-01 is a Sunday (weekday 7).
+                narrow.format(
+                  DateTime(2023, 1, 1 + (kReportWeekStart + i) % 7),
+                ),
             ],
             days: _days(),
             monthLabel: DateFormat.yMMMM(locale).format(_month),

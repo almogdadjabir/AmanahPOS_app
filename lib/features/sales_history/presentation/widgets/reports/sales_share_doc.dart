@@ -21,7 +21,7 @@ ReportShareDoc buildSalesShareDoc({
 }) {
   final r = state.report!;
   final prev = state.previous;
-  final unit = r.currency.isEmpty ? tr.shUnit : r.currency;
+  final unit = reportUnit(tr, r.currency);
   final series = trendSeries(r.trend, money: money);
   final marks = previousMarks(r, prev, money: money);
   var peak = -1;
@@ -32,9 +32,11 @@ ReportShareDoc buildSalesShareDoc({
     }
   }
   final cur = headlineValue(r, money: money);
+  final soFar = state.previousSoFar;
+  final compared = soFar ?? prev;
   final delta = deltaPercent(
     cur,
-    prev == null ? null : headlineValue(prev, money: money),
+    compared == null ? null : headlineValue(compared, money: money),
   );
   String? deltaText;
   bool? up;
@@ -42,7 +44,17 @@ ReportShareDoc buildSalesShareDoc({
     final p = deltaPill(delta);
     up = p.up;
     final sign = p.up == null ? '' : (p.up! ? '+' : '−');
-    deltaText = '$sign${p.text} ${versusLabel(tr, state.preset)}';
+    final versus = versusLabel(
+      tr,
+      state.preset,
+      offset: state.offset,
+      byTime: soFar == null
+          ? null
+          : DateFormat.j(
+              locale,
+            ).format(state.updatedAt ?? now ?? DateTime.now()),
+    );
+    deltaText = '$sign${p.text} $versus';
   }
   final insights = insightLines(
     tr,
@@ -84,17 +96,19 @@ ReportShareDoc buildSalesShareDoc({
         : tr.rpUpdated(stamp),
     isRtl: isRtl,
     fileSlug: 'sales_report',
-    headlineLabel: headlineLabel(tr, state.preset, money),
+    headlineLabel: headlineLabel(tr, state.preset, money, offset: state.offset),
     headlineValue: valueText(cur, money: money),
     headlineUnit: money ? unit : tr.rpSalesWord,
     deltaText: deltaText,
     deltaUp: up,
     subLine: money
-        ? tr.rpFromSales(
-            saleNumber(r.summary.salesCount),
-            saleNumber(r.summary.averageSaleAmount),
-          )
-        : tr.rpSalesOnly(r.summary.salesCount),
+        ? (r.summary.salesCount == 1
+              ? tr.rpFromOneSale(saleNumber(r.summary.averageSaleAmount))
+              : tr.rpFromSales(
+                  saleNumber(r.summary.salesCount),
+                  saleNumber(r.summary.averageSaleAmount),
+                ))
+        : null,
     chart: series.values.isEmpty
         ? null
         : ShareChart(
@@ -118,12 +132,12 @@ ReportShareDoc buildSalesShareDoc({
     stacked: payTotal <= 0
         ? null
         : ShareStacked(
-            title: money ? tr.rpWhereMoney : tr.rpWhereSales,
+            title: money ? tr.rpHowPaid : tr.rpWhereSales,
             segments: [
               for (final p in pays)
                 ShareSegment(
                   label: salePaymentLabel(tr, p.method),
-                  valueText: money ? axisValue(p.amount) : '${p.count}',
+                  valueText: money ? saleNumber(p.amount) : '${p.count}',
                   fraction: (money ? p.amount : p.count.toDouble()) / payTotal,
                 ),
             ],

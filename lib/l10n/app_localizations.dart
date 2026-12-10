@@ -11231,7 +11231,7 @@ abstract class AppLocalizations {
   /// No description provided for @rpSlowNote.
   ///
   /// In en, this message translates to:
-  /// **'The lowest sellers among the products this report lists. Products that sold nothing are not in the list.'**
+  /// **'The lowest sellers among the products that sold.'**
   String get rpSlowNote;
 
   /// No description provided for @rpNoProductMatch.
@@ -11869,6 +11869,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep editing'**
   String get cuKeepEditing;
+
+  /// No description provided for @rpDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get rpDay;
+
+  /// No description provided for @rpWeekShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get rpWeekShort;
+
+  /// No description provided for @rpMonthShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get rpMonthShort;
+
+  /// No description provided for @rpEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get rpEarlier;
+
+  /// No description provided for @rpLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get rpLater;
+
+  /// No description provided for @rpTodayDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Today, {date}'**
+  String rpTodayDate(Object date);
+
+  /// No description provided for @rpYesterdayDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday, {date}'**
+  String rpYesterdayDate(Object date);
+
+  /// No description provided for @rpVsWeekBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'vs the week before'**
+  String get rpVsWeekBefore;
+
+  /// No description provided for @rpVsMonthBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'vs the month before'**
+  String get rpVsMonthBefore;
+
+  /// No description provided for @rpVsYesterdayBy.
+  ///
+  /// In en, this message translates to:
+  /// **'vs yesterday by {time}'**
+  String rpVsYesterdayBy(Object time);
+
+  /// No description provided for @rpNetSalesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get rpNetSalesCount;
+
+  /// No description provided for @rpMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'The money'**
+  String get rpMoney;
+
+  /// No description provided for @rpSalesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get rpSalesLine;
+
+  /// No description provided for @rpReturnsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns'**
+  String get rpReturnsLine;
+
+  /// No description provided for @rpNetLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get rpNetLine;
+
+  /// No description provided for @rpTaxIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax collected: {amount}'**
+  String rpTaxIncluded(Object amount);
+
+  /// No description provided for @rpHowPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'How customers paid'**
+  String get rpHowPaid;
+
+  /// No description provided for @rpNoSalesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales yet today'**
+  String get rpNoSalesYet;
+
+  /// No description provided for @rpYesterdaySold.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday you sold {amount} in {count, plural, =1{1 sale} other{{count} sales}}.'**
+  String rpYesterdaySold(Object amount, int count);
+
+  /// No description provided for @rpSeeYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'See yesterday'**
+  String get rpSeeYesterday;
+
+  /// No description provided for @rpUncategorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncategorized'**
+  String get rpUncategorized;
+
+  /// No description provided for @rpSoldNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold nothing'**
+  String get rpSoldNothing;
+
+  /// No description provided for @rpNothingUnsold.
+  ///
+  /// In en, this message translates to:
+  /// **'Every product sold something'**
+  String get rpNothingUnsold;
+
+  /// No description provided for @rpSeeAllCount.
+  ///
+  /// In en, this message translates to:
+  /// **'See all {count} products'**
+  String rpSeeAllCount(Object count);
+
+  /// No description provided for @rpReadErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read your sales on this phone.'**
+  String get rpReadErrorBody;
+
+  /// No description provided for @rpLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {time}'**
+  String rpLastSynced(Object time);
+
+  /// No description provided for @rpWaitingUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change waiting to upload} other{{count} changes waiting to upload}}'**
+  String rpWaitingUpload(int count);
+
+  /// No description provided for @rpLast7.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get rpLast7;
+
+  /// No description provided for @rpLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get rpLastMonth;
+
+  /// No description provided for @rpFromOneSale.
+  ///
+  /// In en, this message translates to:
+  /// **'From 1 sale · average {avg}'**
+  String rpFromOneSale(String avg);
 }
 
 class _AppLocalizationsDelegate
