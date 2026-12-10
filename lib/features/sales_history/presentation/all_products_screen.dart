@@ -80,7 +80,7 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
             slivers: [
               SliverPadding(
                 padding: EdgeInsets.only(
-                  top: MediaQuery.paddingOf(context).top,
+                  top: DsPage.contentTop(context),
                 ),
                 sliver: SliverPadding(
                   padding: gutter,

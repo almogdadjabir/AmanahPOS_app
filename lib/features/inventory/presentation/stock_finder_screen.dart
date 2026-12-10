@@ -133,6 +133,14 @@ class _StockFinderScreenState extends State<StockFinderScreen> {
     );
   }
 
+  /// One rounded card per section, like every other list.
+  Widget _card(List<Widget> rows) => DsList(
+    hasBackground: true,
+    hasDivider: true,
+    spacing: DsSpace.zero,
+    children: rows,
+  );
+
   List<Widget> _children(BuildContext context, StockFinderState s) {
     final tr = context.tr;
     final children = <Widget>[];
@@ -147,36 +155,38 @@ class _StockFinderScreenState extends State<StockFinderScreen> {
           ),
         );
       }
-      for (final r in s.results) {
-        children.add(_tile(r));
+      if (s.results.isNotEmpty) {
+        children.add(_card([for (final r in s.results) _tile(r)]));
       }
     } else {
       if (s.added.isNotEmpty) {
         children.add(_section(context, tr.skAddedVisit));
-        for (final a in s.added) {
-          children.add(
-            StockRowTile(
-              key: ValueKey('added-${a.row.id}'),
-              row: a.row,
-              subtitle: '',
-              qty: '+${Decimal3.format(a.units)}',
-              caption: '',
-              onTap: () => _open(a.row),
-            ),
-          );
-        }
+        children.add(
+          _card([
+            for (final a in s.added)
+              StockRowTile(
+                key: ValueKey('added-${a.row.id}'),
+                row: a.row,
+                subtitle: '',
+                qty: '+${Decimal3.format(a.units)}',
+                caption: '',
+                onTap: () => _open(a.row),
+              ),
+          ]),
+        );
       }
       if (s.recent.isNotEmpty) {
         children.add(_section(context, tr.skRecent));
-        for (final r in s.recent) {
-          children.add(_tile(r, sub: (r.at ?? '').split('T').first));
-        }
+        children.add(
+          _card([
+            for (final r in s.recent)
+              _tile(r, sub: (r.at ?? '').split('T').first),
+          ]),
+        );
       }
       if (s.low.isNotEmpty) {
         children.add(_section(context, tr.skLowOrOut));
-        for (final r in s.low) {
-          children.add(_tile(r));
-        }
+        children.add(_card([for (final r in s.low) _tile(r)]));
       }
     }
     return children;

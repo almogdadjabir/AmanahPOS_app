@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/inventory/data/local/stock_list_store.dart';
@@ -5,9 +7,20 @@ import 'package:amana_pos/features/products/presentation/widgets/product_format.
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
 import 'package:flutter/widgets.dart';
 
-/// Design-frame height of every stock row: the lists lay out in O(visible).
-/// Scale it with `ds.space(kStockRowExtent)` before handing it to a list.
-const double kStockRowExtent = 64;
+/// Design-frame height of a stock row at normal text size.
+const double _rowExtent = 64;
+
+/// The one height of every stock row (the lists lay out in O(visible)). It
+/// grows when large text needs more room than the design height gives.
+double stockRowExtent(BuildContext context) {
+  final ds = context.ds;
+  final scaler = MediaQuery.textScalerOf(context);
+  double line(TextStyle s) => scaler.scale(s.fontSize!) * (s.height ?? 1.3);
+  // The taller of the two columns: name over subtitle, quantity over caption.
+  final start = line(ds.text.body) + line(ds.text.footnote);
+  final end = line(ds.text.title3) + line(ds.text.caption1);
+  return math.max(ds.space(_rowExtent), math.max(start, end) + ds.space.sm);
+}
 
 /// The state caption under the quantity and its colour.
 (String, Color) stockCaption(BuildContext context, StockRow row) {
@@ -55,14 +68,11 @@ class StockRowTile extends StatelessWidget {
     return DsPressable(
       onPressed: onTap,
       child: Container(
-        height: ds.space(kStockRowExtent),
+        height: stockRowExtent(context),
         padding: EdgeInsets.symmetric(horizontal: ds.space.md),
-        decoration: BoxDecoration(
-          color: ds.color.globalBackgroundElevated,
-          border: Border(
-            bottom: BorderSide(color: ds.color.globalBackgroundMuted),
-          ),
-        ),
+        // Opaque: the swipe actions sit behind the row. The list around it
+        // draws the card corners and the dividers.
+        color: ds.color.globalBackgroundElevated,
         child: Row(
           spacing: ds.space.sm,
           children: [
@@ -124,7 +134,7 @@ class StockSkeletonRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     return Container(
-      height: ds.space(kStockRowExtent),
+      height: stockRowExtent(context),
       padding: EdgeInsets.symmetric(horizontal: ds.space.md),
       color: ds.color.globalBackgroundElevated,
       child: DsSkeletonScope(

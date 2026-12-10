@@ -26,10 +26,10 @@ int daysUntil(String date, DateTime today) {
   final tr = context.tr;
   final c = context.ds.color;
   final danger = c.systemNegativeForegroundPrimary;
-  if (days < 0) return (tr.skExpired('${-days}'), danger);
+  if (days < 0) return (tr.exExpiredAgo(-days), danger);
   if (days == 0) return (tr.skExpiresToday, danger);
   return (
-    tr.skExpiresIn('$days'),
+    tr.skExpiresIn(days),
     days < 7 ? c.systemWarningForegroundPrimary : c.globalForegroundTertiary,
   );
 }
@@ -50,7 +50,11 @@ class ExpiryBatchTile extends StatelessWidget {
     required this.showCost,
     required this.currency,
     this.onTap,
+    this.action,
   });
+
+  /// A button after the quantity.
+  final Widget? action;
 
   final ExpiryBatchRow row;
   final DateTime today;
@@ -70,14 +74,10 @@ class ExpiryBatchTile extends StatelessWidget {
     return DsPressable(
       onPressed: onTap,
       child: Container(
-        height: ds.space(kStockRowExtent),
+        height: stockRowExtent(context),
         padding: EdgeInsets.symmetric(horizontal: ds.space.md),
-        decoration: BoxDecoration(
-          color: ds.color.globalBackgroundElevated,
-          border: Border(
-            bottom: BorderSide(color: ds.color.globalBackgroundMuted),
-          ),
-        ),
+        // Opaque for the swipe actions; the list draws corners and dividers.
+        color: ds.color.globalBackgroundElevated,
         child: Row(
           spacing: ds.space.sm,
           children: [
@@ -97,7 +97,10 @@ class ExpiryBatchTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   DsText.footnote(
-                    '$status · ${expiryShortDate(context, row.expiryDate)}',
+                    // With a button beside it there is room for one of the two.
+                    action == null
+                        ? '$status · ${expiryShortDate(context, row.expiryDate)}'
+                        : status,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     color: statusColor,
@@ -129,6 +132,7 @@ class ExpiryBatchTile extends StatelessWidget {
                 ],
               ),
             ),
+            ?action,
           ],
         ),
       ),

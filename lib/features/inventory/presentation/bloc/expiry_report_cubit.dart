@@ -12,7 +12,6 @@ class ExpiryReportState extends Equatable {
     this.status = ExpiryReportStatus.loading,
     this.data = 0,
     this.scrub,
-    this.scrubData = 0,
   });
 
   final ExpiryRange range;
@@ -24,28 +23,23 @@ class ExpiryReportState extends Equatable {
   /// The bar under the finger, or null.
   final int? scrub;
 
-  /// Bumped when the batches of the scrubbed bar arrived.
-  final int scrubData;
-
   ExpiryReportState copyWith({
     ExpiryRange? range,
     ExpiryReportStatus? status,
     int? data,
     int? Function()? scrub,
-    int? scrubData,
   }) => ExpiryReportState(
     range: range ?? this.range,
     status: status ?? this.status,
     data: data ?? this.data,
     scrub: scrub != null ? scrub() : this.scrub,
-    scrubData: scrubData ?? this.scrubData,
   );
 
   @override
-  List<Object?> get props => [range, status, data, scrub, scrubData];
+  List<Object?> get props => [range, status, data, scrub];
 }
 
-/// A line of "What to do first".
+/// A line of "Do first".
 enum ExpiryTipKind { removeExpired, wontSell }
 
 class ExpiryTip {
@@ -80,7 +74,6 @@ class ExpiryReportCubit extends Cubit<ExpiryReportState> {
     required this.byCost,
     Stream<Set<String>>? changes,
     this.refreshDebounce = const Duration(milliseconds: 400),
-    this.scrubDebounce = const Duration(milliseconds: 60),
   }) : _store = store,
        _shopId = shopId,
        super(const ExpiryReportState()) {
@@ -93,25 +86,32 @@ class ExpiryReportCubit extends Cubit<ExpiryReportState> {
   final ExpiryReportStore _store;
   final bool byCost;
   final Duration refreshDebounce;
-  final Duration scrubDebounce;
   String? _shopId;
   StreamSubscription<Set<String>>? _sub;
   Timer? _timer;
-  Timer? _scrubTimer;
   int _seq = 0;
-  int _scrubSeq = 0;
 
   ExpiryChartData? _chart;
   ExpiryHeadline _headline = const ExpiryHeadline();
   List<ExpiryCategoryRow> _categories = const [];
   List<ForecastRow> _forecast = const [];
-  List<ExpiryBatchRow> _scrubBatches = const [];
+  BatchCounts _counts = const BatchCounts();
 
   ExpiryChartData? get chart => _chart;
   ExpiryHeadline get headline => _headline;
   List<ExpiryCategoryRow> get categories => _categories;
   List<ForecastRow> get forecast => _forecast;
-  List<ExpiryBatchRow> get scrubBatches => _scrubBatches;
+  BatchCounts get counts => _counts;
+
+  /// Cost (or units) expiring from today to the end of the range.
+  double get ahead {
+    final c = _chart;
+    if (c == null) return 0;
+    return c.buckets
+        .skip(c.range.todayBucket)
+        .fold(0, (a, b) => a + (byCost ? b.cost : b.units));
+  }
+
   ExpiryReportStore get store => _store;
 
   /// Units or cost of the chart window outside the listed categories.
@@ -127,8 +127,8 @@ class ExpiryReportCubit extends Cubit<ExpiryReportState> {
     return rest > 0.0001 ? rest : 0;
   }
 
-  /// "What to do first": expired batches, then products that will not sell
-  /// out in time (largest loss first).
+  /// "Do first": expired batches, then every product that will not sell out
+  /// in time (largest loss first).
   List<ExpiryTip> get tips {
     final out = <ExpiryTip>[];
     final h = _headline;
@@ -141,12 +141,39 @@ class ExpiryReportCubit extends Cubit<ExpiryReportState> {
         ),
       );
     }
-    final lost = _forecast.where((f) => f.willExpire > 0.0001).toList()
-      ..sort((a, b) => b.willExpire.compareTo(a.willExpire));
-    for (final f in lost.take(2)) {
+    final lost =
+        _perProduct(_forecast).where((f) => f.willExpire > 0.0001).toList()
+          ..sort((a, b) => b.willExpire.compareTo(a.willExpire));
+    for (final f in lost) {
       out.add(ExpiryTip.wontSell(f));
     }
     return out;
+  }
+
+  /// The forecast is per batch; a person acts on a product. Quantities add up
+  /// and the soonest batch (the first in the list) gives the days left.
+  static Iterable<ForecastRow> _perProduct(List<ForecastRow> batches) {
+    final out = <String, ForecastRow>{};
+    for (final f in batches) {
+      final key = f.batch.product.id ?? f.batch.id;
+      final first = out[key];
+      out[key] = first == null
+          ? f
+          : ForecastRow(
+              batch: ExpiryBatchRow(
+                id: first.batch.id,
+                product: first.batch.product,
+                shopId: first.batch.shopId,
+                expiryDate: first.batch.expiryDate,
+                qty: first.qty + f.qty,
+                unitCost: first.batch.unitCost,
+              ),
+              daysLeft: first.daysLeft,
+              perDay: first.perDay,
+              willSell: first.willSell + f.willSell,
+            );
+    }
+    return out.values;
   }
 
   void _onChange(Set<String> tables) {
@@ -165,9 +192,6 @@ class ExpiryReportCubit extends Cubit<ExpiryReportState> {
 
   void setRange(ExpiryRange r) {
     if (r == state.range) return;
-    _scrubSeq++;
-    _scrubTimer?.cancel();
-    _scrubBatches = const [];
     emit(state.copyWith(range: r, scrub: () => null));
     unawaited(load());
   }
@@ -189,17 +213,17 @@ class ExpiryReportCubit extends Cubit<ExpiryReportState> {
         _store.headline(shop),
         _store.categories(shop, range, byCost: byCost),
         _store.forecast(shop, range),
+        _store.counts(shop),
       ]);
       if (isClosed || seq != _seq) return;
       _chart = r[0] as ExpiryChartData;
       _headline = r[1] as ExpiryHeadline;
       _categories = r[2] as List<ExpiryCategoryRow>;
       _forecast = r[3] as List<ForecastRow>;
+      _counts = r[4] as BatchCounts;
       emit(
         state.copyWith(status: ExpiryReportStatus.ready, data: state.data + 1),
       );
-      final s = state.scrub;
-      if (s != null) _loadScrub(s);
     } catch (_) {
       if (isClosed || seq != _seq) return;
       // Keep what is shown; only a first load can fail visibly.
@@ -212,38 +236,12 @@ class ExpiryReportCubit extends Cubit<ExpiryReportState> {
   /// Finger on bar [bucket] (null: finger lifted).
   void scrubTo(int? bucket) {
     if (bucket == state.scrub) return;
-    _scrubTimer?.cancel();
-    if (bucket == null) {
-      _scrubSeq++;
-      _scrubBatches = const [];
-      emit(state.copyWith(scrub: () => null, scrubData: state.scrubData + 1));
-      return;
-    }
     emit(state.copyWith(scrub: () => bucket));
-    _scrubTimer = Timer(scrubDebounce, () => _loadScrub(bucket));
-  }
-
-  void _loadScrub(int bucket) {
-    final shop = _shopId;
-    if (shop == null) return;
-    final seq = ++_scrubSeq;
-    final range = state.range;
-    unawaited(() async {
-      try {
-        final rows = await _store.bucketBatches(shop, range, bucket);
-        if (isClosed || seq != _scrubSeq || state.scrub != bucket) return;
-        _scrubBatches = rows;
-        emit(state.copyWith(scrubData: state.scrubData + 1));
-      } catch (_) {
-        // The bar number is still right; only the list stays empty.
-      }
-    }());
   }
 
   @override
   Future<void> close() async {
     _timer?.cancel();
-    _scrubTimer?.cancel();
     await _sub?.cancel();
     return super.close();
   }

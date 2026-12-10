@@ -136,12 +136,22 @@ class BatchCounts {
     this.expired = 0,
     this.week = 0,
     this.month = 0,
+    this.allUnits = 0,
+    this.expiredUnits = 0,
+    this.weekUnits = 0,
+    this.monthUnits = 0,
   });
 
   final int all;
   final int expired;
   final int week;
   final int month;
+
+  /// The same windows in units.
+  final double allUnits;
+  final double expiredUnits;
+  final double weekUnits;
+  final double monthUnits;
 
   int of(BatchFilter f) => switch (f) {
     BatchFilter.all => all,
@@ -156,10 +166,23 @@ class BatchCounts {
       other.all == all &&
       other.expired == expired &&
       other.week == week &&
-      other.month == month;
+      other.month == month &&
+      other.allUnits == allUnits &&
+      other.expiredUnits == expiredUnits &&
+      other.weekUnits == weekUnits &&
+      other.monthUnits == monthUnits;
 
   @override
-  int get hashCode => Object.hash(all, expired, week, month);
+  int get hashCode => Object.hash(
+    all,
+    expired,
+    week,
+    month,
+    allUnits,
+    expiredUnits,
+    weekUnits,
+    monthUnits,
+  );
 }
 
 /// Indexed local reads for the expiry report.
@@ -189,9 +212,6 @@ class ExpiryReportStore {
   /// How many soonest-expiring batches the forecast looks at.
   static const int forecastLimit = 20;
 
-  /// Window of the "All" chip: the longest chart range.
-  static const int allDays = 90;
-
   static String _dayOf(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-'
       '${d.month.toString().padLeft(2, '0')}-'
@@ -213,13 +233,15 @@ class ExpiryReportStore {
   /// Aggregates read the covering index `idx_expiry_date` only: cost,
   /// category and active are kept on the batch by triggers.
   static const String _agg = 'FROM expiry_batches e ';
-  static const String _cost = 'e.quantity * e.unit_cost';
+  static const String _cost = 'e.on_hand * e.unit_cost';
+  static const String _byProduct =
+      'FROM expiry_batches e INDEXED BY idx_expiry_product ';
 
   /// Batch lines also read the product (name, thumbnail) by primary key.
   static const String _from =
       'FROM expiry_batches e CROSS JOIN products p ON p.id = e.product_id ';
   static const String _where =
-      'WHERE e.shop_id = ? AND e.quantity > 0 AND e.active = 1 ';
+      'WHERE e.shop_id = ? AND e.on_hand > 0 AND e.active = 1 ';
 
   static double _d(Object? v) => (v as num?)?.toDouble() ?? 0;
 
@@ -233,7 +255,7 @@ class ExpiryReportStore {
     final rows = await db.rawQuery(
       'SELECT (MAX(CAST(ROUND(julianday(e.expiry_date) - julianday(?)) '
       'AS INTEGER), ?) + ?) / ? AS b, COUNT(*) AS n, '
-      'SUM(e.quantity) AS u, SUM($_cost) AS c '
+      'SUM(e.on_hand) AS u, SUM($_cost) AS c '
       '$_agg$_where AND e.expiry_date < ? GROUP BY b',
       [today, -past, past, range.bucketDays, shopId, plus(range.days)],
     );
@@ -287,11 +309,11 @@ class ExpiryReportStore {
     final rows = await db.rawQuery(
       'SELECT '
       'SUM(e.expiry_date < ?) AS xn, '
-      'SUM(CASE WHEN e.expiry_date < ? THEN e.quantity ELSE 0 END) AS xu, '
+      'SUM(CASE WHEN e.expiry_date < ? THEN e.on_hand ELSE 0 END) AS xu, '
       'SUM(CASE WHEN e.expiry_date < ? THEN $_cost '
       'ELSE 0 END) AS xc, '
       'SUM(e.expiry_date >= ?) AS wn, '
-      'SUM(CASE WHEN e.expiry_date >= ? THEN e.quantity ELSE 0 END) AS wu, '
+      'SUM(CASE WHEN e.expiry_date >= ? THEN e.on_hand ELSE 0 END) AS wu, '
       'SUM(CASE WHEN e.expiry_date >= ? THEN $_cost '
       'ELSE 0 END) AS wc '
       '$_agg$_where AND e.expiry_date < ?',
@@ -310,15 +332,26 @@ class ExpiryReportStore {
   }
 
   /// Exact chip counts over every batch of the "All" window.
-  Future<BatchCounts> counts(String shopId) async {
+  Future<BatchCounts> counts(String shopId, {String? productId}) async {
     final db = await _db.database;
     final t = today;
     final rows = await db.rawQuery(
       'SELECT COUNT(*) AS n, SUM(e.expiry_date < ?) AS x, '
       'SUM(e.expiry_date >= ? AND e.expiry_date < ?) AS w, '
-      'SUM(e.expiry_date >= ? AND e.expiry_date < ?) AS m '
-      '$_agg$_where AND e.expiry_date < ?',
-      [t, t, plus(7), t, plus(30), shopId, plus(allDays)],
+      'SUM(e.expiry_date >= ? AND e.expiry_date < ?) AS m, '
+      'SUM(e.on_hand) AS nu, '
+      'SUM(CASE WHEN e.expiry_date < ? THEN e.on_hand ELSE 0 END) AS xu, '
+      'SUM(CASE WHEN e.expiry_date >= ? AND e.expiry_date < ? '
+      'THEN e.on_hand ELSE 0 END) AS wu, '
+      'SUM(CASE WHEN e.expiry_date >= ? AND e.expiry_date < ? '
+      'THEN e.on_hand ELSE 0 END) AS mu '
+      '${productId == null ? _agg : _byProduct}$_where '
+      '${productId == null ? '' : 'AND e.product_id = ? '}',
+      [
+        t, t, plus(7), t, plus(30), // counts
+        t, t, plus(7), t, plus(30), // units
+        shopId, ?productId,
+      ],
     );
     if (rows.isEmpty) return const BatchCounts();
     final r = rows.first;
@@ -327,6 +360,10 @@ class ExpiryReportStore {
       expired: (r['x'] as num?)?.toInt() ?? 0,
       week: (r['w'] as num?)?.toInt() ?? 0,
       month: (r['m'] as num?)?.toInt() ?? 0,
+      allUnits: _d(r['nu']),
+      expiredUnits: _d(r['xu']),
+      weekUnits: _d(r['wu']),
+      monthUnits: _d(r['mu']),
     );
   }
 
@@ -344,7 +381,7 @@ class ExpiryReportStore {
     final order = byCost ? 'c' : 'u';
     final rows = await db.rawQuery(
       'SELECT t.cid, t.n, t.u, t.c, k.name AS cname FROM ('
-      'SELECT e.category_id AS cid, COUNT(*) AS n, SUM(e.quantity) AS u, '
+      'SELECT e.category_id AS cid, COUNT(*) AS n, SUM(e.on_hand) AS u, '
       'SUM($_cost) AS c '
       '$_agg$_where AND e.expiry_date < ? '
       'GROUP BY e.category_id ORDER BY $order DESC LIMIT ?) t '
@@ -431,10 +468,25 @@ class ExpiryReportStore {
     }
   }
 
+  /// What is left of one product's batches on this shop's shelf, whatever
+  /// their date, oldest first.
+  Future<List<ExpiryBatchRow>> productShelf(
+    String shopId,
+    String productId,
+  ) async {
+    final db = await _db.database;
+    final rows = await db.rawQuery(
+      '$_batchSelect${_byProduct}CROSS JOIN products p ON p.id = e.product_id '
+      '$_where AND e.product_id = ? ORDER BY e.expiry_date, e.id',
+      [shopId, productId],
+    );
+    return [for (final r in rows) _batch(r)];
+  }
+
   // ---- all batches (keyset paged) ----
 
   static const String _batchSelect =
-      'SELECT e.id AS bid, e.shop_id, e.expiry_date, e.quantity AS bq, '
+      'SELECT e.id AS bid, e.shop_id, e.expiry_date, e.on_hand AS bq, '
       'p.json, e.unit_cost AS cost ';
 
   ExpiryBatchRow _batch(Map<String, Object?> r) {
@@ -457,8 +509,9 @@ class ExpiryReportStore {
     );
   }
 
-  ({String? lo, String hi}) _filterWindow(BatchFilter f) => switch (f) {
-    BatchFilter.all => (lo: null, hi: plus(allDays)),
+  ({String? lo, String? hi}) _filterWindow(BatchFilter f) => switch (f) {
+    // Everything on the shelf, however far its date.
+    BatchFilter.all => (lo: null, hi: null),
     BatchFilter.expired => (lo: null, hi: today),
     BatchFilter.week => (lo: today, hi: plus(7)),
     BatchFilter.month => (lo: today, hi: plus(30)),
@@ -469,21 +522,26 @@ class ExpiryReportStore {
     String shopId,
     BatchFilter filter,
     Object? after,
-    int limit,
-  ) async {
+    int limit, {
+    String? productId,
+  }) async {
     final db = await _db.database;
     final w = _filterWindow(filter);
     final a = after as List?;
     final rows = await db.rawQuery(
-      '$_batchSelect$_from$_where'
+      '$_batchSelect'
+      '${productId == null ? _from : '${_byProduct}CROSS JOIN products p ON p.id = e.product_id '}'
+      '$_where'
+      '${productId == null ? '' : 'AND e.product_id = ? '}'
       '${w.lo == null ? '' : 'AND e.expiry_date >= ? '}'
-      'AND e.expiry_date < ? '
+      '${w.hi == null ? '' : 'AND e.expiry_date < ? '}'
       '${a == null ? '' : 'AND e.expiry_date >= ? AND (e.expiry_date > ? OR e.id > ?) '}'
       'ORDER BY e.expiry_date, e.id LIMIT ?',
       [
         shopId,
-        if (w.lo != null) w.lo,
-        w.hi,
+        ?productId,
+        ?w.lo,
+        ?w.hi,
         if (a != null) ...[a[0], a[0], a[1]],
         limit,
       ],
@@ -546,8 +604,9 @@ class ExpiryReportStore {
       'CROSS JOIN products p ON p.id = e.product_id '
       '$_where AND e.product_id IN ($marks) '
       '${w.lo == null ? '' : 'AND e.expiry_date >= ? '}'
-      'AND e.expiry_date < ? ORDER BY e.expiry_date, e.id LIMIT ?',
-      [shopId, ...ids, if (w.lo != null) w.lo, w.hi, cap],
+      '${w.hi == null ? '' : 'AND e.expiry_date < ? '}'
+      'ORDER BY e.expiry_date, e.id LIMIT ?',
+      [shopId, ...ids, ?w.lo, ?w.hi, cap],
     );
     final all = [for (final r in rows) _batch(r)];
     final page = all.length > skip

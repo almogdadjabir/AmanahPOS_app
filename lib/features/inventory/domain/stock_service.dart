@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/offline/offline_constants.dart';
+import '../../../core/offline/stock_index_schema.dart';
 import '../../../core/permissions/app_permissions.dart';
 import '../../../core/sync/decimal3.dart';
 import '../../../core/sync/local_writer.dart';
@@ -97,7 +98,12 @@ class StockService {
   final StockLocalStore _stock;
 
   /// Tables a stock edit touches (notified once after commit, plus outbox).
-  static const Set<String> tables = {'stock', 'products', SyncTables.outbox};
+  static const Set<String> tables = {
+    'stock',
+    'products',
+    'expiry_batches',
+    SyncTables.outbox,
+  };
 
   /// Tables an inbound receipt touches.
   static const Set<String> inboundTables = {
@@ -352,6 +358,30 @@ class StockService {
         ...extra,
       },
     );
+    // Before the stock rises, so the new units fill this batch and not an
+    // older one.
+    final expiry = extra['expiry_date'];
+    if (expiry is String) {
+      await StockIndexSchema.syncExpiryBatch(
+        txn,
+        '${StockIndexSchema.localBatchPrefix}$entityId',
+        {
+          'product': productId,
+          'shop': shopId,
+          'expiry_date': expiry,
+          'quantity': Decimal3.format(delta),
+        },
+      );
+    }
+    if (op == 'remove') {
+      await StockIndexSchema.writeOffExpired(
+        txn,
+        productId,
+        shopId,
+        Decimal3.toDouble(delta),
+        mutation: entityId,
+      );
+    }
     await stock.recompute(txn, productId, shopId, createIfMissing: true);
     return Decimal3.format(await stock.currentUnits(txn, productId, shopId));
   }
@@ -364,14 +394,28 @@ class StockService {
     required String productId,
     required String shopId,
     required String quantity,
+    String? expiryDate,
   }) async {
     final p = productId.trim();
     final s = shopId.trim();
     final q = _delta(quantity);
     return _writer.write<String>(
-      tables: const {'stock', 'products'},
+      tables: const {'stock', 'products', 'expiry_batches'},
       body: (scope) async {
         final txn = scope.txn;
+        final expiry = expiryDate?.trim();
+        if (expiry != null && expiry.isNotEmpty) {
+          await StockIndexSchema.syncExpiryBatch(
+            txn,
+            '${StockIndexSchema.localBatchPrefix}${_uuid.v4()}',
+            {
+              'product': p,
+              'shop': s,
+              'expiry_date': expiry,
+              'quantity': Decimal3.format(q),
+            },
+          );
+        }
         final rows = await txn.query(
           'stock',
           columns: ['base_quantity'],

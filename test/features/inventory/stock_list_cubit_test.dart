@@ -13,7 +13,7 @@ void main() {
   late StockListStore store;
   late dynamic db;
   setUp(() async {
-    final (odb, d) = await openStockDb(400);
+    final (odb, d) = await openStockDb(400, categorised: true);
     db = d;
     store = StockListStore(db: odb);
   });
@@ -112,4 +112,77 @@ void main() {
     expect(changes.hasListener, isFalse);
     await changes.close();
   });
+
+  test('a category narrows the rows and the counts together', () async {
+    final c = StockListCubit(store: store, shopId: 'shop1');
+    await _settle();
+    expect(c.state.categories.map((x) => x.name), ['Drinks', 'Empty']);
+    c.setCategory('c1');
+    await _settle();
+    // Every 4th of 400; low and out (multiples of 20) are all in it.
+    expect(c.state.counts.all, 100);
+    expect(c.state.counts.attention, 20);
+    expect(c.state.counts.out, 20);
+    expect(c.itemCount, 20);
+    c.setFilter(StockFilter.all);
+    await _settle();
+    expect(c.itemAt(0)!.product.name, 'Item 0004');
+    expect(c.itemAt(1)!.product.name, 'Item 0008');
+    c.itemAt(40); // the next page keeps the category
+    await _settle();
+    expect(c.itemAt(40)!.product.name, 'Item 0164');
+    // Search looks at every product.
+    c.setQuery('Item 0001');
+    await _settle();
+    expect(c.itemAt(0)!.product.name, 'Item 0001');
+    c.setQuery('');
+    c.setCategory('c2');
+    await _settle();
+    expect(c.windowEmpty, isTrue);
+    expect(c.state.counts.all, 0);
+    c.setCategory(null);
+    await _settle();
+    expect(c.state.categoryId, isNull);
+    expect(c.state.counts.all, 400);
+    await c.close();
+  });
+
+  test('a category narrows the expiring list and its count', () async {
+    for (final (id, product) in const [('e1', 'p4'), ('e2', 'p5')]) {
+      await db.insert('expiry_batches', {
+        'id': id,
+        'shop_id': 'shop1',
+        'product_id': product,
+        'expiry_date': '2000-01-02',
+        'alert_date': '2000-01-01',
+        'quantity': 5,
+      });
+    }
+    final c = StockListCubit(store: store, shopId: 'shop1');
+    await _settle();
+    c.setFilter(StockFilter.expiring);
+    await _settle();
+    expect(c.state.counts.expiring, 2);
+    c.setCategory('c1');
+    await _settle();
+    expect(c.state.counts.expiring, 1);
+    expect(c.itemCount, 1);
+    expect(c.itemAt(0)!.id, 'p4');
+    await c.close();
+  });
+
+  test(
+    'a category query is driven from the category, not the catalog',
+    () async {
+      final plan = await db.rawQuery(
+        'EXPLAIN QUERY PLAN SELECT s.product_id FROM products p CROSS JOIN '
+        'stock s ON s.product_id = p.id AND s.shop_id = ? '
+        'WHERE p.category_id = ? AND s.listed = 1 ORDER BY s.pname',
+        ['shop1', 'c1'],
+      );
+      final text = plan.map((r) => r['detail']).join(' | ');
+      expect(text, contains('idx_products_category'), reason: text);
+      expect(text, isNot(contains('SCAN')), reason: text);
+    },
+  );
 }

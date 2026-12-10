@@ -18,6 +18,8 @@ import 'package:amana_pos/features/inventory/presentation/widgets/stock_widgets.
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
+import 'package:amana_pos/features/products/presentation/widgets/products_filter_bar.dart'
+    show showProductCategorySheet;
 import 'package:amana_pos/features/stockcount/presentation/stock_count_screen.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -165,27 +167,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   placeholder: context.tr.pcSearchHint,
                   onChanged: _onQuery,
                   onSubmitted: _submitQuery,
-                  trailing: DsPressable(
+                  trailing: DsButton.ghost(
+                    icon: PhosphorIconsRegular.scan,
+                    semanticLabel: context.tr.pcSearchHint,
                     onPressed: _scan,
-                    child: DsIcon(
-                      PhosphorIconsRegular.scan,
-                      size: ds.space(22),
-                      color: ds.color.globalForegroundSecondary,
-                      semanticLabel: context.tr.pcSearchHint,
-                    ),
                   ),
                 ),
               ),
             ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                ds.space.md,
-                ds.space.sm,
-                ds.space.md,
-                ds.space.xs,
-              ),
-              sliver: const SliverToBoxAdapter(child: _Chips()),
-            ),
+            const SliverToBoxAdapter(child: _Chips()),
           ],
         ),
       ),
@@ -204,6 +194,9 @@ class _Title extends StatelessWidget {
     final tr = context.tr;
     final ds = context.ds;
     final features = getIt<BusinessFeaturesService>();
+    final total = context.select<StockListCubit, int?>(
+      (c) => c.state.countsLoaded ? c.state.counts.all : null,
+    );
     return StreamBuilder<BusinessFeatures>(
       stream: features.changes,
       initialData: features.current,
@@ -211,12 +204,17 @@ class _Title extends StatelessWidget {
         final showCount = snap.data?.stockCount ?? true;
         return DsLargeTitle(
           title: tr.navInventory,
+          subtitle: total == null ? null : tr.pcCount('$total'),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: ds.space.xs,
             children: [
               if (showCount)
-                DsPill(tr.skCount, tone: DsPillTone.brand, onTap: onCount),
+                DsButton.secondary(
+                  label: tr.skCount,
+                  size: DsButtonSize.md,
+                  onPressed: onCount,
+                ),
               DsButton.primary(
                 label: tr.stAddStock,
                 size: DsButtonSize.md,
@@ -230,6 +228,7 @@ class _Title extends StatelessWidget {
   }
 }
 
+/// One scrolling row: the category menu, as on Products, then what to show.
 class _Chips extends StatelessWidget {
   const _Chips();
 
@@ -242,34 +241,63 @@ class _Chips extends StatelessWidget {
           p.filter != c.filter ||
           p.counts != c.counts ||
           p.countsLoaded != c.countsLoaded ||
+          p.categoryId != c.categoryId ||
+          p.categories != c.categories ||
           p.searching != c.searching,
       builder: (context, s) {
         final cubit = context.read<StockListCubit>();
-        final selected = s.searching ? StockFilter.all : s.filter;
+        // Search looks at every product, so no filter shows as active.
+        final selected = s.searching ? null : s.filter;
         String label(String text, int count) =>
             s.countsLoaded ? '$text  $count' : text;
+        String? category;
+        if (s.categoryId != null && !s.searching) {
+          for (final c in s.categories) {
+            if (c.id == s.categoryId) category = c.name?.trim();
+          }
+          if (category == null || category.isEmpty) category = tr.category;
+        }
+
+        Future<void> pickCategory() async {
+          final picked = await showProductCategorySheet(
+            context,
+            categories: s.categories,
+            selectedId: s.categoryId,
+          );
+          if (picked == null) return;
+          cubit.setCategory(picked.isEmpty ? null : picked);
+        }
+
+        final chips = [
+          category == null
+              ? DsChip.disclosure(tr.pcChipCategory, onTap: pickCategory)
+              : DsChip.common(category, selected: true, onTap: pickCategory),
+          DsChip.common(
+            label(tr.stAttention, s.counts.attention),
+            selected: selected == StockFilter.attention,
+            onTap: () => cubit.setFilter(StockFilter.attention),
+          ),
+          DsChip.common(
+            label(tr.skAll, s.counts.all),
+            selected: selected == StockFilter.all,
+            onTap: () => cubit.setFilter(StockFilter.all),
+          ),
+          DsChip.common(
+            label(tr.stExpiring, s.counts.expiring),
+            selected: selected == StockFilter.expiring,
+            onTap: () => cubit.setFilter(StockFilter.expiring),
+          ),
+        ];
+        // The padding is inside the scroll view: chips slide to the screen's
+        // edge instead of being cut at the page margin.
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          child: Row(
-            spacing: ds.space.xs,
-            children: [
-              DsChip.common(
-                label(tr.stAttention, s.counts.attention),
-                selected: selected == StockFilter.attention,
-                onTap: () => cubit.setFilter(StockFilter.attention),
-              ),
-              DsChip.common(
-                label(tr.skAll, s.counts.all),
-                selected: selected == StockFilter.all,
-                onTap: () => cubit.setFilter(StockFilter.all),
-              ),
-              DsChip.common(
-                label(tr.stExpiring, s.counts.expiring),
-                selected: selected == StockFilter.expiring,
-                onTap: () => cubit.setFilter(StockFilter.expiring),
-              ),
-            ],
+          physics: const BouncingScrollPhysics(),
+          padding: EdgeInsets.symmetric(
+            horizontal: ds.space.md,
+            vertical: ds.space.xs,
           ),
+          child: Row(spacing: ds.space.xs, children: chips),
         );
       },
     );
@@ -344,12 +372,12 @@ class _StockListState extends State<_StockList> {
             else
               SliverPadding(
                 padding: EdgeInsets.symmetric(horizontal: ds.space.md),
-                sliver: SliverFixedExtentList(
-                  itemExtent: ds.space(kStockRowExtent),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) => _Row(index: i, filter: s.filter),
-                    childCount: cubit.windowReady ? count : 6,
-                  ),
+                sliver: DsSliverList.builder(
+                  hasBackground: true,
+                  hasDivider: true,
+                  itemExtent: stockRowExtent(context),
+                  itemCount: cubit.windowReady ? count : 6,
+                  itemBuilder: (context, i) => _Row(index: i, filter: s.filter),
                 ),
               ),
             if (s.filter == StockFilter.expiring && !s.searching)
@@ -380,7 +408,7 @@ class _StockListState extends State<_StockList> {
 
   Widget _emptyCard(BuildContext context, StockListState s) {
     final tr = context.tr;
-    if (s.searching) {
+    if (s.searching || (s.categoryId != null && s.filter == StockFilter.all)) {
       return DsEmptyView(
         icon: PhosphorIconsRegular.magnifyingGlass,
         title: tr.skNoMatch,
@@ -433,10 +461,10 @@ class _Row extends StatelessWidget {
           d.day,
         ).difference(DateTime(now.year, now.month, now.day)).inDays;
         subtitle = days < 0
-            ? tr.skExpired('${-days}')
+            ? tr.exExpiredAgo(-days)
             : days == 0
             ? tr.skExpiresToday
-            : tr.skExpiresIn('$days');
+            : tr.skExpiresIn(days);
         subColor = days <= 0
             ? c.systemNegativeForegroundPrimary
             : c.systemWarningForegroundPrimary;

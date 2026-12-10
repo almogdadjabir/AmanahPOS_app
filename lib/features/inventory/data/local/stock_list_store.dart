@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:amana_pos/core/offline/offline_db.dart';
 import 'package:amana_pos/core/paging/keyset_window.dart';
+import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -91,16 +92,29 @@ class StockListStore {
 
   // ---- counts (counters, O(1); expiring = index range over the alerts) ----
 
-  Future<StockCounts> counts(String shopId) async {
+  /// With a [categoryId] there is no stored counter: the category's own
+  /// products are summed (cost follows the category, not the catalog).
+  Future<StockCounts> counts(String shopId, {String? categoryId}) async {
     final db = await _db.database;
-    final c = await db.rawQuery(
-      'SELECT listed_n, needs_n, out_n FROM stock_counts WHERE shop_id = ?',
-      [shopId],
-    );
+    final c = categoryId == null
+        ? await db.rawQuery(
+            'SELECT listed_n, needs_n, out_n FROM stock_counts '
+            'WHERE shop_id = ?',
+            [shopId],
+          )
+        : await db.rawQuery(
+            'SELECT SUM(s.listed) AS listed_n, SUM(s.needs > 0) AS needs_n, '
+            'SUM(s.needs = 2) AS out_n FROM $_inCategory '
+            'WHERE p.category_id = ?',
+            [shopId, categoryId],
+          );
     final e = await db.rawQuery(
-      'SELECT COUNT(*) AS n FROM expiry_batches e WHERE e.shop_id = ? '
-      'AND e.quantity > 0 AND e.alert_date <= ? AND e.active = 1',
-      [shopId, today],
+      'SELECT COUNT(*) AS n FROM expiry_batches e '
+      '${categoryId == null ? '' : 'CROSS JOIN products p ON p.id = e.product_id '}'
+      'WHERE e.shop_id = ? '
+      'AND e.on_hand > 0 AND e.alert_date <= ? AND e.active = 1'
+      '${categoryId == null ? '' : ' AND p.category_id = ?'}',
+      [shopId, today, ?categoryId],
     );
     final all = c.isEmpty ? 0 : (c.first['listed_n'] as int? ?? 0);
     final needs = c.isEmpty ? 0 : (c.first['needs_n'] as int? ?? 0);
@@ -111,6 +125,28 @@ class StockListStore {
       out: out,
       expiring: Sqflite.firstIntValue(e) ?? 0,
     );
+  }
+
+  /// The categories the filter offers, by name (soft-deleted ones hidden).
+  Future<List<CategoryData>> categories() async {
+    final db = await _db.database;
+    final rows = await db.query(
+      'categories',
+      columns: ['json'],
+      orderBy: 'name COLLATE NOCASE',
+    );
+    final out = <CategoryData>[];
+    for (final r in rows) {
+      try {
+        final d = jsonDecode(r['json'] as String);
+        if (d is Map && d['is_active'] != false) {
+          out.add(CategoryData.fromJson(Map<String, dynamic>.from(d)));
+        }
+      } on FormatException {
+        continue;
+      }
+    }
+    return out;
   }
 
   // ---- Stock tab lists ----
@@ -134,22 +170,39 @@ class StockListStore {
     batchQty: (r['batch_qty'] as num?)?.toDouble(),
   );
 
+  /// A category's stock rows, driven from the products so the cost follows
+  /// the category's size. Takes the shop id as its one argument.
+  static const String _inCategory =
+      'products p CROSS JOIN stock s '
+      'ON s.product_id = p.id AND s.shop_id = ?';
+
+  /// The FROM and WHERE of a stock list, for all products or one category.
+  (String, List<Object?>) _scope(String shopId, String? categoryId) =>
+      categoryId == null
+      ? (
+          'stock s CROSS JOIN products p ON p.id = s.product_id '
+              'WHERE s.shop_id = ?',
+          [shopId],
+        )
+      : ('$_inCategory WHERE p.category_id = ?', [shopId, categoryId]);
+
   /// Needs attention: low and out, emptiest first. Anchor: `[qty, id]`.
   Future<PageResult<StockRow>> attentionPage(
     String shopId,
     Object? after,
-    int limit,
-  ) async {
+    int limit, {
+    String? categoryId,
+  }) async {
     final db = await _db.database;
     final a = after as List?;
+    final (from, args) = _scope(shopId, categoryId);
     final rows = await db.rawQuery(
       'SELECT s.product_id, s.shop_id, s.quantity, s.needs, p.json '
-      'FROM stock s CROSS JOIN products p ON p.id = s.product_id '
-      'WHERE s.shop_id = ? AND s.needs > 0 '
+      'FROM $from AND s.needs > 0 '
       '${a == null ? '' : 'AND s.quantity >= ? AND (s.quantity > ? OR s.product_id > ?) '}'
       'ORDER BY s.quantity, s.product_id LIMIT ?',
       [
-        shopId,
+        ...args,
         if (a != null) ...[a[0], a[0], a[1]],
         limit,
       ],
@@ -161,18 +214,19 @@ class StockListStore {
   Future<PageResult<StockRow>> allPage(
     String shopId,
     Object? after,
-    int limit,
-  ) async {
+    int limit, {
+    String? categoryId,
+  }) async {
     final db = await _db.database;
     final a = after as List?;
+    final (from, args) = _scope(shopId, categoryId);
     final rows = await db.rawQuery(
       'SELECT s.product_id, s.shop_id, s.quantity, s.needs, s.pname, p.json '
-      'FROM stock s CROSS JOIN products p ON p.id = s.product_id '
-      'WHERE s.shop_id = ? AND s.listed = 1 '
+      'FROM $from AND s.listed = 1 '
       '${a == null ? '' : 'AND s.pname >= ? AND (s.pname > ? OR s.product_id > ?) '}'
       'ORDER BY s.pname, s.product_id LIMIT ?',
       [
-        shopId,
+        ...args,
         if (a != null) ...[a[0], a[0], a[1]],
         limit,
       ],
@@ -184,24 +238,27 @@ class StockListStore {
   Future<PageResult<StockRow>> expiringPage(
     String shopId,
     Object? after,
-    int limit,
-  ) async {
+    int limit, {
+    String? categoryId,
+  }) async {
     final db = await _db.database;
     final a = after as List?;
     final rows = await db.rawQuery(
       'SELECT e.id AS bid, e.shop_id, e.alert_date, e.expiry_date, '
-      'e.quantity AS batch_qty, p.json, '
+      'e.on_hand AS batch_qty, p.json, '
       'COALESCE(s.quantity, 0) AS quantity, COALESCE(s.needs, 0) AS needs '
       'FROM expiry_batches e CROSS JOIN products p ON p.id = e.product_id '
       'LEFT JOIN stock s ON s.product_id = e.product_id '
       'AND s.shop_id = e.shop_id '
-      'WHERE e.shop_id = ? AND e.quantity > 0 AND e.alert_date <= ? '
+      'WHERE e.shop_id = ? AND e.on_hand > 0 AND e.alert_date <= ? '
       'AND e.active = 1 '
+      '${categoryId == null ? '' : 'AND p.category_id = ? '}'
       '${a == null ? '' : 'AND e.alert_date >= ? AND (e.alert_date > ? OR e.id > ?) '}'
       'ORDER BY e.alert_date, e.id LIMIT ?',
       [
         shopId,
         today,
+        ?categoryId,
         if (a != null) ...[a[0], a[0], a[1]],
         limit,
       ],

@@ -9554,6 +9554,12 @@ abstract class AppLocalizations {
   /// **'System'**
   String get scSystem;
 
+  /// No description provided for @scQtyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Count'**
+  String get scQtyHint;
+
   /// No description provided for @scCountedCol.
   ///
   /// In en, this message translates to:
@@ -10397,8 +10403,8 @@ abstract class AppLocalizations {
   /// No description provided for @skExpiresIn.
   ///
   /// In en, this message translates to:
-  /// **'Expires in {n} days'**
-  String skExpiresIn(String n);
+  /// **'{n, plural, =1{Expires in 1 day} other{Expires in {n} days}}'**
+  String skExpiresIn(int n);
 
   /// No description provided for @skExpiresToday.
   ///
@@ -10409,7 +10415,7 @@ abstract class AppLocalizations {
   /// No description provided for @skUnits.
   ///
   /// In en, this message translates to:
-  /// **'{n} units'**
+  /// **'{n, select, 1{1 unit} other{{n} units}}'**
   String skUnits(String n);
 
   /// No description provided for @skAllStockedTitle.
@@ -10631,8 +10637,8 @@ abstract class AppLocalizations {
   /// No description provided for @xrBatchesCount.
   ///
   /// In en, this message translates to:
-  /// **'{n} batches'**
-  String xrBatchesCount(String n);
+  /// **'{n, plural, =1{1 batch} other{{n} batches}}'**
+  String xrBatchesCount(int n);
 
   /// No description provided for @xrNoBatchesBar.
   ///
@@ -10655,8 +10661,8 @@ abstract class AppLocalizations {
   /// No description provided for @xrTipRemove.
   ///
   /// In en, this message translates to:
-  /// **'Remove {n} expired batches'**
-  String xrTipRemove(String n);
+  /// **'{n, plural, =1{Remove 1 expired batch} other{Remove {n} expired batches}}'**
+  String xrTipRemove(int n);
 
   /// No description provided for @xrTipRemoveBody.
   ///
@@ -10801,6 +10807,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'30 days'**
   String get xrFilterMonth;
+
+  /// No description provided for @xrDoFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Do first'**
+  String get xrDoFirst;
+
+  /// No description provided for @xrShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show {n} more'**
+  String xrShowMore(String n);
+
+  /// No description provided for @xrLeftSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Expires today · you sell {rate} a day} =1{1 day left · you sell {rate} a day} other{{days} days left · you sell {rate} a day}}'**
+  String xrLeftSelling(int days, String rate);
+
+  /// No description provided for @xrLeftNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Expires today · no sales in 30 days} =1{1 day left · no sales in 30 days} other{{days} days left · no sales in 30 days}}'**
+  String xrLeftNoSales(int days);
+
+  /// No description provided for @xrOfWillExpire.
+  ///
+  /// In en, this message translates to:
+  /// **'of {qty} will expire'**
+  String xrOfWillExpire(String qty);
+
+  /// No description provided for @xrWeekPart.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} of it in the next 7 days'**
+  String xrWeekPart(String value);
+
+  /// No description provided for @xrExpiringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring in {n} days'**
+  String xrExpiringTitle(String n);
+
+  /// No description provided for @xrRemoveWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Before they are sold by mistake'**
+  String get xrRemoveWhy;
+
+  /// No description provided for @xrCatNext.
+  ///
+  /// In en, this message translates to:
+  /// **'next {n} days, {unit}'**
+  String xrCatNext(String n, String unit);
+
+  /// No description provided for @usExpiryNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No date'**
+  String get usExpiryNone;
+
+  /// No description provided for @usNotFollowed.
+  ///
+  /// In en, this message translates to:
+  /// **'These units will not be followed'**
+  String get usNotFollowed;
+
+  /// No description provided for @usNotFollowedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Not followed for expiry'**
+  String get usNotFollowedShort;
+
+  /// No description provided for @usNewBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Makes a new batch of {n}'**
+  String usNewBatch(String n);
+
+  /// No description provided for @usNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get usNone;
+
+  /// No description provided for @usWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'1 week'**
+  String get usWeek;
+
+  /// No description provided for @usMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'1 month'**
+  String get usMonth;
+
+  /// No description provided for @us6Months.
+  ///
+  /// In en, this message translates to:
+  /// **'6 months'**
+  String get us6Months;
+
+  /// No description provided for @usPickDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick date…'**
+  String get usPickDate;
+
+  /// No description provided for @usOnShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'On the shelf now'**
+  String get usOnShelf;
+
+  /// No description provided for @usNoDated.
+  ///
+  /// In en, this message translates to:
+  /// **'No dated stock yet'**
+  String get usNoDated;
+
+  /// No description provided for @usOldestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'oldest first'**
+  String get usOldestFirst;
+
+  /// No description provided for @usExpiredUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, select, 1{1 unit has expired} other{{n} units have expired}}'**
+  String usExpiredUnits(String n);
+
+  /// No description provided for @usFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill {n}'**
+  String usFill(String n);
+
+  /// No description provided for @usTakeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Take them off the shelf'**
+  String get usTakeOff;
+
+  /// No description provided for @usComesOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Comes out of'**
+  String get usComesOut;
+
+  /// No description provided for @usNoDateStock.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a date'**
+  String get usNoDateStock;
+
+  /// No description provided for @pcSoonest.
+  ///
+  /// In en, this message translates to:
+  /// **'Soonest {date}'**
+  String pcSoonest(String date);
+
+  /// No description provided for @pcExpiredUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, select, 1{1 unit expired} other{{n} units expired}}'**
+  String pcExpiredUnits(String n);
+
+  /// No description provided for @pcBatchesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Batches'**
+  String get pcBatchesTitle;
+
+  /// No description provided for @xrSecWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get xrSecWeek;
+
+  /// No description provided for @xrSecMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get xrSecMonth;
+
+  /// No description provided for @xrNoneExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing expired on the shelf'**
+  String get xrNoneExpired;
+
+  /// No description provided for @xrWorkedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked out from your stock: the oldest is sold first.'**
+  String get xrWorkedOut;
+
+  /// No description provided for @xrRemoveAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {n} × {name} from stock?'**
+  String xrRemoveAsk(String n, String name);
+
+  /// No description provided for @xrRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {n}'**
+  String xrRemoved(String n);
 
   /// No description provided for @xrDetails.
   ///

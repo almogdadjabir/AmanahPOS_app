@@ -252,7 +252,7 @@ class _PosScreenState extends State<PosScreen> {
             final ds = context.ds;
             final productPane = Column(
               children: [
-                SizedBox(height: MediaQuery.paddingOf(context).top),
+                SizedBox(height: DsPage.contentTop(context)),
                 DsLargeTitle(title: context.tr.navSell),
                 Padding(
                   padding: EdgeInsetsDirectional.fromSTEB(

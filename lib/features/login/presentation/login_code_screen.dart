@@ -96,7 +96,7 @@ class LoginCodeScreen extends StatelessWidget {
             return SingleChildScrollView(
               padding: EdgeInsetsDirectional.fromSTEB(
                 ds.space.xl,
-                MediaQuery.paddingOf(context).top + ds.space.xs,
+                DsPage.contentTop(context) + ds.space.xs,
                 ds.space.xl,
                 ds.space.md,
               ),

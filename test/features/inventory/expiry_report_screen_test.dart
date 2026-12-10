@@ -1,3 +1,4 @@
+import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/features/inventory/data/local/expiry_report_store.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/expiry_report_cubit.dart';
 import 'package:amana_pos/features/inventory/presentation/expiry_report_screen.dart';
@@ -98,9 +99,9 @@ void main() {
     expect(find.text('Expiry'), findsOneWidget);
     expect(find.byType(ExpiryChartView), findsOneWidget);
     expect(find.textContaining('SDG', findRichText: true), findsWidgets);
-    expect(find.text('What to do first'), findsOneWidget);
+    expect(find.text('Do first'), findsOneWidget);
     expect(
-      find.textContaining('Remove 1 expired batches', findRichText: true),
+      find.textContaining('Remove 1 expired batch', findRichText: true),
       findsOneWidget,
     );
   });
@@ -146,5 +147,52 @@ void main() {
     expect(find.text('Share report'), findsOneWidget);
     expect(find.text('Share as image'), findsOneWidget);
     expect(find.text('Share as PDF'), findsOneWidget);
+  });
+
+  testWidgets('no large icons; one list of actions and one row to all', (
+    t,
+  ) async {
+    final cubit = await pump(t, showCost: true);
+    expect(find.byType(DsBeautifulIcon), findsNothing);
+    expect(find.text('Do first'), findsOneWidget);
+    expect(find.text('Will it sell in time?'), findsNothing);
+    expect(find.text('Before they are sold by mistake'), findsOneWidget);
+    expect(find.text('All batches'), findsOneWidget);
+    final row = find.ancestor(
+      of: find.text('All batches'),
+      matching: find.byType(DsListItem),
+    );
+    expect(
+      find.descendant(of: row, matching: find.text('${cubit.counts.all}')),
+      findsOneWidget,
+    );
+    // The range control comes before the chart.
+    expect(
+      t.getRect(find.byType(DsSegmentedControl)).bottom,
+      lessThan(t.getRect(find.byType(ExpiryChartView)).top),
+    );
+  });
+
+  testWidgets('scrubbing changes the number and keeps the card still', (
+    t,
+  ) async {
+    await pump(t, showCost: true);
+    final card = find.ancestor(
+      of: find.byType(ExpiryChartView),
+      matching: find.byType(DsSurface),
+    );
+    final before = t.getRect(card);
+    final total = t.widget<DsAmount>(find.byType(DsAmount)).value;
+    final rect = t.getRect(find.byType(ExpiryChartView));
+    final g = await t.startGesture(
+      Offset(rect.left + rect.width * 0.02, rect.center.dy),
+    );
+    await t.pump();
+    expect(t.widget<DsAmount>(find.byType(DsAmount)).value, isNot(total));
+    expect(find.textContaining('Earlier ·'), findsOneWidget);
+    expect(t.getRect(card), before);
+    await g.up();
+    await t.pump();
+    expect(t.widget<DsAmount>(find.byType(DsAmount)).value, total);
   });
 }

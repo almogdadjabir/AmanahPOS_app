@@ -134,7 +134,7 @@ class _CreateBusinessScreenState extends State<_CreateBusinessScreen> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.fromLTRB(
               ds.space.md,
-              MediaQuery.paddingOf(context).top,
+              DsPage.contentTop(context),
               ds.space.md,
               ds.space.xl,
             ),

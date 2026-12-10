@@ -109,7 +109,7 @@ void main() {
 
     test('chip counts', () async {
       final c = await store.counts('shop1');
-      expect(c.all, 6);
+      expect(c.all, 7);
       expect(c.expired, 2);
       expect(c.week, 3);
       expect(c.month, 4);
@@ -180,6 +180,7 @@ void main() {
     });
 
     test('keyset pages cover every batch once, in date order', () async {
+      await db.update('stock', {'quantity': 500});
       for (var i = 0; i < 100; i++) {
         await batch('k$i', 'p${4 + i % 20}', 1 + i % 30, 1);
       }
@@ -193,7 +194,7 @@ void main() {
         after = p.next;
       }
       expect(seen.toSet().length, seen.length);
-      expect(seen.length, 106);
+      expect(seen.length, 107);
       final dates = [
         for (final id in seen)
           (await db.query(
@@ -283,7 +284,6 @@ void main() {
         byCost: true,
         changes: changes.stream,
         refreshDebounce: const Duration(milliseconds: 5),
-        scrubDebounce: const Duration(milliseconds: 5),
       );
       await _settle();
       expect(c.state.status, ExpiryReportStatus.ready);
@@ -291,6 +291,9 @@ void main() {
       expect(c.headline.expiredBatches, 2);
       expect(c.categories, isNotEmpty);
       expect(c.tips.first.kind, ExpiryTipKind.removeExpired);
+      // "Do first" never lists a product that will sell out in time.
+      expect(c.tips.skip(1).every((t) => t.forecast!.willExpire > 0), isTrue);
+      expect(c.counts.all, (await store.counts('shop1')).all);
 
       c.setRange(ExpiryRange.quarter);
       await _settle();
@@ -301,10 +304,8 @@ void main() {
       c.scrubTo(9);
       expect(c.state.scrub, 9);
       await _settle();
-      expect(c.scrubBatches.length, 2);
       c.scrubTo(null);
       expect(c.state.scrub, isNull);
-      expect(c.scrubBatches, isEmpty);
 
       // A change of the expiry table refreshes (debounced).
       await batch('late', 'p5', 1, 8);
@@ -331,7 +332,52 @@ void main() {
       await c.close();
     });
 
+    test('"Do first" has one row per product, quantities added', () async {
+      await batch('two-1', 'p9', 2, 5);
+      await batch('two-2', 'p9', 6, 7);
+      final c = ExpiryReportCubit(store: store, shopId: 'shop1', byCost: true);
+      await _settle();
+      final mine = c.tips
+          .where((t) => t.forecast?.batch.product.id == 'p9')
+          .toList();
+      expect(mine, hasLength(1));
+      expect(mine.single.forecast!.qty, 12);
+      expect(mine.single.forecast!.willExpire, 12); // p9 never sold
+      expect(mine.single.forecast!.daysLeft, 2);
+      await c.close();
+    });
+
+    test('a date months away is still listed and counted', () async {
+      await batch('far', 'p9', 182, 3);
+      expect((await store.counts('shop1', productId: 'p9')).all, 1);
+      final page = await store.batchesPage(
+        'shop1',
+        BatchFilter.all,
+        null,
+        40,
+        productId: 'p9',
+      );
+      expect(page.rows.single.id, 'far');
+    });
+
+    test('one product lists and counts only its own batches', () async {
+      await batch('mine-1', 'p7', 3, 2);
+      await batch('mine-2', 'p7', 20, 4);
+      await batch('other', 'p8', 3, 9);
+      final page = await store.batchesPage(
+        'shop1',
+        BatchFilter.all,
+        null,
+        40,
+        productId: 'p7',
+      );
+      expect(page.rows.map((r) => r.id), ['mine-1', 'mine-2']);
+      expect((await store.counts('shop1', productId: 'p7')).all, 2);
+      expect((await store.counts('shop1', productId: 'p7')).week, 1);
+    });
+
     test('batches cubit pages, filters and searches', () async {
+      await db.update('stock', {'quantity': 500});
       for (var i = 0; i < 100; i++) {
         await batch('k$i', 'p${4 + i % 20}', 1 + i % 30, 1);
       }
@@ -342,7 +388,7 @@ void main() {
         pageSize: 20,
       );
       await _settle();
-      expect(c.state.counts.all, 106);
+      expect(c.state.counts.all, 107);
       expect(c.state.counts.expired, 2);
       expect(c.itemAt(0), isNotNull);
       for (var p = 1; p < 6; p++) {

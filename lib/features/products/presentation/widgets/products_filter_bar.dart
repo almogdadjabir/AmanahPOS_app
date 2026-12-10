@@ -29,68 +29,41 @@ class ProductsFilterBar extends StatelessWidget {
     required this.onInactive,
   });
 
+  /// Height of the chips row: a design-system size (token sum).
+  static const double _height = DsSpace.xl4 + DsSpace.md;
+
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
     final ds = context.ds;
 
-    return ListView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.symmetric(
-        horizontal: ds.space.md,
-        vertical: ds.space.xs,
-      ),
-      children: [
-        filters.categoryName != null
-            ? DsChip.common(
-                filters.categoryName!,
-                selected: true,
-                onTap: onCategory,
-              )
-            : DsChip.disclosure(tr.pcChipCategory, onTap: onCategory),
-        DsGap.h(ds.space.xs),
-        DsChip.common(
-          tr.inactive,
-          selected: filters.inactiveOn,
-          onTap: onInactive,
+    return SizedBox(
+      height: _height,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.symmetric(
+          horizontal: ds.space.md,
+          vertical: ds.space.xs,
         ),
-      ],
+        children: [
+          filters.categoryName != null
+              ? DsChip.common(
+                  filters.categoryName!,
+                  selected: true,
+                  onTap: onCategory,
+                )
+              : DsChip.disclosure(tr.pcChipCategory, onTap: onCategory),
+          DsGap.h(ds.space.xs),
+          DsChip.common(
+            tr.inactive,
+            selected: filters.inactiveOn,
+            onTap: onInactive,
+          ),
+        ],
+      ),
     );
   }
-}
-
-/// Pinned header holding the chips row, on the page background.
-class ProductsFilterHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final Widget child;
-  final Color background;
-
-  const ProductsFilterHeaderDelegate({
-    required this.child,
-    required this.background,
-  });
-
-  /// Height of the chips row: a design-system size (token sum).
-  static const double extent = DsSpace.xl4 + DsSpace.md;
-
-  @override
-  double get minExtent => extent;
-
-  @override
-  double get maxExtent => extent;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return ColoredBox(color: background, child: child);
-  }
-
-  @override
-  bool shouldRebuild(covariant ProductsFilterHeaderDelegate old) =>
-      old.child != child || old.background != background;
 }
 
 /// Category menu: All categories plus one row per category, checkmark on the

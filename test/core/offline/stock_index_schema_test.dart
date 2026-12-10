@@ -268,6 +268,6 @@ void main() {
   });
 
   test('schema version is bumped', () {
-    expect(OfflineDb.schemaVersion, 18);
+    expect(OfflineDb.schemaVersion, 19);
   });
 }

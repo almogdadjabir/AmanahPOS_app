@@ -82,7 +82,7 @@ class _UsersScreenState extends State<UsersScreen> {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(
                   ds.space.md,
-                  MediaQuery.paddingOf(context).top,
+                  DsPage.contentTop(context),
                   ds.space.md,
                   bottomInset,
                 ),

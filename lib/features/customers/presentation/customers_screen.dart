@@ -228,7 +228,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
       slivers: [
         CupertinoSliverRefreshControl(onRefresh: _refresh),
         SliverPadding(
-          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          padding: EdgeInsets.only(top: DsPage.contentTop(context)),
           sliver: const SliverToBoxAdapter(child: SizedBox.shrink()),
         ),
         if (!widget.isWithAppbar)

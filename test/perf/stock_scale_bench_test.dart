@@ -67,6 +67,7 @@ Future<void> _seed(Database db, int n) async {
       'FROM s WHERE n % 50 = 7',
     );
   }
+  await db.execute('UPDATE expiry_batches SET on_hand = quantity');
   await StockIndexSchema.createIndexes(db);
   await StockIndexSchema.rebuildCounts(db);
   await StockIndexSchema.createTriggers(db);
@@ -310,6 +311,8 @@ Future<void> _seedBatches(Database db, int n) async {
       "1 + (1 + n % $products) % 97, 'c'||((1 + n % $products) % 20), 1 FROM s",
     );
   }
+  // Seeded without triggers: every batch is still on the shelf.
+  await db.execute('UPDATE expiry_batches SET on_hand = quantity');
   await StockIndexSchema.createIndexes(db);
 }
 
@@ -363,7 +366,7 @@ Future<_Result> _measureReport(Database db, int n) async {
   final deep = await db.rawQuery(
     'SELECT expiry_date, id FROM expiry_batches WHERE shop_id = ? '
     "AND quantity > 0 AND expiry_date >= '2026-06-15' "
-    "AND expiry_date < '2026-09-13' ORDER BY expiry_date, id "
+    'ORDER BY expiry_date, id '
     'LIMIT 1 OFFSET ?',
     [_shop, counts.all ~/ 2],
   );

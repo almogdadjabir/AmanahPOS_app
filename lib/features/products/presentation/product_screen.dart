@@ -331,7 +331,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         SliverPadding(
           padding: EdgeInsets.fromLTRB(
             ds.space.md,
-            MediaQuery.paddingOf(context).top,
+            DsPage.contentTop(context),
             ds.space.md,
             0,
           ),
@@ -359,16 +359,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
               ),
             ),
           ),
-          SliverPersistentHeader(
-            pinned: false,
-            floating: true,
-            delegate: ProductsFilterHeaderDelegate(
-              background: ds.color.globalBackgroundBase,
-              child: ProductsFilterBar(
-                filters: _filters(state),
-                onCategory: _pickCategory,
-                onInactive: _toggleInactive,
-              ),
+          SliverToBoxAdapter(
+            child: ProductsFilterBar(
+              filters: _filters(state),
+              onCategory: _pickCategory,
+              onInactive: _toggleInactive,
             ),
           ),
         ],

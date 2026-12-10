@@ -45,7 +45,7 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
           return ListView(
             padding: EdgeInsetsDirectional.fromSTEB(
               ds.space.md,
-              MediaQuery.paddingOf(context).top + ds.space.md,
+              DsPage.contentTop(context) + ds.space.md,
               ds.space.md,
               ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
             ),

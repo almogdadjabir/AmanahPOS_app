@@ -2631,6 +2631,7 @@
     }
   },
   "scSystem": "System",
+  "scQtyHint": "Count",
   "scCountedCol": "Counted",
   "scMatches": "Matches",
   "scNotCounted": "Not counted yet",
@@ -2924,16 +2925,16 @@
       }
     }
   },
-  "skExpiresIn": "Expires in {n} days",
+  "skExpiresIn": "{n, plural, =1{Expires in 1 day} other{Expires in {n} days}}",
   "@skExpiresIn": {
     "placeholders": {
       "n": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
   "skExpiresToday": "Expires today",
-  "skUnits": "{n} units",
+  "skUnits": "{n, select, 1{1 unit} other{{n} units}}",
   "@skUnits": {
     "placeholders": {
       "n": {
@@ -3035,11 +3036,11 @@
     }
   },
   "xrScrubHint": "Drag across the chart. The list shows that day.",
-  "xrBatchesCount": "{n} batches",
+  "xrBatchesCount": "{n, plural, =1{1 batch} other{{n} batches}}",
   "@xrBatchesCount": {
     "placeholders": {
       "n": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -3053,11 +3054,11 @@
     }
   },
   "xrWhatFirst": "What to do first",
-  "xrTipRemove": "Remove {n} expired batches",
+  "xrTipRemove": "{n, plural, =1{Remove 1 expired batch} other{Remove {n} expired batches}}",
   "@xrTipRemove": {
     "placeholders": {
       "n": {
-        "type": "String"
+        "type": "int"
       }
     }
   },
@@ -3166,6 +3167,55 @@
   "xrFilterExpired": "Expired",
   "xrFilterWeek": "7 days",
   "xrFilterMonth": "30 days",
+  "xrDoFirst": "Do first",
+  "xrShowMore": "Show {n} more",
+  "@xrShowMore": {"placeholders": {"n": {"type": "String"}}},
+  "xrLeftSelling": "{days, plural, =0{Expires today · you sell {rate} a day} =1{1 day left · you sell {rate} a day} other{{days} days left · you sell {rate} a day}}",
+  "@xrLeftSelling": {"placeholders": {"days": {"type": "int"}, "rate": {"type": "String"}}},
+  "xrLeftNoSales": "{days, plural, =0{Expires today · no sales in 30 days} =1{1 day left · no sales in 30 days} other{{days} days left · no sales in 30 days}}",
+  "@xrLeftNoSales": {"placeholders": {"days": {"type": "int"}}},
+  "xrOfWillExpire": "of {qty} will expire",
+  "@xrOfWillExpire": {"placeholders": {"qty": {"type": "String"}}},
+  "xrWeekPart": "{value} of it in the next 7 days",
+  "@xrWeekPart": {"placeholders": {"value": {"type": "String"}}},
+  "xrExpiringTitle": "Expiring in {n} days",
+  "@xrExpiringTitle": {"placeholders": {"n": {"type": "String"}}},
+  "xrRemoveWhy": "Before they are sold by mistake",
+  "xrCatNext": "next {n} days, {unit}",
+  "@xrCatNext": {"placeholders": {"n": {"type": "String"}, "unit": {"type": "String"}}},
+  "usExpiryNone": "No date",
+  "usNotFollowed": "These units will not be followed",
+  "usNotFollowedShort": "Not followed for expiry",
+  "usNewBatch": "Makes a new batch of {n}",
+  "@usNewBatch": {"placeholders": {"n": {"type": "String"}}},
+  "usNone": "None",
+  "usWeek": "1 week",
+  "usMonth": "1 month",
+  "us6Months": "6 months",
+  "usPickDate": "Pick date…",
+  "usOnShelf": "On the shelf now",
+  "usNoDated": "No dated stock yet",
+  "usOldestFirst": "oldest first",
+  "usExpiredUnits": "{n, select, 1{1 unit has expired} other{{n} units have expired}}",
+  "@usExpiredUnits": {"placeholders": {"n": {"type": "String"}}},
+  "usFill": "Fill {n}",
+  "@usFill": {"placeholders": {"n": {"type": "String"}}},
+  "usTakeOff": "Take them off the shelf",
+  "usComesOut": "Comes out of",
+  "usNoDateStock": "Without a date",
+  "pcSoonest": "Soonest {date}",
+  "@pcSoonest": {"placeholders": {"date": {"type": "String"}}},
+  "pcExpiredUnits": "{n, select, 1{1 unit expired} other{{n} units expired}}",
+  "@pcExpiredUnits": {"placeholders": {"n": {"type": "String"}}},
+  "pcBatchesTitle": "Batches",
+  "xrSecWeek": "This week",
+  "xrSecMonth": "This month",
+  "xrNoneExpired": "Nothing expired on the shelf",
+  "xrWorkedOut": "Worked out from your stock: the oldest is sold first.",
+  "xrRemoveAsk": "Remove {n} × {name} from stock?",
+  "@xrRemoveAsk": {"placeholders": {"n": {"type": "String"}, "name": {"type": "String"}}},
+  "xrRemoved": "Removed {n}",
+  "@xrRemoved": {"placeholders": {"n": {"type": "String"}}},
   "xrDetails": "Details",
   "xrUnitsWord": "units",
   "xrBatchOn": "Batch {date}",

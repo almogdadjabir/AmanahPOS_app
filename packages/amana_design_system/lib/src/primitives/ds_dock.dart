@@ -15,8 +15,11 @@ class DsDock extends StatelessWidget {
     final ds = context.ds;
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
 
+    final floating = context.dependOnInheritedWidgetOfExactType<DsDockSurface>() != null;
+
     return DecoratedBox(
-      decoration: BoxDecoration(color: ds.color.globalBackgroundBase),
+      // A floating dock is see-through: the backdrop behind it does the work.
+      decoration: BoxDecoration(color: floating ? null : ds.color.globalBackgroundBase),
       child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(
           ds.space.md,
@@ -32,4 +35,12 @@ class DsDock extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Marks a dock that floats over scrolling content (see `DsPage.floatingDock`).
+class DsDockSurface extends InheritedWidget {
+  const DsDockSurface({required super.child, super.key});
+
+  @override
+  bool updateShouldNotify(DsDockSurface oldWidget) => false;
 }

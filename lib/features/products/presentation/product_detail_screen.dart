@@ -2,7 +2,6 @@ import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/expiry_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
@@ -37,12 +36,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (inventoryBloc.state.status == InventoryStatus.initial &&
         inventoryBloc.state.stockList.isEmpty) {
       inventoryBloc.add(const OnInventoryInitial());
-    }
-
-    final expiryBloc = context.read<ExpiryBloc>();
-    if (expiryBloc.state.status == ExpiryStatus.initial &&
-        expiryBloc.state.alerts.isEmpty) {
-      expiryBloc.add(const OnExpiryAlertsInitial());
     }
   }
 

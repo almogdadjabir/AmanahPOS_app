@@ -57,7 +57,9 @@ class DsList extends StatelessWidget {
           Container(
             decoration: _listBackground(ds, hasShadow: hasShadow),
             foregroundDecoration: _listStroke(ds),
-            child: body,
+            // A row that paints itself (press, swipe, own fill) keeps the
+            // card's rounded top and bottom.
+            child: ClipRRect(borderRadius: BorderRadius.circular(ds.radius.xl3), child: body),
           )
         else
           body,
@@ -74,8 +76,14 @@ class DsSliverList extends StatelessWidget {
     this.hasBackground = false,
     this.hasDivider = false,
     this.isTransparent = false,
+    this.itemExtent,
     super.key,
   }) : assert(!(hasBackground && isTransparent), 'A transparent list has no background');
+
+  /// Same row height for every item: the list jumps to any offset without
+  /// building the rows above (paged windows). Rows then touch; the divider is
+  /// drawn inside the row, and [spacing] is not used.
+  final double? itemExtent;
 
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
@@ -89,21 +97,72 @@ class DsSliverList extends StatelessWidget {
     final ds = context.ds;
 
     final flat = DsSheetScope.of(context);
+    final isCard = hasBackground && !flat;
+    final isInset = !isTransparent && !flat;
+    final extent = itemExtent;
+
+    // The first and last rows follow the card's corners. Every row gets the
+    // same wrapper (and keeps its key), so one that becomes first or last
+    // keeps its state.
+    Widget clipped(int index, Widget row, Widget child) {
+      if (!isCard) return KeyedSubtree(key: row.key, child: child);
+      final first = index == 0;
+      final last = index == itemCount - 1;
+      final corner = Radius.circular(ds.radius.xl3);
+      return KeyedSubtree(
+        key: row.key,
+        child: ClipRRect(
+          clipBehavior: first || last ? Clip.antiAlias : Clip.none,
+          borderRadius: BorderRadius.vertical(
+            top: first ? corner : Radius.zero,
+            bottom: last ? corner : Radius.zero,
+          ),
+          child: child,
+        ),
+      );
+    }
+
     final list = _DsListScope(
       isTransparent: isTransparent || flat,
-      child: SliverList.separated(
-        itemCount: itemCount,
-        itemBuilder: itemBuilder,
-        separatorBuilder: (_, _) => _listSeparator(
-          ds,
-          hasDivider: hasDivider,
-          spacing: spacing,
-          isInset: !isTransparent && !flat,
-        ),
-      ),
+      child: extent == null
+          ? SliverList.separated(
+              itemCount: itemCount,
+              itemBuilder: (context, i) {
+                final row = itemBuilder(context, i);
+                return clipped(i, row, row);
+              },
+              separatorBuilder: (_, _) =>
+                  _listSeparator(ds, hasDivider: hasDivider, spacing: spacing, isInset: isInset),
+            )
+          : SliverFixedExtentList(
+              itemExtent: extent,
+              delegate: SliverChildBuilderDelegate((context, i) {
+                final row = itemBuilder(context, i);
+                return clipped(
+                  i,
+                  row,
+                  Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      row,
+                      if (hasDivider && i != itemCount - 1)
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: _listSeparator(
+                            ds,
+                            hasDivider: true,
+                            spacing: spacing,
+                            isInset: isInset,
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              }, childCount: itemCount),
+            ),
     );
 
-    if (!hasBackground || flat) return list;
+    if (!isCard) return list;
 
     return DecoratedSliver(
       decoration: _listBackground(ds),

@@ -140,7 +140,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 ds.space.md,
-                MediaQuery.paddingOf(context).top,
+                DsPage.contentTop(context),
                 ds.space.md,
                 bottomInset,
               ),

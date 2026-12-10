@@ -15,7 +15,6 @@ import 'package:amana_pos/features/reports_share/widgets/report_widgets.dart'
 import 'package:amana_pos/features/inventory/presentation/widgets/expiry_chart.dart';
 import 'package:amana_pos/features/inventory/presentation/widgets/expiry_widgets.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
-import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:flutter/material.dart' show MaterialPageRoute;
 import 'package:flutter/widgets.dart';
@@ -44,9 +43,8 @@ Future<void> openExpiryReport(BuildContext context, {required String shopId}) {
   );
 }
 
-/// The Expiry report: one sentence that says how bad it is, a chart to
-/// scrub, what to do first, where the money is and what will not sell in
-/// time. Every number is an indexed SQL answer.
+/// The Expiry report: one total, a chart to scrub, one list of what to do
+/// first, where the money is. Every number is an indexed SQL answer.
 class ExpiryReportScreen extends StatefulWidget {
   const ExpiryReportScreen({
     super.key,
@@ -98,14 +96,15 @@ class _ExpiryReportScreenState extends State<ExpiryReportScreen> {
 
   DateTime _now() => (widget.clock ?? DateTime.now)();
 
-  void _openBatches(BatchFilter f) {
+  void _openBatches({String? productId, String? productName}) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ExpiryBatchesScreen(
           shopId: widget.shopId,
           showCost: widget.showCost,
           currency: widget.currency,
-          initialFilter: f,
+          productId: productId,
+          productName: productName,
           clock: widget.clock,
         ),
       ),
@@ -192,7 +191,7 @@ class _Ctx {
   final bool showCost;
   final String currency;
   final DateTime Function() now;
-  final void Function(BatchFilter) openBatches;
+  final void Function({String? productId, String? productName}) openBatches;
 }
 
 class _Body extends StatelessWidget {
@@ -205,142 +204,29 @@ class _Body extends StatelessWidget {
     final ds = context.ds;
     return ListView(
       clipBehavior: Clip.none,
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
       padding: EdgeInsets.fromLTRB(
         ds.space.md,
-        MediaQuery.paddingOf(context).top + ds.space.sm,
+        DsPage.contentTop(context) + ds.space.sm,
         ds.space.md,
         MediaQuery.viewPaddingOf(context).bottom + ds.space.xl,
       ),
       children: [
-        _Headline(ctx: ctx),
-        DsGap.v(ds.space.sm),
         const _RangeControl(),
         DsGap.v(ds.space.sm),
         _ChartCard(ctx: ctx),
-        _ScrubList(ctx: ctx),
-        DsGap.v(ds.space.sm),
-        _TipsCard(ctx: ctx),
-        DsGap.v(ds.space.sm),
-        _CategoryCard(ctx: ctx),
-        DsGap.v(ds.space.sm),
-        _ForecastCard(ctx: ctx),
-        DsGap.v(ds.space.sm),
-        DsButton.secondary(
-          label: context.tr.xrSeeAll,
-          size: DsButtonSize.md,
-          onPressed: () => ctx.openBatches(BatchFilter.all),
-        ),
+        _DoFirst(ctx: ctx),
+        _Categories(ctx: ctx),
+        DsGap.v(ds.space.xl),
+        _AllBatchesRow(ctx: ctx),
       ],
     );
   }
 }
 
-class _Card extends StatelessWidget {
-  const _Card({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final ds = context.ds;
-    return DsSurface(
-      level: DsSurfaceLevel.elevated,
-      padding: EdgeInsets.all(ds.space.md),
-      radius: DsRadius.xl,
-      child: SizedBox(width: double.infinity, child: child),
-    );
-  }
-}
-
-class _CardTitle extends StatelessWidget {
-  const _CardTitle(this.title, {this.sub});
-
-  final String title;
-  final String? sub;
-
-  @override
-  Widget build(BuildContext context) {
-    final ds = context.ds;
-    return Padding(
-      padding: EdgeInsets.only(bottom: ds.space.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          DsText.headline(title),
-          if (sub != null)
-            DsText.footnote(sub!, color: ds.color.globalForegroundSecondary),
-        ],
-      ),
-    );
-  }
-}
-
 String _qty(double v) => formatQty(v);
-
-class _Headline extends StatelessWidget {
-  const _Headline({required this.ctx});
-
-  final _Ctx ctx;
-
-  @override
-  Widget build(BuildContext context) {
-    final tr = context.tr;
-    final ds = context.ds;
-    return BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
-      buildWhen: (p, c) => p.data != c.data,
-      builder: (context, s) {
-        final h = context.read<ExpiryReportCubit>().headline;
-        final none = h.weekBatches == 0 && h.expiredBatches == 0;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: ds.space.xs2,
-          children: [
-            DsText.subheadline(
-              tr.xrHeadlineWeek,
-              color: ds.color.globalForegroundSecondary,
-            ),
-            DsAmount(
-              value: ctx.showCost ? expiryMoney(h.weekCost) : _qty(h.weekUnits),
-              unit: ctx.showCost
-                  ? '${ctx.currency} · ${tr.xrAtCost}'
-                  : tr.xrUnitsWord,
-              size: DsAmountSize.title1,
-              align: DsAmountAlign.start,
-              unitColor: ds.color.globalForegroundTertiary,
-            ),
-            if (none)
-              DsText.subheadline(
-                tr.xrNothingWeek,
-                color: ds.color.globalForegroundSecondary,
-              )
-            else
-              Wrap(
-                spacing: ds.space.xs,
-                children: [
-                  if (h.weekBatches > 0)
-                    DsText.subheadline(
-                      tr.xrBatchesUnits('${h.weekBatches}', _qty(h.weekUnits)),
-                    ),
-                  if (h.expiredBatches > 0)
-                    DsText.subheadline(
-                      tr.xrExpiredSummary(
-                        '${h.expiredBatches}',
-                        _qty(h.expiredUnits),
-                      ),
-                      color: ds.color.systemNegativeForegroundPrimary,
-                    ),
-                ],
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
 
 class _RangeControl extends StatelessWidget {
   const _RangeControl();
@@ -370,6 +256,8 @@ class _RangeControl extends StatelessWidget {
   }
 }
 
+/// One number over the chart. While a finger is on a bar the number and its
+/// caption are that bar's; the card keeps its height.
 class _ChartCard extends StatelessWidget {
   const _ChartCard({required this.ctx});
 
@@ -381,8 +269,7 @@ class _ChartCard extends StatelessWidget {
     ExpiryRange range,
     int i,
   ) {
-    final tr = context.tr;
-    if (i == 0) return tr.xrEarlier;
+    if (i == 0) return context.tr.xrEarlier;
     final locale = Localizations.localeOf(context).toString();
     final start = DateTime.parse(
       cubit.store.plus((i - range.pastBuckets) * range.bucketDays),
@@ -404,65 +291,73 @@ class _ChartCard extends StatelessWidget {
         final cubit = context.read<ExpiryReportCubit>();
         final data = cubit.chart;
         if (data == null || data.range != s.range) {
-          return DsGap.v(ds.space(230));
+          return DsGap.v(ds.space(300));
         }
         final range = data.range;
         final byCost = ctx.showCost;
-        double metric(ExpiryBucket b) => byCost ? b.cost : b.units;
+        String amount(double v) => byCost ? expiryMoney(v) : _qty(v);
         var maxV = 0.0;
         for (final b in data.buckets) {
-          if (metric(b) > maxV) maxV = metric(b);
+          final v = byCost ? b.cost : b.units;
+          if (v > maxV) maxV = v;
         }
         final sel = s.scrub;
-        final String valueText;
+        final String value;
         final String caption;
         if (sel != null && sel < data.buckets.length) {
           final b = data.buckets[sel];
-          valueText = byCost ? expiryMoney(b.cost) : _qty(b.units);
+          value = amount(byCost ? b.cost : b.units);
           caption =
-              '${_bucketLabel(context, cubit, range, sel)} · ${tr.xrBatchesCount('${b.batches}')}';
+              '${_bucketLabel(context, cubit, range, sel)} · ${tr.xrBatchesCount(b.batches)}';
         } else {
-          var total = 0.0;
-          for (var i = range.todayBucket; i < data.buckets.length; i++) {
-            total += metric(data.buckets[i]);
-          }
-          valueText = byCost ? expiryMoney(total) : _qty(total);
-          caption = tr.xrExpiringIn('${range.days}');
+          value = amount(cubit.ahead);
+          final title = tr.xrExpiringTitle('${range.days}');
+          caption = byCost ? '$title · ${tr.xrAtCost}' : title;
         }
         final unit = byCost ? ctx.currency : tr.xrUnitsWord;
-        return _Card(
+        final h = cubit.headline;
+        final week = byCost ? h.weekCost : h.weekUnits;
+        return DsSurface(
+          level: DsSurfaceLevel.elevated,
+          padding: EdgeInsets.all(ds.space.md),
+          radius: DsRadius.xl,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: ds.space.xs,
             children: [
-              Row(
-                spacing: ds.space.xs,
-                children: [
-                  DsAmount(
-                    value: valueText,
-                    unit: unit,
-                    size: DsAmountSize.title3,
-                    unitColor: ds.color.globalForegroundTertiary,
-                  ),
-                  Expanded(
-                    child: DsText.footnote(
-                      caption,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      align: TextAlign.end,
-                      color: ds.color.globalForegroundSecondary,
-                    ),
-                  ),
-                ],
+              DsText.footnote(
+                caption,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                color: ds.color.globalForegroundSecondary,
               ),
+              DsAmount(
+                value: value,
+                unit: unit,
+                size: DsAmountSize.title1,
+                align: DsAmountAlign.start,
+                unitColor: ds.color.globalForegroundTertiary,
+              ),
+              Visibility(
+                visible: sel == null,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: DsText.footnote(
+                  week > 0 ? tr.xrWeekPart(amount(week)) : tr.xrNothingWeek,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  color: week > 0
+                      ? ds.color.systemWarningForegroundPrimary
+                      : ds.color.globalForegroundTertiary,
+                ),
+              ),
+              DsGap.v(ds.space.sm),
               ExpiryChartView(
                 data: data,
                 byCost: byCost,
                 scrub: sel,
                 onScrub: cubit.scrubTo,
-                semanticsLabel: tr.xrChartSemantics(
-                  '$valueText $unit, $caption',
-                ),
+                semanticsLabel: tr.xrChartSemantics('$value $unit, $caption'),
                 labels: ExpiryChartLabels(
                   earlier: tr.xrEarlier,
                   today: tr.xrToday,
@@ -470,6 +365,7 @@ class _ChartCard extends StatelessWidget {
                   max: compactNumber(maxV),
                 ),
               ),
+              DsGap.v(ds.space.xs),
               Wrap(
                 spacing: ds.space.sm,
                 runSpacing: ds.space.xs2,
@@ -480,7 +376,7 @@ class _ChartCard extends StatelessWidget {
                   ),
                   _Legend(
                     color: ds.color.systemWarningForegroundPrimary,
-                    label: tr.xrLegendWeek,
+                    label: tr.xrFilterWeek,
                   ),
                   _Legend(
                     color: ds.brand.brandBackgroundPrimary.withValues(
@@ -498,6 +394,21 @@ class _ChartCard extends StatelessWidget {
   }
 }
 
+/// A small round mark. Colour means urgency, nothing else.
+class _Dot extends StatelessWidget {
+  const _Dot(this.color);
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: context.ds.space.xs,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    ),
+  );
+}
+
 class _Legend extends StatelessWidget {
   const _Legend({required this.color, required this.label});
 
@@ -511,83 +422,164 @@ class _Legend extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: ds.space.xs2,
       children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(ds.radius.xs),
-          ),
-          child: SizedBox.square(dimension: ds.space.xs),
-        ),
+        _Dot(color),
         DsText.caption1(label, color: ds.color.globalForegroundSecondary),
       ],
     );
   }
 }
 
-/// Under the chart: the batches of the bar under the finger.
-class _ScrubList extends StatelessWidget {
-  const _ScrubList({required this.ctx});
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.note});
 
-  final _Ctx ctx;
+  final String title;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
-    final tr = context.tr;
     final ds = context.ds;
-    return BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
-      buildWhen: (p, c) => p.scrub != c.scrub || p.scrubData != c.scrubData,
-      builder: (context, s) {
-        final cubit = context.read<ExpiryReportCubit>();
-        if (s.scrub == null) {
-          return Padding(
-            padding: EdgeInsets.only(top: ds.space.xs),
-            child: DsText.footnote(
-              tr.xrScrubHint,
-              align: TextAlign.center,
-              color: ds.color.globalForegroundTertiary,
-            ),
-          );
-        }
-        final rows = cubit.scrubBatches;
-        if (rows.isEmpty) {
-          return Padding(
-            padding: EdgeInsets.only(top: ds.space.xs),
-            child: DsText.footnote(
-              tr.xrNoBatchesBar,
-              align: TextAlign.center,
-              color: ds.color.globalForegroundTertiary,
-            ),
-          );
-        }
-        final now = ctx.now();
-        return Padding(
-          padding: EdgeInsets.only(top: ds.space.xs),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(ds.radius.md),
-            child: Column(
-              children: [
-                for (final r in rows)
-                  ExpiryBatchTile(
-                    key: ValueKey('scrub-${r.id}'),
-                    row: r,
-                    today: now,
-                    showCost: ctx.showCost,
-                    currency: ctx.currency,
-                    onTap: () => openProductDetail(context, r.product),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        ds.space.xs2,
+        ds.space.xl,
+        ds.space.xs2,
+        ds.space.xs,
+      ),
+      child: Wrap(
+        spacing: ds.space.xs,
+        crossAxisAlignment: WrapCrossAlignment.end,
+        children: [
+          DsText.headline(title),
+          if (note != null)
+            DsText.footnote(note!, color: ds.color.globalForegroundSecondary),
+        ],
+      ),
     );
   }
 }
 
-class _TipsCard extends StatelessWidget {
-  const _TipsCard({required this.ctx});
+/// A row's end: a value over its small caption, then the chevron.
+class _End extends StatelessWidget {
+  const _End({this.value, this.caption});
+
+  final String? value;
+  final String? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: ds.space.xs,
+      children: [
+        if (value != null)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: ds.space(120)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: DsText.headline(value!, maxLines: 1),
+                ),
+                if (caption != null)
+                  DsText.caption1(
+                    caption!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    color: ds.color.globalForegroundTertiary,
+                  ),
+              ],
+            ),
+          ),
+        DsIcon(
+          PhosphorIconsRegular.caretRight,
+          size: ds.space.md,
+          color: ds.color.globalForegroundTertiary,
+          mirrorInRtl: true,
+        ),
+      ],
+    );
+  }
+}
+
+/// A title over one secondary line.
+class _Lines extends StatelessWidget {
+  const _Lines(this.title, this.sub);
+
+  final String title;
+  final String sub;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        DsText.body(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        DsText.footnote(
+          sub,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          color: ds.color.globalForegroundSecondary,
+        ),
+      ],
+    );
+  }
+}
+
+/// One list of actions: take the expired off the shelf, then what will not
+/// sell in time.
+class _DoFirst extends StatefulWidget {
+  const _DoFirst({required this.ctx});
 
   final _Ctx ctx;
+
+  @override
+  State<_DoFirst> createState() => _DoFirstState();
+}
+
+class _DoFirstState extends State<_DoFirst> {
+  static const int _short = 3;
+  bool _all = false;
+
+  Widget _row(BuildContext context, ExpiryTip tip) {
+    final tr = context.tr;
+    final ds = context.ds;
+    final ctx = widget.ctx;
+    final f = tip.forecast;
+    if (f == null) {
+      return DsListItem(
+        leading: _Dot(ds.color.systemNegativeForegroundPrimary),
+        trailing: _End(
+          value: ctx.showCost ? expiryMoney(tip.cost) : _qty(tip.units),
+          caption: ctx.showCost ? ctx.currency : tr.xrUnitsWord,
+        ),
+        onTap: () => ctx.openBatches(),
+        child: _Lines(tr.xrTipRemove(tip.batches), tr.xrRemoveWhy),
+      );
+    }
+    final String sub;
+    if (f.noSales) {
+      sub = tr.xrLeftNoSales(f.daysLeft);
+    } else {
+      sub = tr.xrLeftSelling(f.daysLeft, _qty((f.perDay * 10).round() / 10));
+    }
+    return DsListItem(
+      leading: _Dot(ds.color.systemWarningForegroundPrimary),
+      trailing: _End(
+        value: _qty((f.willExpire * 10).ceil() / 10),
+        caption: tr.xrOfWillExpire(_qty(f.qty)),
+      ),
+      onTap: () => ctx.openBatches(
+        productId: f.batch.product.id,
+        productName: productDisplayName(context, f.batch.product),
+      ),
+      child: _Lines(productDisplayName(context, f.batch.product), sub),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -597,103 +589,46 @@ class _TipsCard extends StatelessWidget {
       buildWhen: (p, c) => p.data != c.data,
       builder: (context, s) {
         final tips = context.read<ExpiryReportCubit>().tips;
-        return _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: ds.space.sm,
-            children: [
-              _CardTitle(tr.xrWhatFirst),
-              if (tips.isEmpty)
-                DsText.subheadline(
-                  tr.xrTipsNone,
-                  color: ds.color.globalForegroundSecondary,
-                ),
-              for (final tip in tips) _Tip(tip: tip, ctx: ctx),
-            ],
-          ),
+        final shown = _all ? tips : tips.take(_short).toList();
+        final hidden = tips.length - shown.length;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SectionTitle(tr.xrDoFirst),
+            DsList(
+              hasBackground: true,
+              hasDivider: true,
+              children: [
+                if (tips.isEmpty)
+                  DsListItem(
+                    child: DsText.subheadline(
+                      tr.xrTipsNone,
+                      color: ds.color.globalForegroundSecondary,
+                    ),
+                  ),
+                for (final tip in shown) _row(context, tip),
+                if (hidden > 0)
+                  DsListItem(
+                    minRowHeight: DsListItem.minHeight,
+                    onTap: () => setState(() => _all = true),
+                    child: Center(
+                      child: DsText.callout(
+                        tr.xrShowMore('$hidden'),
+                        color: ds.brand.brandForegroundPrimary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         );
       },
     );
   }
 }
 
-class _Tip extends StatelessWidget {
-  const _Tip({required this.tip, required this.ctx});
-
-  final ExpiryTip tip;
-  final _Ctx ctx;
-
-  @override
-  Widget build(BuildContext context) {
-    final tr = context.tr;
-    final ds = context.ds;
-    final remove = tip.kind == ExpiryTipKind.removeExpired;
-    final f = tip.forecast;
-    final String title;
-    final String body;
-    final String sub;
-    if (remove) {
-      title = tr.xrTipRemove('${tip.batches}');
-      body = tr.xrTipRemoveBody;
-      sub = ctx.showCost
-          ? tr.xrUnitsCost(
-              _qty(tip.units),
-              '${expiryMoney(tip.cost)} ${ctx.currency}',
-            )
-          : tr.skUnits(_qty(tip.units));
-    } else {
-      final name = productDisplayName(context, f!.batch.product);
-      title = tr.xrTipWont(name);
-      body = f.noSales
-          ? tr.xrTipWontNoSales(_qty(f.qty), '${f.daysLeft}')
-          : tr.xrTipWontBody(
-              _qty(f.qty),
-              '${f.daysLeft}',
-              _qty((f.perDay * 10).round() / 10),
-            );
-      sub = tr.xrTipWontLoss(_qty((f.willExpire * 10).round() / 10));
-    }
-    final row = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: ds.space.sm,
-      children: [
-        DsBeautifulIcon(
-          remove
-              ? PhosphorIconsRegular.warningCircle
-              : PhosphorIconsRegular.hourglass,
-          tone: remove
-              ? DsBeautifulIconTone.negative
-              : DsBeautifulIconTone.warning,
-        ),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              DsText.headline(title),
-              DsText.subheadline(body),
-              DsText.footnote(sub, color: ds.color.globalForegroundTertiary),
-            ],
-          ),
-        ),
-        if (remove)
-          DsIcon(
-            PhosphorIconsRegular.caretRight,
-            size: ds.space(16),
-            color: ds.color.globalForegroundTertiary,
-            mirrorInRtl: true,
-          ),
-      ],
-    );
-    if (!remove) return row;
-    return DsPressable(
-      onPressed: () => ctx.openBatches(BatchFilter.expired),
-      child: row,
-    );
-  }
-}
-
-class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({required this.ctx});
+class _Categories extends StatelessWidget {
+  const _Categories({required this.ctx});
 
   final _Ctx ctx;
 
@@ -712,36 +647,41 @@ class _CategoryCard extends StatelessWidget {
         for (final r in rows) {
           if (v(r) > maxV) maxV = v(r);
         }
-        final days = '${s.range.days}';
-        return _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _CardTitle(
-                tr.xrByCategory,
-                sub: ctx.showCost
-                    ? tr.xrCatSubCost(days)
-                    : tr.xrCatSubUnits(days),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SectionTitle(
+              tr.xrByCategory,
+              note: tr.xrCatNext(
+                '${s.range.days}',
+                ctx.showCost ? ctx.currency : tr.xrUnitsWord,
               ),
-              for (final r in rows)
-                _HBar(
-                  label: (r.name == null || r.name!.trim().isEmpty)
-                      ? tr.xrNoCategory
-                      : r.name!,
-                  value: v(r),
-                  max: maxV,
-                ),
-              if (other > 0) _HBar(label: tr.xrOther, value: other, max: maxV),
-            ],
-          ),
+            ),
+            DsList(
+              hasBackground: true,
+              hasDivider: true,
+              spacing: DsSpace.zero,
+              children: [
+                for (final r in rows)
+                  _Bar(
+                    label: (r.name == null || r.name!.trim().isEmpty)
+                        ? tr.xrNoCategory
+                        : r.name!,
+                    value: v(r),
+                    max: maxV,
+                  ),
+                if (other > 0) _Bar(label: tr.xrOther, value: other, max: maxV),
+              ],
+            ),
+          ],
         );
       },
     );
   }
 }
 
-class _HBar extends StatelessWidget {
-  const _HBar({required this.label, required this.value, required this.max});
+class _Bar extends StatelessWidget {
+  const _Bar({required this.label, required this.value, required this.max});
 
   final String label;
   final double value;
@@ -752,7 +692,10 @@ class _HBar extends StatelessWidget {
     final ds = context.ds;
     final f = max <= 0 ? 0.0 : (value / max).clamp(0.0, 1.0);
     return Padding(
-      padding: EdgeInsets.only(top: ds.space.xs),
+      padding: EdgeInsets.symmetric(
+        horizontal: ds.space.md,
+        vertical: ds.space.sm,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: ds.space.xs2,
@@ -761,7 +704,7 @@ class _HBar extends StatelessWidget {
             spacing: ds.space.xs,
             children: [
               Expanded(
-                child: DsText.subheadline(
+                child: DsText.body(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -773,15 +716,10 @@ class _HBar extends StatelessWidget {
               ),
             ],
           ),
-          Container(
-            height: ds.space.xs,
-            alignment: AlignmentDirectional.centerStart,
-            decoration: BoxDecoration(
-              color: ds.color.globalBackgroundMuted,
-              borderRadius: BorderRadius.circular(ds.radius.xs),
-            ),
-            child: FractionallySizedBox(
-              widthFactor: f,
+          FractionallySizedBox(
+            widthFactor: f,
+            child: SizedBox(
+              height: ds.space(3),
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: ds.brand.brandBackgroundPrimary,
@@ -796,113 +734,25 @@ class _HBar extends StatelessWidget {
   }
 }
 
-class _ForecastCard extends StatelessWidget {
-  const _ForecastCard({required this.ctx});
+class _AllBatchesRow extends StatelessWidget {
+  const _AllBatchesRow({required this.ctx});
 
   final _Ctx ctx;
 
   @override
   Widget build(BuildContext context) {
     final tr = context.tr;
-    final ds = context.ds;
     return BlocBuilder<ExpiryReportCubit, ExpiryReportState>(
       buildWhen: (p, c) => p.data != c.data,
-      builder: (context, s) {
-        final all = [...context.read<ExpiryReportCubit>().forecast]
-          ..sort((a, b) => b.willExpire.compareTo(a.willExpire));
-        final rows = all.take(6).toList();
-        return _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: ds.space.xs,
-            children: [
-              _CardTitle(tr.xrForecastTitle, sub: tr.xrForecastSub),
-              if (rows.isEmpty)
-                DsText.subheadline(
-                  tr.xrForecastEmpty,
-                  color: ds.color.globalForegroundSecondary,
-                ),
-              for (final r in rows) _ForecastTile(row: r),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ForecastTile extends StatelessWidget {
-  const _ForecastTile({required this.row});
-
-  final ForecastRow row;
-
-  @override
-  Widget build(BuildContext context) {
-    final tr = context.tr;
-    final ds = context.ds;
-    final qty = row.qty <= 0 ? 1.0 : row.qty;
-    final sellFlex = (row.willSell / qty * 1000).round().clamp(0, 1000);
-    final loseFlex = 1000 - sellFlex;
-    final loses = row.willExpire > 0.0001;
-    final note = row.noSales
-        ? tr.xrNoSalesNote
-        : !loses
-        ? tr.xrAllWillSell
-        : tr.xrWillSellExpire(
-            _qty((row.willSell * 10).floor() / 10),
-            _qty((row.willExpire * 10).ceil() / 10),
-          );
-    return Padding(
-      padding: EdgeInsets.only(top: ds.space.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: ds.space.xs2,
+      builder: (context, s) => DsList(
+        hasBackground: true,
         children: [
-          DsText.headline(
-            productDisplayName(context, row.batch.product),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          DsText.subheadline(
-            tr.xrForecastRow(_qty(row.qty), '${row.daysLeft}'),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            color: ds.color.globalForegroundSecondary,
-          ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(ds.radius.xs),
-            child: SizedBox(
-              height: ds.space.xs,
-              child: ColoredBox(
-                color: ds.color.globalBackgroundMuted,
-                child: Row(
-                  children: [
-                    if (sellFlex > 0)
-                      Expanded(
-                        flex: sellFlex,
-                        child: ColoredBox(
-                          color: ds.brand.brandBackgroundPrimary,
-                        ),
-                      ),
-                    if (loseFlex > 0 && loses)
-                      Expanded(
-                        flex: loseFlex,
-                        child: ColoredBox(
-                          color: ds.color.systemNegativeForegroundPrimary,
-                        ),
-                      )
-                    else if (loseFlex > 0)
-                      Spacer(flex: loseFlex),
-                  ],
-                ),
-              ),
+          DsListItem(
+            trailing: _End(
+              value: '${context.read<ExpiryReportCubit>().counts.all}',
             ),
-          ),
-          DsText.footnote(
-            note,
-            color: loses
-                ? ds.color.systemNegativeForegroundPrimary
-                : ds.color.globalForegroundTertiary,
+            onTap: () => ctx.openBatches(),
+            child: DsText.body(tr.xrAllBatches),
           ),
         ],
       ),

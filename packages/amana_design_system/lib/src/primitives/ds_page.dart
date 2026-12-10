@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/ds_context.dart';
+import 'ds_bottom_nav_backdrop.dart';
+import 'ds_dock.dart';
 import 'ds_nav_bar.dart';
 import 'ds_scope.dart';
 
@@ -23,6 +25,7 @@ class DsPage extends StatefulWidget {
     this.subtitle,
     this.trailing,
     this.dock,
+    this.floatingDock = false,
     this.onBack,
     this.showTitle = true,
     this.resizeToAvoidBottomInset = true,
@@ -40,6 +43,7 @@ class DsPage extends StatefulWidget {
     super.key,
   }) : child = null,
        onBack = null,
+       floatingDock = false,
        showTitle = true,
        isTab = true;
 
@@ -48,6 +52,12 @@ class DsPage extends StatefulWidget {
   final Widget? trailing;
   final Widget? dock;
   final VoidCallback? onBack;
+
+  /// The content scrolls under the [dock], which gets the bottom bar's blur
+  /// instead of a solid fill. The content then reads the dock's height as
+  /// `MediaQuery.paddingOf(context).bottom` and must leave that much room
+  /// after its last row.
+  final bool floatingDock;
   final bool showTitle;
   final bool resizeToAvoidBottomInset;
   final Widget? child;
@@ -121,6 +131,16 @@ class _DsPageState extends State<DsPage> {
     final dock = widget.dock;
     final content = dock == null
         ? body
+        : widget.floatingDock
+        // A Scaffold measures the dock and hands its height to the body. The
+        // outer one has already made room for the keyboard.
+        ? Scaffold(
+            backgroundColor: Colors.transparent,
+            resizeToAvoidBottomInset: false,
+            extendBody: true,
+            body: body,
+            bottomNavigationBar: DsBottomNavBackdrop(child: DsDockSurface(child: dock)),
+          )
         : Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -129,11 +149,8 @@ class _DsPageState extends State<DsPage> {
                 // MediaQuery here, which carries the bar height, not from the
                 // page's own context above the bar.
                 child: Builder(
-                  builder: (context) => MediaQuery.removePadding(
-                    context: context,
-                    removeBottom: true,
-                    child: body,
-                  ),
+                  builder: (context) =>
+                      MediaQuery.removePadding(context: context, removeBottom: true, child: body),
                 ),
               ),
               dock,

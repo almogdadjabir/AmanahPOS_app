@@ -26,15 +26,10 @@ ReportShareDoc buildExpiryShareDoc({
   final h = cubit.headline;
   final chart = cubit.chart;
   String qty(double v) => formatQty(v);
-  final none = h.weekBatches == 0 && h.expiredBatches == 0;
-  final sub = none
-      ? tr.xrNothingWeek
-      : [
-          if (h.weekBatches > 0)
-            tr.xrBatchesUnits('${h.weekBatches}', qty(h.weekUnits)),
-          if (h.expiredBatches > 0)
-            tr.xrExpiredSummary('${h.expiredBatches}', qty(h.expiredUnits)),
-        ].join(' ');
+  final week = showCost ? h.weekCost : h.weekUnits;
+  final sub = week > 0
+      ? tr.xrWeekPart(showCost ? expiryMoney(week) : qty(week))
+      : tr.xrNothingWeek;
 
   ShareChart? shareChart;
   if (chart != null && chart.buckets.isNotEmpty) {
@@ -70,9 +65,9 @@ ReportShareDoc buildExpiryShareDoc({
   }
 
   final tips = <String>[];
-  for (final t in cubit.tips) {
+  for (final t in cubit.tips.take(3)) {
     if (t.kind == ExpiryTipKind.removeExpired) {
-      tips.add('${tr.xrTipRemove('${t.batches}')} ${tr.xrTipRemoveBody}');
+      tips.add('${tr.xrTipRemove(t.batches)} ${tr.xrTipRemoveBody}');
     } else {
       final f = t.forecast!;
       final name = nameOf(f.batch.product);
@@ -95,8 +90,8 @@ ReportShareDoc buildExpiryShareDoc({
     updatedText: tr.rpUpdated(DateFormat('HH:mm', 'en_US').format(now)),
     isRtl: isRtl,
     fileSlug: 'expiry_report',
-    headlineLabel: tr.xrHeadlineWeek,
-    headlineValue: showCost ? expiryMoney(h.weekCost) : qty(h.weekUnits),
+    headlineLabel: tr.xrExpiringTitle('${cubit.state.range.days}'),
+    headlineValue: showCost ? expiryMoney(cubit.ahead) : qty(cubit.ahead),
     headlineUnit: showCost ? '$currency · ${tr.xrAtCost}' : tr.xrUnitsWord,
     subLine: sub,
     chart: shareChart,

@@ -32,7 +32,7 @@ class OfflineDb {
   }
 
   static const String _dbName = 'amana_pos_offline.db';
-  static const int _dbVersion = 18;
+  static const int _dbVersion = 19;
 
   static const int schemaVersion = _dbVersion;
 
@@ -160,6 +160,10 @@ class OfflineDb {
     // v18: unit cost column and expiry-date index (expiry report).
     if (oldVersion < 18 && newVersion >= 18) {
       await StockIndexSchema.upgradeToV18(db);
+    }
+    // v19: what is still on the shelf, per batch.
+    if (oldVersion < 19 && newVersion >= 19) {
+      await StockIndexSchema.upgradeToV19(db);
     }
   }
 
@@ -612,6 +616,7 @@ class OfflineDb {
       await txn.delete('stock');
       await txn.delete('stock_counts');
       await txn.delete('expiry_batches');
+      await txn.delete('batch_writeoffs');
       await txn.delete('synced_assets');
       await txn.delete('vendors');
       await txn.delete('premium_summary');

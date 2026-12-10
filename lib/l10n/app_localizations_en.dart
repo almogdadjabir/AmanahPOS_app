@@ -5328,6 +5328,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scSystem => 'System';
 
   @override
+  String get scQtyHint => 'Count';
+
+  @override
   String get scCountedCol => 'Counted';
 
   @override
@@ -5811,8 +5814,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String skExpiresIn(String n) {
-    return 'Expires in $n days';
+  String skExpiresIn(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Expires in $n days',
+      one: 'Expires in 1 day',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5820,7 +5829,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String skUnits(String n) {
-    return '$n units';
+    String _temp0 = intl.Intl.selectLogic(n, {
+      '1': '1 unit',
+      'other': '$n units',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -5947,8 +5960,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xrScrubHint => 'Drag across the chart. The list shows that day.';
 
   @override
-  String xrBatchesCount(String n) {
-    return '$n batches';
+  String xrBatchesCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n batches',
+      one: '1 batch',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5963,8 +5982,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xrWhatFirst => 'What to do first';
 
   @override
-  String xrTipRemove(String n) {
-    return 'Remove $n expired batches';
+  String xrTipRemove(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Remove $n expired batches',
+      one: 'Remove 1 expired batch',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6056,6 +6081,162 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get xrFilterMonth => '30 days';
+
+  @override
+  String get xrDoFirst => 'Do first';
+
+  @override
+  String xrShowMore(String n) {
+    return 'Show $n more';
+  }
+
+  @override
+  String xrLeftSelling(int days, String rate) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left · you sell $rate a day',
+      one: '1 day left · you sell $rate a day',
+      zero: 'Expires today · you sell $rate a day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String xrLeftNoSales(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days left · no sales in 30 days',
+      one: '1 day left · no sales in 30 days',
+      zero: 'Expires today · no sales in 30 days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String xrOfWillExpire(String qty) {
+    return 'of $qty will expire';
+  }
+
+  @override
+  String xrWeekPart(String value) {
+    return '$value of it in the next 7 days';
+  }
+
+  @override
+  String xrExpiringTitle(String n) {
+    return 'Expiring in $n days';
+  }
+
+  @override
+  String get xrRemoveWhy => 'Before they are sold by mistake';
+
+  @override
+  String xrCatNext(String n, String unit) {
+    return 'next $n days, $unit';
+  }
+
+  @override
+  String get usExpiryNone => 'No date';
+
+  @override
+  String get usNotFollowed => 'These units will not be followed';
+
+  @override
+  String get usNotFollowedShort => 'Not followed for expiry';
+
+  @override
+  String usNewBatch(String n) {
+    return 'Makes a new batch of $n';
+  }
+
+  @override
+  String get usNone => 'None';
+
+  @override
+  String get usWeek => '1 week';
+
+  @override
+  String get usMonth => '1 month';
+
+  @override
+  String get us6Months => '6 months';
+
+  @override
+  String get usPickDate => 'Pick date…';
+
+  @override
+  String get usOnShelf => 'On the shelf now';
+
+  @override
+  String get usNoDated => 'No dated stock yet';
+
+  @override
+  String get usOldestFirst => 'oldest first';
+
+  @override
+  String usExpiredUnits(String n) {
+    String _temp0 = intl.Intl.selectLogic(n, {
+      '1': '1 unit has expired',
+      'other': '$n units have expired',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String usFill(String n) {
+    return 'Fill $n';
+  }
+
+  @override
+  String get usTakeOff => 'Take them off the shelf';
+
+  @override
+  String get usComesOut => 'Comes out of';
+
+  @override
+  String get usNoDateStock => 'Without a date';
+
+  @override
+  String pcSoonest(String date) {
+    return 'Soonest $date';
+  }
+
+  @override
+  String pcExpiredUnits(String n) {
+    String _temp0 = intl.Intl.selectLogic(n, {
+      '1': '1 unit expired',
+      'other': '$n units expired',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get pcBatchesTitle => 'Batches';
+
+  @override
+  String get xrSecWeek => 'This week';
+
+  @override
+  String get xrSecMonth => 'This month';
+
+  @override
+  String get xrNoneExpired => 'Nothing expired on the shelf';
+
+  @override
+  String get xrWorkedOut =>
+      'Worked out from your stock: the oldest is sold first.';
+
+  @override
+  String xrRemoveAsk(String n, String name) {
+    return 'Remove $n × $name from stock?';
+  }
+
+  @override
+  String xrRemoved(String n) {
+    return 'Removed $n';
+  }
 
   @override
   String get xrDetails => 'Details';

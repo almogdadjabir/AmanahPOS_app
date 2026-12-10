@@ -4,6 +4,8 @@ import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/core/sync/decimal3.dart';
 import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.dart';
 import 'package:amana_pos/features/inventory/data/local/stock_list_store.dart';
+import 'package:amana_pos/features/inventory/presentation/widgets/stock_widgets.dart';
+import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
 import 'package:amana_pos/features/reports_share/report_share_sheet.dart';
 import 'package:amana_pos/features/reports_share/widgets/report_widgets.dart'
     show ReportShareButton;
@@ -40,8 +42,7 @@ class StockCountScreen extends StatefulWidget {
 }
 
 class _StockCountScreenState extends State<StockCountScreen> {
-  /// Height of one count line, in design-frame units.
-  static const double _extent = 76;
+  static const double _maxTextScale = 1.3;
 
   final _search = TextEditingController();
   late final StockCountCubit _cubit;
@@ -189,13 +190,15 @@ class _StockCountScreenState extends State<StockCountScreen> {
   Widget _list(BuildContext context, StockCountState s) {
     final tr = context.tr;
     final ds = context.ds;
-    final extent = ds.space(_extent);
+    final extent = stockRowExtent(context);
     if (s.fromEntries) {
       final list = _cubit.entryList;
       if (list.isEmpty) return _empty(context, tr.skCountNone);
       return SliverPadding(
         padding: EdgeInsets.symmetric(horizontal: ds.space.md),
-        sliver: SliverFixedExtentList.builder(
+        sliver: DsSliverList.builder(
+          hasBackground: true,
+          hasDivider: true,
           itemExtent: extent,
           itemCount: list.length,
           itemBuilder: (_, i) => _CountTile(
@@ -215,12 +218,14 @@ class _StockCountScreenState extends State<StockCountScreen> {
     }
     return SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: ds.space.md),
-      sliver: SliverFixedExtentList.builder(
+      sliver: DsSliverList.builder(
+        hasBackground: true,
+        hasDivider: true,
         itemExtent: extent,
         itemCount: _cubit.windowReady ? _cubit.windowCount : 6,
         itemBuilder: (_, i) {
           final row = _cubit.windowItem(i);
-          if (row == null) return SizedBox(height: extent);
+          if (row == null) return const StockSkeletonRow();
           return _CountTile(
             key: ValueKey(row.id),
             row: row,
@@ -257,6 +262,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
               ),
             ),
             dock: DsDock(child: _ApplyBar(onApply: _apply)),
+            floatingDock: true,
             child: CustomScrollView(
               clipBehavior: Clip.none,
               physics: const BouncingScrollPhysics(
@@ -267,7 +273,7 @@ class _StockCountScreenState extends State<StockCountScreen> {
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
                     ds.space.md,
-                    MediaQuery.paddingOf(context).top,
+                    DsPage.contentTop(context),
                     ds.space.md,
                     0,
                   ),
@@ -276,28 +282,17 @@ class _StockCountScreenState extends State<StockCountScreen> {
                   ),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    ds.space.md,
-                    0,
-                    ds.space.md,
-                    ds.space.sm,
-                  ),
+                  padding: EdgeInsets.symmetric(horizontal: ds.space.md),
                   sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        DsSearchField(
-                          controller: _search,
-                          placeholder: tr.pcSearchHint,
-                          onChanged: _onChanged,
-                          onSubmitted: _onSubmit,
-                        ),
-                        DsGap.v(ds.space.sm),
-                        const _Chips(),
-                      ],
+                    child: DsSearchField(
+                      controller: _search,
+                      placeholder: tr.pcSearchHint,
+                      onChanged: _onChanged,
+                      onSubmitted: _onSubmit,
                     ),
                   ),
                 ),
+                const SliverToBoxAdapter(child: _Chips()),
                 SliverToBoxAdapter(
                   child:
                       BlocSelector<StockCountCubit, StockCountState, String?>(
@@ -319,12 +314,25 @@ class _StockCountScreenState extends State<StockCountScreen> {
                               ),
                       ),
                 ),
-                BlocBuilder<StockCountCubit, StockCountState>(
-                  buildWhen: (p, c) =>
-                      p.listVersion != c.listVersion ||
-                      p.filter != c.filter ||
-                      p.query != c.query,
-                  builder: _list,
+                // Rows cap the text size; their height follows the same cap.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: _maxTextScale,
+                  child: BlocBuilder<StockCountCubit, StockCountState>(
+                    buildWhen: (p, c) =>
+                        p.listVersion != c.listVersion ||
+                        p.filter != c.filter ||
+                        p.query != c.query,
+                    builder: _list,
+                  ),
+                ),
+                // The list runs under the dock; this lets its last row out.
+                SliverToBoxAdapter(
+                  child: Builder(
+                    builder: (context) => SizedBox(
+                      height:
+                          MediaQuery.paddingOf(context).bottom + ds.space.xs,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -350,8 +358,14 @@ class _Chips extends StatelessWidget {
         final cubit = context.read<StockCountCubit>();
         final gap = DsGap.h(context.ds.space.sm);
         String withCount(String l, int n) => n > 0 ? '$l · $n' : l;
+        final ds = context.ds;
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          padding: EdgeInsets.symmetric(
+            horizontal: ds.space.md,
+            vertical: ds.space.xs,
+          ),
           child: Row(
             children: [
               DsChip.common(
@@ -411,6 +425,8 @@ class _ApplyBar extends StatelessWidget {
               : tr.scApply('$changing'),
           size: DsButtonSize.lg,
           isLoading: busy,
+          // Opaque while off: rows scroll behind the button.
+          isGreyWhenDisabled: true,
           onPressed: changing > 0 && !s.anyInvalid && !busy ? onApply : null,
         );
       },
@@ -465,103 +481,99 @@ class _CountTileState extends State<_CountTile> {
     final tr = context.tr;
     final ds = context.ds;
 
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(
-        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-      ),
-      child: ValueListenableBuilder<CountEntry?>(
-        valueListenable: _entry,
-        builder: (context, e, _) {
-          final d = e?.diff;
-          String note;
-          Color noteColor;
-          if (e != null && e.invalid) {
-            note = tr.scErrNegative;
-            noteColor = ds.color.systemNegativeForegroundPrimary;
-          } else if (d == null) {
-            note = tr.scNotCounted;
-            noteColor = ds.color.globalForegroundTertiary;
-          } else if (d == BigInt.zero) {
-            note = tr.scMatches;
-            noteColor = ds.color.systemPositiveForegroundPrimary;
-          } else {
-            note = '${d.isNegative ? '−' : '+'}${Decimal3.format(d.abs())}';
-            noteColor = d.isNegative
-                ? ds.color.systemNegativeForegroundPrimary
-                : ds.color.systemWarningForegroundPrimary;
-          }
-          final system = e?.system ?? widget.row.units;
+    return ValueListenableBuilder<CountEntry?>(
+      valueListenable: _entry,
+      builder: (context, e, _) {
+        final d = e?.diff;
+        String note;
+        Color noteColor;
+        if (e != null && e.invalid) {
+          note = tr.scErrNegative;
+          noteColor = ds.color.systemNegativeForegroundPrimary;
+        } else if (d == null) {
+          note = '';
+          noteColor = ds.color.globalForegroundTertiary;
+        } else if (d == BigInt.zero) {
+          note = tr.scMatches;
+          noteColor = ds.color.systemPositiveForegroundPrimary;
+        } else {
+          note = '${d.isNegative ? '−' : '+'}${Decimal3.format(d.abs())}';
+          noteColor = d.isNegative
+              ? ds.color.systemNegativeForegroundPrimary
+              : ds.color.systemWarningForegroundPrimary;
+        }
+        final system = e?.system ?? widget.row.units;
 
-          return Padding(
-            padding: EdgeInsets.only(bottom: ds.space.xs),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: ds.color.globalBackgroundElevated,
-                borderRadius: BorderRadius.circular(ds.radius.md),
-              ),
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: ds.space.sm),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
+        return ColoredBox(
+          color: ds.color.globalBackgroundElevated,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+            child: Row(
+              spacing: ds.space.sm,
+              children: [
+                ProductThumb(
+                  product: widget.row.product,
+                  size: ds.space(36),
+                  radius: ds.radius.sm,
+                ),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Directionality(
+                        textDirection:
+                            (widget.row.product.name ?? '').contentDirection,
+                        child: DsText.body(
+                          widget.row.product.name ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Row(
+                        spacing: ds.space.xs,
                         children: [
-                          Directionality(
-                            textDirection: (widget.row.product.name ?? '')
-                                .contentDirection,
-                            child: DsText.headline(
-                              widget.row.product.name ?? '',
+                          Flexible(
+                            child: DsText.footnote(
+                              '${tr.scSystem} ${Decimal3.format(system)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              color: ds.color.globalForegroundTertiary,
                             ),
                           ),
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: DsText.footnote(note, color: noteColor),
-                          ),
+                          // Nothing to say until something is typed.
+                          if (e != null && (e.invalid || d != null))
+                            Flexible(
+                              child: Directionality(
+                                textDirection: e.invalid
+                                    ? Directionality.of(context)
+                                    : TextDirection.ltr,
+                                child: DsText.footnote(
+                                  note,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  color: noteColor,
+                                ),
+                              ),
+                            ),
                         ],
                       ),
-                    ),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        DsText.caption1(
-                          tr.scSystem,
-                          color: ds.color.globalForegroundTertiary,
-                        ),
-                        Directionality(
-                          textDirection: TextDirection.ltr,
-                          child: DsText.callout(Decimal3.format(system)),
-                        ),
-                      ],
-                    ),
-                    DsGap.h(ds.space.sm),
-                    SizedBox(
-                      width: ds.space(96),
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: DsTextInput(
-                          controller: _ctrl,
-                          onChanged: widget.onChanged,
-                          label: tr.scCountedCol,
-                          isClearable: false,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          errorText: (e?.invalid ?? false) ? ' ' : null,
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
+                DsNumberField(
+                  controller: _ctrl,
+                  onChanged: widget.onChanged,
+                  placeholder: tr.scQtyHint,
+                  semanticLabel:
+                      '${tr.scCountedCol} ${widget.row.product.name ?? ''}',
+                  hasError: e?.invalid ?? false,
+                ),
+              ],
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

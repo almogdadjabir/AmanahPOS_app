@@ -124,10 +124,13 @@ class StockIndexSchema {
         quantity REAL NOT NULL DEFAULT 0,
         unit_cost REAL NOT NULL DEFAULT 0,
         category_id TEXT,
-        active INTEGER NOT NULL DEFAULT 1
+        active INTEGER NOT NULL DEFAULT 1,
+        on_hand REAL NOT NULL DEFAULT 0,
+        written_off REAL NOT NULL DEFAULT 0
       )
     ''');
     final expiryCols = await _addExpiryColumns(db);
+    await _addShelfColumns(db);
 
     // Triggers off while backfilling, then rebuilt.
     await dropTriggers(db);
@@ -146,6 +149,7 @@ class StockIndexSchema {
     }
     await createIndexes(db);
     await createTriggers(db);
+    await recomputeShelf(db);
   }
 
   static Future<bool> _addCostColumn(DatabaseExecutor db) async {
@@ -166,6 +170,7 @@ class StockIndexSchema {
     }
     if (await _hasTable(db, 'expiry_batches')) {
       if (await _addExpiryColumns(db)) await _backfillExpiryDenorm(db);
+      await _addShelfColumns(db);
       await db.execute('DROP INDEX IF EXISTS idx_expiry_date');
       await db.execute('DROP INDEX IF EXISTS idx_expiry_alert');
       await db.execute(_expiryDateIndex);
@@ -202,6 +207,214 @@ class StockIndexSchema {
     ''');
   }
 
+  // ---- what is still on the shelf (v19) ----
+  //
+  // A batch keeps the quantity that was received; nothing on the server
+  // lowers it. `on_hand` is what the phone works out is left: the shop's
+  // stock fills the newest batches first, so the oldest are the ones sold or
+  // removed. `written_off` is what has left an expired batch for good: removed
+  // by hand, or emptied by a stock DECREASE. Stock added later without a date
+  // must not bring it back. Only a decrease retires, so a sync that delivers a
+  // batch before its stock hides nothing.
+
+  static Future<void> _addShelfColumns(DatabaseExecutor db) async {
+    if (!await _hasColumn(db, 'expiry_batches', 'on_hand')) {
+      await db.execute(
+        'ALTER TABLE expiry_batches ADD COLUMN on_hand REAL NOT NULL DEFAULT 0',
+      );
+    }
+    if (!await _hasColumn(db, 'expiry_batches', 'written_off')) {
+      await db.execute(
+        'ALTER TABLE expiry_batches ADD COLUMN written_off '
+        'REAL NOT NULL DEFAULT 0',
+      );
+    }
+  }
+
+  /// A correlated sum, not a window function: old Android SQLite has none.
+  /// A shop with no stock row yet keeps the received quantity.
+  static const String _onHand =
+      'on_hand = ROUND(MAX(0, MIN(quantity - written_off, '
+      'COALESCE((SELECT MAX(0, s.quantity) FROM stock s '
+      'WHERE s.product_id = expiry_batches.product_id '
+      'AND s.shop_id = expiry_batches.shop_id), 1e12) - '
+      'COALESCE((SELECT SUM(MAX(0, o.quantity - o.written_off)) '
+      'FROM expiry_batches o '
+      'WHERE o.product_id = expiry_batches.product_id '
+      'AND o.shop_id = expiry_batches.shop_id '
+      'AND (o.quantity > o.written_off OR o.on_hand > 0) '
+      'AND (o.expiry_date > expiry_batches.expiry_date OR '
+      '(o.expiry_date = expiry_batches.expiry_date '
+      'AND o.id > expiry_batches.id))), 0))), 3)';
+
+  /// Batches that can still hold something. Written-off ones are skipped (and
+  /// left out of the index), so years of old batches cost nothing.
+  static const String _live = '(quantity > written_off OR on_hand > 0)';
+
+  /// A new row starts at 0, so it is live from its quantity.
+  static String _recompute(String row) =>
+      'UPDATE expiry_batches SET $_onHand '
+      'WHERE product_id = $row.product_id AND shop_id = $row.shop_id '
+      'AND $_live';
+
+  static String _retire(String row) =>
+      'UPDATE expiry_batches SET written_off = quantity '
+      'WHERE product_id = $row.product_id AND shop_id = $row.shop_id '
+      'AND $_live AND quantity > written_off AND on_hand <= 0 '
+      "AND expiry_date < date('now', 'localtime') "
+      'AND $row.quantity < OLD.quantity';
+
+  static const _shelfTriggers = [
+    'trg_stock_shelf_ai',
+    'trg_stock_shelf_au',
+    'trg_batch_shelf_ai',
+    'trg_batch_shelf_au',
+    'trg_batch_shelf_ad',
+    'trg_outbox_batch_au',
+    'trg_outbox_batch_ad',
+    'trg_outbox_stock_rejected',
+    'trg_outbox_stock_dropped',
+    'trg_outbox_stock_done',
+  ];
+
+  static Future<void> createShelfTriggers(DatabaseExecutor db) async {
+    for (final t in _shelfTriggers) {
+      await db.execute('DROP TRIGGER IF EXISTS $t');
+    }
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_expiry_shelf '
+      'ON expiry_batches(product_id, shop_id, expiry_date, id) WHERE $_live',
+    );
+    // What each not-yet-accepted remove wrote off.
+    await db.execute(
+      'CREATE TABLE IF NOT EXISTS batch_writeoffs ('
+      'mutation TEXT NOT NULL, batch_id TEXT NOT NULL, quantity REAL NOT NULL)',
+    );
+    // No trigger on a stock delete: a REPLACE deletes first, and forgetting
+    // the figures there would bring sold batches back.
+    await db.execute(
+      'CREATE TRIGGER trg_stock_shelf_ai AFTER INSERT ON stock BEGIN '
+      '${_recompute('NEW')}; END',
+    );
+    await db.execute(
+      'CREATE TRIGGER trg_stock_shelf_au AFTER UPDATE OF quantity ON stock '
+      'BEGIN ${_recompute('NEW')}; ${_retire('NEW')}; END',
+    );
+    await db.execute(
+      'CREATE TRIGGER trg_batch_shelf_ai AFTER INSERT ON expiry_batches '
+      'BEGIN ${_recompute('NEW')}; END',
+    );
+    await db.execute(
+      'CREATE TRIGGER trg_batch_shelf_au AFTER UPDATE OF quantity, '
+      'expiry_date, product_id, shop_id, written_off ON expiry_batches '
+      'BEGIN ${_recompute('OLD')}; ${_recompute('NEW')}; END',
+    );
+    await db.execute(
+      'CREATE TRIGGER trg_batch_shelf_ad AFTER DELETE ON expiry_batches '
+      'BEGIN ${_recompute('OLD')}; END',
+    );
+    // A dated add that will never reach the server takes its temporary
+    // batch with it.
+    if (await _hasTable(db, 'outbox')) {
+      await db.execute(
+        'CREATE TRIGGER trg_outbox_batch_au AFTER UPDATE OF status ON outbox '
+        "WHEN NEW.status = 'rejected' BEGIN DELETE FROM expiry_batches "
+        "WHERE id = '$localBatchPrefix' || NEW.entity_id; END",
+      );
+      await db.execute(
+        'CREATE TRIGGER trg_outbox_batch_ad AFTER DELETE ON outbox '
+        "WHEN OLD.status != 'done' BEGIN DELETE FROM expiry_batches "
+        "WHERE id = '$localBatchPrefix' || OLD.entity_id; END",
+      );
+      // A remove the server refuses, or the person discards, gives back what
+      // it wrote off, and nothing else.
+      String giveBack(String row) =>
+          'UPDATE expiry_batches SET written_off = MAX(0, written_off - '
+          'COALESCE((SELECT SUM(w.quantity) FROM batch_writeoffs w '
+          'WHERE w.mutation = $row.entity_id AND w.batch_id = expiry_batches.id), 0)) '
+          'WHERE id IN (SELECT batch_id FROM batch_writeoffs '
+          'WHERE mutation = $row.entity_id); '
+          'DELETE FROM batch_writeoffs WHERE mutation = $row.entity_id';
+      await db.execute(
+        'CREATE TRIGGER trg_outbox_stock_rejected AFTER UPDATE OF status '
+        "ON outbox WHEN NEW.status = 'rejected' AND NEW.entity = 'stock' "
+        'BEGIN ${giveBack('NEW')}; END',
+      );
+      await db.execute(
+        'CREATE TRIGGER trg_outbox_stock_dropped AFTER DELETE ON outbox '
+        "WHEN OLD.status != 'done' AND OLD.entity = 'stock' "
+        'BEGIN ${giveBack('OLD')}; END',
+      );
+      await db.execute(
+        'CREATE TRIGGER trg_outbox_stock_done AFTER UPDATE OF status '
+        "ON outbox WHEN NEW.status = 'done' AND NEW.entity = 'stock' "
+        'BEGIN DELETE FROM batch_writeoffs WHERE mutation = NEW.entity_id; END',
+      );
+    }
+  }
+
+  static Future<void> recomputeShelf(DatabaseExecutor db) =>
+      db.execute('UPDATE expiry_batches SET $_onHand');
+
+  /// v19: `on_hand` and the report indexes over it.
+  static Future<void> upgradeToV19(DatabaseExecutor db) async {
+    if (!await _hasTable(db, 'expiry_batches') ||
+        !await _hasTable(db, 'stock')) {
+      return;
+    }
+    await _addShelfColumns(db);
+    await db.execute('DROP INDEX IF EXISTS idx_expiry_date');
+    await db.execute('DROP INDEX IF EXISTS idx_expiry_alert');
+    await db.execute(_expiryDateIndex);
+    await db.execute(_expiryAlertIndex);
+    await createShelfTriggers(db);
+    await recomputeShelf(db);
+    // What had already run out before this update stays gone.
+    await db.execute(
+      'UPDATE expiry_batches SET written_off = quantity WHERE on_hand <= 0 '
+      "AND expiry_date < date('now', 'localtime')",
+    );
+  }
+
+  /// A manual remove takes the expired units first, oldest first: they are
+  /// what a person throws away, even when other stock has no date.
+  static Future<void> writeOffExpired(
+    DatabaseExecutor db,
+    String productId,
+    String shopId,
+    double quantity, {
+    required String mutation,
+  }) async {
+    final rows = await db.rawQuery(
+      'SELECT id, on_hand, quantity, written_off FROM expiry_batches WHERE product_id = ? '
+      'AND shop_id = ? AND on_hand > 0 '
+      "AND expiry_date < date('now', 'localtime') ORDER BY expiry_date, id",
+      [productId, shopId],
+    );
+    var left = quantity;
+    for (final r in rows) {
+      if (left <= 0) return;
+      final have = (r['on_hand'] as num).toDouble();
+      final take = left < have ? left : have;
+      // What the batch no longer has: what was sold from it as well.
+      final before = (r['written_off'] as num?)?.toDouble() ?? 0;
+      final after = (r['quantity'] as num).toDouble() - (have - take);
+      await db.insert('batch_writeoffs', {
+        'mutation': mutation,
+        'batch_id': r['id'],
+        'quantity': after - before,
+      });
+      await db.rawUpdate(
+        'UPDATE expiry_batches SET written_off = ? WHERE id = ?',
+        [after, r['id']],
+      );
+      left -= take;
+    }
+  }
+
+  /// Ids of batches added on this phone that the server has not sent back.
+  static const String localBatchPrefix = 'local:';
+
   static const _expiryTriggers = [
     'trg_products_exp_ai',
     'trg_products_exp_au',
@@ -235,13 +448,13 @@ class StockIndexSchema {
   /// Covering for the Expiring chip count (alert window, active).
   static const String _expiryAlertIndex =
       'CREATE INDEX IF NOT EXISTS idx_expiry_alert '
-      'ON expiry_batches(shop_id, alert_date, id, active) WHERE quantity > 0';
+      'ON expiry_batches(shop_id, alert_date, id, active) WHERE on_hand > 0';
 
   /// Covering for the report: every aggregate reads the index only.
   static const String _expiryDateIndex =
       'CREATE INDEX IF NOT EXISTS idx_expiry_date ON expiry_batches('
-      'shop_id, expiry_date, id, active, quantity, unit_cost, category_id) '
-      'WHERE quantity > 0';
+      'shop_id, expiry_date, id, active, on_hand, unit_cost, category_id) '
+      'WHERE on_hand > 0';
 
   static Future<void> _backfillCost(DatabaseExecutor db) async {
     try {
@@ -341,11 +554,35 @@ class StockIndexSchema {
         // defaults
       }
     }
+    final day = _day(parsed);
+    var writtenOff = 0.0;
+    if (!id.startsWith(localBatchPrefix)) {
+      final old = await db.query(
+        'expiry_batches',
+        columns: ['written_off', 'quantity', 'expiry_date'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (old.isEmpty) {
+        await db.rawDelete(
+          'DELETE FROM expiry_batches WHERE id = (SELECT id FROM '
+          'expiry_batches WHERE product_id = ? AND shop_id = ? '
+          'AND expiry_date = ? AND quantity = ? '
+          "AND id LIKE '$localBatchPrefix%' LIMIT 1)",
+          [product, shop, day, qty],
+        );
+      } else if (old.first['expiry_date'] == day &&
+          (old.first['quantity'] as num?)?.toDouble() == qty) {
+        writtenOff = (old.first['written_off'] as num?)?.toDouble() ?? 0;
+      }
+    }
     await db.insert('expiry_batches', {
       'id': id,
       'shop_id': shop,
       'product_id': product,
-      'expiry_date': _day(parsed),
+      'expiry_date': day,
+      'written_off': writtenOff,
       'alert_date': _day(parsed.subtract(Duration(days: days))),
       'quantity': qty,
       'unit_cost': cost,
@@ -434,7 +671,7 @@ class StockIndexSchema {
   ];
 
   static Future<void> dropTriggers(DatabaseExecutor db) async {
-    for (final t in _triggers) {
+    for (final t in [..._triggers, ..._shelfTriggers]) {
       await db.execute('DROP TRIGGER IF EXISTS $t');
     }
   }
@@ -493,6 +730,7 @@ class StockIndexSchema {
       END
     ''');
     await createExpiryTriggers(db);
+    if (await _hasTable(db, 'expiry_batches')) await createShelfTriggers(db);
   }
 
   /// Fills the derived product columns from the json: one set-based

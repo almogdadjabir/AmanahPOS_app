@@ -42,6 +42,7 @@ export 'src/primitives/ds_tab_bar.dart';
 export 'src/primitives/ds_logo_mark.dart';
 export 'src/primitives/ds_morph_overlay.dart';
 export 'src/primitives/ds_nav_bar.dart';
+export 'src/primitives/ds_number_field.dart';
 export 'src/primitives/ds_notifications.dart';
 export 'src/primitives/ds_divider.dart';
 export 'src/primitives/ds_dropdown.dart';

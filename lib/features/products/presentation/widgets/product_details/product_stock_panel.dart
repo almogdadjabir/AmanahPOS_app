@@ -1,9 +1,13 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/common/localization/app_localizations_product_extensions.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
+import 'package:amana_pos/features/inventory/data/local/expiry_report_store.dart';
 import 'package:amana_pos/features/inventory/data/models/responses/stock_response_dto.dart';
+import 'package:amana_pos/features/inventory/presentation/widgets/expiry_widgets.dart';
+import 'package:amana_pos/features/inventory/presentation/widgets/product_batches.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.dart';
+import 'package:amana_pos/features/inventory/presentation/expiry_batches_screen.dart'
+    show currentShopId;
 import 'package:amana_pos/features/inventory/presentation/update_stock_screen.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
@@ -22,29 +26,6 @@ List<StockData> productStockRows(List<StockData> list, ProductData product) {
       .toList();
 }
 
-class ProductExpirySummary {
-  final int expiredCount;
-  final int expiringSoonCount;
-
-  const ProductExpirySummary({
-    required this.expiredCount,
-    required this.expiringSoonCount,
-  });
-
-  bool get hasExpired => expiredCount > 0;
-  bool get hasAlerts => expiredCount > 0 || expiringSoonCount > 0;
-
-  factory ProductExpirySummary.from(List<StockData> rows) {
-    var expired = 0;
-    var soon = 0;
-    for (final s in rows) {
-      if (s.isExpiredSafe) expired++;
-      if (s.isExpiringSoon) soon++;
-    }
-    return ProductExpirySummary(expiredCount: expired, expiringSoonCount: soon);
-  }
-}
-
 /// Stock card: total, status badge, per-shop rows, one Update stock action.
 class ProductStockPanel extends StatelessWidget {
   final ProductData product;
@@ -56,114 +37,151 @@ class ProductStockPanel extends StatelessWidget {
     final ds = context.ds;
     final tr = context.tr;
 
-    final card = BlocBuilder<InventoryBloc, InventoryState>(
-      buildWhen: (p, c) => p.stockList != c.stockList || p.status != c.status,
-      builder: (context, state) {
-        final loading =
-            (state.status == InventoryStatus.initial ||
-                state.status == InventoryStatus.loading) &&
-            state.stockList.isEmpty;
-        final rows = productStockRows(state.stockList, product);
+    Widget card(List<ExpiryBatchRow> batches) =>
+        BlocBuilder<InventoryBloc, InventoryState>(
+          buildWhen: (p, c) =>
+              p.stockList != c.stockList || p.status != c.status,
+          builder: (context, state) {
+            final loading =
+                (state.status == InventoryStatus.initial ||
+                    state.status == InventoryStatus.loading) &&
+                state.stockList.isEmpty;
+            final rows = productStockRows(state.stockList, product);
 
-        final total =
-            product.stockLevel ?? rows.fold<double>(0, (sum, r) => sum + r.qty);
-        final level = productStockLevel(
-          product.copyWith(stockLevel: total),
-          isRestaurant: false,
-        );
+            final total =
+                product.stockLevel ??
+                rows.fold<double>(0, (sum, r) => sum + r.qty);
+            final level = productStockLevel(
+              product.copyWith(stockLevel: total),
+              isRestaurant: false,
+            );
 
-        final unit = (product.unit?.trim().isNotEmpty ?? false)
-            ? product.unit!.trim()
-            : tr.pcUnitsShort;
+            final unit = (product.unit?.trim().isNotEmpty ?? false)
+                ? product.unit!.trim()
+                : tr.pcUnitsShort;
 
-        return DsFormGroup(
-          header: tr.stock,
-          children: [
-            Padding(
-              padding: EdgeInsets.all(ds.space.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DsAmount(
-                    value: formatQty(total),
-                    unit: unit,
-                    size: DsAmountSize.title1,
-                    align: DsAmountAlign.start,
-                    singleLine: true,
-                  ),
-                  DsGap.v(ds.space.xs),
-                  _StatusBadge(level: level, qty: formatQty(total)),
-                ],
-              ),
-            ),
-            if (loading)
-              Padding(
-                padding: EdgeInsets.all(ds.space.md),
-                child: DsSkeletonScope(
+            return DsFormGroup(
+              header: tr.stock,
+              children: [
+                Padding(
+                  padding: EdgeInsets.all(ds.space.md),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      DsSkeleton(height: ds.space(18)),
-                      DsGap.v(ds.space.md),
-                      DsSkeleton(height: ds.space(18)),
+                      DsAmount(
+                        value: formatQty(total),
+                        unit: unit,
+                        size: DsAmountSize.title1,
+                        align: DsAmountAlign.start,
+                        singleLine: true,
+                      ),
+                      DsGap.v(ds.space.xs),
+                      _StatusBadge(level: level, qty: formatQty(total)),
                     ],
                   ),
                 ),
-              )
-            else if (rows.isEmpty)
-              DsFormRow(
-                child: DsText.body(
-                  tr.pcNoStockYet,
-                  color: ds.color.globalForegroundTertiary,
-                ),
-              )
-            else
-              for (final row in rows)
-                DsFormRow(
-                  label: row.shopName ?? tr.shop,
-                  labelWidth: 0,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: DsText.body(
-                        formatQty(row.qty),
-                        color: (row.isOutOfStock ?? false)
-                            ? ds.color.systemNegativeForegroundPrimary
-                            : (row.isLowStock ?? false)
-                            ? ds.color.systemWarningForegroundPrimary
-                            : ds.color.globalForegroundSecondary,
+                if (loading)
+                  Padding(
+                    padding: EdgeInsets.all(ds.space.md),
+                    child: DsSkeletonScope(
+                      child: Column(
+                        children: [
+                          DsSkeleton(height: ds.space(18)),
+                          DsGap.v(ds.space.md),
+                          DsSkeleton(height: ds.space(18)),
+                        ],
                       ),
                     ),
-                  ),
-                ),
-          ],
-        );
-      },
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        DsGap.v(ds.space.md),
-        card,
-        // Below the card, not a row in it: a button takes no hairline.
-        DsGap.v(ds.space.sm),
-        DsButton.secondary(
-          icon: PhosphorIconsRegular.package,
-          label: tr.pcUpdateStock,
-          onPressed: () => openUpdateStock(context, product: product),
-        ),
-        BlocBuilder<InventoryBloc, InventoryState>(
-          buildWhen: (p, c) => p.stockList != c.stockList,
-          builder: (context, state) {
-            final summary = ProductExpirySummary.from(
-              productStockRows(state.stockList, product),
+                  )
+                else if (rows.isEmpty)
+                  DsFormRow(
+                    child: DsText.body(
+                      tr.pcNoStockYet,
+                      color: ds.color.globalForegroundTertiary,
+                    ),
+                  )
+                else
+                  for (final row in rows)
+                    DsFormRow(
+                      label: row.shopName ?? tr.shop,
+                      labelWidth: 0,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: DsText.body(
+                            formatQty(row.qty),
+                            color: (row.isOutOfStock ?? false)
+                                ? ds.color.systemNegativeForegroundPrimary
+                                : (row.isLowStock ?? false)
+                                ? ds.color.systemWarningForegroundPrimary
+                                : ds.color.globalForegroundSecondary,
+                          ),
+                        ),
+                      ),
+                    ),
+                if (batches.isNotEmpty) _batchesRow(context, batches),
+              ],
             );
-            if (!summary.hasAlerts) return const SizedBox.shrink();
-            return _ExpiryBanner(summary: summary);
           },
+        );
+
+    // Batches of the shop being worked in: how many, and which first.
+    return ProductShelf(
+      shopId: currentShopId(context),
+      productId: product.id,
+      builder: (context, batches) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DsGap.v(ds.space.md),
+          card(batches),
+          // Below the card, not a row in it: a button takes no hairline.
+          DsGap.v(ds.space.sm),
+          DsButton.secondary(
+            icon: PhosphorIconsRegular.package,
+            label: tr.pcUpdateStock,
+            onPressed: () => openUpdateStock(context, product: product),
+          ),
+          if (batches.isNotEmpty) ...[
+            BatchHeader(tr.pcBatchesTitle, note: tr.usOldestFirst),
+            BatchCard.of(context, batches),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _batchesRow(BuildContext context, List<ExpiryBatchRow> batches) {
+    final tr = context.tr;
+    final ds = context.ds;
+    final today = DateTime.now();
+    final expired = batches
+        .where((b) => daysUntil(b.expiryDate, today) < 0)
+        .fold<double>(0, (a, b) => a + b.qty);
+    return DsFormRow(
+      label: tr.xrBatchesCount(batches.length),
+      labelWidth: 0,
+      hasChevron: true,
+      onTap: () => Navigator.of(context).pushNamed(
+        RouteStrings.expiryAlertsScreen,
+        arguments: {
+          'product_id': product.id,
+          'product_name': productDisplayName(context, product),
+        },
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: DsText.footnote(
+          expired > 0
+              ? tr.pcExpiredUnits(formatQty(expired))
+              : tr.pcSoonest(
+                  expiryShortDate(context, batches.first.expiryDate),
+                ),
+          color: expired > 0
+              ? ds.color.systemNegativeForegroundPrimary
+              : ds.color.globalForegroundSecondary,
         ),
-      ],
+      ),
     );
   }
 }
@@ -212,31 +230,5 @@ class _StatusBadge extends StatelessWidget {
     };
 
     return DsBadge.text(text, type: type);
-  }
-}
-
-class _ExpiryBanner extends StatelessWidget {
-  final ProductExpirySummary summary;
-
-  const _ExpiryBanner({required this.summary});
-
-  @override
-  Widget build(BuildContext context) {
-    final ds = context.ds;
-    final message = context.tr.productExpirySummary(
-      expiredCount: summary.expiredCount,
-      expiringSoonCount: summary.expiringSoonCount,
-    );
-
-    return Padding(
-      padding: EdgeInsets.only(top: ds.space.md),
-      child: DsPressable(
-        onPressed: () =>
-            Navigator.of(context).pushNamed(RouteStrings.expiryAlertsScreen),
-        child: summary.hasExpired
-            ? DsInlineAlert.negative(message: message)
-            : DsInlineAlert.warning(message: message),
-      ),
-    );
   }
 }

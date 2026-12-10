@@ -50,11 +50,12 @@ void main() {
     required int products,
     bool lowOutOnly = false,
     Locale locale = const Locale('en'),
+    Size size = const Size(800, 2400),
   }) async {
-    t.view.physicalSize = const Size(800, 2400);
+    t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final (odb, db) = (await t.runAsync(() => openStockDb(products)))!;
+    final (odb, db) = (await t.runAsync(() => openStockDb(products, categorised: true)))!;
     if (lowOutOnly) {
       await t.runAsync(() => db.update('stock', {'quantity': 50}));
     }
@@ -104,7 +105,7 @@ void main() {
   ) async {
     await pump(t, products: 120);
     expect(find.text('Stock'), findsWidgets);
-    expect(find.widgetWithText(DsPill, 'Count'), findsOneWidget);
+    expect(find.widgetWithText(DsButton, 'Count'), findsOneWidget);
     expect(find.text('Add stock'), findsOneWidget);
     expect(find.textContaining('Needs attention'), findsWidgets);
     expect(find.textContaining('All'), findsWidgets);
@@ -150,6 +151,65 @@ void main() {
     expect(cubit.loadedPages, lessThanOrEqualTo(8));
   });
 
+  testWidgets('the category chip filters the list and its counts', (t) async {
+    final (cubit, _) = await pump(t, products: 120);
+    expect(find.text('120 products'), findsOneWidget);
+    await t.tap(find.text('Category'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Drinks'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await _real(t);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(cubit.state.categoryId, 'c1');
+    expect(find.text('30 products'), findsOneWidget);
+    expect(find.widgetWithText(DsChip, 'Drinks'), findsOneWidget);
+    expect(find.widgetWithText(DsChip, 'Category'), findsNothing);
+  });
+
+  testWidgets('rows sit in one card rounded at the top and the bottom', (
+    t,
+  ) async {
+    await pump(t, products: 60); // 6 rows need attention
+    BorderRadius radiusAround(Finder row) =>
+        t
+                .widget<ClipRRect>(
+                  find
+                      .ancestor(of: row, matching: find.byType(ClipRRect))
+                      .first,
+                )
+                .borderRadius
+            as BorderRadius;
+    final rows = find.byType(StockRowTile);
+    expect(rows, findsNWidgets(6));
+    final first = radiusAround(rows.first);
+    final last = radiusAround(rows.last);
+    expect(first.topLeft.x, greaterThan(0));
+    expect(first.bottomLeft.x, 0);
+    expect(last.bottomLeft.x, first.topLeft.x);
+    // Dividers between rows only.
+    expect(
+      find.descendant(
+        of: find.byType(DsSliverList),
+        matching: find.byType(DsDivider),
+      ),
+      findsNWidgets(5),
+    );
+  });
+
+  testWidgets('a narrow Arabic phone fits the title row and the chips', (
+    t,
+  ) async {
+    await pump(
+      t,
+      products: 60,
+      locale: const Locale('ar'),
+      size: const Size(360, 740),
+    );
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('Arabic renders right to left', (t) async {
     await pump(t, products: 60, locale: const Locale('ar'));
     expect(find.text('المخزون'), findsWidgets);
@@ -168,7 +228,7 @@ void main() {
     });
     await pump(t, products: 30);
     await t.pump();
-    expect(find.widgetWithText(DsPill, 'Count'), findsNothing);
+    expect(find.widgetWithText(DsButton, 'Count'), findsNothing);
     expect(find.text('Add stock'), findsOneWidget);
   });
 

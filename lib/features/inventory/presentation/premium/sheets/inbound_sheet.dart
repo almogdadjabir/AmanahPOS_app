@@ -94,7 +94,7 @@ class _HistoryList extends StatelessWidget {
           child: ListView(
             padding: EdgeInsets.fromLTRB(
               ds.space.md,
-              MediaQuery.paddingOf(context).top + ds.space.sm,
+              DsPage.contentTop(context) + ds.space.sm,
               ds.space.md,
               MediaQuery.paddingOf(context).bottom + ds.space.md,
             ),

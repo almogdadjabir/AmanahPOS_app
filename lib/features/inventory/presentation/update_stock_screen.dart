@@ -6,7 +6,14 @@ import 'package:amana_pos/config/providers/feature_bloc_providers.dart';
 import 'package:amana_pos/core/responsive/adaptive_sheet.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
+import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
+import 'package:amana_pos/core/offline/presentation/bloc/offline_status_bloc.dart';
+import 'package:amana_pos/core/sync/sync_state_store.dart';
+import 'package:amana_pos/features/inventory/data/local/expiry_report_store.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.dart';
+import 'package:amana_pos/features/inventory/presentation/widgets/expiry_widgets.dart';
+import 'package:amana_pos/features/inventory/presentation/widgets/product_batches.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
@@ -33,6 +40,7 @@ Future<void> openUpdateStock(
   BuildContext context, {
   required ProductData product,
   UpdateStockMode mode = UpdateStockMode.add,
+  String? shopId,
 }) {
   final hasInventory =
       context.findAncestorWidgetOfExactType<BlocProvider<InventoryBloc>>() !=
@@ -42,7 +50,11 @@ Future<void> openUpdateStock(
     return Navigator.of(context).push(
       motionPageRoute(
         FeatureBlocProviders.inventory(
-          child: UpdateStockScreen(product: product, mode: mode),
+          child: UpdateStockScreen(
+            product: product,
+            mode: mode,
+            shopId: shopId,
+          ),
         ),
       ),
     );
@@ -53,7 +65,7 @@ Future<void> openUpdateStock(
     motionPageRoute(
       BlocProvider.value(
         value: inventoryBloc,
-        child: UpdateStockScreen(product: product, mode: mode),
+        child: UpdateStockScreen(product: product, mode: mode, shopId: shopId),
       ),
     ),
   );
@@ -67,7 +79,11 @@ class UpdateStockScreen extends StatefulWidget {
     super.key,
     required this.product,
     this.mode = UpdateStockMode.add,
+    this.shopId,
   });
+
+  /// Opens on this shop when the caller is already looking at one.
+  final String? shopId;
 
   @override
   State<UpdateStockScreen> createState() => _UpdateStockScreenState();
@@ -83,6 +99,10 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
   String? _shopId;
   String? _toShopId;
   DateTime? _expiry;
+
+  /// False when the server only takes a dated add while online.
+  bool _datedOffline = true;
+  bool _offline = false;
   bool _submitting = false;
 
   @override
@@ -102,7 +122,10 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
       _mode = UpdateStockMode.add;
     }
 
-    _shopId = _defaultShop(inventory.state);
+    _shopId = _shops.any((s) => s.id == widget.shopId)
+        ? widget.shopId
+        : _defaultShop(inventory.state);
+    _checkDatedOffline();
     _fixToShop();
     _resetQuantity();
     _qtyCtrl.addListener(() => setState(() {}));
@@ -117,6 +140,35 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
   }
 
   // ---- data --------------------------------------------------------------
+
+  /// Only to warn before Save; the save itself checks again.
+  Future<void> _checkDatedOffline() async {
+    if (!getIt.isRegistered<SyncStateStore>() ||
+        !getIt.isRegistered<OfflineStatusBloc>()) {
+      return;
+    }
+    try {
+      final takes = (await getIt<SyncStateStore>().capabilities()).contains(
+        'stock_add_expiry',
+      );
+      final online = await getIt<OfflineStatusBloc>().isDeviceOnline;
+      if (!mounted) return;
+      setState(() {
+        _datedOffline = takes;
+        _offline = !online;
+      });
+    } catch (_) {}
+  }
+
+  /// Batches exist for shops (not restaurants) and tracked products.
+  bool get _followsExpiry {
+    if (widget.product.trackInventory != true) return false;
+    try {
+      return !context.read<AuthBloc>().state.permissions.isRestaurant;
+    } catch (_) {
+      return true;
+    }
+  }
 
   List<ShopData> _loadShops() {
     final businesses = context.read<BusinessBloc>().state.businessList;
@@ -324,7 +376,7 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
             quantity: qtyText,
             movementType: MovementType.in_,
             reference: note.isEmpty ? null : note,
-            expiryDate: _expiry == null
+            expiryDate: _expiry == null || !_followsExpiry
                 ? null
                 : DateFormat('yyyy-MM-dd', 'en').format(_expiry!),
           ),
@@ -440,6 +492,192 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
     );
   }
 
+  // ---- expiry ------------------------------------------------------------
+
+  static DateTime _inDays(int days) {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day + days);
+  }
+
+  static DateTime _inMonths(int months) {
+    final n = DateTime.now();
+    // The 31st plus a month is the end of the next one, not the one after.
+    final last = DateTime(n.year, n.month + months + 1, 0).day;
+    return DateTime(n.year, n.month + months, n.day > last ? last : n.day);
+  }
+
+  Widget _expirySection(BuildContext context) {
+    final tr = context.tr;
+    final ds = context.ds;
+    final date = _expiry;
+    final presets = <(String, DateTime?)>[
+      (tr.usNone, null),
+      (tr.usWeek, _inDays(7)),
+      (tr.usMonth, _inMonths(1)),
+      (tr.us6Months, _inMonths(6)),
+    ];
+    final preset = presets.any((p) => p.$2 == date);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BatchHeader(tr.usExpiryDate),
+        DsSurface(
+          level: DsSurfaceLevel.elevated,
+          radius: DsRadius.xl,
+          padding: EdgeInsets.all(ds.space.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              DsText.body(
+                date == null
+                    ? tr.usExpiryNone
+                    : DateFormat.yMMMd(
+                        Localizations.localeOf(context).toString(),
+                      ).format(date),
+              ),
+              DsText.footnote(
+                date == null
+                    ? tr.usNotFollowed
+                    : tr.usNewBatch(formatQty(_qty ?? 0)),
+                color: ds.color.globalForegroundSecondary,
+              ),
+              if (date != null && !_datedOffline && _offline)
+                DsText.footnote(
+                  tr.usExpiryNeedsConnection,
+                  color: ds.color.systemNegativeForegroundPrimary,
+                ),
+              DsGap.v(ds.space.sm),
+              Wrap(
+                spacing: ds.space.xs,
+                runSpacing: ds.space.xs,
+                children: [
+                  for (final (label, value) in presets)
+                    DsChip.common(
+                      label,
+                      muted: true,
+                      selected: date == value,
+                      onTap: () => setState(() => _expiry = value),
+                    ),
+                  DsChip.common(
+                    tr.usPickDate,
+                    muted: true,
+                    selected: !preset,
+                    onTap: _pickExpiry,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _shelf(BuildContext context, double current) => ProductShelf(
+    key: ValueKey(_shopId),
+    shopId: _shopId,
+    productId: widget.product.id,
+    builder: (context, batches) => _shelfSection(context, batches, current),
+  );
+
+  /// What a remove or a count takes, and from where: the expired batches (on
+  /// a remove), then stock with no date, then the oldest.
+  List<BatchLine> _comesOut(
+    List<ExpiryBatchRow> batches,
+    double current,
+    double taken,
+  ) {
+    var left = taken;
+    final lines = <BatchLine>[];
+    void from(String? date, String title, double have) {
+      final take = left < have ? left : have;
+      if (take <= 0) return;
+      left -= take;
+      lines.add(
+        BatchLine(
+          date: date,
+          title: title,
+          qty: '${formatQty(have)} → ${formatQty(have - take)}',
+        ),
+      );
+    }
+
+    final today = DateTime.now();
+    final expiredFirst = _mode == UpdateStockMode.remove;
+    bool gone(ExpiryBatchRow b) => daysUntil(b.expiryDate, today) < 0;
+    void batch(ExpiryBatchRow b) =>
+        from(b.expiryDate, expiryShortDate(context, b.expiryDate), b.qty);
+    if (expiredFirst) batches.where(gone).forEach(batch);
+    final dated = batches.fold<double>(0, (a, b) => a + b.qty);
+    if (current > dated) {
+      from(null, context.tr.usNoDateStock, current - dated);
+    }
+    batches.where((b) => !expiredFirst || !gone(b)).forEach(batch);
+    return lines;
+  }
+
+  Widget _shelfSection(
+    BuildContext context,
+    List<ExpiryBatchRow> batches,
+    double current,
+  ) {
+    final tr = context.tr;
+    final ds = context.ds;
+    if (_mode == UpdateStockMode.add) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          BatchHeader(tr.usOnShelf, note: tr.usOldestFirst),
+          if (batches.isEmpty)
+            DsText.footnote(
+              tr.usNoDated,
+              align: TextAlign.center,
+              color: ds.color.globalForegroundTertiary,
+            )
+          else
+            BatchCard.of(context, batches),
+        ],
+      );
+    }
+    if (batches.isEmpty) return const SizedBox.shrink();
+    final q = _qty ?? 0;
+    final taken = _mode == UpdateStockMode.remove ? q : current - q;
+    final today = DateTime.now();
+    final expired = batches
+        .where((b) => daysUntil(b.expiryDate, today) < 0)
+        .fold<double>(0, (a, b) => a + b.qty);
+    final lines = taken > 0
+        ? _comesOut(batches, current, taken)
+        : const <BatchLine>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_mode == UpdateStockMode.remove && expired > 0) ...[
+          BatchHeader(tr.usExpiredUnits(formatQty(expired)), urgent: true),
+          DsList(
+            hasBackground: true,
+            children: [
+              DsListItem(
+                trailing: DsButton.secondary(
+                  label: tr.usFill(formatQty(expired)),
+                  size: DsButtonSize.md,
+                  isDestructive: true,
+                  isElevated: false,
+                  onPressed: () => _setQty(expired),
+                ),
+                child: DsText.body(tr.usTakeOff),
+              ),
+            ],
+          ),
+        ],
+        if (lines.isNotEmpty) ...[
+          BatchHeader(tr.usComesOut, note: tr.usOldestFirst),
+          BatchCard(lines: lines),
+        ],
+      ],
+    );
+  }
+
   Widget _content(BuildContext context, InventoryState state) {
     final ds = context.ds;
     final tr = context.tr;
@@ -473,7 +711,7 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(
         ds.space.md,
-        MediaQuery.paddingOf(context).top + ds.space.xs,
+        DsPage.contentTop(context) + ds.space.xs,
         ds.space.md,
         ds.space.xl,
       ),
@@ -545,6 +783,17 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
           error: eval.error,
         ),
         DsGap.v(ds.space.md),
+        if (_followsExpiry && _mode == UpdateStockMode.add) ...[
+          _expirySection(context),
+          _shelf(context, cur),
+          DsGap.v(ds.space.md),
+        ],
+        if (_followsExpiry &&
+            (_mode == UpdateStockMode.remove ||
+                _mode == UpdateStockMode.count)) ...[
+          _shelf(context, cur),
+          DsGap.v(ds.space.md),
+        ],
         if (_mode == UpdateStockMode.move)
           DsFormGroup(
             children: [
@@ -573,24 +822,6 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
                     : null,
                 child: DsRowValue(_shopName(_shopId)),
               ),
-              if (_mode == UpdateStockMode.add)
-                DsFormRow(
-                  label: tr.usExpiryDate,
-                  onTap: _pickExpiry,
-                  child: DsRowValue(
-                    _expiry == null
-                        ? tr.optional
-                        : DateFormat.yMMMd(
-                            Localizations.localeOf(context).toString(),
-                          ).format(_expiry!),
-                    isPlaceholder: _expiry == null,
-                    leading: DsIcon(
-                      PhosphorIconsRegular.calendarBlank,
-                      size: ds.space(20),
-                      color: ds.color.globalForegroundTertiary,
-                    ),
-                  ),
-                ),
               DsFormRow(
                 label: tr.usNote,
                 child: DsRowTextField(
@@ -705,7 +936,14 @@ class _AfterLine extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: ds.space.xs,
       children: [
-        DsText.subheadline(label, color: ds.color.globalForegroundSecondary),
+        Flexible(
+          child: DsText.subheadline(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            color: ds.color.globalForegroundSecondary,
+          ),
+        ),
         Directionality(
           textDirection: TextDirection.ltr,
           child: DsText.headline(value),

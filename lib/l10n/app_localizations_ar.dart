@@ -5288,6 +5288,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get scSystem => 'النظام';
 
   @override
+  String get scQtyHint => 'العدد';
+
+  @override
   String get scCountedCol => 'المعدود';
 
   @override
@@ -5768,8 +5771,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String skExpiresIn(String n) {
-    return 'ينتهي بعد $n يوم';
+  String skExpiresIn(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'ينتهي بعد $n يومًا',
+      few: 'ينتهي بعد $n أيام',
+      two: 'ينتهي بعد يومين',
+      one: 'ينتهي بعد يوم',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5777,7 +5788,20 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String skUnits(String n) {
-    return '$n وحدة';
+    String _temp0 = intl.Intl.selectLogic(n, {
+      '1': 'وحدة واحدة',
+      '2': 'وحدتان',
+      '3': '3 وحدات',
+      '4': '4 وحدات',
+      '5': '5 وحدات',
+      '6': '6 وحدات',
+      '7': '7 وحدات',
+      '8': '8 وحدات',
+      '9': '9 وحدات',
+      '10': '10 وحدات',
+      'other': '$n وحدة',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -5904,8 +5928,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get xrScrubHint => 'اسحب على الرسم. تعرض القائمة ذلك اليوم.';
 
   @override
-  String xrBatchesCount(String n) {
-    return '$n دفعة';
+  String xrBatchesCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n دفعة',
+      few: '$n دفعات',
+      two: 'دفعتان',
+      one: 'دفعة واحدة',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5920,8 +5952,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get xrWhatFirst => 'ماذا تفعل أولًا';
 
   @override
-  String xrTipRemove(String n) {
-    return 'أزل $n دفعة منتهية';
+  String xrTipRemove(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'أزل $n دفعة منتهية',
+      few: 'أزل $n دفعات منتهية',
+      two: 'أزل دفعتين منتهيتين',
+      one: 'أزل دفعة منتهية',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6013,6 +6053,183 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get xrFilterMonth => '30 يوم';
+
+  @override
+  String get xrDoFirst => 'ابدأ بهذا';
+
+  @override
+  String xrShowMore(String n) {
+    return 'عرض $n أخرى';
+  }
+
+  @override
+  String xrLeftSelling(int days, String rate) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'باقي $days يومًا · تبيع $rate يومياً',
+      few: 'باقي $days أيام · تبيع $rate يومياً',
+      two: 'باقي يومان · تبيع $rate يومياً',
+      one: 'باقي يوم · تبيع $rate يومياً',
+      zero: 'ينتهي اليوم · تبيع $rate يومياً',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String xrLeftNoSales(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'باقي $days يومًا · لا مبيعات خلال 30 يوماً',
+      few: 'باقي $days أيام · لا مبيعات خلال 30 يوماً',
+      two: 'باقي يومان · لا مبيعات خلال 30 يوماً',
+      one: 'باقي يوم · لا مبيعات خلال 30 يوماً',
+      zero: 'ينتهي اليوم · لا مبيعات خلال 30 يوماً',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String xrOfWillExpire(String qty) {
+    return 'من $qty ستنتهي';
+  }
+
+  @override
+  String xrWeekPart(String value) {
+    return 'منها $value خلال 7 أيام';
+  }
+
+  @override
+  String xrExpiringTitle(String n) {
+    return 'تنتهي خلال $n يوماً';
+  }
+
+  @override
+  String get xrRemoveWhy => 'قبل أن تُباع بالخطأ';
+
+  @override
+  String xrCatNext(String n, String unit) {
+    return 'خلال $n يوماً، $unit';
+  }
+
+  @override
+  String get usExpiryNone => 'بدون تاريخ';
+
+  @override
+  String get usNotFollowed => 'لن تتم متابعة هذه الوحدات';
+
+  @override
+  String get usNotFollowedShort => 'غير متابَعة للصلاحية';
+
+  @override
+  String usNewBatch(String n) {
+    return 'ينشئ دفعة جديدة من $n';
+  }
+
+  @override
+  String get usNone => 'لا شيء';
+
+  @override
+  String get usWeek => 'أسبوع';
+
+  @override
+  String get usMonth => 'شهر';
+
+  @override
+  String get us6Months => '6 أشهر';
+
+  @override
+  String get usPickDate => 'اختر تاريخاً…';
+
+  @override
+  String get usOnShelf => 'على الرف الآن';
+
+  @override
+  String get usNoDated => 'لا يوجد مخزون مؤرخ بعد';
+
+  @override
+  String get usOldestFirst => 'الأقدم أولاً';
+
+  @override
+  String usExpiredUnits(String n) {
+    String _temp0 = intl.Intl.selectLogic(n, {
+      '1': 'وحدة واحدة منتهية',
+      '2': 'وحدتان منتهيتان',
+      '3': '3 وحدات منتهية',
+      '4': '4 وحدات منتهية',
+      '5': '5 وحدات منتهية',
+      '6': '6 وحدات منتهية',
+      '7': '7 وحدات منتهية',
+      '8': '8 وحدات منتهية',
+      '9': '9 وحدات منتهية',
+      '10': '10 وحدات منتهية',
+      'other': '$n وحدة منتهية',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String usFill(String n) {
+    return 'املأ $n';
+  }
+
+  @override
+  String get usTakeOff => 'أزلها عن الرف';
+
+  @override
+  String get usComesOut => 'تُخصم من';
+
+  @override
+  String get usNoDateStock => 'بدون تاريخ';
+
+  @override
+  String pcSoonest(String date) {
+    return 'الأقرب $date';
+  }
+
+  @override
+  String pcExpiredUnits(String n) {
+    String _temp0 = intl.Intl.selectLogic(n, {
+      '1': 'وحدة واحدة منتهية',
+      '2': 'وحدتان منتهيتان',
+      '3': '3 وحدات منتهية',
+      '4': '4 وحدات منتهية',
+      '5': '5 وحدات منتهية',
+      '6': '6 وحدات منتهية',
+      '7': '7 وحدات منتهية',
+      '8': '8 وحدات منتهية',
+      '9': '9 وحدات منتهية',
+      '10': '10 وحدات منتهية',
+      'other': '$n وحدة منتهية',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get pcBatchesTitle => 'الدفعات';
+
+  @override
+  String get xrSecWeek => 'هذا الأسبوع';
+
+  @override
+  String get xrSecMonth => 'هذا الشهر';
+
+  @override
+  String get xrNoneExpired => 'لا يوجد منتهي الصلاحية على الرف';
+
+  @override
+  String get xrWorkedOut => 'محسوبة من مخزونك: الأقدم يُباع أولاً.';
+
+  @override
+  String xrRemoveAsk(String n, String name) {
+    return 'إزالة $n × $name من المخزون؟';
+  }
+
+  @override
+  String xrRemoved(String n) {
+    return 'تمت إزالة $n';
+  }
 
   @override
   String get xrDetails => 'التفاصيل';

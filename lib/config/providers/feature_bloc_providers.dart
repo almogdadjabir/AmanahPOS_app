@@ -202,13 +202,6 @@ class FeatureBlocProviders {
     );
   }
 
-  static Widget expiryAlerts({required Widget child}) {
-    return BlocProvider(
-      create: (_) => ExpiryBloc(useCase: getIt<InventoryUseCase>()),
-      child: child,
-    );
-  }
-
   static Widget salesHistory({required Widget child}) {
     return BlocProvider(
       create: (context) => SalesHistoryBloc(

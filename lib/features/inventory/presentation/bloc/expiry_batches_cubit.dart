@@ -49,6 +49,7 @@ class ExpiryBatchesCubit extends Cubit<ExpiryBatchesState> {
     required ExpiryReportStore store,
     required String? shopId,
     BatchFilter filter = BatchFilter.all,
+    this.productId,
     Stream<Set<String>>? changes,
     this.refreshDebounce = const Duration(milliseconds: 300),
     int pageSize = 40,
@@ -66,6 +67,9 @@ class ExpiryBatchesCubit extends Cubit<ExpiryBatchesState> {
   static const _tables = {'expiry_batches', 'products'};
 
   final ExpiryReportStore _store;
+
+  /// Only this product's batches (from its page); null lists all.
+  final String? productId;
   final Duration refreshDebounce;
   final int _pageSize;
   final int _maxPages;
@@ -112,7 +116,7 @@ class ExpiryBatchesCubit extends Cubit<ExpiryBatchesState> {
     if (shop == null) return;
     final seq = ++_countSeq;
     try {
-      final c = await _store.counts(shop);
+      final c = await _store.counts(shop, productId: productId);
       if (isClosed || seq != _countSeq) return;
       emit(state.copyWith(counts: c, countsLoaded: true));
     } catch (_) {
@@ -137,7 +141,7 @@ class ExpiryBatchesCubit extends Cubit<ExpiryBatchesState> {
     final f = state.filter;
     final PageFetch<ExpiryBatchRow> fetch = q.isNotEmpty
         ? (a, l) => _store.searchPage(shop, f, q, a, l)
-        : (a, l) => _store.batchesPage(shop, f, a, l);
+        : (a, l) => _store.batchesPage(shop, f, a, l, productId: productId);
     final w = KeysetWindow<ExpiryBatchRow>(
       fetch: fetch,
       pageSize: _pageSize,

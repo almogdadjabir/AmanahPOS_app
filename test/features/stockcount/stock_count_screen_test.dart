@@ -51,8 +51,11 @@ void main() {
     WidgetTester t, {
     required _Service service,
     int products = 300,
+    Size size = const Size(800, 1600),
+    Locale locale = const Locale('en'),
+    ThemeData? theme,
   }) async {
-    t.view.physicalSize = const Size(800, 1600);
+    t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final (odb, db) = (await t.runAsync(() => openStockDb(products)))!;
@@ -70,8 +73,8 @@ void main() {
       BlocProvider<AuthBloc>.value(
         value: auth,
         child: MaterialApp(
-          theme: AppTheme.light,
-          locale: const Locale('en'),
+          theme: theme ?? AppTheme.light,
+          locale: locale,
           localizationsDelegates: [
             AppLocalizations.delegate,
             ...GlobalMaterialLocalizations.delegates,
@@ -185,5 +188,76 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Share as image'), findsOneWidget);
     expect(find.text('Share as PDF'), findsOneWidget);
+  });
+
+  testWidgets('the title starts below the bar and rows share one card', (
+    t,
+  ) async {
+    t.view.padding = const FakeViewPadding(top: 47);
+    await pump(t, service: _Service(), products: 5);
+    final bar = t.getRect(find.byType(DsNavBar));
+    expect(
+      t.getRect(find.byType(DsLargeTitle)).top,
+      greaterThanOrEqualTo(bar.bottom),
+    );
+    expect(find.byType(DsNumberField), findsNWidgets(5));
+    expect(find.text('Count'), findsNWidgets(5)); // the empty-field hint
+    expect(find.byType(DsDivider), findsNWidgets(4));
+    final first = t.getRect(find.byType(DsNumberField).first);
+    final second = t.getRect(find.byType(DsNumberField).at(1));
+    final ds = t.element(find.byType(DsNumberField).first).ds;
+    // Rows touch: no gap between them, as in every grouped list.
+    expect(second.top - first.top, closeTo(ds.space(64), 0.01));
+    // The chips scroll to the screen edge.
+    final chips = find.ancestor(
+      of: find.byType(DsChip).first,
+      matching: find.byType(SingleChildScrollView),
+    );
+    expect(t.getRect(chips.first).left, 0);
+  });
+
+  testWidgets('the list scrolls under a blurred dock, last row reachable', (
+    t,
+  ) async {
+    await pump(t, service: _Service(), products: 30);
+    final dock = find.byType(DsBottomNavBackdrop);
+    expect(dock, findsOneWidget);
+    final list = t.getRect(find.byType(CustomScrollView));
+    expect(list.bottom, greaterThan(t.getRect(dock).top));
+    final button = t.widget<DsButton>(
+      find.widgetWithText(DsButton, 'Apply differences'),
+    );
+    expect(button.onPressed, isNull); // nothing counted yet
+    expect(button.isGreyWhenDisabled, isTrue);
+
+    final position = t
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await _real(t);
+    position.jumpTo(position.maxScrollExtent);
+    await _real(t);
+    expect(
+      t.getRect(find.byType(DsNumberField).last).bottom,
+      lessThanOrEqualTo(t.getRect(dock).top),
+    );
+  });
+
+  testWidgets('a narrow Arabic phone with large text fits a counted row', (
+    t,
+  ) async {
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await pump(
+      t,
+      service: _Service(),
+      products: 20,
+      size: const Size(360, 740),
+      locale: const Locale('ar'),
+      theme: AppTheme.withDs(AppTheme.light, isDark: false, isBigFont: true),
+    );
+    await t.enterText(find.byType(TextField).at(1), '7');
+    await t.pump();
+    expect(t.takeException(), isNull);
   });
 }

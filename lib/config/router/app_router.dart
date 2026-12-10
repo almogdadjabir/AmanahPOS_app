@@ -33,7 +33,7 @@ import 'package:amana_pos/features/customers/presentation/customers_screen.dart'
 import 'package:amana_pos/features/settings/presentation/app_settings_screen.dart';
 import 'package:amana_pos/features/settings/presentation/settings_screen.dart';
 import 'package:amana_pos/features/splash/presentation/splash_screen.dart';
-import 'package:amana_pos/features/inventory/presentation/expiry_alerts_screen.dart';
+import 'package:amana_pos/features/inventory/presentation/expiry_batches_screen.dart';
 import 'package:amana_pos/features/notification/presentation/notifications_screen.dart';
 import 'package:amana_pos/features/sync/presentation/pending_sync_screen.dart';
 import 'package:amana_pos/features/sync/presentation/bloc/pending_sync_bloc.dart';
@@ -161,7 +161,7 @@ class AppRouter {
 
       case RouteStrings.expiryAlertsScreen:
         return _materialOrInstant(
-          FeatureBlocProviders.expiryAlerts(child: const ExpiryAlertsScreen()),
+          ExpiryBatchesRoute(arguments: settings.arguments),
           settings,
         );
 

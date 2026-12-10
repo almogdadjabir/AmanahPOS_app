@@ -2,8 +2,12 @@ import 'package:amana_pos/core/offline/offline_db.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// In-memory database with the real schema and [n] tracked products in
-/// shop `shop1`: every 10th is low (3, min 10), every 20th out (0).
-Future<(OfflineDb, Database)> openStockDb(int n) async {
+/// shop `shop1`: every 10th is low (3, min 10), every 20th out (0). With
+/// [categorised], every 4th is in category `c1` (Drinks); `c2` has none.
+Future<(OfflineDb, Database)> openStockDb(
+  int n, {
+  bool categorised = false,
+}) async {
   sqfliteFfiInit();
   final db = await databaseFactoryFfi.openDatabase(
     inMemoryDatabasePath,
@@ -15,11 +19,21 @@ Future<(OfflineDb, Database)> openStockDb(int n) async {
     ),
   );
   final b = db.batch();
+  for (final (id, name) in [
+    if (categorised) ...[('c1', 'Drinks'), ('c2', 'Empty')],
+  ]) {
+    b.insert('categories', {
+      'id': id,
+      'name': name,
+      'json': '{"id":"$id","name":"$name","is_active":true}',
+    });
+  }
   for (var i = 1; i <= n; i++) {
     final id = 'p$i';
     final name = 'Item ${i.toString().padLeft(4, '0')}';
     b.insert('products', {
       'id': id,
+      'category_id': categorised && i % 4 == 0 ? 'c1' : null,
       'name': name,
       'sku': 'SKU$i',
       'barcode': '${1000000 + i}',

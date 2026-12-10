@@ -97,7 +97,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
                 ds.space.md,
-                MediaQuery.paddingOf(context).top,
+                DsPage.contentTop(context),
                 ds.space.md,
                 bottomInset,
               ),

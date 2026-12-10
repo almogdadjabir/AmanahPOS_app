@@ -131,6 +131,7 @@ class InventoryRepoImpl extends InventoryRepository {
         productId: request.productId,
         shopId: request.shopId,
         quantity: request.quantity,
+        expiryDate: request.expiryDate,
       );
     } catch (_) {
       // The server already has it; local stock catches up on the next pull.
