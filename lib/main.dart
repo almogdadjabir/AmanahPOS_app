@@ -5,8 +5,7 @@ import 'dart:io';
 import 'package:amana_pos/app.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
 import 'package:amana_pos/common/services/notifications/device_registrar.dart';
-import 'package:amana_pos/config/constants.dart';
-import 'package:amana_pos/features/notification/domain/notification_link.dart';
+import 'package:amana_pos/features/notification/presentation/open_notification_link.dart';
 import 'package:amana_pos/common/services/notifications/fcm_token_service.dart';
 import 'package:amana_pos/common/services/notifications/notification_service.dart';
 import 'package:amana_pos/core/sync/background/background_entry.dart';
@@ -62,6 +61,9 @@ Future<void> main() async {
   // flutter_local_notifications handles foreground display on non-web platforms.
   if (!kIsWeb) {
     await NotificationService.instance.init();
+    // Alerts shown while the app is open are tapped through the same path.
+    NotificationService.instance.onTap = (data, title, body) =>
+        openPushNotification(data, title: title, body: body);
   }
 
   await DependenciesProvider.ensureDeviceId();
@@ -92,14 +94,6 @@ Future<void> _initializeFirebaseMessaging() async {
           sound: true,
         );
 
-    // Resolve the registrar first: it wires the token-change callback.
-    DependenciesProvider.provide<DeviceRegistrar>();
-    final fcmService = DependenciesProvider.provide<FcmTokenService>();
-    await fcmService.initialize();
-    unawaited(
-      DependenciesProvider.provide<DeviceRegistrar>().registerIfSignedIn(),
-    );
-
     FirebaseMessaging.onMessage.listen(
       _handleForegroundMessage,
       onError: (Object error, StackTrace stackTrace) {
@@ -122,6 +116,14 @@ Future<void> _initializeFirebaseMessaging() async {
     if (initialMessage != null) {
       _handleNotificationTap(initialMessage, navigate: false);
     }
+
+    // Last, because getting a token can take several tries.
+    // Resolve the registrar first: it wires the token-change callback.
+    final registrar = DependenciesProvider.provide<DeviceRegistrar>();
+    final fcmService = DependenciesProvider.provide<FcmTokenService>();
+    await fcmService.initialize();
+    // Sent on every start, even unchanged: the server may have dropped it.
+    unawaited(registrar.registerIfSignedIn(force: true));
   } catch (e, s) {
     if (kDebugMode) {
       log('[FCM] initialization failed: $e');
@@ -167,16 +169,11 @@ Future<void> _handleNotificationTap(
   // Cold start (getInitialMessage) lands on the normal start flow: splash,
   // login and lock decide first. Only a warm tap by a signed-in user links.
   if (!navigate) return;
-  final link = NotificationLink.fromData(
+  await openPushNotification(
     Map<String, dynamic>.from(message.data),
+    title: _resolveNotificationTitle(message),
+    body: _resolveNotificationBody(message),
   );
-  final nav = Constants.navigatorKey.currentState;
-  if (link == null || nav == null) return;
-  final token = await DependenciesProvider.provide<CacheStorage>().getValue(
-    Constants.authToken,
-  );
-  if (token == null || token.isEmpty) return;
-  nav.pushNamed(link.route, arguments: link.arguments);
 }
 
 String? _resolveNotificationTitle(RemoteMessage message) {

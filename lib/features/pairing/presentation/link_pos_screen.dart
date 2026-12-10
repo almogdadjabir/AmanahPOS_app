@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
-import 'package:amana_pos/config/router/route_strings.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/features/pairing/domain/pairing_service.dart';
+import 'package:amana_pos/features/pairing/presentation/till_format.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
-import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:flutter/widgets.dart';
 
 enum _Phase {
-  intro,
+  starting,
   loading,
   code,
   choosing,
@@ -34,16 +34,12 @@ class LinkPosScreen extends StatefulWidget {
     this.service,
     this.businessId,
     this.pollEvery = const Duration(seconds: 3),
-    this.scan,
     this.now = DateTime.now,
   });
 
   final PairingService? service;
   final String? businessId;
   final Duration pollEvery;
-
-  /// Returns the scanned text (null = cancelled). Default opens the camera.
-  final Future<String?> Function(BuildContext context)? scan;
 
   /// The clock, replaceable in tests.
   final DateTime Function() now;
@@ -54,7 +50,7 @@ class LinkPosScreen extends StatefulWidget {
 
 class _LinkPosScreenState extends State<LinkPosScreen> {
   late final PairingService _service;
-  _Phase _phase = _Phase.intro;
+  _Phase _phase = _Phase.starting;
   PairingCode? _code;
   String? _deviceName;
   int _left = 0;
@@ -67,6 +63,10 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
   void initState() {
     super.initState();
     _service = widget.service ?? getIt<PairingService>();
+    // Opening the screen is the request for a code.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _make();
+    });
   }
 
   @override
@@ -80,23 +80,6 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
     _poll?.cancel();
     _tick = null;
     _poll = null;
-  }
-
-  Future<void> _scan() async {
-    final tr = context.tr;
-    final navigator = Navigator.of(context);
-    while (mounted) {
-      final raw = widget.scan != null
-          ? await widget.scan!(context)
-          : await navigator.pushNamed<String>(
-              RouteStrings.barcodeScannerScreen,
-            );
-      if (!mounted || raw == null) return;
-      if (PairingService.isLinkDeviceCode(raw)) {
-        return _make();
-      }
-      GlobalSnackBar.showError(message: tr.plNotDesktopQr);
-    }
   }
 
   Future<void> _make() async {
@@ -185,38 +168,46 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
     final tr = context.tr;
     final ds = context.ds;
     final colors = ds.color;
+    final name = _deviceName ?? tr.plDeviceFallback;
 
     Widget digits({bool dim = false}) {
       final code = _code?.code ?? '';
       return Directionality(
         textDirection: TextDirection.ltr,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: ds.space.xs2,
-          children: [
-            for (final ch in code.split(''))
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: dim
-                      ? colors.globalBackgroundMuted
-                      : colors.globalBackgroundElevated,
-                  borderRadius: BorderRadius.circular(ds.radius.md),
-                  border: Border.all(color: colors.globalBackgroundMuted),
-                ),
-                child: SizedBox(
-                  width: ds.space(40),
-                  height: ds.space(52),
-                  child: Center(
-                    child: DsText.title2(
+        child: Padding(
+          padding: EdgeInsets.only(top: ds.space(16), bottom: ds.space(6)),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: ds.space(8),
+              children: [
+                for (final ch in code.split(''))
+                  Container(
+                    width: ds.space(48),
+                    height: ds.space(62),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.globalBackgroundElevated,
+                      borderRadius: BorderRadius.circular(ds.space(14)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x0F000000),
+                          offset: Offset(0, 4),
+                          blurRadius: 16,
+                        ),
+                      ],
+                    ),
+                    child: KitText(
                       ch,
-                      color: dim
-                          ? colors.globalForegroundSecondary
-                          : colors.globalForegroundPrimary,
+                      size: 28,
+                      weight: 600,
+                      color: dim ? colors.globalForegroundTertiary : null,
                     ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       );
     }
@@ -236,66 +227,117 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
       ),
     );
 
-    final name = _deviceName ?? tr.plDeviceFallback;
     final List<Widget> body;
     switch (_phase) {
-      case _Phase.intro:
-        body = [
-          message(tr.plIntro, tr.plIntroSub),
-          for (final s in [tr.plStep1, tr.plStep2, tr.plStep3])
-            Padding(
-              padding: EdgeInsets.only(bottom: ds.space.xs),
-              child: DsText.callout(s),
-            ),
-          DsGap.v(ds.space.md),
-          DsButton.primary(label: tr.plScan, onPressed: _scan),
-          DsGap.v(ds.space.xs),
-          DsButton.secondary(label: tr.plShow, onPressed: _make),
-        ];
+      case _Phase.starting:
       case _Phase.loading:
         body = [DsGap.v(ds.space.xl2), const Center(child: DsSpinner())];
       case _Phase.code:
       case _Phase.choosing:
         final total = _code?.ttlSeconds ?? 300;
+        final choosing = _phase == _Phase.choosing;
+        final caption = KitText.style(
+          context,
+          size: 13,
+          color: colors.globalForegroundSecondary,
+        );
         body = [
-          DsGap.v(ds.space.md),
-          digits(dim: _phase == _Phase.choosing),
-          DsGap.v(ds.space.sm),
+          digits(dim: choosing),
           _CountdownBar(
             fraction: (_left / total).clamp(0.0, 1.0),
             isWarning: _left < 60,
           ),
-          DsGap.v(ds.space.xs),
-          DsText.footnote(
-            tr.plExpiresIn(formatCountdown(_left)),
-            align: TextAlign.center,
-            color: colors.globalForegroundSecondary,
-          ),
-          DsGap.v(ds.space.md),
-          if (_phase == _Phase.code)
-            DsInlineAlert.info(message: tr.plWaiting)
+          DsGap.v(ds.space(12)),
+          if (choosing)
+            Text(tr.tlKeepOpen, textAlign: TextAlign.center, style: caption)
           else
-            DsInlineAlert.info(
-              title: tr.plChoosing,
-              message: tr.plChoosingBody(name),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '${tr.plExpiresIn(formatCountdown(_left))} · ',
+                  style: caption,
+                ),
+                DsPressable(
+                  onPressed: _make,
+                  child: KitText(
+                    tr.plNewCode,
+                    size: 13,
+                    weight: 700,
+                    color: ds.brand.brandForegroundPrimary,
+                  ),
+                ),
+              ],
             ),
-          DsGap.v(ds.space.md),
-          DsButton.secondary(label: tr.plNewCode, onPressed: _make),
+          DsGap.v(ds.space(12)),
+          KitSteps(
+            steps: [
+              KitStep(
+                number: 1,
+                title: choosing ? tr.tlCodeTyped : tr.tlCodeTitle,
+                detail: choosing ? null : tr.tlCodeSub,
+                state: choosing ? KitStepState.done : KitStepState.active,
+              ),
+              KitStep(
+                number: 2,
+                title: choosing ? tr.tlNamedConnected(name) : tr.tlConnected,
+                detail: choosing ? tr.tlFinish : null,
+                state: choosing ? KitStepState.active : KitStepState.pending,
+              ),
+              KitStep(number: 3, title: tr.tlStepLinked),
+            ],
+          ),
         ];
       case _Phase.linked:
         body = [
-          message(tr.plLinked(name), tr.plLinkedBody),
-          DsButton.primary(
-            label: tr.done,
-            onPressed: () => Navigator.of(context).maybePop(),
+          DsGap.v(ds.space(32)),
+          Center(
+            child: Container(
+              width: ds.space(88),
+              height: ds.space(88),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.systemPositiveBackgroundSecondary,
+                shape: BoxShape.circle,
+              ),
+              child: DsIcon(
+                PhosphorIconsBold.check,
+                size: ds.space(44),
+                color: colors.systemPositiveBackgroundPrimary,
+              ),
+            ),
           ),
-          DsGap.v(ds.space.xs),
-          DsButton.secondary(label: tr.plLinkAnother, onPressed: _make),
+          DsGap.v(ds.space(14)),
+          KitText(
+            tr.plLinked(name),
+            size: 17,
+            weight: 600,
+            align: TextAlign.center,
+          ),
+          DsGap.v(ds.space(6)),
+          KitText(
+            tr.tlLinkedSub,
+            size: 15,
+            align: TextAlign.center,
+            color: colors.globalForegroundSecondary,
+          ),
+          DsGap.v(ds.space(18)),
+          KitCard(
+            children: [
+              KitRow(
+                leading: const KitIconTile(PhosphorIconsRegular.desktop),
+                title: name,
+                subtitle: tr.tlJustLinked,
+                subtitleLeading: const TillDot(on: true),
+                trailing: const KitCaret(),
+                onTap: () => Navigator.of(context).maybePop(),
+              ),
+            ],
+          ),
         ];
       case _Phase.expired:
       case _Phase.replaced:
         body = [
-          DsGap.v(ds.space.md),
           digits(dim: true),
           DsGap.v(ds.space.md),
           DsInlineAlert.warning(
@@ -318,24 +360,32 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
           DsButton.primary(label: tr.plTryAgain, onPressed: _make),
         ];
       case _Phase.forbidden:
-        body = [message(tr.plTitle, tr.plForbidden)];
+        body = [message(tr.tlLink, tr.plForbidden)];
       case _Phase.failed:
         body = [
-          message(tr.plTitle, tr.plError),
+          message(tr.tlLink, tr.plError),
           DsButton.primary(label: tr.plTryAgain, onPressed: _make),
         ];
     }
 
     return DsPage.pushed(
-      title: tr.plTitle,
-      child: ListView(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          ds.space.md,
-          DsPage.contentTop(context) + ds.space.md,
-          ds.space.md,
-          MediaQuery.viewPaddingOf(context).bottom + ds.space.md,
+      title: tr.tlLink,
+      dock: _phase == _Phase.linked
+          ? KitDock(
+              label: tr.done,
+              onPressed: () => Navigator.of(context).maybePop(),
+            )
+          : null,
+      child: Builder(
+        builder: (context) => ListView(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            ds.space.md,
+            DsPage.contentTop(context),
+            ds.space.md,
+            MediaQuery.paddingOf(context).bottom + ds.space.md,
+          ),
+          children: body,
         ),
-        children: body,
       ),
     );
   }
@@ -352,7 +402,7 @@ class _CountdownBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ds = context.ds;
-    final height = ds.space.xs;
+    final height = ds.space(8);
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(ds.radius.full),

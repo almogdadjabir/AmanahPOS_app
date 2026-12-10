@@ -15,7 +15,7 @@ import 'package:amana_pos/features/customers/presentation/bloc/customers_bloc.da
 import 'package:amana_pos/features/customers/presentation/customer_form_screen.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_row.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_states.dart';
-import 'package:amana_pos/features/customers/presentation/widgets/customer_style.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
 import 'package:flutter/widgets.dart';
@@ -373,7 +373,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
                       horizontal: ds.space.xs2,
                       vertical: ds.space.xs,
                     ),
-                    child: CustomerText(
+                    child: KitText(
                       countText,
                       size: 15,
                       color: ds.color.globalForegroundSecondary,
@@ -424,26 +424,26 @@ class _OwesList extends StatelessWidget {
       spacing: ds.space.sm,
       children: [
         DecoratedBox(
-          decoration: customerCardDecoration(context),
+          decoration: kitCardDecoration(context),
           child: Padding(
             padding: EdgeInsetsDirectional.all(ds.space.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: ds.space.xs2,
               children: [
-                CustomerText(
+                KitText(
                   tr.cuOwesTitle,
                   size: 15,
                   color: ds.color.globalForegroundSecondary,
                 ),
-                CustomerAmount(
+                KitAmount(
                   value: debtNumber(total),
                   unit: tr.shUnit,
                   size: 28,
                   unitSize: 14,
                   unitColor: ds.color.globalForegroundSecondary,
                 ),
-                CustomerText(
+                KitText(
                   tr.cuOwesCount(debtors.length),
                   size: 13,
                   color: ds.color.globalForegroundSecondary,
@@ -459,9 +459,7 @@ class _OwesList extends StatelessWidget {
             message: tr.customersNoMatchMsg(query),
           )
         else
-          CustomerCard(
-            children: [for (final d in shown) _debtorRow(context, d)],
-          ),
+          KitCard(children: [for (final d in shown) _debtorRow(context, d)]),
       ],
     );
   }
@@ -476,14 +474,14 @@ class _OwesList extends StatelessWidget {
     );
     final since = d.since;
 
-    return CustomerRowTile(
+    return KitRow(
       onTap: () => openCustomerDetail(context, customer),
       leading: CustomerAvatar(customer: customer, inactive: d.inactive),
       title: d.name,
       subtitle: since == null
           ? null
           : tr.cuOwesDays(getIt<BusinessClock>().daysAgo(since)),
-      pill: d.inactive ? CustomerPill(tr.cuInactiveTag) : null,
+      pill: d.inactive ? KitPill(tr.cuInactiveTag) : null,
       trailing: CustomerOwesTrailing(owes: d.balance),
     );
   }

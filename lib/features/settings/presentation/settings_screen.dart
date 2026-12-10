@@ -238,10 +238,10 @@ class _MoreScreenState extends State<_MoreScreen> {
       if (perms.isOwner || perms.isManager)
         SettingsRow(
           tile: DsIconTileTone.brown,
-          icon: PhosphorIconsFill.link,
-          title: tr.plTitle,
+          icon: PhosphorIconsFill.desktop,
+          title: tr.tlTitle,
           onTap: () => nav.pushNamed(
-            RouteStrings.linkPosScreen,
+            RouteStrings.tillsScreen,
             arguments: context.read<AuthBloc>().state.defaultBusiness?.id,
           ),
         ),

@@ -2,7 +2,7 @@ import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_purchases.dart';
-import 'package:amana_pos/features/customers/presentation/widgets/customer_style.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:flutter/widgets.dart';
@@ -53,19 +53,15 @@ class CustomerDebtCard extends StatelessWidget {
         : tr.cuOwesNowDays(getIt<BusinessClock>().daysAgo(from));
 
     return DecoratedBox(
-      decoration: customerCardDecoration(context),
+      decoration: kitCardDecoration(context),
       child: Padding(
         padding: EdgeInsetsDirectional.all(ds.space.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: ds.space.xs2,
           children: [
-            CustomerText(
-              title,
-              size: 15,
-              color: ds.color.globalForegroundSecondary,
-            ),
-            CustomerAmount(
+            KitText(title, size: 15, color: ds.color.globalForegroundSecondary),
+            KitAmount(
               value: debtNumber(balance),
               unit: tr.shUnit,
               size: 28,
@@ -77,14 +73,14 @@ class CustomerDebtCard extends StatelessWidget {
               spacing: ds.space.xs,
               children: [
                 Expanded(
-                  child: CustomerButton(
+                  child: KitButton(
                     label: tr.dtReceive,
                     onPressed: () => _open(context, DebtSheetMode.receive),
                   ),
                 ),
                 if (canWriteOff)
                   Expanded(
-                    child: CustomerButton(
+                    child: KitButton(
                       quiet: true,
                       label: tr.dtWriteOff,
                       onPressed: () => _open(context, DebtSheetMode.writeOff),
@@ -93,7 +89,7 @@ class CustomerDebtCard extends StatelessWidget {
               ],
             ),
             if (onRemind != null)
-              CustomerLink(
+              KitLink(
                 icon: PhosphorIconsRegular.whatsappLogo,
                 label: tr.cuReminder,
                 onPressed: onRemind!,
@@ -137,16 +133,16 @@ class CustomerPaymentsList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CustomerSectionHeader(tr.cuPayments),
-        CustomerCard(
+        KitSectionHeader(tr.cuPayments),
+        KitCard(
           children: [
             for (final e in rows)
-              CustomerRowTile(
+              KitRow(
                 title: title(e),
                 subtitle: subtitle(e),
                 trailing: Directionality(
                   textDirection: TextDirection.ltr,
-                  child: CustomerText(
+                  child: KitText(
                     debtNumber(e.amount),
                     size: 16,
                     color: e.rejected

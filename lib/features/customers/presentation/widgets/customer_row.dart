@@ -6,7 +6,7 @@ import 'package:amana_pos/features/customers/presentation/bloc/customers_bloc.da
 import 'package:amana_pos/features/customers/presentation/customer_detail_screen.dart';
 import 'package:amana_pos/features/customers/presentation/customer_form_screen.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_format.dart';
-import 'package:amana_pos/features/customers/presentation/widgets/customer_style.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/features/debts/presentation/customer_debt_section.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -50,7 +50,7 @@ class CustomerAvatar extends StatelessWidget {
         color: ds.brand.brandBackgroundSecondary,
         shape: BoxShape.circle,
       ),
-      child: CustomerText(
+      child: KitText(
         customerInitials(customer),
         size: isHero ? 30 : 15,
         weight: 600,
@@ -95,8 +95,8 @@ class CustomerListGroups extends StatelessWidget {
       spacing: ds.space.xs2,
       children: [
         for (final group in groups) ...[
-          if (grouped) CustomerSectionHeader(group.key),
-          CustomerCard(
+          if (grouped) KitSectionHeader(group.key),
+          KitCard(
             children: [
               for (final customer in group.value)
                 _SwipeRow(
@@ -174,15 +174,15 @@ class CustomerRow extends StatelessWidget {
     final isFailed = customer.syncMark == CustomerSyncMark.failed;
 
     final pill = !active
-        ? CustomerPill(tr.cuInactiveTag)
+        ? KitPill(tr.cuInactiveTag)
         : isSynced
         ? null
-        : CustomerPill(
+        : KitPill(
             isFailed ? tr.shPillSyncFailed : tr.shPillNotSynced,
             negative: isFailed,
           );
 
-    return CustomerRowTile(
+    return KitRow(
       onTap: () => openCustomerDetail(context, customer),
       leading: CustomerAvatar(customer: customer, inactive: !active),
       title: name,
@@ -216,20 +216,20 @@ class CustomerOwesTrailing extends StatelessWidget {
             children: [
               Directionality(
                 textDirection: TextDirection.ltr,
-                child: CustomerText(
+                child: KitText(
                   debtNumber(amount),
                   size: 16,
                   color: ds.color.systemNegativeBackgroundPrimary,
                 ),
               ),
-              CustomerText(
+              KitText(
                 context.tr.cuOwesTag,
                 size: 12,
                 color: ds.color.globalForegroundSecondary,
               ),
             ],
           ),
-        const CustomerCaret(),
+        const KitCaret(),
       ],
     );
   }

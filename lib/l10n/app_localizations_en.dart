@@ -4024,11 +4024,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nfEarlier => 'Earlier';
 
   @override
-  String get nfEmptyTitle => 'You are all caught up';
+  String get nfEmptyTitle => 'No notifications';
 
   @override
-  String get nfEmptyBody =>
-      'Subscription, stock and account news show up here.';
+  String get nfEmptyBody => 'Stock, expiry and account news show up here.';
 
   @override
   String get nfErrorTitle => 'Could not load notifications';
@@ -6414,31 +6413,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sfShareSummary => 'Share summary';
 
   @override
-  String get nfAll => 'All';
-
-  @override
   String get nfUnread => 'Unread';
 
   @override
   String get nfYesterday => 'Yesterday';
 
   @override
-  String get nfNoUnreadTitle => 'No unread notifications';
-
-  @override
-  String get nfNoUnreadBody => 'Everything has been read.';
-
-  @override
   String get nfRead => 'Read';
-
-  @override
-  String get nfOpenProduct => 'Open product';
-
-  @override
-  String get nfReviewExpiring => 'Review expiring items';
-
-  @override
-  String get nfOpen => 'Open';
 
   @override
   String get imgNewImageSelected => 'New image selected';
@@ -6882,4 +6863,310 @@ class AppLocalizationsEn extends AppLocalizations {
   String rpFromOneSale(String avg) {
     return 'From 1 sale · average $avg';
   }
+
+  @override
+  String get caAddProducts => 'Add products';
+
+  @override
+  String caAddTo(String name) {
+    return 'Add to $name';
+  }
+
+  @override
+  String get caNewProduct => 'New product';
+
+  @override
+  String caInCategory(String category) {
+    return 'In $category';
+  }
+
+  @override
+  String get caNoCategory => 'No category';
+
+  @override
+  String caMoveHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Move $count products here',
+      one: 'Move 1 product here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get caMoved => 'Products moved';
+
+  @override
+  String get caNothingToAdd => 'No other products';
+
+  @override
+  String get caEmptyTitle => 'No products yet';
+
+  @override
+  String get caEmptyBody =>
+      'Move products you already have, or make a new one.';
+
+  @override
+  String get caAbout => 'About';
+
+  @override
+  String caDeleteAsk(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String caDeleteBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'It has $count products. Choose where they go.',
+      one: 'It has 1 product. Choose where it goes.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get caMoveTo => 'Move them to';
+
+  @override
+  String get caMoveDelete => 'Move and delete';
+
+  @override
+  String get caDeleteKeep => 'Delete, keep them without a category';
+
+  @override
+  String get tmPhoneLocked =>
+      'The phone number is how they sign in. It cannot be changed: add a new member instead.';
+
+  @override
+  String get tmNotSignedIn => 'Has not signed in yet';
+
+  @override
+  String get tmNotSignedInBody => 'Send them how to sign in.';
+
+  @override
+  String get tmSendSteps => 'Send sign-in steps';
+
+  @override
+  String tmSignSteps(String name, String shop, String phone) {
+    return 'Hello $name, you are on the team at $shop. Open the Amana app and sign in with $phone. A code will be sent to this number.';
+  }
+
+  @override
+  String get tmDeactivateFoot =>
+      'They are signed out and cannot sign in. Their sales stay in history.';
+
+  @override
+  String get tmAddFoot =>
+      'They sign in with a code sent to this phone. No password to set.';
+
+  @override
+  String tmAdded(String name) {
+    return '$name is added';
+  }
+
+  @override
+  String get tmSendWhatsApp => 'Send on WhatsApp';
+
+  @override
+  String get tlTitle => 'Desktop tills';
+
+  @override
+  String tlCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count linked',
+      one: '1 linked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tlLink => 'Link a till';
+
+  @override
+  String get tlShiftOpen => 'Shift open';
+
+  @override
+  String tlSynced(String ago) {
+    return 'Synced $ago';
+  }
+
+  @override
+  String tlNotSyncedDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Not synced for $count days',
+      one: 'Not synced for 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tlNeverSynced => 'Not synced yet';
+
+  @override
+  String get tlAgoNow => 'just now';
+
+  @override
+  String tlAgoMin(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n min ago',
+      one: '1 min ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tlAgoHour(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n h ago',
+      one: '1 h ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tlSales24(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sales in 24 h',
+      one: '1 sale in 24 h',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tlStep1 => 'Open Amana POS on the computer';
+
+  @override
+  String get tlStep2 => 'Open “Link to dashboard” there';
+
+  @override
+  String get tlStep3 => 'Press “Link a till” below and type the code into it';
+
+  @override
+  String get tlSalesDay => 'Sales, last 24 h';
+
+  @override
+  String get tlLastSale => 'Last sale';
+
+  @override
+  String get tlShift => 'Shift';
+
+  @override
+  String get tlOpen => 'Open';
+
+  @override
+  String get tlClosed => 'Closed';
+
+  @override
+  String get tlLinkedBy => 'Linked by';
+
+  @override
+  String get tlLinkedOn => 'Linked on';
+
+  @override
+  String get tlVersion => 'App version';
+
+  @override
+  String get tlRename => 'Rename';
+
+  @override
+  String get tlRemove => 'Remove this till';
+
+  @override
+  String get tlOwnerOnly => 'Owner only.';
+
+  @override
+  String tlRemoveAsk(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String tlRemoveBody(String last) {
+    return 'Its next sync is refused and it is signed out. $last Sales it has not sent yet may be lost. Sales already sent stay in your reports.';
+  }
+
+  @override
+  String tlLastSynced(String ago) {
+    return 'It last synced $ago.';
+  }
+
+  @override
+  String get tlRemoveConfirm => 'Remove till';
+
+  @override
+  String get tlRemoved => 'Till removed';
+
+  @override
+  String get tlRenamed => 'Till renamed';
+
+  @override
+  String get tlFailed => 'Could not change the till. Try again.';
+
+  @override
+  String get tlLoadError => 'Could not load the tills';
+
+  @override
+  String get tlOffline =>
+      'Linked tills need a connection. Connect and try again.';
+
+  @override
+  String get tlCodeTitle => 'Type this code on the computer';
+
+  @override
+  String get tlCodeSub =>
+      'In the “Link to dashboard” window, under the picture';
+
+  @override
+  String get tlCodeTyped => 'Code typed';
+
+  @override
+  String get tlConnected => 'Computer connected';
+
+  @override
+  String tlNamedConnected(String name) {
+    return '$name connected';
+  }
+
+  @override
+  String get tlFinish => 'Finish the setup on the computer';
+
+  @override
+  String get tlStepLinked => 'Linked';
+
+  @override
+  String get tlKeepOpen => 'Keep this screen open';
+
+  @override
+  String get tlLinkedSub => 'It now sells with your products and stock.';
+
+  @override
+  String get tlJustLinked => 'Just linked';
+
+  @override
+  String get caSearch => 'Search products';
+
+  @override
+  String nfUnreadCount(int count) {
+    return '$count unread';
+  }
+
+  @override
+  String get nfOpenProduct => 'Open product';
+
+  @override
+  String get nfReviewExpiring => 'Review expiring items';
+
+  @override
+  String get nfAllRead => 'All read';
 }

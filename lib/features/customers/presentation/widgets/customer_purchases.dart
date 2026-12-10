@@ -3,7 +3,7 @@ import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/customers/data/customer_profile_reader.dart';
-import 'package:amana_pos/features/customers/presentation/widgets/customer_style.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/features/sales_history/presentation/sale_detail_screen.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/sale_format.dart';
@@ -56,10 +56,10 @@ class CustomerPurchaseList extends StatelessWidget {
     final ds = context.ds;
     final tr = context.tr;
 
-    return CustomerCard(
+    return KitCard(
       children: [
         for (final s in sales)
-          CustomerRowTile(
+          KitRow(
             onTap: () => _open(context, s),
             title: s.receiptNumber ?? '',
             subtitle: [
@@ -71,8 +71,8 @@ class CustomerPurchaseList extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: ds.space(12),
               children: [
-                CustomerText(saleNumber(s.total), size: 16),
-                const CustomerCaret(),
+                KitText(saleNumber(s.total), size: 16),
+                const KitCaret(),
               ],
             ),
           ),

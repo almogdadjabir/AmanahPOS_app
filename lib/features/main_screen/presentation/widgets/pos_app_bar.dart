@@ -55,9 +55,10 @@ class PosAppBar extends StatelessWidget {
           builder: (context, state) => SyncPill(state: state),
         ),
         BlocSelector<AuthBloc, AuthState, bool>(
-          selector: (s) => s.permissions.isOwner,
-          builder: (context, isOwner) {
-            if (!isOwner) return const SizedBox.shrink();
+          // The server sends stock and expiry alerts to both.
+          selector: (s) => s.permissions.isOwner || s.permissions.isManager,
+          builder: (context, getsAlerts) {
+            if (!getsAlerts) return const SizedBox.shrink();
             return const NotificationButton();
           },
         ),

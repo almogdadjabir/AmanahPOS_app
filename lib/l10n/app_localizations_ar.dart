@@ -3973,10 +3973,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get nfEarlier => 'سابقًا';
 
   @override
-  String get nfEmptyTitle => 'لا شيء جديد';
+  String get nfEmptyTitle => 'لا توجد إشعارات';
 
   @override
-  String get nfEmptyBody => 'تظهر هنا أخبار الاشتراك والمخزون والحساب.';
+  String get nfEmptyBody => 'تظهر هنا أخبار المخزون والصلاحية والحساب.';
 
   @override
   String get nfErrorTitle => 'تعذر تحميل الإشعارات';
@@ -6407,31 +6407,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sfShareSummary => 'مشاركة الملخص';
 
   @override
-  String get nfAll => 'الكل';
-
-  @override
   String get nfUnread => 'غير المقروءة';
 
   @override
   String get nfYesterday => 'أمس';
 
   @override
-  String get nfNoUnreadTitle => 'لا إشعارات غير مقروءة';
-
-  @override
-  String get nfNoUnreadBody => 'تمت قراءة كل شيء.';
-
-  @override
   String get nfRead => 'مقروء';
-
-  @override
-  String get nfOpenProduct => 'فتح المنتج';
-
-  @override
-  String get nfReviewExpiring => 'مراجعة الأصناف المنتهية';
-
-  @override
-  String get nfOpen => 'فتح';
 
   @override
   String get imgNewImageSelected => 'تم اختيار صورة جديدة';
@@ -6883,4 +6865,322 @@ class AppLocalizationsAr extends AppLocalizations {
   String rpFromOneSale(String avg) {
     return 'من عملية بيع واحدة · المتوسط $avg';
   }
+
+  @override
+  String get caAddProducts => 'إضافة منتجات';
+
+  @override
+  String caAddTo(String name) {
+    return 'إضافة إلى $name';
+  }
+
+  @override
+  String get caNewProduct => 'منتج جديد';
+
+  @override
+  String caInCategory(String category) {
+    return 'في $category';
+  }
+
+  @override
+  String get caNoCategory => 'بدون فئة';
+
+  @override
+  String caMoveHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'نقل $count منتج إلى هنا',
+      few: 'نقل $count منتجات إلى هنا',
+      two: 'نقل منتجين إلى هنا',
+      one: 'نقل منتج واحد إلى هنا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get caMoved => 'تم نقل المنتجات';
+
+  @override
+  String get caNothingToAdd => 'لا توجد منتجات أخرى';
+
+  @override
+  String get caEmptyTitle => 'لا توجد منتجات بعد';
+
+  @override
+  String get caEmptyBody => 'انقل منتجات موجودة لديك، أو أنشئ منتجاً جديداً.';
+
+  @override
+  String get caAbout => 'الوصف';
+
+  @override
+  String caDeleteAsk(String name) {
+    return 'حذف $name؟';
+  }
+
+  @override
+  String caDeleteBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'فيها $count منتج. اختر إلى أين تُنقل.',
+      few: 'فيها $count منتجات. اختر إلى أين تُنقل.',
+      two: 'فيها منتجان. اختر إلى أين يُنقلان.',
+      one: 'فيها منتج واحد. اختر إلى أين يُنقل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get caMoveTo => 'نقلها إلى';
+
+  @override
+  String get caMoveDelete => 'انقل واحذف';
+
+  @override
+  String get caDeleteKeep => 'احذف وأبقها بدون فئة';
+
+  @override
+  String get tmPhoneLocked =>
+      'رقم الهاتف هو وسيلة الدخول ولا يمكن تغييره. أضف عضواً جديداً بدلاً من ذلك.';
+
+  @override
+  String get tmNotSignedIn => 'لم يسجل الدخول بعد';
+
+  @override
+  String get tmNotSignedInBody => 'أرسل له طريقة تسجيل الدخول.';
+
+  @override
+  String get tmSendSteps => 'إرسال خطوات الدخول';
+
+  @override
+  String tmSignSteps(String name, String shop, String phone) {
+    return 'مرحباً $name، تمت إضافتك إلى فريق $shop. افتح تطبيق أمانة وسجل الدخول بالرقم $phone. سيصلك رمز على هذا الرقم.';
+  }
+
+  @override
+  String get tmDeactivateFoot =>
+      'يتم تسجيل خروجه ولا يمكنه الدخول. تبقى مبيعاته في السجل.';
+
+  @override
+  String get tmAddFoot =>
+      'يسجل الدخول برمز يُرسل إلى هذا الهاتف. لا حاجة لكلمة مرور.';
+
+  @override
+  String tmAdded(String name) {
+    return 'تمت إضافة $name';
+  }
+
+  @override
+  String get tmSendWhatsApp => 'إرسال عبر واتساب';
+
+  @override
+  String get tlTitle => 'أجهزة الكمبيوتر';
+
+  @override
+  String tlCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جهاز مربوط',
+      few: '$count أجهزة مربوطة',
+      two: 'جهازان مربوطان',
+      one: 'جهاز واحد مربوط',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tlLink => 'ربط جهاز';
+
+  @override
+  String get tlShiftOpen => 'الوردية مفتوحة';
+
+  @override
+  String tlSynced(String ago) {
+    return 'تمت المزامنة $ago';
+  }
+
+  @override
+  String tlNotSyncedDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'لم تتم المزامنة منذ $count يوماً',
+      few: 'لم تتم المزامنة منذ $count أيام',
+      two: 'لم تتم المزامنة منذ يومين',
+      one: 'لم تتم المزامنة منذ يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tlNeverSynced => 'لم تتم المزامنة بعد';
+
+  @override
+  String get tlAgoNow => 'الآن';
+
+  @override
+  String tlAgoMin(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'قبل $n دقيقة',
+      few: 'قبل $n دقائق',
+      two: 'قبل دقيقتين',
+      one: 'قبل دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tlAgoHour(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'قبل $n ساعة',
+      few: 'قبل $n ساعات',
+      two: 'قبل ساعتين',
+      one: 'قبل ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tlSales24(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عملية',
+      few: '$count عمليات',
+      two: 'عمليتان',
+      one: 'عملية واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tlStep1 => 'افتح أمانة POS على الكمبيوتر';
+
+  @override
+  String get tlStep2 => 'افتح «الربط بلوحة التحكم» هناك';
+
+  @override
+  String get tlStep3 => 'اضغط «ربط جهاز» بالأسفل واكتب الرمز فيها';
+
+  @override
+  String get tlSalesDay => 'المبيعات خلال 24 ساعة';
+
+  @override
+  String get tlLastSale => 'آخر عملية بيع';
+
+  @override
+  String get tlShift => 'الوردية';
+
+  @override
+  String get tlOpen => 'مفتوحة';
+
+  @override
+  String get tlClosed => 'مغلقة';
+
+  @override
+  String get tlLinkedBy => 'ربطه';
+
+  @override
+  String get tlLinkedOn => 'تاريخ الربط';
+
+  @override
+  String get tlVersion => 'إصدار التطبيق';
+
+  @override
+  String get tlRename => 'تغيير الاسم';
+
+  @override
+  String get tlRemove => 'إزالة هذا الجهاز';
+
+  @override
+  String get tlOwnerOnly => 'للمالك فقط.';
+
+  @override
+  String tlRemoveAsk(String name) {
+    return 'إزالة $name؟';
+  }
+
+  @override
+  String tlRemoveBody(String last) {
+    return 'ستُرفض مزامنته التالية ويتم تسجيل خروجه. $last قد تضيع المبيعات التي لم يرسلها بعد. المبيعات المرسلة تبقى في تقاريرك.';
+  }
+
+  @override
+  String tlLastSynced(String ago) {
+    return 'آخر مزامنة $ago.';
+  }
+
+  @override
+  String get tlRemoveConfirm => 'إزالة الجهاز';
+
+  @override
+  String get tlRemoved => 'تمت إزالة الجهاز';
+
+  @override
+  String get tlRenamed => 'تم تغيير الاسم';
+
+  @override
+  String get tlFailed => 'تعذر تعديل الجهاز. حاول مرة أخرى.';
+
+  @override
+  String get tlLoadError => 'تعذر تحميل الأجهزة';
+
+  @override
+  String get tlOffline =>
+      'عرض الأجهزة المربوطة يحتاج إلى اتصال. اتصل وحاول مرة أخرى.';
+
+  @override
+  String get tlCodeTitle => 'اكتب هذا الرمز على الكمبيوتر';
+
+  @override
+  String get tlCodeSub => 'في نافذة «الربط بلوحة التحكم»، أسفل الصورة';
+
+  @override
+  String get tlCodeTyped => 'تم إدخال الرمز';
+
+  @override
+  String get tlConnected => 'اتصل الكمبيوتر';
+
+  @override
+  String tlNamedConnected(String name) {
+    return 'اتصل $name';
+  }
+
+  @override
+  String get tlFinish => 'أكمل الإعداد على الكمبيوتر';
+
+  @override
+  String get tlStepLinked => 'تم الربط';
+
+  @override
+  String get tlKeepOpen => 'أبقِ هذه الشاشة مفتوحة';
+
+  @override
+  String get tlLinkedSub => 'يبيع الآن بمنتجاتك ومخزونك.';
+
+  @override
+  String get tlJustLinked => 'تم ربطه الآن';
+
+  @override
+  String get caSearch => 'ابحث عن منتج';
+
+  @override
+  String nfUnreadCount(int count) {
+    return '$count غير مقروءة';
+  }
+
+  @override
+  String get nfOpenProduct => 'فتح المنتج';
+
+  @override
+  String get nfReviewExpiring => 'مراجعة ما تقترب صلاحيته';
+
+  @override
+  String get nfAllRead => 'قرأت الكل';
 }

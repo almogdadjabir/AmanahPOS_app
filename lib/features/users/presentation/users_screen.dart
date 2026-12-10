@@ -95,8 +95,9 @@ class _UsersScreenState extends State<UsersScreen> {
     if (widget.isWithAppbar) {
       return DsPage.pushed(
         title: tr.tmTitle,
+        showTitle: false,
         trailing: addButton,
-        child: body(null),
+        child: Builder(builder: (context) => body(null)),
       );
     }
 
@@ -137,17 +138,21 @@ class _UsersScreenState extends State<UsersScreen> {
         onAction: () => openUserForm(context),
       );
     } else {
-      subtitle = tr.tmCount(state.userList.length);
-      final managers = state.userList.where((u) => u.isManager).toList();
-      final cashiers = state.userList.where((u) => !u.isManager).toList();
+      final active = state.userList.where((u) => u.isActiveUser).toList();
+      subtitle = tr.tmCount(active.length);
+      final managers = active.where((u) => u.isManager).toList();
+      final cashiers = active.where((u) => !u.isManager).toList();
+      final inactive = state.userList.where((u) => !u.isActiveUser).toList();
       child = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ds.space.xl,
+        spacing: ds.space(10),
         children: [
           if (managers.isNotEmpty)
             UserListGroup(title: tr.tmManagers, users: managers),
           if (cashiers.isNotEmpty)
             UserListGroup(title: tr.tmCashiers, users: cashiers),
+          if (inactive.isNotEmpty)
+            UserListGroup(title: tr.tmInactive, users: inactive),
         ],
       );
     }
@@ -156,8 +161,7 @@ class _UsersScreenState extends State<UsersScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: ds.space.xs,
       children: [
-        if (!widget.isWithAppbar)
-          DsLargeTitle(title: tr.tmTitle, subtitle: subtitle),
+        DsLargeTitle(title: tr.tmTitle, subtitle: subtitle),
         child,
       ],
     );

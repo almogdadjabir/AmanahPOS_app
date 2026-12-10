@@ -11,7 +11,7 @@ import 'package:amana_pos/features/customers/presentation/customer_form_screen.d
 import 'package:amana_pos/features/customers/presentation/widgets/customer_format.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_purchases.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_row.dart';
-import 'package:amana_pos/features/customers/presentation/widgets/customer_style.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/features/debts/data/debt_reader.dart';
 import 'package:amana_pos/features/debts/domain/debt.dart';
 import 'package:amana_pos/features/debts/presentation/customer_debt_section.dart';
@@ -186,7 +186,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           : null,
       dock: loaded && active
           ? DsDock(
-              child: CustomerButton(
+              child: KitButton(
                 large: true,
                 icon: PhosphorIconsBold.plus,
                 label: tr.cuNewSale(_firstName(c)),
@@ -217,7 +217,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                       inactive: !active,
                     ),
                     SizedBox(height: ds.space(10)),
-                    CustomerText(
+                    KitText(
                       c.name?.trim() ?? '',
                       size: 24,
                       weight: 600,
@@ -226,7 +226,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                     if (phone.isNotEmpty)
                       Directionality(
                         textDirection: TextDirection.ltr,
-                        child: CustomerText(
+                        child: KitText(
                           groupPhone(phone),
                           size: 16,
                           align: TextAlign.center,
@@ -241,7 +241,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 spacing: ds.space.xs,
                 children: [
                   Expanded(
-                    child: CustomerActionTile(
+                    child: KitActionTile(
                       icon: PhosphorIconsRegular.phone,
                       label: tr.cuCall,
                       onPressed: phone.isEmpty
@@ -250,7 +250,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                     ),
                   ),
                   Expanded(
-                    child: CustomerActionTile(
+                    child: KitActionTile(
                       icon: PhosphorIconsRegular.whatsappLogo,
                       label: tr.cuWhatsApp,
                       onPressed: wa.isEmpty
@@ -261,7 +261,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 ],
               ),
               if (c.syncMark == CustomerSyncMark.failed)
-                CustomerAlert(
+                KitAlert(
                   message: tr.cuSaveFailed,
                   actionLabel: tr.cuTryAgain,
                   onAction: () => _reader.retrySync(_id),
@@ -296,7 +296,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    CustomerSectionHeader(
+                    KitSectionHeader(
                       tr.cuPurchases,
                       actionLabel: bought.sales.length > 3 ? tr.cuSeeAll : null,
                       onAction: () => openCustomerPurchases(
@@ -314,7 +314,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
               ],
               if (bought != null && bought.sales.isEmpty)
                 DecoratedBox(
-                  decoration: customerCardDecoration(context),
+                  decoration: kitCardDecoration(context),
                   child: Padding(
                     padding: EdgeInsets.symmetric(
                       horizontal: ds.space(20),
@@ -328,14 +328,14 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                           color: ds.brand.brandForegroundPrimary,
                         ),
                         SizedBox(height: ds.space(8)),
-                        CustomerText(
+                        KitText(
                           tr.cuNoPurchases,
                           size: 16,
                           weight: 700,
                           align: TextAlign.center,
                         ),
                         SizedBox(height: ds.space(4)),
-                        CustomerText(
+                        KitText(
                           tr.cuNoPurchasesBody(_firstName(c)),
                           size: 16,
                           align: TextAlign.center,
@@ -354,27 +354,24 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    CustomerSectionHeader(tr.cuDetails),
-                    CustomerCard(
+                    KitSectionHeader(tr.cuDetails),
+                    KitCard(
                       children: [
                         if (email.isNotEmpty)
-                          CustomerRowTile(
+                          KitRow(
                             onTap: () =>
                                 _launch(Uri(scheme: 'mailto', path: email)),
                             title: tr.cuEmail,
                             subtitle: ltrIsolate(email),
                           ),
                         if (address.isNotEmpty)
-                          CustomerRowTile(
-                            title: tr.cuAddress,
-                            subtitle: address,
-                          ),
+                          KitRow(title: tr.cuAddress, subtitle: address),
                         if (notes.isNotEmpty)
-                          CustomerRowTile(title: tr.cuNotes, subtitle: notes),
+                          KitRow(title: tr.cuNotes, subtitle: notes),
                         if (since != null)
-                          CustomerRowTile(
+                          KitRow(
                             title: tr.cuSince,
-                            trailing: CustomerText(
+                            trailing: KitText(
                               DateFormat.yMMM(locale).format(
                                 getIt<BusinessClock>().toBusinessWallTime(
                                   since,
@@ -389,7 +386,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   ],
                 ),
               if (canManage && loaded)
-                CustomerCard(
+                KitCard(
                   children: [
                     DsPressable(
                       onPressed: () => active
@@ -397,7 +394,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                           : reactivateCustomer(context, c),
                       child: Padding(
                         padding: EdgeInsets.all(ds.space(14)),
-                        child: CustomerText(
+                        child: KitText(
                           active ? tr.cuDeactivate : tr.cuReactivate,
                           size: 16,
                           align: TextAlign.center,
@@ -431,12 +428,12 @@ class _StatTile extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.all(ds.space(12)),
-      decoration: customerCardDecoration(context, radius: 16),
+      decoration: kitCardDecoration(context, radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (suffix != null)
-            CustomerAmount(
+            KitAmount(
               value: value,
               unit: suffix,
               size: 20,
@@ -445,12 +442,8 @@ class _StatTile extends StatelessWidget {
               unitColor: ds.color.globalForegroundSecondary,
             )
           else
-            CustomerText(value, size: 20, weight: 600, maxLines: 1),
-          CustomerText(
-            label,
-            size: 13,
-            color: ds.color.globalForegroundSecondary,
-          ),
+            KitText(value, size: 20, weight: 600, maxLines: 1),
+          KitText(label, size: 13, color: ds.color.globalForegroundSecondary),
         ],
       ),
     );

@@ -36,6 +36,72 @@ class PairingException implements Exception {
   String toString() => 'PairingException($failure)';
 }
 
+/// A desktop till linked to the business (`GET api/v1/sync/devices/`).
+class Till {
+  const Till({
+    required this.id,
+    required this.name,
+    this.appVersion = '',
+    this.linkedBy,
+    this.linkedOn,
+    this.lastSync,
+    this.lastSale,
+    this.sales24h = 0,
+    this.shiftOpen = false,
+  });
+
+  final String id;
+  final String name;
+  final String appVersion;
+  final String? linkedBy;
+  final DateTime? linkedOn;
+  final DateTime? lastSync;
+  final DateTime? lastSale;
+  final int sales24h;
+  final bool shiftOpen;
+
+  Till renamed(String value) => Till(
+    id: id,
+    name: value,
+    appVersion: appVersion,
+    linkedBy: linkedBy,
+    linkedOn: linkedOn,
+    lastSync: lastSync,
+    lastSale: lastSale,
+    sales24h: sales24h,
+    shiftOpen: shiftOpen,
+  );
+
+  /// Phones register on the same endpoint; they are not tills.
+  static const Set<String> _phones = {'android', 'ios', 'web'};
+
+  /// Null for a phone or a removed device.
+  static Till? fromJson(Map<String, dynamic> d) {
+    final id = d['device_id']?.toString();
+    final platform = '${d['platform']}'.toLowerCase();
+    if (id == null || d['revoked'] == true || _phones.contains(platform)) {
+      return null;
+    }
+    DateTime? date(String key) => DateTime.tryParse('${d[key]}')?.toUtc();
+    final push = date('last_push_at');
+    final pull = date('last_pull_at');
+    final linkedBy = d['linked_by']?.toString().trim();
+    return Till(
+      id: id,
+      name: '${d['name'] ?? ''}'.trim(),
+      appVersion: '${d['app_version'] ?? ''}'.trim(),
+      linkedBy: (linkedBy == null || linkedBy.isEmpty) ? null : linkedBy,
+      linkedOn: date('created_at'),
+      lastSync: push == null || (pull != null && pull.isAfter(push))
+          ? pull
+          : push,
+      lastSale: date('last_sale_at'),
+      sales24h: (d['sales_24h'] as num?)?.toInt() ?? 0,
+      shiftOpen: d['shift_open'] == true,
+    );
+  }
+}
+
 /// `POST api/v1/sync/pairing/` and `GET api/v1/sync/pairing/<id>/`: what the
 /// dashboard's link-device page does, started from the phone. Online only,
 /// nothing is stored or queued.
@@ -45,14 +111,45 @@ class PairingService {
   final Dio _dio;
 
   static const String path = 'api/v1/sync/pairing/';
+  static const String devicesPath = 'api/v1/sync/devices/';
 
-  /// A desktop QR is any address with `link-device` in its path.
-  static bool isLinkDeviceCode(String raw) {
-    final uri = Uri.tryParse(raw.trim());
-    if (uri == null || !(uri.scheme == 'http' || uri.scheme == 'https')) {
-      return false;
+  /// Owner or manager. Desktop tills only, most recently synced first.
+  Future<List<Till>> tills() async {
+    final Response<dynamic> r;
+    try {
+      r = await _dio.get<dynamic>(devicesPath);
+    } on DioException catch (e) {
+      throw _map(e);
     }
-    return uri.pathSegments.contains('link-device');
+    final body = r.data;
+    if (body is! Map || body['data'] is! List) {
+      throw const PairingException(PairingFailure.other);
+    }
+    final tills = [
+      for (final d in body['data'] as List)
+        if (d is Map) ?Till.fromJson(Map<String, dynamic>.from(d)),
+    ];
+    final never = DateTime.utc(0);
+    tills.sort((a, b) => (b.lastSync ?? never).compareTo(a.lastSync ?? never));
+    return tills;
+  }
+
+  /// Owner only.
+  Future<void> renameTill(String id, String name) async {
+    try {
+      await _dio.patch<dynamic>('$devicesPath$id/', data: {'name': name});
+    } on DioException catch (e) {
+      throw _map(e);
+    }
+  }
+
+  /// Owner only. The till is signed out at its next sync.
+  Future<void> removeTill(String id) async {
+    try {
+      await _dio.post<dynamic>('$devicesPath$id/revoke/');
+    } on DioException catch (e) {
+      throw _map(e);
+    }
   }
 
   Future<PairingCode> create({String? businessId}) async {

@@ -20,7 +20,7 @@ class NotificationItem extends Equatable {
   final bool isRead;
   final DateTime? createdAt;
 
-  /// Language-independent payload (`type`, `shop_id`, `product_id`, ...)
+  /// Language-independent payload (`shop_id`, `product_id`, ...)
   /// used for deep links.
   final Map<String, dynamic> data;
 
@@ -39,7 +39,7 @@ class NotificationItem extends Equatable {
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString(),
       body: (json['body'] ?? json['message'])?.toString(),
-      type: json['type']?.toString() ?? 'info',
+      type: (json['notification_type'] ?? json['type'])?.toString() ?? 'info',
       isRead: json['is_read'] as bool? ?? json['read'] as bool? ?? false,
       createdAt: _parseDate(json['created_at'] ?? json['createdAt']),
       data: json['data'] is Map

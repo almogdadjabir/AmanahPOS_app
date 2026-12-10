@@ -1,13 +1,15 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/notification/data/models/notification_item.dart';
 import 'package:amana_pos/features/notification/presentation/bloc/notification_bloc.dart';
 import 'package:amana_pos/features/notification/presentation/notification_detail_screen.dart';
 import 'package:amana_pos/features/notification/presentation/widgets/notification_skeleton.dart';
-import 'package:amana_pos/features/notification/presentation/widgets/notification_tile.dart';
+import 'package:amana_pos/features/notification/presentation/widgets/notification_row.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
 import 'package:flutter/services.dart';
@@ -24,7 +26,6 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> {
   final _scrollCtrl = ScrollController();
 
-  bool _unreadOnly = false;
   bool _loadMoreLock = false;
   Timer? _loadMoreTimer;
 
@@ -86,9 +87,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _open(NotificationItem item) {
-    if (!item.isRead) {
-      context.read<NotificationBloc>().add(OnMarkNotificationRead(item.id));
-    }
+    if (!item.isRead) _read(item);
     NotificationDetailScreen.open(context, item);
   }
 
@@ -104,6 +103,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return DsPage.pushed(
       title: tr.nfTitle,
+      showTitle: false,
       trailing: BlocBuilder<NotificationBloc, NotificationState>(
         buildWhen: (p, c) =>
             p.notifications != c.notifications ||
@@ -128,6 +128,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         buildWhen: (prev, curr) =>
             prev.status != curr.status ||
             prev.notifications != curr.notifications ||
+            prev.unreadCount != curr.unreadCount ||
             prev.hasMore != curr.hasMore,
         builder: (context, state) => CustomScrollView(
           clipBehavior: Clip.none,
@@ -156,64 +157,76 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final tr = context.tr;
     final ds = context.ds;
 
+    Widget page(List<Widget> children, {String? subtitle}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DsLargeTitle(title: tr.nfTitle, subtitle: subtitle),
+        ...children,
+      ],
+    );
+
     final loading =
         state.status == NotificationStatus.initial ||
         state.status == NotificationStatus.loading;
-    if (loading) return const NotificationSkeleton();
+    if (loading) return page(const [NotificationSkeleton()]);
 
-    if (state.status == NotificationStatus.failure &&
-        state.notifications.isEmpty) {
-      return DsErrorView(
-        title: tr.nfErrorTitle,
-        message: tr.nfErrorBody,
-        icon: PhosphorIconsRegular.wifiSlash,
-        retryLabel: tr.retry,
-        onRetry: () => context.read<NotificationBloc>().add(
-          const OnNotificationInitial(force: true),
-        ),
-      );
-    }
-
-    final switcher = DsSegmentedControl(
-      segments: [DsSegment(tr.nfAll), DsSegment(tr.nfUnread)],
-      selectedIndex: _unreadOnly ? 1 : 0,
-      onChanged: (i) {
-        HapticFeedback.selectionClick();
-        setState(() => _unreadOnly = i == 1);
-      },
-    );
-
-    final shown = _unreadOnly
-        ? state.notifications.where((n) => !n.isRead).toList()
-        : state.notifications;
-
-    if (shown.isEmpty) {
-      final noUnread = _unreadOnly && state.notifications.isNotEmpty;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: ds.space.md,
-        children: [
-          switcher,
-          DsEmptyView(
-            icon: PhosphorIconsRegular.check,
-            title: noUnread ? tr.nfNoUnreadTitle : tr.nfEmptyTitle,
-            message: noUnread ? tr.nfNoUnreadBody : tr.nfEmptyBody,
+    final items = state.notifications;
+    if (state.status == NotificationStatus.failure && items.isEmpty) {
+      return page([
+        DsErrorView(
+          title: tr.nfErrorTitle,
+          message: tr.nfErrorBody,
+          icon: PhosphorIconsRegular.wifiSlash,
+          retryLabel: tr.retry,
+          onRetry: () => context.read<NotificationBloc>().add(
+            const OnNotificationInitial(force: true),
           ),
-        ],
-      );
+        ),
+      ]);
     }
 
+    if (items.isEmpty) {
+      return page([
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: ds.space(30),
+            vertical: ds.space(120),
+          ),
+          child: Column(
+            spacing: ds.space(6),
+            children: [
+              KitText(
+                tr.nfEmptyTitle,
+                size: 20,
+                weight: 600,
+                align: TextAlign.center,
+              ),
+              KitText(
+                tr.nfEmptyBody,
+                size: 16,
+                align: TextAlign.center,
+                color: ds.color.globalForegroundSecondary,
+              ),
+            ],
+          ),
+        ),
+      ]);
+    }
+
+    // The server's total also counts pages that are not loaded yet.
+    final unread = math.max(
+      state.unreadCount,
+      items.where((n) => !n.isRead).length,
+    );
     final clock = getIt<BusinessClock>();
     int age(DateTime? d) => d == null ? 99 : clock.daysAgo(d);
-    final today = shown.where((n) => age(n.createdAt) == 0).toList();
-    final yesterday = shown.where((n) => age(n.createdAt) == 1).toList();
-    final earlier = shown.where((n) => age(n.createdAt) > 1).toList();
+    final today = items.where((n) => age(n.createdAt) == 0).toList();
+    final yesterday = items.where((n) => age(n.createdAt) == 1).toList();
+    final earlier = items.where((n) => age(n.createdAt) > 1).toList();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: ds.space.md,
-      children: [
-        switcher,
+    return page(
+      subtitle: unread > 0 ? tr.nfUnreadCount(unread) : tr.nfAllRead,
+      [
         if (today.isNotEmpty) _Group(tr.nfToday, today, _open, _read),
         if (yesterday.isNotEmpty)
           _Group(tr.nfYesterday, yesterday, _open, _read),
@@ -228,7 +241,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 }
 
-/// One day section: header plus its rows in a divided card.
+/// One day section: header plus its rows in a card.
 class _Group extends StatelessWidget {
   final String title;
   final List<NotificationItem> items;
@@ -239,19 +252,22 @@ class _Group extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DsList(
-      header: DsListHeader(title: title),
-      hasBackground: true,
-      hasDivider: true,
-      spacing: DsSpace.zero,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final item in items)
-          NotificationRow(
-            key: ValueKey(item.id),
-            item: item,
-            onTap: () => onOpen(item),
-            onMarkRead: () => onRead(item),
-          ),
+        KitSectionHeader(title),
+        KitCard(
+          dividerStart: notificationTextStart,
+          children: [
+            for (final item in items)
+              NotificationRow(
+                key: ValueKey(item.id),
+                item: item,
+                onTap: () => onOpen(item),
+                onMarkRead: () => onRead(item),
+              ),
+          ],
+        ),
       ],
     );
   }

@@ -7385,13 +7385,13 @@ abstract class AppLocalizations {
   /// No description provided for @nfEmptyTitle.
   ///
   /// In en, this message translates to:
-  /// **'You are all caught up'**
+  /// **'No notifications'**
   String get nfEmptyTitle;
 
   /// No description provided for @nfEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Subscription, stock and account news show up here.'**
+  /// **'Stock, expiry and account news show up here.'**
   String get nfEmptyBody;
 
   /// No description provided for @nfErrorTitle.
@@ -11288,12 +11288,6 @@ abstract class AppLocalizations {
   /// **'Share summary'**
   String get sfShareSummary;
 
-  /// No description provided for @nfAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get nfAll;
-
   /// No description provided for @nfUnread.
   ///
   /// In en, this message translates to:
@@ -11306,41 +11300,11 @@ abstract class AppLocalizations {
   /// **'Yesterday'**
   String get nfYesterday;
 
-  /// No description provided for @nfNoUnreadTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'No unread notifications'**
-  String get nfNoUnreadTitle;
-
-  /// No description provided for @nfNoUnreadBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything has been read.'**
-  String get nfNoUnreadBody;
-
   /// No description provided for @nfRead.
   ///
   /// In en, this message translates to:
   /// **'Read'**
   String get nfRead;
-
-  /// No description provided for @nfOpenProduct.
-  ///
-  /// In en, this message translates to:
-  /// **'Open product'**
-  String get nfOpenProduct;
-
-  /// No description provided for @nfReviewExpiring.
-  ///
-  /// In en, this message translates to:
-  /// **'Review expiring items'**
-  String get nfReviewExpiring;
-
-  /// No description provided for @nfOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Open'**
-  String get nfOpen;
 
   /// No description provided for @imgNewImageSelected.
   ///
@@ -12049,6 +12013,450 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'From 1 sale · average {avg}'**
   String rpFromOneSale(String avg);
+
+  /// No description provided for @caAddProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add products'**
+  String get caAddProducts;
+
+  /// No description provided for @caAddTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to {name}'**
+  String caAddTo(String name);
+
+  /// No description provided for @caNewProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'New product'**
+  String get caNewProduct;
+
+  /// No description provided for @caInCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'In {category}'**
+  String caInCategory(String category);
+
+  /// No description provided for @caNoCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get caNoCategory;
+
+  /// No description provided for @caMoveHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Move 1 product here} other{Move {count} products here}}'**
+  String caMoveHere(int count);
+
+  /// No description provided for @caMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Products moved'**
+  String get caMoved;
+
+  /// No description provided for @caNothingToAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'No other products'**
+  String get caNothingToAdd;
+
+  /// No description provided for @caEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No products yet'**
+  String get caEmptyTitle;
+
+  /// No description provided for @caEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Move products you already have, or make a new one.'**
+  String get caEmptyBody;
+
+  /// No description provided for @caAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get caAbout;
+
+  /// No description provided for @caDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String caDeleteAsk(String name);
+
+  /// No description provided for @caDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{It has 1 product. Choose where it goes.} other{It has {count} products. Choose where they go.}}'**
+  String caDeleteBody(int count);
+
+  /// No description provided for @caMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move them to'**
+  String get caMoveTo;
+
+  /// No description provided for @caMoveDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Move and delete'**
+  String get caMoveDelete;
+
+  /// No description provided for @caDeleteKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete, keep them without a category'**
+  String get caDeleteKeep;
+
+  /// No description provided for @tmPhoneLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone number is how they sign in. It cannot be changed: add a new member instead.'**
+  String get tmPhoneLocked;
+
+  /// No description provided for @tmNotSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Has not signed in yet'**
+  String get tmNotSignedIn;
+
+  /// No description provided for @tmNotSignedInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Send them how to sign in.'**
+  String get tmNotSignedInBody;
+
+  /// No description provided for @tmSendSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Send sign-in steps'**
+  String get tmSendSteps;
+
+  /// No description provided for @tmSignSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello {name}, you are on the team at {shop}. Open the Amana app and sign in with {phone}. A code will be sent to this number.'**
+  String tmSignSteps(String name, String shop, String phone);
+
+  /// No description provided for @tmDeactivateFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'They are signed out and cannot sign in. Their sales stay in history.'**
+  String get tmDeactivateFoot;
+
+  /// No description provided for @tmAddFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'They sign in with a code sent to this phone. No password to set.'**
+  String get tmAddFoot;
+
+  /// No description provided for @tmAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is added'**
+  String tmAdded(String name);
+
+  /// No description provided for @tmSendWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send on WhatsApp'**
+  String get tmSendWhatsApp;
+
+  /// No description provided for @tlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop tills'**
+  String get tlTitle;
+
+  /// No description provided for @tlCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 linked} other{{count} linked}}'**
+  String tlCount(int count);
+
+  /// No description provided for @tlLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a till'**
+  String get tlLink;
+
+  /// No description provided for @tlShiftOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift open'**
+  String get tlShiftOpen;
+
+  /// No description provided for @tlSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced {ago}'**
+  String tlSynced(String ago);
+
+  /// No description provided for @tlNotSyncedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Not synced for 1 day} other{Not synced for {count} days}}'**
+  String tlNotSyncedDays(int count);
+
+  /// No description provided for @tlNeverSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get tlNeverSynced;
+
+  /// No description provided for @tlAgoNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get tlAgoNow;
+
+  /// No description provided for @tlAgoMin.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 min ago} other{{n} min ago}}'**
+  String tlAgoMin(int n);
+
+  /// No description provided for @tlAgoHour.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 h ago} other{{n} h ago}}'**
+  String tlAgoHour(int n);
+
+  /// No description provided for @tlSales24.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 sale in 24 h} other{{count} sales in 24 h}}'**
+  String tlSales24(int count);
+
+  /// No description provided for @tlStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Amana POS on the computer'**
+  String get tlStep1;
+
+  /// No description provided for @tlStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Open “Link to dashboard” there'**
+  String get tlStep2;
+
+  /// No description provided for @tlStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Press “Link a till” below and type the code into it'**
+  String get tlStep3;
+
+  /// No description provided for @tlSalesDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales, last 24 h'**
+  String get tlSalesDay;
+
+  /// No description provided for @tlLastSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sale'**
+  String get tlLastSale;
+
+  /// No description provided for @tlShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift'**
+  String get tlShift;
+
+  /// No description provided for @tlOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get tlOpen;
+
+  /// No description provided for @tlClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get tlClosed;
+
+  /// No description provided for @tlLinkedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked by'**
+  String get tlLinkedBy;
+
+  /// No description provided for @tlLinkedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked on'**
+  String get tlLinkedOn;
+
+  /// No description provided for @tlVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get tlVersion;
+
+  /// No description provided for @tlRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get tlRename;
+
+  /// No description provided for @tlRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this till'**
+  String get tlRemove;
+
+  /// No description provided for @tlOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner only.'**
+  String get tlOwnerOnly;
+
+  /// No description provided for @tlRemoveAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String tlRemoveAsk(String name);
+
+  /// No description provided for @tlRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its next sync is refused and it is signed out. {last} Sales it has not sent yet may be lost. Sales already sent stay in your reports.'**
+  String tlRemoveBody(String last);
+
+  /// No description provided for @tlLastSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'It last synced {ago}.'**
+  String tlLastSynced(String ago);
+
+  /// No description provided for @tlRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove till'**
+  String get tlRemoveConfirm;
+
+  /// No description provided for @tlRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Till removed'**
+  String get tlRemoved;
+
+  /// No description provided for @tlRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Till renamed'**
+  String get tlRenamed;
+
+  /// No description provided for @tlFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the till. Try again.'**
+  String get tlFailed;
+
+  /// No description provided for @tlLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the tills'**
+  String get tlLoadError;
+
+  /// No description provided for @tlOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked tills need a connection. Connect and try again.'**
+  String get tlOffline;
+
+  /// No description provided for @tlCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Type this code on the computer'**
+  String get tlCodeTitle;
+
+  /// No description provided for @tlCodeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'In the “Link to dashboard” window, under the picture'**
+  String get tlCodeSub;
+
+  /// No description provided for @tlCodeTyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Code typed'**
+  String get tlCodeTyped;
+
+  /// No description provided for @tlConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Computer connected'**
+  String get tlConnected;
+
+  /// No description provided for @tlNamedConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} connected'**
+  String tlNamedConnected(String name);
+
+  /// No description provided for @tlFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the setup on the computer'**
+  String get tlFinish;
+
+  /// No description provided for @tlStepLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get tlStepLinked;
+
+  /// No description provided for @tlKeepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this screen open'**
+  String get tlKeepOpen;
+
+  /// No description provided for @tlLinkedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'It now sells with your products and stock.'**
+  String get tlLinkedSub;
+
+  /// No description provided for @tlJustLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Just linked'**
+  String get tlJustLinked;
+
+  /// No description provided for @caSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get caSearch;
+
+  /// No description provided for @nfUnreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unread'**
+  String nfUnreadCount(int count);
+
+  /// No description provided for @nfOpenProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Open product'**
+  String get nfOpenProduct;
+
+  /// No description provided for @nfReviewExpiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Review expiring items'**
+  String get nfReviewExpiring;
+
+  /// No description provided for @nfAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'All read'**
+  String get nfAllRead;
 }
 
 class _AppLocalizationsDelegate

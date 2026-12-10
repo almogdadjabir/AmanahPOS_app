@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:amana_pos/common/services/notifications/device_registrar.dart';
 import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/core/network/app_interceptors.dart';
 import 'package:amana_pos/config/router/app_router.dart';
@@ -40,11 +43,19 @@ class _AppLockObserverState extends State<AppLockObserver>
         state == AppLifecycleState.inactive) {
       _backgroundedAt ??= DateTime.now();
     } else if (state == AppLifecycleState.resumed) {
+      _retryPushRegistration();
       // Refresh an expired/expiring session token before the first request.
       AppInterceptors.refreshIfExpiring().catchError((_) {});
       DependenciesProvider.refreshErrorCatalog().catchError((_) {});
       _maybeLock();
     }
+  }
+
+  /// Sends nothing when the last send worked and nothing changed since.
+  void _retryPushRegistration() {
+    try {
+      unawaited(getIt<DeviceRegistrar>().registerIfSignedIn());
+    } catch (_) {}
   }
 
   Future<void> _maybeLock() async {

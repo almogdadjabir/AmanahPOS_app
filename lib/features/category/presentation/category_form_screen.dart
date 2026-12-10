@@ -1,14 +1,18 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
 import 'package:amana_pos/common/services/image/app_image_picker.dart';
 import 'package:amana_pos/common/widgets/image_upload_box.dart';
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/category/presentation/bloc/category_bloc.dart';
+import 'package:amana_pos/features/category/presentation/category_detail_screen.dart';
+import 'package:amana_pos/features/category/presentation/widgets/category_moves.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_sheet_widgets.dart';
+import 'package:amana_pos/features/products/presentation/widgets/option_picker_sheet.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_form_widgets.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
-import 'package:flutter/services.dart' show TextInputAction, TextInputType;
+import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -60,15 +64,51 @@ Future<bool> confirmDeleteCategory(
     return false;
   }
 
-  final confirmed = await showDsConfirmSheet(
-    context,
-    title: tr.deleteCategoryTitle,
-    message: tr.deleteCategoryMessage(displayName),
-    confirmLabel: tr.delete,
-    cancelLabel: tr.cancel,
-    isDestructive: true,
-  );
-  if (!confirmed) return false;
+  // With products and somewhere to put them, ask where they go.
+  var productIds = const <String>[];
+  try {
+    productIds = [
+      for (final p in await loadMovableProducts(categoryId: id))
+        if (p.id != null) p.id!,
+    ];
+  } catch (_) {}
+  if (!context.mounted) return false;
+  final others = [
+    for (final c in bloc.state.categoryList)
+      if (c.id != null && c.id != id && c.isActive != false) c,
+  ];
+
+  if (productIds.isNotEmpty && others.isNotEmpty) {
+    final choice = await _askWhereProductsGo(
+      context,
+      name: displayName,
+      count: productIds.length,
+      others: others,
+    );
+    if (choice == null) return false;
+    final target = choice.target;
+    if (target != null) {
+      final error = await moveProducts(productIds, target);
+      if (error != null) {
+        GlobalSnackBar.show(
+          message: error,
+          isError: true,
+          isAutoDismiss: false,
+        );
+        return false;
+      }
+    }
+  } else {
+    final confirmed = await showDsConfirmSheet(
+      context,
+      title: tr.deleteCategoryTitle,
+      message: tr.deleteCategoryMessage(displayName),
+      confirmLabel: tr.delete,
+      cancelLabel: tr.cancel,
+      isDestructive: true,
+    );
+    if (!confirmed) return false;
+  }
 
   final result = _nextSubmitResult(bloc);
   bloc.add(OnDeleteCategory(categoryId: id));
@@ -87,6 +127,67 @@ Future<bool> confirmDeleteCategory(
   return false;
 }
 
+/// The delete sheet of a category with products. [target] null = delete and
+/// leave them without a category; a null result = cancelled.
+Future<({String? target})?> _askWhereProductsGo(
+  BuildContext context, {
+  required String name,
+  required int count,
+  required List<CategoryData> others,
+}) {
+  final tr = context.tr;
+  var target = others.first;
+
+  return showKitSheet<({String? target})>(
+    context,
+    title: tr.caDeleteAsk(name),
+    message: tr.caDeleteBody(count),
+    children: (sheetContext) => [
+      StatefulBuilder(
+        builder: (context, setState) => KitCard(
+          children: [
+            KitValueRow(
+              label: tr.caMoveTo,
+              value: target.name?.trim() ?? '',
+              onTap: () async {
+                final picked = await showOptionPicker<String>(
+                  context,
+                  title: tr.caMoveTo,
+                  selected: target.id,
+                  options: [
+                    for (final c in others)
+                      PickerOption(value: c.id!, label: c.name?.trim() ?? ''),
+                  ],
+                );
+                if (picked == null || !context.mounted) return;
+                setState(
+                  () => target = others.firstWhere((c) => c.id == picked),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+      KitSheetButton(
+        label: tr.caMoveDelete,
+        negative: true,
+        onPressed: () => Navigator.of(sheetContext).pop((target: target.id)),
+      ),
+      KitSheetButton(
+        label: tr.caDeleteKeep,
+        white: true,
+        negative: true,
+        onPressed: () => Navigator.of(sheetContext).pop((target: null)),
+      ),
+      KitSheetButton(
+        label: tr.cancel,
+        white: true,
+        onPressed: () => Navigator.of(sheetContext).pop(),
+      ),
+    ],
+  );
+}
+
 class _CategoryFormScreen extends StatefulWidget {
   final CategoryData? category;
   final bool fromDetail;
@@ -99,6 +200,7 @@ class _CategoryFormScreen extends StatefulWidget {
 class _CategoryFormScreenState extends State<_CategoryFormScreen> {
   final _nameCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
+  final _nameFocus = FocusNode();
 
   bool _saving = false;
   PickedAppImage? _image;
@@ -121,12 +223,19 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
     _descCtrl.text = widget.category?.description?.trim() ?? '';
     _nameCtrl.addListener(_refresh);
     _descCtrl.addListener(_refresh);
+    // A new category starts with typing its name.
+    if (!_isEdit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _nameFocus.requestFocus();
+      });
+    }
   }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _descCtrl.dispose();
+    _nameFocus.dispose();
     super.dispose();
   }
 
@@ -185,7 +294,27 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
     if (!mounted) return;
 
     if (state.submitStatus == CategorySubmitStatus.success) {
-      Navigator.of(context).pop();
+      final navigator = Navigator.of(context);
+      final bloc = context.read<CategoryBloc>();
+      CategoryData? created;
+      if (!_isEdit) {
+        for (final c in state.categoryList) {
+          if (c.id != null && c.id == state.createdId) created = c;
+        }
+      }
+      // A new category opens, ready for its products.
+      if (created != null) {
+        navigator.pushReplacement(
+          motionPageRoute<void>(
+            BlocProvider.value(
+              value: bloc,
+              child: CategoryDetailScreen(category: created),
+            ),
+          ),
+        );
+      } else {
+        navigator.pop();
+      }
       GlobalSnackBar.show(message: success, isInfo: true);
       return;
     }
@@ -213,14 +342,6 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final tr = context.tr;
-
-    final count = context.select<CategoryBloc, int?>((bloc) {
-      final id = widget.category?.id;
-      for (final c in bloc.state.categoryList) {
-        if (c.id == id) return c.productCount;
-      }
-      return widget.category?.productCount;
-    });
 
     return DsPage.pushed(
       title: _isEdit ? tr.pfEditCategory : tr.pfNewCategory,
@@ -253,52 +374,33 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
                 (image) => setState(() => _image = image),
               ),
             ),
-            DsGap.v(ds.space.md),
-            DsFormGroup(
+            DsGap.v(ds.space(14)),
+            KitCard(
               children: [
-                DsFormRow(
+                KitFormRow(
                   label: tr.pfName,
                   child: DsRowTextField(
                     controller: _nameCtrl,
+                    focusNode: _nameFocus,
                     hint: tr.categoryNameHint,
                   ),
                 ),
-                DsFormRow(
-                  minHeight: 96,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                KitFormRow(
+                  label: tr.caAbout,
                   child: DsRowTextField(
                     controller: _descCtrl,
                     hint: tr.ctDescHint,
-                    maxLines: 4,
-                    keyboardType: TextInputType.multiline,
-                    textInputAction: TextInputAction.newline,
+                    textInputAction: TextInputAction.done,
                   ),
                 ),
               ],
             ),
             if (_isEdit) ...[
-              if (count != null) ...[
-                DsGap.v(ds.space.md),
-                DsFormGroup(
-                  children: [
-                    DsFormRow(child: DsRowValue(tr.ctInThis('$count'))),
-                  ],
-                ),
-              ],
-              DsGap.v(ds.space.xl),
-              DsFormGroup(
-                footer: tr.ctDeleteNote,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.all(ds.space.md),
-                    child: DsButton.secondary(
-                      icon: PhosphorIconsRegular.trash,
-                      label: tr.ctDelete,
-                      isDestructive: true,
-                      onPressed: _saving ? null : _delete,
-                    ),
-                  ),
-                ],
+              DsGap.v(ds.space(10)),
+              KitActionCard(
+                icon: PhosphorIconsRegular.trash,
+                label: tr.ctDelete,
+                onPressed: _saving ? null : _delete,
               ),
             ],
           ],

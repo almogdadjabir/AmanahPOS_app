@@ -19,6 +19,9 @@ class NotificationService {
 
   bool _initialized = false;
 
+  /// What to do with the data of a tapped alert. Set at startup.
+  void Function(Map<String, dynamic> data, String? title, String? body)? onTap;
+
   Future<void> init() async {
     if (_initialized) return;
 
@@ -103,7 +106,8 @@ class NotificationService {
         title,
         body,
         details,
-        payload: jsonEncode(payload),
+        // The text travels with the data so a tap can show the message.
+        payload: jsonEncode({...payload, '_title': title, '_body': body}),
       );
 
       if (kDebugMode) {
@@ -122,8 +126,17 @@ class NotificationService {
       log('[NotificationService] tapped payload=${response.payload}');
     }
 
-    // TODO:
-    // Later connect this to your app router/navigation service.
+    final payload = response.payload;
+    if (payload == null || payload.isEmpty) return;
+    try {
+      final data = jsonDecode(payload);
+      if (data is Map) {
+        final map = Map<String, dynamic>.from(data);
+        final title = map.remove('_title')?.toString();
+        final body = map.remove('_body')?.toString();
+        instance.onTap?.call(map, title, body);
+      }
+    } catch (_) {}
   }
 
   int _buildNotificationId(Map<String, dynamic> payload) {

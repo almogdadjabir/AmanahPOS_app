@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/category/presentation/bloc/category_bloc.dart';
 import 'package:amana_pos/features/category/presentation/category_form_screen.dart';
+import 'package:amana_pos/features/category/presentation/widgets/add_products_sheet.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_states.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/features/products/presentation/product_form_screen.dart';
@@ -13,11 +15,8 @@ import 'package:amana_pos/features/products/presentation/widgets/product_swipe_a
 import 'package:amana_pos/features/products/presentation/widgets/products_states.dart';
 import 'package:amana_pos/features/products/presentation/widgets/sliver_product_collection.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-enum _MenuAction { edit, delete }
 
 class CategoryDetailScreen extends StatefulWidget {
   final CategoryData category;
@@ -32,7 +31,6 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   final ScrollController _scrollCtrl = ScrollController();
   final TextEditingController _searchCtrl = TextEditingController();
 
-  bool _isGrid = false;
   bool _isRequestingMore = false;
   Timer? _loadMoreTimer;
 
@@ -114,60 +112,10 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     });
   }
 
-  void _addProduct(CategoryData category) {
+  Future<void> _addProducts(CategoryData category) async {
+    final newProduct = await showAddProductsSheet(context, category: category);
+    if (!newProduct || !mounted) return;
     openProductForm(context, initialCategory: category);
-  }
-
-  void _onMenu(_MenuAction action, CategoryData category) {
-    switch (action) {
-      case _MenuAction.edit:
-        openCategoryForm(context, category: category, fromDetail: true);
-      case _MenuAction.delete:
-        confirmDeleteCategory(context, category).then((deleted) {
-          if (deleted && mounted) Navigator.of(context).maybePop();
-        });
-    }
-  }
-
-  Future<void> _openMenu(CategoryData category) async {
-    final tr = context.tr;
-    final action = await showDsSheet<_MenuAction>(
-      context,
-      builder: (sheetContext) => DsOverlay(
-        title: tr.moreActions,
-        trailing: DsButton.neutral(
-          onPressed: () => Navigator.of(sheetContext).pop(),
-          icon: PhosphorIconsBold.x,
-          semanticLabel: tr.cancel,
-          size: DsButtonSize.md,
-        ),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: sheetContext.ds.space.md),
-          child: DsList(
-            hasDivider: true,
-            children: [
-              DsListItem(
-                onTap: () => Navigator.of(sheetContext).pop(_MenuAction.edit),
-                leading: const DsListLeading.glyph(
-                  PhosphorIconsRegular.pencilSimple,
-                ),
-                child: DsListText.oneLine(tr.pfEditCategory),
-              ),
-              DsListItem(
-                onTap: () => Navigator.of(sheetContext).pop(_MenuAction.delete),
-                leading: const DsListLeading.glyph(PhosphorIconsRegular.trash),
-                child: DsListText.oneLine(
-                  tr.ctDelete,
-                  state: DsListTextState.destructive,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (action == null || !mounted) return;
-    _onMenu(action, category);
   }
 
   @override
@@ -200,41 +148,24 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       child: DsPage.pushed(
         title: tr.fbCategoriesTitle,
         showTitle: false,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DsButton.neutral(
-              icon: _isGrid
-                  ? PhosphorIconsRegular.list
-                  : PhosphorIconsRegular.squaresFour,
-              semanticLabel: tr.navProducts,
-              size: DsButtonSize.md,
-              isElevated: true,
-              onPressed: () {
-                HapticFeedback.selectionClick();
-                setState(() => _isGrid = !_isGrid);
-              },
-            ),
-            // Catalog writes are owner/manager only.
-            if (canEdit) ...[
-              DsGap.h(ds.space.xs),
-              DsButton.primary(
+        // Catalog writes are owner/manager only.
+        trailing: canEdit
+            ? DsButton.ghost(
+                label: tr.edit,
+                onPressed: () => openCategoryForm(
+                  context,
+                  category: category,
+                  fromDetail: true,
+                ),
+              )
+            : null,
+        dock: canEdit
+            ? KitDock(
                 icon: PhosphorIconsBold.plus,
-                semanticLabel: tr.pcAddProduct,
-                size: DsButtonSize.md,
-                onPressed: () => _addProduct(category),
-              ),
-              DsGap.h(ds.space.xs),
-              DsButton.neutral(
-                icon: PhosphorIconsBold.dotsThree,
-                semanticLabel: tr.moreActions,
-                size: DsButtonSize.md,
-                isElevated: true,
-                onPressed: () => _openMenu(category),
-              ),
-            ],
-          ],
-        ),
+                label: tr.caAddProducts,
+                onPressed: () => _addProducts(category),
+              )
+            : null,
         child: BlocBuilder<CategoryBloc, CategoryState>(
           buildWhen: (prev, curr) =>
               prev.productsStatus != curr.productsStatus ||
@@ -257,7 +188,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
                   ds.space.md,
                   DsPage.contentTop(context),
                   ds.space.md,
-                  MediaQuery.viewPaddingOf(context).bottom + ds.space.xl,
+                  // The dock's height, when there is one.
+                  MediaQuery.paddingOf(context).bottom + ds.space.xl,
                 ),
                 sliver: SliverMainAxisGroup(
                   slivers: _content(
@@ -298,8 +230,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
             : null);
 
     final subtitleParts = <String>[
-      if (description?.isNotEmpty == true) description!,
       if (count != null) tr.pcCount('$count'),
+      if (description?.isNotEmpty == true) description!,
     ];
 
     final title = DsLargeTitle(
@@ -329,12 +261,10 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         onAction: _loadCategoryProducts,
       );
     } else if (state.products.isEmpty) {
-      body = CategoryStateCard(
+      body = KitEmptyCard(
         icon: PhosphorIconsRegular.package,
-        title: tr.ctNoProducts,
-        body: tr.ctNoProductsBody,
-        actionLabel: canEdit ? tr.pcAddProduct : null,
-        onAction: canEdit ? () => _addProduct(category) : null,
+        title: tr.caEmptyTitle,
+        body: canEdit ? tr.caEmptyBody : tr.ctNoProductsBody,
       );
     } else {
       if (state.productsFromCache) {
@@ -358,7 +288,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       } else {
         dataSliver = SliverProductCollection(
           products: visible,
-          isGrid: _isGrid,
+          isGrid: false,
           isRestaurant: isRestaurant,
           showCategory: false,
           syncMarks: state.productSyncMarks,

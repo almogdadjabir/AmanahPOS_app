@@ -31,7 +31,11 @@ class CategoryState extends Equatable {
   final CatalogSyncMarks syncMarks;
   final CatalogSyncMarks productSyncMarks;
 
+  /// The id of the category the last successful submit created.
+  final String? createdId;
+
   const CategoryState({
+    this.createdId,
     this.categoryStatus = CategoryStatus.initial,
     this.submitStatus = CategorySubmitStatus.idle,
     this.categoryList = const [],
@@ -78,8 +82,10 @@ class CategoryState extends Equatable {
     bool? productsFromCache,
     CatalogSyncMarks? syncMarks,
     CatalogSyncMarks? productSyncMarks,
+    String? createdId,
   }) {
     return CategoryState(
+      createdId: createdId,
       categoryStatus: categoryStatus ?? this.categoryStatus,
       submitStatus: submitStatus ?? this.submitStatus,
       categoryList: categoryList ?? this.categoryList,
@@ -117,5 +123,6 @@ class CategoryState extends Equatable {
     productsFromCache,
     syncMarks,
     productSyncMarks,
+    createdId,
   ];
 }

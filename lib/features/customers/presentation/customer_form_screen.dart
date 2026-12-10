@@ -7,7 +7,7 @@ import 'package:amana_pos/features/customers/data/models/requests/customer_reque
 import 'package:amana_pos/features/customers/data/models/responses/customer_response_dto.dart';
 import 'package:amana_pos/features/customers/presentation/bloc/customers_bloc.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_row.dart';
-import 'package:amana_pos/features/customers/presentation/widgets/customer_style.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/features/debts/data/debt_reader.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
@@ -318,7 +318,7 @@ class _CustomerFormScreenState extends State<_CustomerFormScreen> {
               ],
             ),
             if (duplicate != null)
-              CustomerAlert(
+              KitAlert(
                 warning: true,
                 message: tr.cuDuplicate(duplicate.name?.trim() ?? ''),
                 actionLabel: tr.cuOpen,

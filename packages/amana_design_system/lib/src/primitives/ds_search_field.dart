@@ -24,6 +24,7 @@ class DsSearchField extends StatefulWidget {
     this.leading,
     this.trailing,
     this.placeholderColor,
+    this.fillColor,
     super.key,
   }) : _onTap = null;
 
@@ -44,7 +45,8 @@ class DsSearchField extends StatefulWidget {
        showSearchIcon = true,
        leading = null,
        trailing = null,
-       placeholderColor = null;
+       placeholderColor = null,
+       fillColor = null;
 
   final String? placeholder;
   final TextEditingController? controller;
@@ -62,6 +64,9 @@ class DsSearchField extends StatefulWidget {
 
   /// Defaults to the tertiary grey.
   final Color? placeholderColor;
+
+  /// Defaults to the muted grey; white on a grey sheet.
+  final Color? fillColor;
   final VoidCallback? _onTap;
 
   @override
@@ -235,7 +240,10 @@ class _DsSearchFieldState extends State<DsSearchField> {
         border: Border.all(color: colors.strokeHcOnlyDefault),
         borderRadius: radius,
       ),
-      decoration: BoxDecoration(color: colors.globalBackgroundMuted, borderRadius: radius),
+      decoration: BoxDecoration(
+        color: widget.fillColor ?? colors.globalBackgroundMuted,
+        borderRadius: radius,
+      ),
       child: Row(
         spacing: ds.space.xs,
         children: [

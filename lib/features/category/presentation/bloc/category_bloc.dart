@@ -168,8 +168,9 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
 
   Future<void> _submit(
     Emitter<CategoryState> emit,
-    Future<String?> Function() write,
-  ) async {
+    Future<String?> Function() write, {
+    String? Function()? createdId,
+  }) async {
     // A second tap while the first write runs must not save twice.
     if (state.submitStatus == CategorySubmitStatus.loading) return;
     emit(
@@ -200,21 +201,25 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
       state.copyWith(
         submitStatus: CategorySubmitStatus.success,
         clearSubmitError: true,
+        createdId: createdId?.call(),
       ),
     );
   }
 
-  Future<void> _addCategory(OnAddCategory event, Emitter<CategoryState> emit) =>
-      _submit(emit, () async {
-        _watch();
-        final r = await useCase.addCategory(
-          name: event.name,
-          description: event.description,
-          parent: event.parentId,
-          image: event.image,
-        );
-        return r.getLeft().toNullable();
-      });
+  Future<void> _addCategory(OnAddCategory event, Emitter<CategoryState> emit) {
+    String? id;
+    return _submit(emit, () async {
+      _watch();
+      final r = await useCase.addCategory(
+        name: event.name,
+        description: event.description,
+        parent: event.parentId,
+        image: event.image,
+      );
+      id = r.toNullable();
+      return r.getLeft().toNullable();
+    }, createdId: () => id);
+  }
 
   Future<void> _editCategory(
     OnEditCategory event,

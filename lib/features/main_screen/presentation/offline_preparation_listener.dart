@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_pos/common/services/notifications/device_registrar.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/core/offline/presentation/bloc/offline_status_bloc.dart';
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
@@ -119,6 +122,8 @@ class _OfflinePreparationListenerState
             }
             if (authState.isLoggedIn) {
               context.read<NotificationBloc>().add(const OnLoadUnreadCount());
+              // A push registration that failed offline.
+              unawaited(getIt<DeviceRegistrar>().registerIfSignedIn());
             }
           },
         ),

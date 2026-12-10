@@ -10,8 +10,9 @@ class FcmTokenService {
   static const String _fcmTokenKey = 'fcm_token';
   static const String _fcmTokenTimestampKey = 'fcm_token_timestamp';
   static const String _fcmTokenSyncedKey = 'fcm_token_synced';
-  static const int _maxRetries = 1; // attempts; 0 meant "never fetch"
-  static const Duration _retryDelay = Duration(seconds: 5);
+
+  /// Tries at startup. A caller that is waiting (sign in) gets one.
+  static const int _maxRetries = 3;
 
   String? _cachedToken;
   bool _isInitialized = false;
@@ -21,8 +22,34 @@ class FcmTokenService {
   /// `DeviceRegistrar.registerIfSignedIn` (same device_id, new token).
   Future<void> Function()? onTokenChanged;
 
-  FcmTokenService({required CacheStorage cacheStorage})
-    : _cacheStorage = cacheStorage;
+  FcmTokenService({
+    required CacheStorage cacheStorage,
+    Duration retryDelay = const Duration(seconds: 5),
+    Future<String?> Function()? fetchToken,
+    Stream<String> Function()? tokenRefreshes,
+  }) : _cacheStorage = cacheStorage,
+       _retryDelay = retryDelay,
+       _fetchToken = fetchToken ?? _firebaseToken,
+       _tokenRefreshes =
+           tokenRefreshes ?? (() => FirebaseMessaging.instance.onTokenRefresh);
+
+  final Duration _retryDelay;
+  final Future<String?> Function() _fetchToken;
+  final Stream<String> Function() _tokenRefreshes;
+
+  /// Null while Google has none to give (offline, or iOS without its Apple
+  /// token yet).
+  static Future<String?> _firebaseToken() async {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      final apns = await FirebaseMessaging.instance.getAPNSToken().timeout(
+        const Duration(seconds: 10),
+      );
+      if (apns == null) return null;
+    }
+    return FirebaseMessaging.instance.getToken().timeout(
+      const Duration(seconds: 10),
+    );
+  }
 
   Future<void> initialize() async {
     if (_isInitialized) {
@@ -35,25 +62,23 @@ class FcmTokenService {
     try {
       final token = await _getTokenWithRetry();
       if (token != null) {
+        // The caller registers the device once this returns.
         await _saveToken(token);
         _cachedToken = token;
 
-        await _notifyChanged();
-
         if (kDebugMode) {
-          log('FCM Token initialized: $token');
+          log('FCM Token initialized');
         }
       }
 
-      _tokenRefreshSubscription = FirebaseMessaging.instance.onTokenRefresh
-          .listen(
-            _handleTokenRefresh,
-            onError: (error) {
-              if (kDebugMode) {
-                log('FCM Token refresh error: $error');
-              }
-            },
-          );
+      _tokenRefreshSubscription = _tokenRefreshes().listen(
+        _handleTokenRefresh,
+        onError: (error) {
+          if (kDebugMode) {
+            log('FCM Token refresh error: $error');
+          }
+        },
+      );
 
       _isInitialized = true;
     } catch (e) {
@@ -65,42 +90,17 @@ class FcmTokenService {
   }
 
   /// Get token with retry logic for network issues
-  Future<String?> _getTokenWithRetry() async {
-    for (int attempt = 0; attempt < _maxRetries; attempt++) {
+  Future<String?> _getTokenWithRetry([int attempts = _maxRetries]) async {
+    for (int attempt = 0; attempt < attempts; attempt++) {
       try {
-        // On iOS, wait for APNs token first
-        if (defaultTargetPlatform == TargetPlatform.iOS) {
-          final apnsToken = await FirebaseMessaging.instance
-              .getAPNSToken()
-              .timeout(const Duration(seconds: 10));
-
-          if (apnsToken == null) {
-            if (kDebugMode) {
-              log('APNs token not ready yet, attempt ${attempt + 1}');
-            }
-            if (attempt < _maxRetries - 1) {
-              await Future.delayed(_retryDelay);
-            }
-            continue; // skip to next retry
-          }
-
-          if (kDebugMode) {
-            log('APNs token ready: ${apnsToken.substring(0, 10)}...');
-          }
-        }
-
-        final token = await FirebaseMessaging.instance.getToken().timeout(
-          const Duration(seconds: 10),
-        );
+        final token = await _fetchToken();
         if (token != null) return token;
       } catch (e) {
         if (kDebugMode) {
           log('FCM Token fetch attempt ${attempt + 1} failed: $e');
         }
-        if (attempt < _maxRetries - 1) {
-          await Future.delayed(_retryDelay);
-        }
       }
+      if (attempt < attempts - 1) await Future.delayed(_retryDelay);
     }
     return null;
   }
@@ -168,7 +168,7 @@ class FcmTokenService {
 
     // Fallback: Try to get fresh token
     try {
-      final freshToken = await _getTokenWithRetry();
+      final freshToken = await _getTokenWithRetry(1);
       if (freshToken != null) {
         await _saveToken(freshToken);
         _cachedToken = freshToken;

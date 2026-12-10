@@ -112,6 +112,19 @@ class OfflineLocalCache {
     return all.where((p) => (p.isActive != false) == isActive).toList();
   }
 
+  /// One product by id, active or not.
+  Future<ProductData?> getProduct(String id) async {
+    final db = await _db.database;
+    final rows = await db.query(
+      OfflineConstants.productsTable,
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return ProductData.fromJson(jsonDecode(rows.first['json'] as String));
+  }
+
   /// "Waiting to sync" / "Sync failed" row markers of a catalog [entity]
   /// (`product`, `category`, `vendor`), from the outbox and staged uploads.
   Future<CatalogSyncMarks> getCatalogSyncMarks(String entity) async =>

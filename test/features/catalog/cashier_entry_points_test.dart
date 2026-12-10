@@ -178,18 +178,13 @@ void main() {
         expect(swipeLabels(tester), canEdit ? ['Edit', 'Delete'] : isEmpty);
       });
 
-      testWidgets('category detail: add product and edit/delete menu '
+      testWidgets('category detail: Edit and Add products '
           '${canEdit ? 'shown' : 'hidden'}', (tester) async {
         await tester.pumpWidget(app(CategoryDetailScreen(category: _category)));
         await tester.pump();
-        expect(
-          find.byIcon(PhosphorIconsBold.plus),
-          canEdit ? findsOneWidget : findsNothing,
-        );
-        expect(
-          find.byIcon(PhosphorIconsBold.dotsThree),
-          canEdit ? findsOneWidget : findsNothing,
-        );
+        for (final label in ['Edit', 'Add products']) {
+          expect(find.text(label), canEdit ? findsOneWidget : findsNothing);
+        }
       });
 
       testWidgets('vendors sheet: add and edit/deactivate '
