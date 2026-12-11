@@ -1,4 +1,3 @@
-
 import 'package:amana_pos/features/pairing/domain/pairing_service.dart';
 import 'package:amana_pos/features/pairing/presentation/link_pos_screen.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';

@@ -26,6 +26,9 @@ class PrinterState extends Equatable {
   final List<PrinterDevice> availableDevices;
   final bool isScanning;
 
+  /// Print each finished sale's receipt without being asked.
+  final bool autoPrint;
+
   /// Typed reason for the last failure; the UI maps it to a localized
   /// message. Null when the last operation succeeded.
   final PrinterError? error;
@@ -35,6 +38,7 @@ class PrinterState extends Equatable {
     this.savedPrinter,
     this.availableDevices = const [],
     this.isScanning = false,
+    this.autoPrint = true,
     this.error,
   });
 
@@ -46,6 +50,7 @@ class PrinterState extends Equatable {
     bool clearSavedPrinter = false,
     List<PrinterDevice>? availableDevices,
     bool? isScanning,
+    bool? autoPrint,
     PrinterError? error,
     bool clearError = false,
   }) {
@@ -56,6 +61,7 @@ class PrinterState extends Equatable {
           : (savedPrinter ?? this.savedPrinter),
       availableDevices: availableDevices ?? this.availableDevices,
       isScanning: isScanning ?? this.isScanning,
+      autoPrint: autoPrint ?? this.autoPrint,
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -66,6 +72,7 @@ class PrinterState extends Equatable {
     savedPrinter,
     availableDevices,
     isScanning,
+    autoPrint,
     error,
   ];
 }

@@ -53,4 +53,54 @@ void main() {
       expect(bluetooth.displayAddress, 'AA:BB:CC');
     });
   });
+
+  test('isLikelyPrinter recognises common printer names only', () {
+    bool likely(String n) =>
+        PrinterDevice(name: n, address: 'x').isLikelyPrinter;
+    for (final n in [
+      'PT-210',
+      'MPT-II',
+      'BlueTooth Printer',
+      'RPP02N',
+      'XP-58',
+    ]) {
+      expect(likely(n), isTrue, reason: n);
+    }
+    for (final n in ['Galaxy Buds', 'JBL Flip', 'Mi Band 7', '']) {
+      expect(likely(n), isFalse, reason: n);
+    }
+    expect(
+      const PrinterDevice(
+        name: 'Printer',
+        address: '1.2.3.4',
+        type: PrinterConnectionType.network,
+      ).isLikelyPrinter,
+      isFalse,
+    );
+  });
+
+  test(
+    'paper width: handheld BT is 58, 80mm names and LAN are 80, user wins',
+    () {
+      int mm(
+        String n, {
+        PrinterConnectionType t = PrinterConnectionType.bluetooth,
+        int? set,
+      }) => PrinterDevice(
+        name: n,
+        address: 'x',
+        type: t,
+        paperMm: set,
+      ).effectivePaperMm;
+      expect(mm('PT-210'), 58);
+      expect(mm('BlueTooth Printer'), 58);
+      expect(mm('SAM4s Compact 3"'), 80);
+      expect(mm('XP-80C'), 80);
+      expect(mm('GIANT-100', t: PrinterConnectionType.network), 80);
+      expect(mm('PT-210', set: 80), 80);
+      expect(mm('SAM4s Compact 3"', set: 58), 58);
+      final p = const PrinterDevice(name: 'PT-210', address: 'x').withPaper(80);
+      expect(PrinterDevice.fromJson(p.toJson()).paperMm, 80);
+    },
+  );
 }

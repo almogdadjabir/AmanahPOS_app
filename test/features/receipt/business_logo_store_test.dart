@@ -37,8 +37,10 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('logo_store_'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  BusinessLogoStore store(_Adapter a) =>
-      BusinessLogoStore(dio: Dio()..httpClientAdapter = a, directory: () async => dir);
+  BusinessLogoStore store(_Adapter a) => BusinessLogoStore(
+    dio: Dio()..httpClientAdapter = a,
+    directory: () async => dir,
+  );
 
   test('no url means no logo and no request', () async {
     final a = _Adapter((_) => [1]);

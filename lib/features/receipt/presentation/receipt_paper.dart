@@ -261,8 +261,6 @@ class ReceiptPaper extends StatelessWidget {
           ),
         ),
       ),
-      if (!doc.isSynced)
-        _text(l.rcNotSynced, 10.5, grey: true, center: true, bottom: 4, top: 1),
       _text(footer, 11, center: true, grey: true),
       _text(poweredBy, 10, center: true, grey: true, ltr: true, top: 2),
     ];

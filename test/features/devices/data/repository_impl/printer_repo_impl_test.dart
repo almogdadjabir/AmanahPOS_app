@@ -327,4 +327,38 @@ void main() {
       verifyNever(() => bleChannel.scan());
     });
   });
+
+  group('iOS (BLE only): the crashy classic plugin is never called', () {
+    late PrinterRepoImpl ios;
+    setUp(() {
+      ios = PrinterRepoImpl(
+        channel: channel,
+        bleChannel: bleChannel,
+        networkChannel: networkChannel,
+        cacheStorage: cache,
+        permissionService: permissions,
+        bleOnly: true,
+      );
+    });
+
+    test('scan, connect, write, disconnect all use the BLE channel', () async {
+      const pt = PrinterDevice(name: 'PT-210', address: 'UUID-1');
+      when(() => bleChannel.isBluetoothEnabled()).thenAnswer((_) async => true);
+      when(() => bleChannel.scan()).thenAnswer((_) async => [pt]);
+      when(() => bleChannel.connect('UUID-1')).thenAnswer((_) async => true);
+      when(() => bleChannel.isConnected()).thenAnswer((_) async => true);
+      when(() => bleChannel.writeBytes([1])).thenAnswer((_) async => true);
+      when(() => bleChannel.disconnect()).thenAnswer((_) async {});
+      when(() => networkChannel.disconnect()).thenAnswer((_) async {});
+
+      expect(await ios.scanForDevices(), [pt]);
+      // A printer saved by an older build as classic still goes over BLE.
+      expect(await ios.connect(pt), isTrue);
+      expect(await ios.isConnected(pt), isTrue);
+      expect(await ios.printBytes(pt, [1]), isTrue);
+      await ios.disconnect();
+
+      verifyZeroInteractions(channel);
+    });
+  });
 }

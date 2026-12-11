@@ -30,4 +30,9 @@ abstract class PrinterRepository {
 
   /// Sends raw ESC/POS bytes to [device].
   Future<bool> printBytes(PrinterDevice device, List<int> bytes);
+
+  /// Whether a finished sale prints its receipt by itself (default true).
+  Future<bool> getAutoPrint();
+
+  Future<void> setAutoPrint(bool value);
 }

@@ -6734,6 +6734,24 @@ abstract class AppLocalizations {
   /// **'Team member updated'**
   String get tmUpdated;
 
+  /// No description provided for @prnAutoPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print receipts automatically'**
+  String get prnAutoPrint;
+
+  /// No description provided for @prnPaperWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper width'**
+  String get prnPaperWidth;
+
+  /// No description provided for @prnPaperAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto ({mm} mm)'**
+  String prnPaperAuto(int mm);
+
   /// No description provided for @prnTestReceipt.
   ///
   /// In en, this message translates to:

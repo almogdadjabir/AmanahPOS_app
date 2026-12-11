@@ -26,9 +26,10 @@ void main() {
 
   setUp(() {
     useCase = _MockPrinterUseCase();
+    when(() => useCase.getAutoPrint()).thenAnswer((_) async => true);
   });
 
-  PrinterBloc build() => PrinterBloc(useCase: useCase);
+  PrinterBloc build() => PrinterBloc(useCase: useCase, observeLifecycle: false);
 
   group('PrinterInitialized', () {
     blocTest<PrinterBloc, PrinterState>(
@@ -81,10 +82,16 @@ void main() {
       setUp: () => when(
         () => useCase.scanForDevices(),
       ).thenAnswer((_) async => [printer, otherPrinter]),
+      // A saved printer already exists, so a lone likely printer in the
+      // results must not be auto-selected over it.
+      seed: () => const PrinterState(savedPrinter: otherPrinter),
       act: (bloc) => bloc.add(const PrinterScanRequested()),
       expect: () => const [
-        PrinterState(isScanning: true),
-        PrinterState(availableDevices: [printer, otherPrinter]),
+        PrinterState(savedPrinter: otherPrinter, isScanning: true),
+        PrinterState(
+          savedPrinter: otherPrinter,
+          availableDevices: [printer, otherPrinter],
+        ),
       ],
     );
 
@@ -273,6 +280,90 @@ void main() {
         expect(bloc.state.status, PrinterStatus.connected);
         expect(bloc.state.error, PrinterError.printFailed);
       },
+    );
+  });
+
+  group('auto behaviours', () {
+    const pt210 = PrinterDevice(name: 'PT-210', address: 'AA:11');
+    const phone = PrinterDevice(name: 'Galaxy Buds', address: 'BB:22');
+
+    blocTest<PrinterBloc, PrinterState>(
+      'auto-saves and connects a lone printer-looking device',
+      build: build,
+      setUp: () {
+        when(
+          () => useCase.scanForDevices(),
+        ).thenAnswer((_) async => [pt210, phone]);
+        when(() => useCase.savePrinter(pt210)).thenAnswer((_) async {});
+        when(() => useCase.connect(pt210)).thenAnswer((_) async => true);
+      },
+      act: (bloc) => bloc.add(const PrinterScanRequested()),
+      verify: (bloc) {
+        verify(() => useCase.savePrinter(pt210)).called(1);
+        expect(bloc.state.savedPrinter, pt210);
+        expect(bloc.state.status, PrinterStatus.connected);
+      },
+    );
+
+    blocTest<PrinterBloc, PrinterState>(
+      'does not auto-pick when nothing looks like a printer',
+      build: build,
+      setUp: () =>
+          when(() => useCase.scanForDevices()).thenAnswer((_) async => [phone]),
+      act: (bloc) => bloc.add(const PrinterScanRequested()),
+      verify: (bloc) => expect(bloc.state.savedPrinter, isNull),
+    );
+
+    blocTest<PrinterBloc, PrinterState>(
+      'link check reconnects a dropped printer',
+      build: build,
+      seed: () => const PrinterState(savedPrinter: pt210),
+      setUp: () {
+        when(() => useCase.isConnected()).thenAnswer((_) async => false);
+        when(() => useCase.connect(pt210)).thenAnswer((_) async => true);
+      },
+      act: (bloc) => bloc.add(const PrinterLinkChecked()),
+      expect: () => const [
+        PrinterState(savedPrinter: pt210, status: PrinterStatus.connected),
+      ],
+    );
+
+    blocTest<PrinterBloc, PrinterState>(
+      'link check stays quiet when the printer is still off',
+      build: build,
+      seed: () => const PrinterState(savedPrinter: pt210),
+      setUp: () {
+        when(() => useCase.isConnected()).thenAnswer((_) async => false);
+        when(() => useCase.connect(pt210)).thenAnswer((_) async => false);
+      },
+      act: (bloc) => bloc.add(const PrinterLinkChecked()),
+      expect: () => const <PrinterState>[],
+    );
+
+    blocTest<PrinterBloc, PrinterState>(
+      'link check does nothing after a manual disconnect',
+      build: build,
+      seed: () => const PrinterState(
+        savedPrinter: pt210,
+        status: PrinterStatus.connected,
+      ),
+      setUp: () => when(() => useCase.disconnect()).thenAnswer((_) async {}),
+      act: (bloc) async {
+        bloc.add(const PrinterDisconnectRequested());
+        await Future<void>.delayed(Duration.zero);
+        bloc.add(const PrinterLinkChecked());
+      },
+      verify: (_) => verifyNever(() => useCase.connect(pt210)),
+    );
+
+    blocTest<PrinterBloc, PrinterState>(
+      'toggling auto-print persists the choice',
+      build: build,
+      setUp: () =>
+          when(() => useCase.setAutoPrint(false)).thenAnswer((_) async {}),
+      act: (bloc) => bloc.add(const PrinterAutoPrintToggled(false)),
+      expect: () => const [PrinterState(autoPrint: false)],
+      verify: (_) => verify(() => useCase.setAutoPrint(false)).called(1),
     );
   });
 }

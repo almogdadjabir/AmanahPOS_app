@@ -3627,6 +3627,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tmUpdated => 'تم تحديث العضو';
 
   @override
+  String get prnAutoPrint => 'اطبع الإيصالات تلقائياً';
+
+  @override
+  String get prnPaperWidth => 'عرض الورق';
+
+  @override
+  String prnPaperAuto(int mm) {
+    return 'تلقائي ($mm مم)';
+  }
+
+  @override
   String get prnTestReceipt => 'اطبع إيصالاً تجريبياً';
 
   @override

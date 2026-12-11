@@ -3678,6 +3678,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tmUpdated => 'Team member updated';
 
   @override
+  String get prnAutoPrint => 'Print receipts automatically';
+
+  @override
+  String get prnPaperWidth => 'Paper width';
+
+  @override
+  String prnPaperAuto(int mm) {
+    return 'Auto ($mm mm)';
+  }
+
+  @override
   String get prnTestReceipt => 'Print a test receipt';
 
   @override

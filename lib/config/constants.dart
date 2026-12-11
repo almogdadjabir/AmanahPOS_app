@@ -11,6 +11,7 @@ class Constants {
   static const appLocale = 'app_locale';
   static const xTenantID = 'x_tenant_iD';
   static const savedPrinter = 'saved_printer';
+  static const autoPrintReceipt = 'auto_print_receipt';
   // Same as Baraka: generated once, cached, sent on every request.
   static const deviceId = 'device_id';
   static String tempDeviceId = '';

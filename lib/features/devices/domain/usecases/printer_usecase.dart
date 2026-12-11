@@ -37,6 +37,10 @@ class PrinterUseCase {
 
   Future<void> disconnect() => repository.disconnect();
 
+  Future<bool> getAutoPrint() => repository.getAutoPrint();
+
+  Future<void> setAutoPrint(bool value) => repository.setAutoPrint(value);
+
   /// Prints [data] on the saved printer, reconnecting first if the
   /// connection dropped. Throws [PrinterException] on failure.
   Future<void> printReceipt(ReceiptData data) async {

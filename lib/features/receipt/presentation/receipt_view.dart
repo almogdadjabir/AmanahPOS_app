@@ -21,13 +21,22 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// with it (print, share as image, share as PDF). The same paper is used for
 /// the screen, the image, the PDF and the thermal printer.
 class ReceiptView extends StatefulWidget {
-  const ReceiptView({super.key, required this.saleId, this.showPaper = true});
+  const ReceiptView({
+    super.key,
+    required this.saleId,
+    this.showPaper = true,
+    this.autoPrint = false,
+  });
 
   final String saleId;
 
   /// False on the sale-complete sheet: the receipt is not shown there (it
   /// would crowd the sheet); the buttons still print and share it.
   final bool showPaper;
+
+  /// On the sale-complete sheet: print once, by itself, when the printer is
+  /// connected and the user left automatic printing on.
+  final bool autoPrint;
 
   @override
   State<ReceiptView> createState() => _ReceiptViewState();
@@ -37,6 +46,44 @@ class _ReceiptViewState extends State<ReceiptView> {
   late final Future<(ReceiptDoc, ReceiptSettings)?> _load = _loadDoc();
   bool _busy = false;
   ReceiptSettings _settings = ReceiptSettings.defaults;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoPrint) {
+      _load.then((data) async {
+        if (data == null || !mounted) {
+          debugPrint('[autoprint] skipped: receipt not loaded');
+          return;
+        }
+        final bloc = context.read<PrinterBloc>();
+        var printer = bloc.state;
+        // The link may still be coming up (app just started, or a quiet
+        // reconnect): give it a few seconds rather than skipping the sale.
+        if (printer.status == PrinterStatus.connecting) {
+          try {
+            printer = await bloc.stream
+                .firstWhere((s) => s.status != PrinterStatus.connecting)
+                .timeout(const Duration(seconds: 8));
+          } catch (_) {
+            printer = bloc.state;
+          }
+        }
+        if (!mounted) return;
+        if (!printer.autoPrint ||
+            !printer.hasSavedPrinter ||
+            printer.status != PrinterStatus.connected) {
+          debugPrint(
+            '[autoprint] skipped: autoPrint=${printer.autoPrint} '
+            'saved=${printer.hasSavedPrinter} status=${printer.status}',
+          );
+          return;
+        }
+        _settings = data.$2;
+        await _print(data.$1);
+      });
+    }
+  }
 
   Future<(ReceiptDoc, ReceiptSettings)?> _loadDoc() async {
     final db = getIt<OfflineDb>();
@@ -57,7 +104,7 @@ class _ReceiptViewState extends State<ReceiptView> {
   }
 
   /// The paper drawn off screen, as a picture.
-  Future<RenderedReceipt> _render(ReceiptDoc doc) async {
+  Future<RenderedReceipt> _render(ReceiptDoc doc, {int? paperMm}) async {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // The off-screen paper is captured after one frame: have the logo decoded
     // first so it is not blank in the shared picture or the print.
@@ -70,10 +117,19 @@ class _ReceiptViewState extends State<ReceiptView> {
       }
     }
     if (!mounted) throw StateError('The receipt screen was closed.');
+    // Printing lays the paper out for the roll in the printer, not the
+    // business default, or the right edge (amounts, totals) is cut off.
+    final settings = paperMm == null
+        ? _settings
+        : ReceiptSettings(
+            paperMm: paperMm,
+            showLogo: _settings.showLogo,
+            footer: _settings.footer,
+          );
     return renderReceiptWidgetPng(
       context,
-      ReceiptPaper(doc: doc, settings: _settings, l: context.tr, isRtl: rtl),
-      width: ReceiptPaper.widthFor(_settings.paperMm),
+      ReceiptPaper(doc: doc, settings: settings, l: context.tr, isRtl: rtl),
+      width: ReceiptPaper.widthFor(settings.paperMm),
     );
   }
 
@@ -116,8 +172,10 @@ class _ReceiptViewState extends State<ReceiptView> {
   });
 
   Future<void> _print(ReceiptDoc doc) => _run(() async {
-    final r = await _render(doc);
-    final bytes = await encodeReceiptRaster(r.png, paperMm: _settings.paperMm);
+    final saved = context.read<PrinterBloc>().state.savedPrinter;
+    final paperMm = saved?.effectivePaperMm ?? _settings.paperMm;
+    final r = await _render(doc, paperMm: paperMm);
+    final bytes = await encodeReceiptRaster(r.png, paperMm: paperMm);
     if (!mounted) return;
     context.read<PrinterBloc>().add(PrinterRawPrintRequested(bytes));
   });

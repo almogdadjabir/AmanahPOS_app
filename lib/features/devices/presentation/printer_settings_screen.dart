@@ -342,6 +342,30 @@ class _SavedCard extends StatelessWidget {
               const PrinterConnectRequested(),
             ),
           ),
+        DsFormRow(
+          onTap: () {
+            // Auto -> 58 -> 80 -> auto
+            final next = switch (printer.paperMm) {
+              null => 58,
+              58 => 80,
+              _ => null,
+            };
+            context.read<PrinterBloc>().add(PrinterPaperChanged(next));
+          },
+          label: tr.prnPaperWidth,
+          child: DsText.body(
+            printer.paperMm == null
+                ? tr.prnPaperAuto(printer.effectivePaperMm)
+                : '${printer.paperMm} mm',
+            color: ds.color.globalForegroundSecondary,
+          ),
+        ),
+        DsSwitchRow(
+          title: tr.prnAutoPrint,
+          value: state.autoPrint,
+          onChanged: (v) =>
+              context.read<PrinterBloc>().add(PrinterAutoPrintToggled(v)),
+        ),
         _ActionRow(
           label: tr.prnForget,
           isDestructive: true,

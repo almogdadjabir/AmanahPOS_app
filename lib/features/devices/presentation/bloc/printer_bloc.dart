@@ -1,18 +1,37 @@
+import 'dart:async';
+
 import 'package:amana_pos/features/devices/domain/entities/printer_device.dart';
 import 'package:amana_pos/features/devices/domain/entities/receipt_data.dart';
 import 'package:amana_pos/features/devices/domain/printer_error.dart';
 import 'package:amana_pos/features/devices/domain/usecases/printer_usecase.dart';
 import 'package:amana_pos/utilities/format.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 part 'printer_event.dart';
 part 'printer_state.dart';
 
-class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
-  final PrinterUseCase useCase;
+class PrinterBloc extends Bloc<PrinterEvent, PrinterState>
+    with WidgetsBindingObserver {
+  /// How often the saved printer's link is re-checked while the app is open.
+  /// A reconnect attempt only happens when the link is actually down.
+  static const Duration linkCheckInterval = Duration(seconds: 30);
 
-  PrinterBloc({required this.useCase}) : super(const PrinterState()) {
+  final PrinterUseCase useCase;
+  final bool _observeLifecycle;
+  Timer? _linkTimer;
+  bool _linkBusy = false;
+
+  /// True after the user disconnects on purpose: no silent reconnects then.
+  bool _manuallyDisconnected = false;
+
+  PrinterBloc({required this.useCase, bool observeLifecycle = true})
+    : _observeLifecycle = observeLifecycle,
+      super(const PrinterState()) {
+    on<PrinterAutoPrintToggled>(_onAutoPrintToggled);
+    on<PrinterLinkChecked>(_onLinkChecked);
+    on<PrinterPaperChanged>(_onPaperChanged);
     on<PrinterInitialized>(_onInitialized);
     on<PrinterScanRequested>(_onScanRequested);
     on<PrinterDeviceSelected>(_onDeviceSelected);
@@ -30,8 +49,14 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     PrinterInitialized event,
     Emitter<PrinterState> emit,
   ) async {
+    final autoPrint = await useCase.getAutoPrint();
+    if (autoPrint != state.autoPrint) {
+      emit(state.copyWith(autoPrint: autoPrint));
+    }
+
     final saved = await useCase.getSavedPrinter();
     if (saved == null) return;
+    _startLinkWatch();
 
     emit(
       state.copyWith(
@@ -69,6 +94,13 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     try {
       final devices = await useCase.scanForDevices();
       emit(state.copyWith(isScanning: false, availableDevices: devices));
+
+      // First-time setup: a single printer-looking device is almost surely
+      // the one the user wants, so save and connect it without another tap.
+      if (!state.hasSavedPrinter) {
+        final likely = devices.where((d) => d.isLikelyPrinter).toList();
+        if (likely.length == 1) add(PrinterDeviceSelected(likely.single));
+      }
     } on PrinterException catch (e) {
       emit(
         state.copyWith(
@@ -94,7 +126,9 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     Emitter<PrinterState> emit,
   ) async {
     await useCase.savePrinter(event.device);
+    _manuallyDisconnected = false;
     emit(state.copyWith(savedPrinter: event.device, clearError: true));
+    _startLinkWatch();
     await _connect(emit);
   }
 
@@ -102,6 +136,7 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     PrinterConnectRequested event,
     Emitter<PrinterState> emit,
   ) async {
+    _manuallyDisconnected = false;
     await _connect(emit);
   }
 
@@ -109,6 +144,7 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     PrinterDisconnectRequested event,
     Emitter<PrinterState> emit,
   ) async {
+    _manuallyDisconnected = true;
     await useCase.disconnect();
     emit(state.copyWith(status: PrinterStatus.notConnected, clearError: true));
   }
@@ -117,6 +153,7 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
     PrinterForgotten event,
     Emitter<PrinterState> emit,
   ) async {
+    _stopLinkWatch();
     await useCase.disconnect();
     await useCase.removeSavedPrinter();
     emit(
@@ -218,5 +255,94 @@ class PrinterBloc extends Bloc<PrinterEvent, PrinterState> {
             : PrinterStatus.notConnected,
       ),
     );
+  }
+
+  Future<void> _onPaperChanged(
+    PrinterPaperChanged event,
+    Emitter<PrinterState> emit,
+  ) async {
+    final saved = state.savedPrinter;
+    if (saved == null) return;
+    final updated = saved.withPaper(event.paperMm);
+    await useCase.savePrinter(updated);
+    emit(state.copyWith(savedPrinter: updated));
+  }
+
+  Future<void> _onAutoPrintToggled(
+    PrinterAutoPrintToggled event,
+    Emitter<PrinterState> emit,
+  ) async {
+    emit(state.copyWith(autoPrint: event.enabled));
+    await useCase.setAutoPrint(event.enabled);
+  }
+
+  /// Keeps the saved printer reachable: notices a dropped link and, when the
+  /// printer is back (switched on, in range), reconnects without any tap.
+  Future<void> _onLinkChecked(
+    PrinterLinkChecked event,
+    Emitter<PrinterState> emit,
+  ) async {
+    final saved = state.savedPrinter;
+    if (saved == null || _linkBusy || _manuallyDisconnected) return;
+    // Never interrupt a connect or a print in progress; LAN printers have
+    // no link to watch (each print opens its own socket).
+    if (state.status.isBusy || saved.isNetwork) return;
+
+    _linkBusy = true;
+    try {
+      final alive = await useCase.isConnected();
+      if (alive) {
+        if (!state.status.isConnected) {
+          emit(
+            state.copyWith(status: PrinterStatus.connected, clearError: true),
+          );
+        }
+        return;
+      }
+      final connected = await useCase.connect(saved).catchError((_) => false);
+      if (state.status.isBusy) return; // the user started something meanwhile
+      emit(
+        state.copyWith(
+          status: connected
+              ? PrinterStatus.connected
+              : PrinterStatus.notConnected,
+          clearError: connected,
+        ),
+      );
+    } catch (_) {
+      if (!state.status.isBusy && state.status.isConnected) {
+        emit(state.copyWith(status: PrinterStatus.notConnected));
+      }
+    } finally {
+      _linkBusy = false;
+    }
+  }
+
+  void _startLinkWatch() {
+    if (_linkTimer != null) return;
+    _linkTimer = Timer.periodic(
+      linkCheckInterval,
+      (_) => add(const PrinterLinkChecked()),
+    );
+    if (_observeLifecycle) WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _stopLinkWatch() {
+    _linkTimer?.cancel();
+    _linkTimer = null;
+    if (_observeLifecycle) WidgetsBinding.instance.removeObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      add(const PrinterLinkChecked());
+    }
+  }
+
+  @override
+  Future<void> close() {
+    _stopLinkWatch();
+    return super.close();
   }
 }

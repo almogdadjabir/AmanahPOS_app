@@ -66,3 +66,29 @@ class PrinterRawPrintRequested extends PrinterEvent {
   @override
   List<Object?> get props => [bytes];
 }
+
+/// Turns printing a receipt automatically after each sale on or off.
+class PrinterAutoPrintToggled extends PrinterEvent {
+  final bool enabled;
+
+  const PrinterAutoPrintToggled(this.enabled);
+
+  @override
+  List<Object?> get props => [enabled];
+}
+
+/// Internal: quietly re-checks the link and reconnects the saved printer.
+/// Sent by the bloc's timer and when the app returns to the foreground.
+class PrinterLinkChecked extends PrinterEvent {
+  const PrinterLinkChecked();
+}
+
+/// Sets the saved printer's roll width (58 or 80); null goes back to auto.
+class PrinterPaperChanged extends PrinterEvent {
+  final int? paperMm;
+
+  const PrinterPaperChanged(this.paperMm);
+
+  @override
+  List<Object?> get props => [paperMm];
+}

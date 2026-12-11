@@ -17,6 +17,12 @@ class BlePrinterChannel {
   static const Duration _connectTimeout = Duration(seconds: 10);
   static const Duration _writeWithoutResponseDelay = Duration(milliseconds: 15);
 
+  /// Cheap printer modules overflow their buffer on big writes even when the
+  /// negotiated MTU allows them, so chunks never exceed this.
+  static const int _maxChunk = 180;
+  static const int _minChunk = 20; // 23-byte default ATT MTU minus header
+  static const int _connectAttempts = 2;
+
   /// Writable characteristics used by common ESC/POS BLE printer modules,
   /// tried in this order before falling back to any writable characteristic.
   static final List<Guid> _knownWriteCharacteristics = [
@@ -36,8 +42,16 @@ class BlePrinterChannel {
 
   Future<bool> isBluetoothEnabled() async {
     if (!isPlatformSupported) return false;
-    final state = await FlutterBluePlus.adapterState.first;
-    return state == BluetoothAdapterState.on;
+    // iOS first reports `unknown` while CoreBluetooth starts up; wait for a
+    // real answer instead of reading that as "off".
+    try {
+      final state = await FlutterBluePlus.adapterState
+          .firstWhere((s) => s != BluetoothAdapterState.unknown)
+          .timeout(const Duration(seconds: 3));
+      return state == BluetoothAdapterState.on;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Scans for nearby BLE devices advertising a name. Unnamed advertisements
@@ -76,26 +90,39 @@ class BlePrinterChannel {
   Future<bool> connect(String deviceId) async {
     final device = BluetoothDevice.fromId(deviceId);
 
-    try {
-      if (!device.isConnected) {
-        // connect() negotiates a 512-byte MTU on Android by default.
-        await device.connect(timeout: _connectTimeout);
-      }
+    // Old phones and cheap radios often fail the first attempt (stale GATT
+    // cache, printer still waking up), so retry once before giving up.
+    for (var attempt = 1; attempt <= _connectAttempts; attempt++) {
+      try {
+        if (!device.isConnected) {
+          // connect() negotiates a 512-byte MTU on Android by default.
+          await device.connect(timeout: _connectTimeout);
+        }
 
-      final characteristic = await _findWriteCharacteristic(device);
-      if (characteristic == null) {
-        await device.disconnect();
-        return false;
-      }
+        final characteristic = await _findWriteCharacteristic(device);
+        if (characteristic == null) {
+          await device.disconnect();
+          break; // Not a printer we can write to; retrying won't help.
+        }
 
-      _device = device;
-      _writeCharacteristic = characteristic;
-      return true;
-    } catch (_) {
-      _device = null;
-      _writeCharacteristic = null;
-      return false;
+        _device = device;
+        _writeCharacteristic = characteristic;
+        return true;
+      } catch (_) {
+        try {
+          await device.disconnect();
+        } catch (_) {
+          // Already gone.
+        }
+        if (attempt < _connectAttempts) {
+          await Future<void>.delayed(const Duration(milliseconds: 600));
+        }
+      }
     }
+
+    _device = null;
+    _writeCharacteristic = null;
+    return false;
   }
 
   Future<bool> isConnected() async => _device?.isConnected ?? false;
@@ -119,7 +146,7 @@ class BlePrinterChannel {
     // Reliable writes when the printer supports them; otherwise fire-and-
     // forget with a short pacing delay so the module's buffer keeps up.
     final withoutResponse = !characteristic.properties.write;
-    final chunkSize = max(20, device.mtuNow - 3);
+    final chunkSize = min(_maxChunk, max(_minChunk, device.mtuNow - 3));
 
     try {
       for (var offset = 0; offset < bytes.length; offset += chunkSize) {

@@ -24,6 +24,12 @@ class PrinterRepoImpl implements PrinterRepository {
   /// just duplicate results.
   final bool includeBleScan;
 
+  /// iOS: every Bluetooth printer goes through the BLE channel. The
+  /// `print_bluetooth_thermal` iOS plugin force-unwraps in `connect` and
+  /// `disconnect` (crashing the app) and only knows three printer
+  /// characteristics, so it is never called there.
+  final bool bleOnly;
+
   PrinterRepoImpl({
     required this.channel,
     required this.bleChannel,
@@ -31,7 +37,13 @@ class PrinterRepoImpl implements PrinterRepository {
     required this.cacheStorage,
     required this.permissionService,
     bool? includeBleScan,
-  }) : includeBleScan = includeBleScan ?? (!kIsWeb && Platform.isAndroid);
+    bool? bleOnly,
+  }) : includeBleScan = includeBleScan ?? (!kIsWeb && Platform.isAndroid),
+       bleOnly = bleOnly ?? (!kIsWeb && Platform.isIOS);
+
+  /// Whether [device] is reached through the BLE channel.
+  bool _viaBle(PrinterDevice device) =>
+      !device.isNetwork && (device.isBle || bleOnly);
 
   @override
   Future<PrinterDevice?> getSavedPrinter() {
@@ -52,8 +64,18 @@ class PrinterRepoImpl implements PrinterRepository {
   }
 
   @override
+  Future<bool> getAutoPrint() async =>
+      await cacheStorage.getBool(Constants.autoPrintReceipt) ?? true;
+
+  @override
+  Future<void> setAutoPrint(bool value) async {
+    await cacheStorage.setBool(Constants.autoPrintReceipt, value);
+  }
+
+  @override
   Future<bool> isBluetoothEnabled() async {
     try {
+      if (bleOnly) return await bleChannel.isBluetoothEnabled();
       return await channel.isBluetoothEnabled();
     } catch (e) {
       throw PrinterException(PrinterError.bluetoothOff, e);
@@ -75,10 +97,16 @@ class PrinterRepoImpl implements PrinterRepository {
     }
 
     try {
-      final devices = await channel.discoverDevices();
+      final devices = bleOnly
+          ? const <PrinterDevice>[]
+          : await channel.discoverDevices();
       final byAddress = {for (final d in devices) d.address: d};
 
-      if (includeBleScan) {
+      if (bleOnly) {
+        for (final device in await bleChannel.scan()) {
+          byAddress.putIfAbsent(device.address, () => device);
+        }
+      } else if (includeBleScan) {
         // Best-effort: classic results are still useful if BLE scan fails.
         try {
           for (final device in await bleChannel.scan()) {
@@ -89,7 +117,12 @@ class PrinterRepoImpl implements PrinterRepository {
         }
       }
 
-      return byAddress.values.toList();
+      // Printer-looking names first, so the right one is at the top.
+      final list = byAddress.values.toList();
+      return [
+        ...list.where((d) => d.isLikelyPrinter),
+        ...list.where((d) => !d.isLikelyPrinter),
+      ];
     } on PrinterException {
       rethrow;
     } catch (e) {
@@ -112,7 +145,7 @@ class PrinterRepoImpl implements PrinterRepository {
     }
 
     try {
-      return device.isBle
+      return _viaBle(device)
           ? await bleChannel.connect(device.address)
           : await channel.connect(device.address);
     } catch (e) {
@@ -124,7 +157,7 @@ class PrinterRepoImpl implements PrinterRepository {
   Future<bool> isConnected(PrinterDevice device) async {
     try {
       if (device.isNetwork) return await networkChannel.isConnected();
-      if (device.isBle) return await bleChannel.isConnected();
+      if (_viaBle(device)) return await bleChannel.isConnected();
       return await channel.isConnected();
     } catch (_) {
       return false;
@@ -138,7 +171,7 @@ class PrinterRepoImpl implements PrinterRepository {
     try {
       await networkChannel.disconnect();
       await bleChannel.disconnect();
-      await channel.disconnect();
+      if (!bleOnly) await channel.disconnect();
     } catch (_) {
       // Not an error worth surfacing.
     }
@@ -148,7 +181,7 @@ class PrinterRepoImpl implements PrinterRepository {
   Future<bool> printBytes(PrinterDevice device, List<int> bytes) async {
     try {
       if (device.isNetwork) return await networkChannel.writeBytes(bytes);
-      if (device.isBle) return await bleChannel.writeBytes(bytes);
+      if (_viaBle(device)) return await bleChannel.writeBytes(bytes);
       return await channel.writeBytes(bytes);
     } catch (e) {
       throw PrinterException(PrinterError.printFailed, e);

@@ -135,7 +135,11 @@ class SaleReceiptSheet extends StatelessWidget {
                       'You can share this temporary reference now.',
                 ),
               DsGap.v(ds.space.sm),
-              ReceiptView(saleId: clientSaleId, showPaper: false),
+              ReceiptView(
+                saleId: clientSaleId,
+                showPaper: false,
+                autoPrint: true,
+              ),
             ],
           ),
         ),

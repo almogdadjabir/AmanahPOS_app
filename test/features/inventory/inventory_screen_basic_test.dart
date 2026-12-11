@@ -55,7 +55,9 @@ void main() {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final (odb, db) = (await t.runAsync(() => openStockDb(products, categorised: true)))!;
+    final (odb, db) = (await t.runAsync(
+      () => openStockDb(products, categorised: true),
+    ))!;
     if (lowOutOnly) {
       await t.runAsync(() => db.update('stock', {'quantity': 50}));
     }
