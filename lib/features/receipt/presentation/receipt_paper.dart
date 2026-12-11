@@ -1,3 +1,4 @@
+import 'package:amana_pos/utilities/currency_label.dart';
 import 'package:amana_pos/features/receipt/domain/receipt_doc.dart';
 import 'package:amana_pos/features/receipt/presentation/receipt_format.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
@@ -162,8 +163,9 @@ class ReceiptPaper extends StatelessWidget {
 
   List<Widget> _totals() {
     final breakdown = doc.discount > 0 || doc.tax > 0;
+    // The currency follows the number: "13.00 SDG", and left of it in Arabic.
     final total = doc.currency.isNotEmpty
-        ? '${doc.currency} ${receiptAmount(doc.net)}'
+        ? '${receiptAmount(doc.net)} ${currencyLabel(l, doc.currency)}'
         : receiptAmount(doc.net);
     return [
       if (breakdown)
@@ -175,7 +177,7 @@ class ReceiptPaper extends StatelessWidget {
       _row(
         l.rcTotal,
         total,
-        valueLtr: true,
+        valueLtr: false,
         size: 15,
         bold: true,
         margin: const EdgeInsets.only(top: 4, bottom: 2),

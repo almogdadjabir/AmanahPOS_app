@@ -80,7 +80,7 @@ class KitAmount extends StatelessWidget {
     TextSpan(
       style: KitText.style(context, size: size, weight: weight, color: color),
       children: [
-        TextSpan(text: value),
+        TextSpan(text: dsFigure(context, value)),
         TextSpan(
           text: ' $unit',
           style: KitText.style(

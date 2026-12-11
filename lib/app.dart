@@ -50,7 +50,8 @@ class App extends StatelessWidget {
               builder: (context, localeState) {
                 return MaterialApp(
                   debugShowCheckedModeBanner: false,
-                  title: 'Amana POS',
+                  onGenerateTitle: (context) =>
+                      AppLocalizations.of(context)!.appName,
                   navigatorKey: Constants.navigatorKey,
                   navigatorObservers: [_routeObserver],
                   initialRoute: RouteStrings.splash,

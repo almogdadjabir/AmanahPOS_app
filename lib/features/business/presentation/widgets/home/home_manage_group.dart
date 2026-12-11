@@ -36,16 +36,19 @@ class HomeManageGroup extends StatelessWidget {
           hasBackground: true,
           hasDivider: true,
           children: [
-            _ManageRow(
-              icon: PhosphorIconsRegular.storefront,
-              fill: ds.brand.brandBackgroundPrimary,
-              title: tr.bizShopsTitle,
-              value: tr.homeShopsCount(shops),
-              onTap: () => nav.pushNamed(
-                RouteStrings.shopManagementScreen,
-                arguments: {'businessData': data},
+            // One branch: nothing to manage here. Adding a second one lives
+            // under Shop details.
+            if (shops > 1)
+              _ManageRow(
+                icon: PhosphorIconsRegular.storefront,
+                fill: ds.brand.brandBackgroundPrimary,
+                title: tr.bizShopsTitle,
+                value: tr.homeShopsCount(shops),
+                onTap: () => nav.pushNamed(
+                  RouteStrings.shopManagementScreen,
+                  arguments: {'businessData': data},
+                ),
               ),
-            ),
             _ManageRow(
               icon: PhosphorIconsRegular.usersThree,
               fill: ds.color.accentOrangeBackgroundPrimary,

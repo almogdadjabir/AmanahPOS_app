@@ -48,7 +48,7 @@
         android:required="false" />
 
     <application
-        android:label="amana_pos"
+        android:label="@string/app_name"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <meta-data

@@ -1132,6 +1132,17 @@
       }
     }
   },
+  "homePlanLimitsSingle": "Products {products} · Users {users}",
+  "@homePlanLimitsSingle": {
+    "placeholders": {
+      "products": {
+        "type": "String"
+      },
+      "users": {
+        "type": "String"
+      }
+    }
+  },
   "homePlanUnlimited": "Unlimited",
   "homePayCard": "Card",
   "homePayBankTransfer": "Bank transfer",
@@ -1843,6 +1854,8 @@
   "bsTaxRate": "Rate",
   "bsTaxInclusive": "Prices already include tax",
   "bsTaxFootOff": "Applied to every sale at all shops. Receipts show the tax line.",
+  "bsTaxFootOffSingle": "Applied to every sale. Receipts show the tax line.",
+  "bsAddBranch": "Add another branch",
   "bsTaxFootOn": "Off: tax is added on top of the price at checkout. On: the tax is taken out of the price you set.",
   "bsSaved": "Business saved.",
   "bsTaxRateInvalid": "Enter a rate from 0 to 100.",
@@ -3628,5 +3641,7 @@
   "@nfUnreadCount": {"placeholders": {"count": {"type": "int"}}},
   "nfOpenProduct": "Open product",
   "nfReviewExpiring": "Review expiring items",
-  "nfAllRead": "All read"
+  "nfAllRead": "All read",
+  "appName": "AmanaPOS",
+  "exitAppTitle": "Close AmanaPOS?"
 }

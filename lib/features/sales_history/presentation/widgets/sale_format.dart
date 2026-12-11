@@ -17,9 +17,9 @@ String saleNumber(num value) {
   return f.format(value);
 }
 
-/// "26,400 SDG" / "26,400 ج.س".
-String saleMoney(BuildContext context, num value) =>
-    '${saleNumber(value)} ${context.tr.shUnit}';
+/// "26,400 SDG" / "26,400 ج.س". [sign] goes in front of the digits.
+String saleMoney(BuildContext context, num value, {String sign = ''}) =>
+    '${dsFigure(context, '$sign${saleNumber(value)}')} ${context.tr.shUnit}';
 
 /// Quantity text: 3, 2.5, 0.125.
 String saleQty(num value) {

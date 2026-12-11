@@ -12,6 +12,7 @@ import 'package:amana_pos/core/sync/background/background_entry.dart';
 import 'package:amana_pos/core/sync/sync_flags.dart';
 import 'package:amana_pos/firebase_options.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
+import 'package:amana_pos/utilities/startup_step.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -48,27 +49,37 @@ Future<void> main() async {
 
   DependenciesProvider.build();
 
+  // Nothing optional may keep the app on the splash: see [startupStep].
   if (_isFirebaseSupported) {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-  }
-
-  if (_isMessagingSupported) {
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-  }
-
-  // flutter_local_notifications handles foreground display on non-web platforms.
-  if (!kIsWeb) {
-    await NotificationService.instance.init();
-    // Alerts shown while the app is open are tapped through the same path.
-    NotificationService.instance.onTap = (data, title, body) =>
-        openPushNotification(data, title: title, body: body);
+    await startupStep('firebase', () async {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      if (_isMessagingSupported) {
+        FirebaseMessaging.onBackgroundMessage(
+          firebaseMessagingBackgroundHandler,
+        );
+      }
+    });
   }
 
   await DependenciesProvider.ensureDeviceId();
 
   runApp(const App());
+
+  // flutter_local_notifications handles foreground display on non-web
+  // platforms. After the first frame: the app does not need it to open.
+  if (!kIsWeb) {
+    // Alerts shown while the app is open are tapped through the same path.
+    NotificationService.instance.onTap = (data, title, body) =>
+        openPushNotification(data, title: title, body: body);
+    unawaited(
+      startupStep(
+        'local notifications',
+        () => NotificationService.instance.init(),
+      ),
+    );
+  }
 
   // Offline-first sync core (ON by default; kill switch:
   // --dart-define=SYNC_ENGINE=false keeps local saves but stops syncing).

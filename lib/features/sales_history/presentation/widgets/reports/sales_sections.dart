@@ -111,7 +111,7 @@ class SalesPaymentsCard extends StatelessWidget {
               if (summary.refundAmount != 0)
                 _SumRow(
                   tr.rpReturnsLine,
-                  '−${saleNumber(summary.refundAmount)}',
+                  dsFigure(context, '−${saleNumber(summary.refundAmount)}'),
                 ),
               const DsDivider(),
               _SumRow(
@@ -155,10 +155,7 @@ class _SumRow extends StatelessWidget {
           Expanded(
             child: strong ? DsText.headline(label) : DsText.callout(label),
           ),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: strong ? DsText.headline(value) : DsText.callout(value),
-          ),
+          strong ? DsText.headline(value) : DsText.callout(value),
         ],
       ),
     );

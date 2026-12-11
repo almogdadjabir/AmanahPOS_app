@@ -139,7 +139,7 @@ class _PosKeypadViewState extends State<PosKeypadView>
                 ),
               ),
               DsText.subheadline(
-                _hasValue ? AppFormat.currency : tr.posEnterAmount,
+                _hasValue ? context.tr.shUnit : tr.posEnterAmount,
                 color: ds.color.globalForegroundTertiary,
               ),
               AnimatedOpacity(

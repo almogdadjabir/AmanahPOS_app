@@ -13,6 +13,21 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
+        // "Yes, close the app". SystemNavigator.pop() is not enough here: through
+        // a FragmentActivity it only sends the launcher task to the background
+        // on Android 12+.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "amana_pos/app"
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "exit") {
+                result.success(null)
+                finishAndRemoveTask()
+            } else {
+                result.notImplemented()
+            }
+        }
+
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             channelName

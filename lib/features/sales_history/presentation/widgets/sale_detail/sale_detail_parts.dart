@@ -31,6 +31,9 @@ class SaleKvRow extends StatelessWidget {
   final String label;
   final String? value;
   final Widget? valueWidget;
+
+  /// For codes and references, which always read left to right. Never for
+  /// money: its currency has to follow the reading direction.
   final bool numeric;
   final bool bold;
   final bool danger;
@@ -227,39 +230,27 @@ class SaleTotalsCard extends StatelessWidget {
 
     return DsFormGroup(
       children: [
-        SaleKvRow(
-          label: tr.shSubtotal,
-          value: saleNumber(subtotal),
-          numeric: true,
-        ),
+        SaleKvRow(label: tr.shSubtotal, value: saleNumber(subtotal)),
         if (sale.discount > 0)
           SaleKvRow(
             label: tr.shDiscount,
-            value: '−${saleNumber(sale.discount)}',
-            numeric: true,
+            value: dsFigure(context, '−${saleNumber(sale.discount)}'),
           ),
         if (taxLabel != null)
-          SaleKvRow(
-            label: taxLabel,
-            value: saleNumber(sale.taxAmount),
-            numeric: true,
-          ),
+          SaleKvRow(label: taxLabel, value: saleNumber(sale.taxAmount)),
         SaleKvRow(
           label: tr.shTotal,
           value: saleMoney(context, sale.total),
-          numeric: true,
           bold: !hasReturns,
         ),
         if (hasReturns) ...[
           SaleKvRow(
             label: tr.shReturnedTotal,
-            value: '−${saleMoney(context, returned)}',
-            numeric: true,
+            value: saleMoney(context, returned, sign: '−'),
           ),
           SaleKvRow(
             label: tr.shNet,
             value: saleMoney(context, sale.total - returned),
-            numeric: true,
             bold: true,
           ),
         ],
@@ -306,14 +297,11 @@ class SaleRefundsCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: DsText.body(
-                          '−${saleMoney(context, r.total)}',
-                          color: r.isRejected
-                              ? ds.color.globalForegroundTertiary
-                              : ds.color.systemNegativeForegroundPrimary,
-                        ),
+                      DsText.body(
+                        saleMoney(context, r.total, sign: '−'),
+                        color: r.isRejected
+                            ? ds.color.globalForegroundTertiary
+                            : ds.color.systemNegativeForegroundPrimary,
                       ),
                     ],
                   ),

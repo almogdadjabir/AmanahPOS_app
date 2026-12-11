@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/common/shop_scope.dart';
 import 'package:amana_pos/core/sync/db_change_notifier.dart';
 import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.dart';
 import 'package:amana_pos/features/receipt/presentation/receipt_view.dart';
@@ -193,7 +194,8 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     final reason = sale.offlineErrorMessage?.trim() ?? '';
 
     final cashier = sale.cashierName?.trim() ?? '';
-    final shop = sale.shopName?.trim() ?? '';
+    // One branch: naming it on every sale says nothing.
+    final shop = hasMultipleShops(context) ? (sale.shopName?.trim() ?? '') : '';
     final customer = sale.customerName?.trim() ?? '';
     final note = sale.notes?.trim() ?? '';
 

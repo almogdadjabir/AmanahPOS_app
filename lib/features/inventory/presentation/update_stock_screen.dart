@@ -741,7 +741,9 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     DsText.footnote(
-                      '${_shopName(_shopId)} · ${formatQty(cur)} $unit',
+                      _shops.length > 1
+                          ? '${_shopName(_shopId)} · ${formatQty(cur)} $unit'
+                          : '${formatQty(cur)} $unit',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       color: ds.color.globalForegroundTertiary,
@@ -814,14 +816,13 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
         else
           DsFormGroup(
             children: [
-              DsFormRow(
-                label: tr.shop,
-                hasChevron: _shops.length > 1,
-                onTap: _shops.length > 1
-                    ? () => _pickShop(target: false)
-                    : null,
-                child: DsRowValue(_shopName(_shopId)),
-              ),
+              if (_shops.length > 1)
+                DsFormRow(
+                  label: tr.shop,
+                  hasChevron: true,
+                  onTap: () => _pickShop(target: false),
+                  child: DsRowValue(_shopName(_shopId)),
+                ),
               DsFormRow(
                 label: tr.usNote,
                 child: DsRowTextField(

@@ -3,6 +3,16 @@ import 'package:flutter/widgets.dart';
 import '../theme/ds_context.dart';
 import 'ds_text.dart';
 
+/// A signed or compound figure ("−250", "+1,200") kept in its own order inside
+/// right-to-left text, so the sign stays in front of the digits. Plain numbers
+/// and left-to-right text are returned unchanged.
+String dsFigure(BuildContext context, String figure) =>
+    Directionality.of(context) != TextDirection.rtl || _plainNumber.hasMatch(figure)
+    ? figure
+    : '\u2066$figure\u2069';
+
+final RegExp _plainNumber = RegExp(r'^[0-9.,]*$');
+
 enum DsAmountSize { largeTitle, title1, title2, title3, headline, body, subheadline, footnote }
 
 enum DsAmountAlign { start, center, end }
@@ -15,9 +25,9 @@ enum DsAmountAlign { start, center, end }
 ///  3. the value alone is wider than the slot: the whole amount scales down.
 ///
 /// [singleLine] skips step 2 and never measures, so it is safe inside
-/// `IntrinsicHeight`. Figures are tabular and always read left to right so
-/// digits never reorder inside Arabic text; [align] follows the ambient
-/// direction (`start` is the right edge in RTL).
+/// `IntrinsicHeight`. The unit follows the number in the reading direction, so
+/// it sits to its left in Arabic; the figure itself never reorders. [align]
+/// follows the ambient direction (`start` is the right edge in RTL).
 class DsAmount extends StatelessWidget {
   const DsAmount({
     required this.value,
@@ -82,7 +92,7 @@ class DsAmount extends StatelessWidget {
 
     final span = TextSpan(
       children: [
-        TextSpan(text: value, style: base),
+        TextSpan(text: dsFigure(context, value), style: base),
         if (unit != null) ...[const TextSpan(text: ' '), TextSpan(text: unit, style: unitStyle)],
       ],
     );
@@ -95,19 +105,16 @@ class DsAmount extends StatelessWidget {
     return Semantics(
       label: unit == null ? value : '$value $unit',
       excludeSemantics: true,
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: singleLine
-            ? scaled
-            : LayoutBuilder(
-                builder: (context, box) {
-                  final tooWide =
-                      box.hasBoundedWidth &&
-                      _valueWidth(base, MediaQuery.textScalerOf(context)) > box.maxWidth;
-                  return tooWide ? scaled : Text.rich(span, textAlign: textAlign);
-                },
-              ),
-      ),
+      child: singleLine
+          ? scaled
+          : LayoutBuilder(
+              builder: (context, box) {
+                final tooWide =
+                    box.hasBoundedWidth &&
+                    _valueWidth(base, MediaQuery.textScalerOf(context)) > box.maxWidth;
+                return tooWide ? scaled : Text.rich(span, textAlign: textAlign);
+              },
+            ),
     );
   }
 

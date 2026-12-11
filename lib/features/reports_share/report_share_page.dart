@@ -91,24 +91,19 @@ class _Page extends StatelessWidget {
             DsGap.v(ds.space.md),
             if (d.headlineLabel != null)
               DsText.footnote(d.headlineLabel!, color: grey),
-            // Amount and unit stay side by side.
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  spacing: ds.space.xs2,
-                  children: [
-                    Flexible(
-                      child: DsText.title1(d.headlineValue!, maxLines: 1),
-                    ),
-                    if (d.headlineUnit != null)
-                      DsText.headline(d.headlineUnit!, color: grey),
-                  ],
-                ),
+            // Amount and unit stay side by side; the unit follows the number.
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                spacing: ds.space.xs2,
+                children: [
+                  Flexible(child: DsText.title1(d.headlineValue!, maxLines: 1)),
+                  if (d.headlineUnit != null)
+                    DsText.headline(d.headlineUnit!, color: grey),
+                ],
               ),
             ),
             if (d.deltaText != null)

@@ -1,14 +1,30 @@
 import 'dart:async';
 
 import 'package:amana_design_system/amana_design_system.dart';
+import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
 import 'package:amana_pos/features/sales_history/presentation/sale_detail_screen.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
 import 'package:amana_pos/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:bloc_test/bloc_test.dart';
 import '../../../support/business_clock_registration.dart';
+
+class _Auth extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
+
+// SaleDetailScreen reads the business to decide whether to name the branch.
+Widget _withAuth(Widget child) {
+  final auth = _Auth();
+  whenListen(
+    auth,
+    const Stream<AuthState>.empty(),
+    initialState: AuthState.initial(),
+  );
+  return BlocProvider<AuthBloc>.value(value: auth, child: child);
+}
 
 SaleHistoryItem _sale({
   required SaleHistoryStatus status,
@@ -43,22 +59,24 @@ void main() {
     SaleHistoryItem? answer;
 
     await t.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-        ],
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('en'),
-        home: SaleDetailScreen(
-          item: _sale(status: SaleHistoryStatus.pending, pending: true),
-          changes: changes.stream,
-          reload: (id) async {
-            reads++;
-            return answer;
-          },
+      _withAuth(
+        MaterialApp(
+          theme: AppTheme.light,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: SaleDetailScreen(
+            item: _sale(status: SaleHistoryStatus.pending, pending: true),
+            changes: changes.stream,
+            reload: (id) async {
+              reads++;
+              return answer;
+            },
+          ),
         ),
       ),
     );
@@ -93,17 +111,19 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light,
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-        ],
-        supportedLocales: AppLocalizations.supportedLocales,
-        locale: const Locale('en'),
-        home: SaleDetailScreen(
-          item: _sale(status: SaleHistoryStatus.completed),
+      _withAuth(
+        MaterialApp(
+          theme: AppTheme.light,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: SaleDetailScreen(
+            item: _sale(status: SaleHistoryStatus.completed),
+          ),
         ),
       ),
     );

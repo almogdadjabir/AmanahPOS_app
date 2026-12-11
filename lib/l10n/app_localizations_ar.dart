@@ -2595,6 +2595,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String homePlanLimitsSingle(String products, String users) {
+    return 'المنتجات $products · المستخدمون $users';
+  }
+
+  @override
   String get homePlanUnlimited => 'غير محدود';
 
   @override
@@ -3894,6 +3899,13 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get bsTaxFootOff =>
       'تُطبق على كل عملية بيع في جميع الفروع. تظهر الضريبة في الإيصال.';
+
+  @override
+  String get bsTaxFootOffSingle =>
+      'تُطبق على كل عملية بيع. تظهر الضريبة في الإيصال.';
+
+  @override
+  String get bsAddBranch => 'إضافة فرع آخر';
 
   @override
   String get bsTaxFootOn =>
@@ -7183,4 +7195,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get nfAllRead => 'قرأت الكل';
+
+  @override
+  String get appName => 'أمانة';
+
+  @override
+  String get exitAppTitle => 'هل تريد إغلاق أمانة؟';
 }

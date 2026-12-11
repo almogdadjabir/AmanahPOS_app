@@ -157,7 +157,7 @@ class _CountUpAmount extends StatelessWidget {
       curve: DsMotion.fade,
       builder: (context, v, _) => DsAmount(
         value: AppFormat.money(v),
-        unit: AppFormat.currency,
+        unit: context.tr.shUnit,
         size: DsAmountSize.title1,
         align: DsAmountAlign.center,
       ),

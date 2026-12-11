@@ -1,3 +1,4 @@
+import 'package:amana_pos/utilities/currency_label.dart';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
@@ -146,11 +147,17 @@ class HomePlanCard extends StatelessWidget {
                 child: SizedBox(
                   width: double.infinity,
                   child: DsText.footnote(
-                    tr.homePlanLimits(
-                      _limit(sub.maxShops, tr.homePlanUnlimited),
-                      _limit(sub.maxProducts, tr.homePlanUnlimited),
-                      _limit(sub.maxUsers, tr.homePlanUnlimited),
-                    ),
+                    // A plan capped at one branch never mentions branches.
+                    sub.maxShops == 1
+                        ? tr.homePlanLimitsSingle(
+                            _limit(sub.maxProducts, tr.homePlanUnlimited),
+                            _limit(sub.maxUsers, tr.homePlanUnlimited),
+                          )
+                        : tr.homePlanLimits(
+                            _limit(sub.maxShops, tr.homePlanUnlimited),
+                            _limit(sub.maxProducts, tr.homePlanUnlimited),
+                            _limit(sub.maxUsers, tr.homePlanUnlimited),
+                          ),
                     color: ds.color.globalForegroundTertiary,
                   ),
                 ),
@@ -189,7 +196,8 @@ class HomePlanCard extends StatelessWidget {
     if (p.isEmpty) return null;
     final value = double.tryParse(p);
     final shown = value == null ? p : homeMoney(value);
-    final text = '$shown ${currency?.trim() ?? ''}'.trim();
+    final code = currency?.trim() ?? '';
+    final text = code.isEmpty ? shown : '$shown ${currencyLabel(tr, code)}';
     return switch (period) {
       'monthly' => tr.homePlanPriceMonthly(text),
       'yearly' => tr.homePlanPriceYearly(text),

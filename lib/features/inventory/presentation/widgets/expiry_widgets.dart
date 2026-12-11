@@ -118,16 +118,11 @@ class ExpiryBatchTile extends StatelessWidget {
                     textDirection: TextDirection.ltr,
                     child: DsText.title3(formatQty(row.qty)),
                   ),
-                  Directionality(
-                    textDirection: showCost
-                        ? TextDirection.ltr
-                        : Directionality.of(context),
-                    child: DsText.caption1(
-                      caption,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      color: ds.color.globalForegroundTertiary,
-                    ),
+                  DsText.caption1(
+                    caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    color: ds.color.globalForegroundTertiary,
                   ),
                 ],
               ),

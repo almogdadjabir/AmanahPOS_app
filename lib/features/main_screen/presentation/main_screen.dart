@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/services/notifications/notification_permission.dart';
 import 'package:amana_pos/features/main_screen/presentation/bloc/navigation_bloc.dart';
+import 'package:amana_pos/features/main_screen/presentation/exit_confirm_scope.dart';
 import 'package:amana_pos/features/main_screen/presentation/offline_preparation_listener.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/main_bottom_area.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/pos_app_bar.dart';
@@ -39,19 +40,22 @@ class _MainScreenState extends State<MainScreen> {
     final ds = context.ds;
     final barWidth = MediaQuery.sizeOf(context).width - ds.space.md * 2;
 
-    return OfflinePreparationListener(
-      child: DsShell(
-        // Tab content scrolls under the bar; the backdrop blurs it.
-        navBar: DsNavBar(
-          title: '',
-          showTitle: false,
-          leading: SizedBox(width: barWidth, child: const PosAppBar()),
+    return ExitConfirmScope(
+      child: OfflinePreparationListener(
+        child: DsShell(
+          // Tab content scrolls under the bar; the backdrop blurs it.
+          navBar: DsNavBar(
+            title: '',
+            showTitle: false,
+            leading: SizedBox(width: barWidth, child: const PosAppBar()),
+          ),
+          body: BlocBuilder<NavigationBloc, NavigationState>(
+            buildWhen: (prev, curr) =>
+                prev.currentFeature != curr.currentFeature,
+            builder: (context, state) => state.currentScreen,
+          ),
+          bottom: const MainBottomArea(),
         ),
-        body: BlocBuilder<NavigationBloc, NavigationState>(
-          buildWhen: (prev, curr) => prev.currentFeature != curr.currentFeature,
-          builder: (context, state) => state.currentScreen,
-        ),
-        bottom: const MainBottomArea(),
       ),
     );
   }

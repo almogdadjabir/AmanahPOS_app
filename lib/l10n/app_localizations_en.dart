@@ -2609,6 +2609,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String homePlanLimitsSingle(String products, String users) {
+    return 'Products $products · Users $users';
+  }
+
+  @override
   String get homePlanUnlimited => 'Unlimited';
 
   @override
@@ -3945,6 +3950,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bsTaxFootOff =>
       'Applied to every sale at all shops. Receipts show the tax line.';
+
+  @override
+  String get bsTaxFootOffSingle =>
+      'Applied to every sale. Receipts show the tax line.';
+
+  @override
+  String get bsAddBranch => 'Add another branch';
 
   @override
   String get bsTaxFootOn =>
@@ -7169,4 +7181,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nfAllRead => 'All read';
+
+  @override
+  String get appName => 'AmanaPOS';
+
+  @override
+  String get exitAppTitle => 'Close AmanaPOS?';
 }

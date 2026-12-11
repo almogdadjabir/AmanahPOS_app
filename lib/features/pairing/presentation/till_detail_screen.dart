@@ -155,11 +155,7 @@ class _TillDetailScreenState extends State<TillDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             KitText(value, size: 20, weight: 600, maxLines: 1),
-            KitText(
-              label,
-              size: 13,
-              color: ds.color.globalForegroundSecondary,
-            ),
+            KitText(label, size: 13, color: ds.color.globalForegroundSecondary),
           ],
         ),
       ),

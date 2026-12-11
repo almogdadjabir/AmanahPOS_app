@@ -1,3 +1,4 @@
+import 'package:amana_pos/utilities/currency_label.dart';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
@@ -509,10 +510,10 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
                 ),
               ),
               DsGap.v(ds.space.md),
-              _identityGroup(currency),
+              _identityGroup(currencyLabel(context.tr, currency)),
               if (showStockGroup) ...[DsGap.v(ds.space.md), _stockGroup()],
               DsGap.v(ds.space.md),
-              _detailsGroup(currency, showAlerts),
+              _detailsGroup(currencyLabel(context.tr, currency), showAlerts),
               if (_isEdit) ...[
                 DsGap.v(ds.space.xl),
                 DsButton.secondary(

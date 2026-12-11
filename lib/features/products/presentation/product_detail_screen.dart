@@ -1,3 +1,4 @@
+import 'package:amana_pos/utilities/currency_label.dart';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
@@ -146,7 +147,7 @@ class _Hero extends StatelessWidget {
                 DsGap.v(ds.space.xs),
                 DsAmount(
                   value: formatPrice(product.price),
-                  unit: currency,
+                  unit: currencyLabel(context.tr, currency),
                   size: DsAmountSize.title3,
                   align: DsAmountAlign.start,
                   singleLine: true,

@@ -973,6 +973,7 @@
   "homePlanExpired": "منتهية",
   "homePlanDaysLeft": "{count, plural, =1{متبقٍ يوم واحد} =2{متبقٍ يومان} few{متبقٍ {count} أيام} other{متبقٍ {count} يومًا}}",
   "homePlanLimits": "الفروع {shops} · المنتجات {products} · المستخدمون {users}",
+  "homePlanLimitsSingle": "المنتجات {products} · المستخدمون {users}",
   "homePlanUnlimited": "غير محدود",
   "homePayCard": "بطاقة",
   "homePayBankTransfer": "تحويل بنكي",
@@ -1368,6 +1369,8 @@
   "bsTaxRate": "النسبة",
   "bsTaxInclusive": "الأسعار تشمل الضريبة",
   "bsTaxFootOff": "تُطبق على كل عملية بيع في جميع الفروع. تظهر الضريبة في الإيصال.",
+  "bsTaxFootOffSingle": "تُطبق على كل عملية بيع. تظهر الضريبة في الإيصال.",
+  "bsAddBranch": "إضافة فرع آخر",
   "bsTaxFootOn": "إيقاف: تُضاف الضريبة فوق السعر عند الدفع. تشغيل: تُخصم الضريبة من السعر الذي حددته.",
   "bsSaved": "تم حفظ النشاط.",
   "bsTaxRateInvalid": "أدخل نسبة من 0 إلى 100.",
@@ -2278,5 +2281,7 @@
   "nfUnreadCount": "{count} غير مقروءة",
   "nfOpenProduct": "فتح المنتج",
   "nfReviewExpiring": "مراجعة ما تقترب صلاحيته",
-  "nfAllRead": "قرأت الكل"
+  "nfAllRead": "قرأت الكل",
+  "appName": "أمانة",
+  "exitAppTitle": "هل تريد إغلاق أمانة؟"
 }

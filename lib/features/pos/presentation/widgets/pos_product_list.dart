@@ -1,3 +1,4 @@
+import 'package:amana_pos/utilities/currency_label.dart';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
@@ -23,7 +24,7 @@ class PosProductList extends StatelessWidget {
         .permissions
         .isRestaurant;
     final currency = context.select<DashboardSummaryBloc, String>(
-      (bloc) => bloc.state.summary?.currency ?? 'SDG',
+      (bloc) => bloc.state.summary?.currency ?? '',
     );
 
     return ListView.builder(
@@ -165,7 +166,7 @@ class _PosProductRow extends StatelessWidget {
                     ),
                     child: DsAmount(
                       value: _formatPrice(product.price),
-                      unit: currency,
+                      unit: currencyLabel(context.tr, currency),
                       size: DsAmountSize.body,
                       unitColor: ds.color.globalForegroundTertiary,
                     ),

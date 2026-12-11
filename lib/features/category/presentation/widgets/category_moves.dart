@@ -6,9 +6,11 @@ import 'package:amana_pos/utilities/dependencies_provider.dart';
 
 /// The active products of this phone, by name. [categoryId] limits the list
 /// to one category.
-Future<List<ProductData>> loadMovableProducts({String? categoryId}) => getIt<
-  OfflineLocalCache
->().getProducts(categoryId: categoryId, isActive: true);
+Future<List<ProductData>> loadMovableProducts({String? categoryId}) =>
+    getIt<OfflineLocalCache>().getProducts(
+      categoryId: categoryId,
+      isActive: true,
+    );
 
 /// Puts each product in [categoryId], one local write at a time. Returns the
 /// first error, or null when all moved.

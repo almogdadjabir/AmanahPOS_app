@@ -2,7 +2,6 @@ import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/pos_screen.dart';
-import 'package:amana_pos/utilities/format.dart';
 import 'package:flutter/widgets.dart';
 
 /// Floating charge dock: capsule with item count, running total and
@@ -58,7 +57,7 @@ class CartPeek extends StatelessWidget {
                           alignment: AlignmentDirectional.centerStart,
                           child: DsAmount(
                             value: money(state.total),
-                            unit: AppFormat.currency,
+                            unit: context.tr.shUnit,
                             size: DsAmountSize.title3,
                             align: DsAmountAlign.start,
                           ),

@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+export 'package:amana_pos/common/shop_scope.dart' show hasMultipleShops;
+
 const kUserRoles = ['cashier', 'manager'];
 
 extension UserDataView on UserData {
@@ -95,20 +97,6 @@ List<ShopData> activeShops(BuildContext context) {
       if ((s.id?.trim().isNotEmpty ?? false) && (s.isActive ?? true)) s,
   ];
 }
-
-/// Branch pickers show only when there is a real choice.
-bool hasMultipleShops(BuildContext context) =>
-    context.select<AuthBloc, bool>((b) {
-      final shops = b.state.defaultBusiness?.shops;
-      if (shops == null) return false;
-      return shops
-              .where(
-                (s) =>
-                    (s.id?.trim().isNotEmpty ?? false) && (s.isActive ?? true),
-              )
-              .length >
-          1;
-    });
 
 String? shopName(List<ShopData> shops, String? id) {
   if (id == null) return null;

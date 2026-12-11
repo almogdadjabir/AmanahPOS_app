@@ -1,5 +1,5 @@
+import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_design_system/amana_design_system.dart';
-import 'package:amana_pos/utilities/format.dart';
 import 'package:flutter/widgets.dart';
 
 class TotalRow extends StatelessWidget {
@@ -21,7 +21,7 @@ class TotalRow extends StatelessWidget {
     return DsAmountRow(
       label: label,
       value: value,
-      unit: AppFormat.currency,
+      unit: context.tr.shUnit,
       size: isTotal ? DsAmountSize.title3 : DsAmountSize.body,
       color: isTotal
           ? ds.color.globalForegroundPrimary

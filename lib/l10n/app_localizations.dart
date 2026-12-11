@@ -4868,6 +4868,12 @@ abstract class AppLocalizations {
   /// **'Shops {shops} · Products {products} · Users {users}'**
   String homePlanLimits(String shops, String products, String users);
 
+  /// No description provided for @homePlanLimitsSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Products {products} · Users {users}'**
+  String homePlanLimitsSingle(String products, String users);
+
   /// No description provided for @homePlanUnlimited.
   ///
   /// In en, this message translates to:
@@ -7237,6 +7243,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Applied to every sale at all shops. Receipts show the tax line.'**
   String get bsTaxFootOff;
+
+  /// No description provided for @bsTaxFootOffSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied to every sale. Receipts show the tax line.'**
+  String get bsTaxFootOffSingle;
+
+  /// No description provided for @bsAddBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another branch'**
+  String get bsAddBranch;
 
   /// No description provided for @bsTaxFootOn.
   ///
@@ -12457,6 +12475,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'All read'**
   String get nfAllRead;
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'AmanaPOS'**
+  String get appName;
+
+  /// No description provided for @exitAppTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close AmanaPOS?'**
+  String get exitAppTitle;
 }
 
 class _AppLocalizationsDelegate

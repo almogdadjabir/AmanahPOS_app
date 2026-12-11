@@ -1,3 +1,4 @@
+import 'package:amana_pos/utilities/currency_label.dart';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
@@ -43,7 +44,7 @@ class HomeTodayCard extends StatelessWidget {
                 DsGap.v(ds.space.xs2),
                 DsAmount(
                   value: homeMoney(today?.grossSalesAmount ?? 0),
-                  unit: s?.currency ?? 'SDG',
+                  unit: currencyLabel(context.tr, s?.currency),
                   size: DsAmountSize.largeTitle,
                   align: DsAmountAlign.start,
                   singleLine: true,

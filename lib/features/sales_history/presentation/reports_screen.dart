@@ -359,7 +359,7 @@ class _Content extends StatelessWidget {
                 products: report.topProducts,
                 previous: state.previous?.topProducts ?? const [],
                 money: money,
-                currency: report.currency,
+                currency: reportUnit(context.tr, report.currency),
                 unsold: report.unsoldProducts,
               ),
             ),

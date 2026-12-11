@@ -1,3 +1,4 @@
+import 'package:amana_pos/utilities/currency_label.dart';
 import 'package:amana_design_system/amana_design_system.dart'
     show PhosphorIconsRegular;
 import 'package:amana_pos/features/inventory/presentation/widgets/expiry_chart.dart'
@@ -19,7 +20,7 @@ String hourLabel(String locale, int hour) =>
 /// The unit written after money: the translated pound unless the business
 /// uses another currency.
 String reportUnit(AppLocalizations tr, String currency) =>
-    currency.isEmpty || currency == 'SDG' ? tr.shUnit : currency;
+    currencyLabel(tr, currency);
 
 /// The dates on screen: "Today, Thu, Dec 10", "Dec 5 – Dec 11",
 /// "December 2026".

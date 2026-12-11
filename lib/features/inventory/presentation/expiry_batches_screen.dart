@@ -1,3 +1,4 @@
+import 'package:amana_pos/utilities/currency_label.dart';
 import 'dart:async';
 
 import 'package:amana_design_system/amana_design_system.dart';
@@ -426,16 +427,16 @@ class ExpiryBatchesRoute extends StatelessWidget {
 
     final auth = context.read<AuthBloc>().state;
     final shop = arg('shop_id') ?? currentShopId(context);
-    var currency = 'SDG';
+    var currency = '';
     try {
       currency =
-          context.read<DashboardSummaryBloc>().state.summary?.currency ?? 'SDG';
+          context.read<DashboardSummaryBloc>().state.summary?.currency ?? '';
     } catch (_) {}
 
     return ExpiryBatchesScreen(
       shopId: shop ?? '',
       showCost: auth.permissions.canSeeCost,
-      currency: currency,
+      currency: currencyLabel(context.tr, currency),
       productId: arg('product_id'),
       productName: arg('product_name'),
     );

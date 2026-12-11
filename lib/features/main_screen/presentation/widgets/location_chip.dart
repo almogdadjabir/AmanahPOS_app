@@ -1,5 +1,6 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/common/shop_scope.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/widgets/business_avatar.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/location_switcher_sheet.dart';
@@ -31,8 +32,7 @@ class LocationChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ds = context.ds;
-    final hasMultiple =
-        (business?.shopCount ?? business?.shops?.length ?? 0) > 1;
+    final hasMultiple = businessHasMultipleShops(business);
 
     // One branch: the business name ("Main Branch" says nothing). Several:
     // only the branch you are working in, the business name is not repeated.

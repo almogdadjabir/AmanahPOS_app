@@ -118,13 +118,7 @@ class _CancelSaleSheetState extends State<CancelSaleSheet> {
                 child: DsText.body(widget.receipt),
               ),
             ),
-            DsFormRow(
-              label: tr.cnAmount,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: DsText.body(widget.amount),
-              ),
-            ),
+            DsFormRow(label: tr.cnAmount, child: DsText.body(widget.amount)),
             DsFormRow(
               label: tr.cnReason,
               child: DsRowTextField(controller: _reason, hint: tr.cnReasonHint),

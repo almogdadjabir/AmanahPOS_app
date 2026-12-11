@@ -1,6 +1,7 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart' hide BusinessStatus;
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/common/shop_scope.dart';
 import 'package:amana_pos/common/services/image/app_image_picker.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
@@ -226,6 +227,7 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
     final ds = context.ds;
     final tr = context.tr;
     final shopCount = business.shopCount ?? business.shops?.length ?? 0;
+    final multiShop = businessHasMultipleShops(business);
 
     return SingleChildScrollView(
       clipBehavior: Clip.none,
@@ -293,21 +295,25 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
             ],
           ),
           DsFormGroup(
-            header: tr.bsShops,
+            header: multiShop ? tr.bsShops : null,
             children: [
               DsFormRow(
-                label: tr.bsShops,
+                label: multiShop ? tr.bsShops : tr.bsAddBranch,
                 hasChevron: true,
                 onTap: () => Navigator.of(
                   context,
                 ).pushNamed(RouteStrings.shopManagementScreen),
-                child: DsRowValue(tr.bsShopsCount(shopCount)),
+                child: multiShop
+                    ? DsRowValue(tr.bsShopsCount(shopCount))
+                    : const SizedBox.shrink(),
               ),
             ],
           ),
           DsFormGroup(
             header: tr.bsTax,
-            footer: _taxOn ? tr.bsTaxFootOn : tr.bsTaxFootOff,
+            footer: _taxOn
+                ? tr.bsTaxFootOn
+                : (multiShop ? tr.bsTaxFootOff : tr.bsTaxFootOffSingle),
             children: [
               DsSwitchRow(
                 title: tr.bsChargeTax,

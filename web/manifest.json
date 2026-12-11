@@ -1,11 +1,11 @@
 {
-    "name": "amana_pos",
-    "short_name": "amana_pos",
+    "name": "AmanaPOS",
+    "short_name": "AmanaPOS",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "AmanaPOS point of sale.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

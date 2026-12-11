@@ -1,5 +1,6 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/common/shop_scope.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/inventory/data/local/expiry_report_store.dart';
 import 'package:amana_pos/features/inventory/data/models/responses/stock_response_dto.dart';
@@ -36,6 +37,8 @@ class ProductStockPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final tr = context.tr;
+    // One branch: the total already says it all, no per-branch rows.
+    final multiShop = hasMultipleShops(context);
 
     Widget card(List<ExpiryBatchRow> batches) =>
         BlocBuilder<InventoryBloc, InventoryState>(
@@ -100,7 +103,7 @@ class ProductStockPanel extends StatelessWidget {
                       color: ds.color.globalForegroundTertiary,
                     ),
                   )
-                else
+                else if (multiShop)
                   for (final row in rows)
                     DsFormRow(
                       label: row.shopName ?? tr.shop,

@@ -1,3 +1,4 @@
+import 'package:amana_pos/utilities/currency_label.dart';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
@@ -25,10 +26,10 @@ import 'package:intl/intl.dart' show DateFormat;
 /// may see them (owner, manager); a cashier sees units and days.
 Future<void> openExpiryReport(BuildContext context, {required String shopId}) {
   final showCost = context.read<AuthBloc>().state.permissions.canSeeCost;
-  var currency = 'SDG';
+  var currency = '';
   try {
     currency =
-        context.read<DashboardSummaryBloc>().state.summary?.currency ?? 'SDG';
+        context.read<DashboardSummaryBloc>().state.summary?.currency ?? '';
   } catch (_) {
     // The summary bloc is not above this route: the default currency.
   }
@@ -37,7 +38,7 @@ Future<void> openExpiryReport(BuildContext context, {required String shopId}) {
       builder: (_) => ExpiryReportScreen(
         shopId: shopId,
         showCost: showCost,
-        currency: currency,
+        currency: currencyLabel(context.tr, currency),
       ),
     ),
   );
