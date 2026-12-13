@@ -1,4 +1,5 @@
 import 'package:amana_pos/common/services/image/app_image_picker.dart';
+import 'package:amana_pos/core/fx/fx_inputs.dart';
 import 'package:amana_pos/features/category/data/models/requests/edit_category_request_dto.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -11,12 +12,14 @@ abstract class CategoryRepository {
     String? description,
     String? parent,
     PickedAppImage? image,
+    FxCategoryInput? fx,
   });
 
   Future<Either<String, Unit>> editCategory(
     String categoryId,
     EditCategoryRequestDto request, {
     PickedAppImage? image,
+    FxCategoryInput? fx,
   });
 
   Future<Either<String, Unit>> deleteCategory(String categoryId);

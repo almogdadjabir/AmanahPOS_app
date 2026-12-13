@@ -3,6 +3,7 @@ import 'appliers/business_applier.dart';
 import 'appliers/category_applier.dart';
 import 'appliers/customer_applier.dart';
 import 'appliers/expiry_batch_applier.dart';
+import 'appliers/fx_rate_applier.dart';
 import 'appliers/inbound_applier.dart';
 import 'appliers/product_applier.dart';
 import 'appliers/refund_applier.dart';
@@ -19,7 +20,15 @@ import 'change_applier.dart';
 
 /// Entities that are pushed but not in the pull feed or the bootstrap yet
 /// (docs/BE_GAPS_PARITY.md G5). Their appliers only record push results.
-const Set<String> pushOnlyEntities = {'shift', 'cash_movement', 'debt'};
+/// `fx_rate` and `currency` are opt-in: the server sends them only when asked
+/// by name (see `kFxBootstrapEntities`), never in the default manifest.
+const Set<String> pushOnlyEntities = {
+  'shift',
+  'cash_movement',
+  'debt',
+  'fx_rate',
+  'currency',
+};
 
 /// The ONE list of change appliers the sync engine runs with. Shared by the
 /// app's DI and the background worker so both apply pulled changes and push
@@ -47,7 +56,9 @@ ChangeApplierRegistry buildSyncAppliers({String? Function()? scopeProvider}) =>
       ..register(BankakAccountApplier())
       ..register(ShiftApplier.shift())
       ..register(ShiftApplier.cashMovement())
-      ..register(DebtApplier.debt());
+      ..register(DebtApplier.debt())
+      ..register(FxRateApplier())
+      ..register(CurrencyApplier());
 
 /// Every local table the appliers write (what a sync run outside this
 /// isolate may have changed).

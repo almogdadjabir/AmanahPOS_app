@@ -6,6 +6,8 @@ import 'package:amana_pos/common/services/image/app_image_picker.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
+import 'package:amana_pos/core/fx/fx_currency_words.dart';
+import 'package:amana_pos/features/fx_pricing/presentation/settings/fx_settings_format.dart';
 import 'package:amana_pos/features/business/presentation/widgets/settings/business_helpers.dart';
 import 'package:amana_pos/features/business/presentation/widgets/settings/business_logo_field.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
@@ -63,10 +65,14 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
   String? _loadedId;
   _Snapshot? _base;
   PickedAppImage? _pickedLogo;
+  bool _fxAvailable = false;
 
   @override
   void initState() {
     super.initState();
+    FxFormat.available().then((v) {
+      if (mounted && v) setState(() => _fxAvailable = true);
+    });
     // Re-read the saved list: a logo changed elsewhere arrives with the sync.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<BusinessBloc>().add(const OnBusinessInitial());
@@ -350,6 +356,25 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
               ],
             ],
           ),
+          if (_fxAvailable)
+            DsFormGroup(
+              children: [
+                DsFormRow(
+                  label: tr.fxSettingsTitle(
+                    FxCurrencyWords.of(
+                      code: 'USD',
+                      arabic:
+                          Localizations.localeOf(context).languageCode == 'ar',
+                    ).plural,
+                  ),
+                  hasChevron: true,
+                  onTap: () => Navigator.of(
+                    context,
+                  ).pushNamed(RouteStrings.fxSettingsScreen),
+                  child: const SizedBox.shrink(),
+                ),
+              ],
+            ),
         ],
       ),
     );

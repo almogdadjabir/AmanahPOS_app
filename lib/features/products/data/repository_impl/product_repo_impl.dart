@@ -1,3 +1,4 @@
+import 'package:amana_pos/core/fx/fx_inputs.dart';
 import 'package:amana_pos/core/sync/catalog_result.dart';
 import 'package:amana_pos/features/products/data/model/request/add_product_request_dto.dart';
 import 'package:amana_pos/features/products/data/model/request/update_product_request_dto.dart';
@@ -20,21 +21,24 @@ class ProductRepoImpl extends ProductRepository {
     String? initialQuantity,
     String? shopId,
     String? newCategoryName,
+    FxProductInput? fx,
   }) => catalogResult(
     () => _service().create(
       request,
       initialQuantity: initialQuantity,
       shopId: shopId,
       newCategoryName: newCategoryName,
+      fx: fx,
     ),
   );
 
   @override
   Future<Either<String, Unit>> editProduct(
     String productId,
-    UpdateProductRequestDto request,
-  ) => catalogResult(() async {
-    await _service().update(productId, request);
+    UpdateProductRequestDto request, {
+    FxProductInput? fx,
+  }) => catalogResult(() async {
+    await _service().update(productId, request, fx: fx);
     return unit;
   });
 

@@ -80,14 +80,25 @@ class OnAddProduct extends ProductEvent {
   /// [openingStock] is set; ignored otherwise.
   final String? openingShopId;
 
+  /// Dollar pricing of the product (null when the business has it off).
+  final FxProductInput? fx;
+
   const OnAddProduct({
     required this.dto,
     this.openingStock,
     this.openingShopId,
+    this.fx,
   });
 
   @override
-  List<Object?> get props => [dto, openingStock, openingShopId];
+  List<Object?> get props => [
+    dto,
+    openingStock,
+    openingShopId,
+    fx?.linked,
+    fx?.costForeign,
+    fx?.marginPct,
+  ];
 }
 
 /// No category picked: "General" is reused or created in the same write.
@@ -101,24 +112,41 @@ class OnAddProductWithAutoCategory extends ProductEvent {
   /// [openingStock] is set; ignored otherwise.
   final String? openingShopId;
 
+  final FxProductInput? fx;
+
   const OnAddProductWithAutoCategory({
     required this.dto,
     this.openingStock,
     this.openingShopId,
+    this.fx,
   });
 
   @override
-  List<Object?> get props => [dto, openingStock, openingShopId];
+  List<Object?> get props => [
+    dto,
+    openingStock,
+    openingShopId,
+    fx?.linked,
+    fx?.costForeign,
+    fx?.marginPct,
+  ];
 }
 
 class OnUpdateProduct extends ProductEvent {
   final String productId;
   final UpdateProductRequestDto dto;
+  final FxProductInput? fx;
 
-  const OnUpdateProduct({required this.productId, required this.dto});
+  const OnUpdateProduct({required this.productId, required this.dto, this.fx});
 
   @override
-  List<Object?> get props => [productId, dto];
+  List<Object?> get props => [
+    productId,
+    dto,
+    fx?.linked,
+    fx?.costForeign,
+    fx?.marginPct,
+  ];
 }
 
 class OnDeleteProduct extends ProductEvent {

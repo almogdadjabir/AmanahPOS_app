@@ -98,12 +98,13 @@ class ScenarioTransport implements SyncTransport {
   Future<PullResponse> pull({
     String? cursor,
     int limit = 500,
+    List<String>? entities,
     required String scope,
   }) async {
     await onBeforeSend?.call('pull');
     _guard(scope);
     pullCalls++;
-    return inner.pull(cursor: cursor, limit: limit, scope: scope);
+    return inner.pull(cursor: cursor, limit: limit, entities: entities, scope: scope);
   }
 
   int bootstrapManifestCalls = 0;

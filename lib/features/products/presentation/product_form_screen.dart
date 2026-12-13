@@ -5,12 +5,19 @@ import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
 import 'package:amana_pos/common/services/image/app_image_picker.dart';
 import 'package:amana_pos/common/widgets/image_upload_box.dart';
+import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/config/enum.dart';
+import 'package:amana_pos/core/fx/fx_inputs.dart';
+import 'package:amana_pos/core/fx/fx_pricing.dart';
+import 'package:amana_pos/core/sync/catalog_support.dart'
+    show CatalogValidationException;
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/business/data/models/responses/business_response_dto.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
+import 'package:amana_pos/features/fx_pricing/presentation/forms/fx_form_data.dart';
+import 'package:amana_pos/features/fx_pricing/presentation/forms/fx_form_widgets.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/update_stock_screen.dart';
 import 'package:amana_pos/features/products/data/model/request/add_product_request_dto.dart';
@@ -26,6 +33,7 @@ import 'package:amana_pos/features/products/presentation/widgets/product_form_va
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:flutter/services.dart' show TextInputAction, TextInputType;
 import 'package:flutter/widgets.dart';
+import 'package:decimal/decimal.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Opens the new / edit product screen.
@@ -83,6 +91,12 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
   final _minStockCtrl = TextEditingController();
   final _expiryCtrl = TextEditingController();
   final _startStockCtrl = TextEditingController();
+  final _fxCostCtrl = TextEditingController();
+  final _fxMarginCtrl = TextEditingController();
+
+  /// Dollar pricing of the business (null = off, or not loaded yet).
+  FxFormData? _fx;
+  bool _linked = false;
 
   late final bool _isRestaurant;
   late final bool _isCashier;
@@ -133,13 +147,29 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
       _unit = _units.contains(saved) ? saved : _units.first;
       _track = product.trackInventory ?? true;
       _expanded = true;
+      _linked = product.fxLinked == true;
+      _fxCostCtrl.text = product.costForeign ?? '';
+      final m = FxPricing.tryParse(product.fxMarginPct);
+      _fxMarginCtrl.text = m == null ? '' : fxPlain(m);
     } else {
       _unit = _units.first;
     }
 
-    for (final c in [_nameCtrl, _priceCtrl]) {
+    for (final c in [_nameCtrl, _priceCtrl, _fxCostCtrl, _fxMarginCtrl]) {
       c.addListener(_refresh);
     }
+    _loadFx();
+  }
+
+  Future<void> _loadFx() async {
+    FxFormData? data;
+    try {
+      data = await fxFormDataLoader();
+    } catch (_) {
+      data = null;
+    }
+    if (!mounted) return;
+    setState(() => _fx = data);
   }
 
   bool _categoryResolved = false;
@@ -199,6 +229,8 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
       _minStockCtrl,
       _expiryCtrl,
       _startStockCtrl,
+      _fxCostCtrl,
+      _fxMarginCtrl,
     ]) {
       c.dispose();
     }
@@ -209,9 +241,31 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     if (mounted) setState(() {});
   }
 
+  bool get _fxLinked => _fx != null && _linked;
+
+  /// The dollar fields of a linked product: a valid cost, a valid optional
+  /// profit, and (for a new product) a rate to price it with.
+  bool get _fxValid {
+    try {
+      if (FxInputs.cost(_fxCostCtrl.text) == null) return false;
+      FxInputs.margin(_fxMarginCtrl.text);
+    } on CatalogValidationException {
+      return false;
+    }
+    if (_isEdit) return true;
+    return _fx!.compute(
+          costText: _fxCostCtrl.text,
+          marginText: _fxMarginCtrl.text,
+          categoryId: _category?.id,
+        ) !=
+        null;
+  }
+
   bool get _valid =>
       ProductFormValidators.name(context, _nameCtrl.text) == null &&
-      ProductFormValidators.price(context, _priceCtrl.text) == null;
+      (_fxLinked
+          ? _fxValid
+          : ProductFormValidators.price(context, _priceCtrl.text) == null);
 
   bool get _tracking => !_isRestaurant && _track;
 
@@ -270,7 +324,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
   String? _extraError() {
     final tr = context.tr;
 
-    if (!_isCashier) {
+    if (!_isCashier && !_fxLinked) {
       final cost = ProductFormValidators.optionalPrice(context, _costCtrl.text);
       if (cost != null) return cost;
     }
@@ -311,8 +365,20 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     FocusScope.of(context).unfocus();
 
     final name = _nameCtrl.text.trim();
-    final price = _priceCtrl.text.trim();
-    final cost = _isCashier ? '' : _costCtrl.text.trim();
+    final fxPriced = _fxLinked ? _fxComputed() : null;
+    // A linked product's price is the phone's own calculation (the server
+    // computes it again); an unlinked one is what was typed.
+    final price = _fxLinked
+        ? (fxPriced?.price.toStringAsFixed(2) ?? '')
+        : _priceCtrl.text.trim();
+    final cost = _isCashier || _fxLinked ? '' : _costCtrl.text.trim();
+    final fxInput = _fx == null
+        ? null
+        : FxProductInput(
+            linked: _linked,
+            costForeign: _fxCostCtrl.text.trim(),
+            marginPct: _fxMarginCtrl.text.trim(),
+          );
     final description = _descCtrl.text.trim();
     final sku = _skuCtrl.text.trim();
     final barcode = _barcodeCtrl.text.trim();
@@ -339,7 +405,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
           productId: productId,
           dto: UpdateProductRequestDto(
             name: name,
-            price: price,
+            price: price.isEmpty ? null : price,
             costPrice: cost.isEmpty ? null : cost,
             category: categoryId,
             unit: _unit,
@@ -352,6 +418,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
                 : null,
             imageUpload: _image,
           ),
+          fx: fxInput,
         ),
       );
       return;
@@ -359,7 +426,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
 
     final dto = AddProductRequestDto(
       name: name,
-      price: price,
+      price: price.isEmpty ? '0' : price,
       costPrice: cost.isEmpty ? null : cost,
       category: _category?.id ?? '',
       unit: _unit,
@@ -387,6 +454,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
           dto: dto,
           openingStock: openingStock,
           openingShopId: openingShopId,
+          fx: fxInput,
         ),
       );
       return;
@@ -397,6 +465,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
         dto: dto,
         openingStock: openingStock,
         openingShopId: openingShopId,
+        fx: fxInput,
       ),
     );
   }
@@ -511,6 +580,8 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
               ),
               DsGap.v(ds.space.md),
               _identityGroup(currencyLabel(context.tr, currency)),
+              if (_fx != null)
+                ..._fxSection(currencyLabel(context.tr, currency)),
               if (showStockGroup) ...[DsGap.v(ds.space.md), _stockGroup()],
               DsGap.v(ds.space.md),
               _detailsGroup(currencyLabel(context.tr, currency), showAlerts),
@@ -530,6 +601,177 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     );
   }
 
+  FxPrice? _fxComputed() => _fx?.compute(
+    costText: _fxCostCtrl.text,
+    marginText: _fxMarginCtrl.text,
+    categoryId: _category?.id,
+  );
+
+  void _setLinked(bool on) {
+    if (!on && _linked) {
+      // The last calculated price stays as the starting value.
+      final c = _fxComputed();
+      if (c != null) {
+        _priceCtrl.text = c.price.toStringAsFixed(2);
+        _costCtrl.text = c.costPrice.toStringAsFixed(2);
+      }
+    }
+    setState(() => _linked = on);
+  }
+
+  /// Between the identity card and the stock fields: the switch, then either
+  /// the dollar cost + profit with the calculated (locked) prices, or the
+  /// plain price fields.
+  List<Widget> _fxSection(String localCurrency) {
+    final tr = context.tr;
+    final ds = context.ds;
+    final fx = _fx!;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final words = fx.words(arabic: arabic);
+    final gap = DsGap.v(ds.space(10));
+
+    final out = <Widget>[
+      DsGap.v(ds.space(10)),
+      DsFormGroup(
+        children: [
+          FxSwitchRow(
+            title: tr.fxFollow(words.short),
+            subtitle: tr.fxFollowHelp,
+            value: _linked,
+            onChanged: _setLinked,
+          ),
+        ],
+      ),
+      gap,
+    ];
+
+    if (!_linked) {
+      out.addAll([
+        DsFormGroup(
+          children: [
+            FxFieldRow(
+              label: tr.fxSelling,
+              unit: localCurrency,
+              child: DsRowTextField(
+                textAlign: TextAlign.start,
+                controller: _priceCtrl,
+                hint: '0',
+                isNumeric: true,
+              ),
+            ),
+            if (!_isCashier)
+              FxFieldRow(
+                label: tr.fxCostPriceLbl,
+                unit: localCurrency,
+                child: DsRowTextField(
+                  textAlign: TextAlign.start,
+                  controller: _costCtrl,
+                  hint: tr.optional,
+                  isNumeric: true,
+                ),
+              ),
+          ],
+        ),
+        gap,
+        KitFooter(tr.fxManual(words.short)),
+        DsGap.v(ds.space(12)),
+      ]);
+      return out;
+    }
+
+    final typed = FxPricing.tryParse(_fxMarginCtrl.text);
+    final inherited = fx.inherited(_category?.id);
+    final sourceName = fx.sourceName(inherited);
+    final placeholder = sourceName != null
+        ? tr.fxProfitSame(sourceName)
+        : tr.fxProfitSameShop;
+    final profitFoot = typed != null
+        ? tr.fxProfitSetOn(fxPlain(typed))
+        : sourceName != null
+        ? tr.fxProfitFromCategory(fxPlain(inherited.pct), sourceName)
+        : tr.fxProfitFromShop(fxPlain(inherited.pct));
+
+    out.addAll([
+      DsFormGroup(
+        children: [
+          FxFieldRow(
+            label: tr.fxCostIn(words.longPlural),
+            unit: fx.currency,
+            child: DsRowTextField(
+              textAlign: TextAlign.start,
+              controller: _fxCostCtrl,
+              hint: '0',
+              isNumeric: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+            ),
+          ),
+          FxFieldRow(
+            label: tr.fxProfit,
+            unit: '%',
+            child: DsRowTextField(
+              textAlign: TextAlign.start,
+              controller: _fxMarginCtrl,
+              hint: placeholder,
+              isNumeric: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+            ),
+          ),
+        ],
+      ),
+      gap,
+      KitFooter(profitFoot),
+      DsGap.v(ds.space(12)),
+    ]);
+
+    final priced = _fxComputed();
+    final existing = widget.product;
+    String shown(Decimal? computed, String? current) {
+      if (computed != null) return fxGrouped(computed);
+      final cur = FxPricing.tryParse(current);
+      if (cur != null && cur > Decimal.zero) return fxGrouped(cur);
+      return '—';
+    }
+
+    out.add(
+      FxLockedCard(
+        children: [
+          FxFieldRow(
+            label: tr.fxSelling,
+            flat: true,
+            child: FxLockedValue(
+              text: shown(priced?.price, existing?.price),
+              bold: true,
+            ),
+          ),
+          FxFieldRow(
+            label: tr.fxCostPriceLbl,
+            flat: true,
+            child: FxLockedValue(
+              text: shown(priced?.costPrice, existing?.costPrice),
+            ),
+          ),
+        ],
+      ),
+    );
+    out.add(gap);
+    if (fx.rate == null) {
+      out.add(
+        FxInfoCard(
+          _isEdit ? tr.fxNoRate(words.short) : tr.fxNoRateNew(words.short),
+        ),
+      );
+      out.add(DsGap.v(ds.space(12)));
+    } else {
+      out.add(KitFooter(tr.fxCalc(fxGrouped(fx.rate!))));
+      out.add(DsGap.v(ds.space(12)));
+    }
+    return out;
+  }
+
   Widget _identityGroup(String currency) {
     final tr = context.tr;
     final categoryName = _category?.name?.trim().isNotEmpty == true
@@ -545,15 +787,17 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
             hint: tr.productNameHint,
           ),
         ),
-        DsFormRow(
-          label: tr.fieldPrice,
-          child: DsRowTextField(
-            controller: _priceCtrl,
-            hint: '0',
-            isNumeric: true,
-            suffix: currency,
+        // With dollar pricing on, the price moves under the switch.
+        if (_fx == null)
+          DsFormRow(
+            label: tr.fieldPrice,
+            child: DsRowTextField(
+              controller: _priceCtrl,
+              hint: '0',
+              isNumeric: true,
+              suffix: currency,
+            ),
           ),
-        ),
         DsFormRow(
           label: tr.category,
           onTap: _pickCategory,
@@ -688,7 +932,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
                     keyboardType: TextInputType.text,
                   ),
           ),
-        if (!_isCashier)
+        if (!_isCashier && _fx == null)
           DsFormRow(
             label: tr.pfCostPrice,
             child: DsRowTextField(

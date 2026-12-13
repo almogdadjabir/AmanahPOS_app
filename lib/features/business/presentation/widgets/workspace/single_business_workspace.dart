@@ -8,6 +8,7 @@ import 'package:amana_pos/features/business/presentation/widgets/home/home_state
 import 'package:amana_pos/features/business/presentation/widgets/home/home_today_card.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_top_sellers.dart';
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
+import 'package:amana_pos/features/fx_pricing/presentation/prompt/fx_notice_card.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:amana_pos/features/sync/presentation/widgets/data_drift_banner.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
@@ -97,6 +98,7 @@ class SingleBusinessWorkspace extends StatelessWidget {
                 delegate: SliverChildListDelegate([
                   HomeHeader(summary: summary, loading: loading),
                   const DataDriftBanner(),
+                  const FxNoticeCard(),
                   switch (view) {
                     HomeSummaryView.skeleton => const HomeSkeleton(),
                     HomeSummaryView.awaitingFirstValue =>

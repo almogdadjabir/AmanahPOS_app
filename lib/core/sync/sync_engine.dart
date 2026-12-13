@@ -509,6 +509,10 @@ class SyncEngine {
       await _setPhase(SyncPhase.idle, block: SyncBlockReason.none);
       return SyncOutcome.needsBootstrap;
     }
+    await _fxCatchUp(ping.capabilities);
+    final pullEntities = ping.capabilities.contains(kFxCapability)
+        ? kPullEntitiesWithFx
+        : null;
     await _setPhase(SyncPhase.pulling);
     var pages = 0;
     var moreToPull = false;
@@ -523,7 +527,12 @@ class SyncEngine {
       final sent = cursor;
       final page = await _authed(
         () =>
-            _transport.pull(cursor: sent, limit: _pullPageSize, scope: _scope),
+            _transport.pull(
+              cursor: sent,
+              limit: _pullPageSize,
+              entities: pullEntities,
+              scope: _scope,
+            ),
       );
       pages++;
       _reachability.reportSuccess();
@@ -572,6 +581,69 @@ class SyncEngine {
   }
 
   // ------------------------------------------------------------- pull
+
+  /// Fetches the opt-in FX entities (`currency`, `fx_rate`) once per scope:
+  /// the server never sends them by default, and an installed device's pull
+  /// cursor is already past older rate history. A 400 (a cashier asking for
+  /// the owner-only history) skips that entity; anything else retries on the
+  /// next run.
+  Future<void> _fxCatchUp(Set<String> caps) async {
+    if (!caps.contains(kFxCapability)) return;
+    if (await _st.fxCatchUpDone()) return;
+    for (final entity in kFxBootstrapEntities) {
+      String? pageCursor;
+      String? snapshot;
+      while (true) {
+        _checkCancelled();
+        await _ensureLock();
+        await _assertScope();
+        final BootstrapPage page;
+        try {
+          final from = pageCursor;
+          final snap = snapshot;
+          page = await _authed(
+            () => _transport.bootstrapPage(
+              entity: entity,
+              pageCursor: from,
+              snapshotCursor: snap,
+              scope: _scope,
+            ),
+          );
+        } on SyncTransportException catch (e) {
+          if (e.httpStatus == 400) break;
+          rethrow;
+        }
+        final applier = _appliers.of(entity);
+        if (applier != null && page.items.isNotEmpty) {
+          await (await _db.database).transaction((txn) async {
+            await _assertScope();
+            for (final item in page.items) {
+              final id = item['id'];
+              if (id is! String || id.isEmpty) continue;
+              await applier.apply(
+                txn,
+                PullChange(
+                  seq: 0,
+                  entity: entity,
+                  op: 'upsert',
+                  id: id,
+                  version: item['version'] is int
+                      ? item['version'] as int
+                      : null,
+                  data: item,
+                ),
+              );
+            }
+          });
+          _notifier.notify(applier.tables);
+        }
+        if (!page.hasMore || page.nextPageCursor == null) break;
+        pageCursor = page.nextPageCursor;
+        snapshot = page.snapshotCursor;
+      }
+    }
+    await _st.setFxCatchUpDone();
+  }
 
   /// Applies one page and its cursor in ONE transaction. A change whose
   /// (entity, id) still has a non-done outbox row is deferred (kept in

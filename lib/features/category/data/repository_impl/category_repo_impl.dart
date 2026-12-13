@@ -1,4 +1,5 @@
 import 'package:amana_pos/common/services/image/app_image_picker.dart';
+import 'package:amana_pos/core/fx/fx_inputs.dart';
 import 'package:amana_pos/core/sync/catalog_result.dart';
 import 'package:amana_pos/features/category/data/models/requests/edit_category_request_dto.dart';
 import 'package:amana_pos/features/category/domain/category_service.dart';
@@ -18,12 +19,14 @@ class CategoryRepoImpl extends CategoryRepository {
     String? description,
     String? parent,
     PickedAppImage? image,
+    FxCategoryInput? fx,
   }) => catalogResult(
     () => _service().create(
       name: name,
       description: description,
       parent: parent,
       image: image,
+      fx: fx,
     ),
   );
 
@@ -32,8 +35,9 @@ class CategoryRepoImpl extends CategoryRepository {
     String categoryId,
     EditCategoryRequestDto request, {
     PickedAppImage? image,
+    FxCategoryInput? fx,
   }) => catalogResult(() async {
-    await _service().update(categoryId, request, image: image);
+    await _service().update(categoryId, request, image: image, fx: fx);
     return unit;
   });
 

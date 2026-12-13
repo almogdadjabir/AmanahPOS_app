@@ -220,6 +220,7 @@ class SyncStateStore {
   static const _kPruneLastAt = 'prune_last_at';
   static const _kRevokeMarker = 'revoke_marker';
   static const _kLocalReceiptCounter = 'local_receipt_counter';
+  static const _kFxCatchUp = 'fx_catch_up';
 
   Future<String?> _get(DatabaseExecutor e, String key) async {
     final rows = await e.query(
@@ -428,6 +429,16 @@ class SyncStateStore {
       '$_kBootstrapCompletedAt|%',
     ],
   );
+
+  // ---- foreign-currency pricing opt-in entities ----
+
+  /// True once `currency` and `fx_rate` were fetched by name for this scope
+  /// (an installed device's pull cursor is already past older rate history).
+  Future<bool> fxCatchUpDone() async =>
+      (await _get(await _db.database, _k(_kFxCatchUp))) == '1';
+
+  Future<void> setFxCatchUpDone() async =>
+      _put(await _db.database, _k(_kFxCatchUp), '1');
 
   // ---- checksum self-audit (Phase 6) ----
 

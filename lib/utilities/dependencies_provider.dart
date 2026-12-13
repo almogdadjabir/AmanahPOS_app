@@ -1,3 +1,4 @@
+import '../core/fx/fx_service.dart';
 import 'package:amana_pos/core/network/contract/api_error.dart';
 import 'package:amana_pos/core/network/contract/catalog_version_interceptor.dart';
 import 'package:amana_pos/common/services/device/device_id_service.dart';
@@ -808,6 +809,14 @@ class DependenciesProvider {
         scopeProvider: () => SyncScope.current,
       ),
       dispose: (r) => r.dispose(),
+    );
+    getIt.registerLazySingleton<FxService>(
+      () => FxService(
+        writer: getIt<LocalWriter>(),
+        actor: catalogActor,
+        clock: getIt<BusinessClock>(),
+        deviceId: () => getIt<SyncStateStore>().deviceId(),
+      ),
     );
     getIt.registerLazySingleton<ProductService>(
       () => ProductService(

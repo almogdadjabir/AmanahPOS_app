@@ -1,3 +1,4 @@
+import 'package:amana_pos/core/fx/fx_inputs.dart';
 import 'package:amana_pos/features/products/data/model/request/add_product_request_dto.dart';
 import 'package:amana_pos/features/products/data/model/request/update_product_request_dto.dart';
 import 'package:amana_pos/features/products/domain/repositories/product_repository.dart';
@@ -13,17 +14,20 @@ class ProductUseCase {
     String? initialQuantity,
     String? shopId,
     String? newCategoryName,
+    FxProductInput? fx,
   }) => repository.addProduct(
     request,
     initialQuantity: initialQuantity,
     shopId: shopId,
     newCategoryName: newCategoryName,
+    fx: fx,
   );
 
   Future<Either<String, Unit>> editProduct(
     String productId,
-    UpdateProductRequestDto request,
-  ) => repository.editProduct(productId, request);
+    UpdateProductRequestDto request, {
+    FxProductInput? fx,
+  }) => repository.editProduct(productId, request, fx: fx);
 
   Future<Either<String, Unit>> deleteProduct(String productId) =>
       repository.deleteProduct(productId);

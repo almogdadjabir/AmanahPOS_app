@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:amana_pos/common/services/image/app_image_picker.dart';
 import 'package:amana_pos/core/errors/friendly_error.dart';
+import 'package:amana_pos/core/fx/fx_inputs.dart';
 import 'package:amana_pos/core/offline/data/offline_local_cache.dart';
 import 'package:amana_pos/core/sync/catalog_refresh.dart';
 import 'package:amana_pos/core/sync/catalog_sync_marks.dart';
@@ -215,6 +216,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
         description: event.description,
         parent: event.parentId,
         image: event.image,
+        fx: event.fx,
       );
       id = r.toNullable();
       return r.getLeft().toNullable();
@@ -234,6 +236,7 @@ class CategoryBloc extends Bloc<CategoryEvent, CategoryState> {
         description: event.description ?? '',
       ),
       image: event.image,
+      fx: event.fx,
     );
     return r.getLeft().toNullable();
   });

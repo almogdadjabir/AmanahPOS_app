@@ -151,6 +151,7 @@ class DsRowTextField extends StatelessWidget {
     this.suffix,
     this.textCapitalization = TextCapitalization.sentences,
     this.semanticLabel,
+    this.textAlign,
     super.key,
   });
 
@@ -167,6 +168,9 @@ class DsRowTextField extends StatelessWidget {
   final String? suffix;
   final TextCapitalization textCapitalization;
   final String? semanticLabel;
+
+  /// Overrides the default (numbers at the end, text at the start).
+  final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) {
@@ -192,7 +196,7 @@ class DsRowTextField extends StatelessWidget {
         textInputAction: textInputAction ?? TextInputAction.next,
         textCapitalization: isNumeric ? TextCapitalization.none : textCapitalization,
         inputFormatters: inputFormatters,
-        textAlign: isNumeric ? TextAlign.end : TextAlign.start,
+        textAlign: textAlign ?? (isNumeric ? TextAlign.end : TextAlign.start),
         textDirection: isNumeric ? TextDirection.ltr : null,
         cursorColor: ds.brand.brandBackgroundPrimary,
         style: style,

@@ -99,5 +99,22 @@ class BusinessApplier implements ChangeApplier {
     Transaction txn,
     OutboxEntry sent,
     PushResult result,
-  ) async {}
+  ) async {
+    // A business-rule refusal of the FX settings does not reject the
+    // mutation: it comes back as a warning. Keep the code for the settings
+    // screen to show once (the server re-sends the business row itself).
+    for (final w in result.warnings) {
+      const prefix = 'fx_settings_rejected:';
+      if (!w.startsWith(prefix)) continue;
+      await _store.upsert(txn, fxNoticeEntity, fxNoticeId, null, {
+        'code': w.substring(prefix.length),
+        'at': DateTime.now().toUtc().toIso8601String(),
+      });
+      return;
+    }
+  }
+
+  /// `synced_entities` slot holding the last refused FX setting.
+  static const String fxNoticeEntity = 'fx_settings_notice';
+  static const String fxNoticeId = 'last';
 }

@@ -1,3 +1,5 @@
+import 'package:amana_pos/core/sync/db_change_notifier.dart';
+import 'package:amana_pos/features/fx_pricing/presentation/settings/fx_settings_format.dart';
 import 'dart:async';
 
 import 'package:amana_design_system/amana_design_system.dart';
@@ -72,7 +74,9 @@ class _MoreScreenState extends State<_MoreScreen> {
   bool _shiftsOn = false;
   bool _accountOn = false;
   bool _countOn = false;
+  bool _fxHistoryOn = false;
   StreamSubscription<BusinessFeatures>? _featuresSub;
+  StreamSubscription<bool>? _fxSub;
 
   String? get _userId => widget.profile.id;
 
@@ -84,6 +88,16 @@ class _MoreScreenState extends State<_MoreScreen> {
       if (mounted) context.read<BusinessBloc>().add(const OnBusinessInitial());
     });
     _loadPin();
+    if (widget.permissions.isManager) {
+      _fxSub = getIt<DbChangeNotifier>()
+          .watch<bool>(
+            tables: const {'synced_entities'},
+            query: FxFormat.historyVisible,
+          )
+          .listen((v) {
+            if (mounted) setState(() => _fxHistoryOn = v);
+          });
+    }
     final features = getIt<BusinessFeaturesService>();
     _featuresSub = features.changes.listen((f) {
       if (mounted) {
@@ -108,6 +122,7 @@ class _MoreScreenState extends State<_MoreScreen> {
   @override
   void dispose() {
     _featuresSub?.cancel();
+    _fxSub?.cancel();
     super.dispose();
   }
 
@@ -234,6 +249,14 @@ class _MoreScreenState extends State<_MoreScreen> {
           icon: PhosphorIconsFill.usersThree,
           title: tr.mrTeam,
           onTap: () => nav.pushNamed(RouteStrings.cashiersScreen),
+        ),
+      // Managers reach the rate history here; the owner has it in Settings.
+      if (perms.isManager && _fxHistoryOn)
+        SettingsRow(
+          tile: DsIconTileTone.green,
+          icon: PhosphorIconsFill.currencyDollar,
+          title: tr.fxHistory,
+          onTap: () => nav.pushNamed(RouteStrings.fxHistoryScreen),
         ),
       if (perms.isOwner || perms.isManager)
         SettingsRow(

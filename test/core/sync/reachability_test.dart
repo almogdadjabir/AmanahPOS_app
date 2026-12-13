@@ -43,8 +43,9 @@ class _CountingTransport implements SyncTransport {
   Future<PullResponse> pull({
     String? cursor,
     int limit = 500,
+    List<String>? entities,
     required String scope,
-  }) => inner.pull(cursor: cursor, limit: limit, scope: scope);
+  }) => inner.pull(cursor: cursor, limit: limit, entities: entities, scope: scope);
 
   @override
   Future<BootstrapManifest> bootstrapManifest({required String scope}) =>
@@ -229,6 +230,7 @@ class _SlowTransport implements SyncTransport {
   Future<PullResponse> pull({
     String? cursor,
     int limit = 500,
+    List<String>? entities,
     required String scope,
   }) => throw UnimplementedError();
 

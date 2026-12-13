@@ -1,3 +1,5 @@
+import 'package:amana_pos/features/fx_pricing/presentation/settings/fx_history_screen.dart';
+import 'package:amana_pos/features/fx_pricing/presentation/settings/fx_settings_screen.dart';
 import 'package:amana_pos/features/debts/presentation/debts_screen.dart';
 import 'package:amana_pos/features/pairing/presentation/link_pos_screen.dart';
 import 'package:amana_pos/features/pairing/presentation/tills_screen.dart';
@@ -124,6 +126,12 @@ class AppRouter {
           FeatureBlocProviders.settings(child: const AppSettingsScreen()),
           settings,
         );
+
+      case RouteStrings.fxSettingsScreen:
+        return _materialOrInstant(const FxSettingsScreen(), settings);
+
+      case RouteStrings.fxHistoryScreen:
+        return _materialOrInstant(const FxHistoryScreen(), settings);
 
       case RouteStrings.customersScreen:
         return _buildRoute(

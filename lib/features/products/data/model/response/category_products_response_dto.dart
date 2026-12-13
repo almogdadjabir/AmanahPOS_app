@@ -61,6 +61,12 @@ class ProductData {
   final String? createdAt;
   final String? thumbnailUrl;
 
+  /// Dollar pricing: follows the rate, cost in the pricing currency, own
+  /// profit % (null = inherit). Kept as the server's decimal text.
+  final bool? fxLinked;
+  final String? costForeign;
+  final String? fxMarginPct;
+
   const ProductData({
     this.id,
     this.category,
@@ -80,6 +86,9 @@ class ProductData {
     this.expiryAlertDays,
     this.createdAt,
     this.thumbnailUrl,
+    this.fxLinked,
+    this.costForeign,
+    this.fxMarginPct,
   });
 
   factory ProductData.fromJson(Map<String, dynamic> json) {
@@ -102,6 +111,9 @@ class ProductData {
       expiryAlertDays: (json['expiry_alert_days'] as num?)?.toInt(),
       createdAt: json['created_at'],
       thumbnailUrl: json['thumbnail_url']?.toString(),
+      fxLinked: json['fx_linked'] as bool?,
+      costForeign: json['cost_foreign']?.toString(),
+      fxMarginPct: json['fx_margin_pct']?.toString(),
     );
   }
 
@@ -130,6 +142,9 @@ class ProductData {
       createdAt: createdAt,
       image: image ?? this.image,
       thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      fxLinked: fxLinked,
+      costForeign: costForeign,
+      fxMarginPct: fxMarginPct,
     );
   }
 

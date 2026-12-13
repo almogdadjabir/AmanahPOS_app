@@ -1,0 +1,1113 @@
+{
+ "description": "Golden cases for the FX pricing function (apps/fx_pricing/pricing.py). Every client must reproduce 'expected' exactly. Decimal strings; never parse as float.",
+ "rules": [
+  "Exact decimal arithmetic only, never floats. Bounds: cost_foreign <= 9999999999.9999 (4 dp), rate <= 99999999999999.999999 (6 dp), margin 0..1000 (3 dp), and the server refuses any result above 9999999999.99. Within those bounds every value fits in 28 significant digits, so C# decimal is exact; decimal.js: Decimal.set({ precision: 40 }); Dart: package:decimal.",
+  "A result above 9999999999.99 (price or cost_price) means the rate is invalid: do not apply it locally, ask the user to fix the rate.",
+  "cost_price = round_half_up(cost_foreign * rate, local_decimals)",
+  "raw = cost_foreign * (1 + margin_pct/100) * rate, no intermediate rounding",
+  "step <= 0: price = round_half_up(raw, local_decimals); mode up: ceil(raw/step)*step; mode nearest: round_half_up(raw/step)*step; if result is 0 and raw > 0: price = step; then quantize to local_decimals",
+  "margin: product.margin_pct, else nearest category up the parent chain with margin_pct, else settings.default_margin_pct; margin_source is 'product', 'category:<id>' or 'default'",
+  "ineligible reasons are checked in this order: disabled, not_linked, no_cost, excluded_now, then walking the category chain from the product's own category upward: category_excluded (permanent flag) or category_excluded_now (this update), whichever is met first",
+  "Compare prices as decimals (\"2851200.00\" == 2851200)."
+ ],
+ "categories": {
+  "c-elec": {
+   "parent": null,
+   "margin": "20",
+   "excluded": false
+  },
+  "c-phones": {
+   "parent": "c-elec",
+   "margin": "10",
+   "excluded": false
+  },
+  "c-cases": {
+   "parent": "c-phones",
+   "margin": null,
+   "excluded": false
+  },
+  "c-food": {
+   "parent": null,
+   "margin": null,
+   "excluded": true
+  },
+  "c-fresh": {
+   "parent": "c-food",
+   "margin": "5",
+   "excluded": false
+  },
+  "c-misc": {
+   "parent": null,
+   "margin": null,
+   "excluded": false
+  }
+ },
+ "cases": [
+  {
+   "name": "default margin, no rounding",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "15",
+    "margin_source": "default",
+    "price": "345000.00",
+    "cost_price": "300000.00"
+   }
+  },
+  {
+   "name": "product margin wins",
+   "product": {
+    "id": "p1",
+    "category_id": "c-phones",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": "7.5"
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "7.5",
+    "margin_source": "product",
+    "price": "322500.00",
+    "cost_price": "300000.00"
+   }
+  },
+  {
+   "name": "category margin",
+   "product": {
+    "id": "p1",
+    "category_id": "c-phones",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "10",
+    "margin_source": "category:c-phones",
+    "price": "330000.00",
+    "cost_price": "300000.00"
+   }
+  },
+  {
+   "name": "inherited from grandparent category chain (cases -> phones)",
+   "product": {
+    "id": "p1",
+    "category_id": "c-cases",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "10",
+    "margin_source": "category:c-phones",
+    "price": "330000.00",
+    "cost_price": "300000.00"
+   }
+  },
+  {
+   "name": "top category margin",
+   "product": {
+    "id": "p1",
+    "category_id": "c-elec",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "20",
+    "margin_source": "category:c-elec",
+    "price": "360000.00",
+    "cost_price": "300000.00"
+   }
+  },
+  {
+   "name": "no category uses default",
+   "product": {
+    "id": "p1",
+    "category_id": null,
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "15",
+    "margin_source": "default",
+    "price": "345000.00",
+    "cost_price": "300000.00"
+   }
+  },
+  {
+   "name": "zero margin",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": "0"
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "2750.5",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "product",
+    "price": "275050.00",
+    "cost_price": "275050.00"
+   }
+  },
+  {
+   "name": "step 100 up",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "720",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "10",
+    "rounding_step": "100",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "3600",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "10",
+    "margin_source": "default",
+    "price": "2851200.00",
+    "cost_price": "2592000.00"
+   }
+  },
+  {
+   "name": "step 100 up exact multiple stays",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "10",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "0",
+    "rounding_step": "100",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "default",
+    "price": "30000.00",
+    "cost_price": "30000.00"
+   }
+  },
+  {
+   "name": "step 100 nearest down",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "1.01",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "0",
+    "rounding_step": "100",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "default",
+    "price": "3000.00",
+    "cost_price": "3030.00"
+   }
+  },
+  {
+   "name": "step 100 nearest tie rounds half up",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "1.05",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "0",
+    "rounding_step": "100",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "1000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "default",
+    "price": "1100.00",
+    "cost_price": "1050.00"
+   }
+  },
+  {
+   "name": "step 50 up",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "9.5",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "25",
+    "rounding_step": "50",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "3600",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "25",
+    "margin_source": "default",
+    "price": "42750.00",
+    "cost_price": "34200.00"
+   }
+  },
+  {
+   "name": "step 1000 up",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "380",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "12",
+    "rounding_step": "1000",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "3637.25",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "12",
+    "margin_source": "default",
+    "price": "1549000.00",
+    "cost_price": "1382155.00"
+   }
+  },
+  {
+   "name": "step 1000 nearest",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "380",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "12",
+    "rounding_step": "1000",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3637.25",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "12",
+    "margin_source": "default",
+    "price": "1548000.00",
+    "cost_price": "1382155.00"
+   }
+  },
+  {
+   "name": "step 1 up",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "0.333",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "1",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "100",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "15",
+    "margin_source": "default",
+    "price": "39.00",
+    "cost_price": "33.30"
+   }
+  },
+  {
+   "name": "step 0.05 nearest (cents currency)",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "12.34",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "20",
+    "rounding_step": "0.05",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3.6725",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "20",
+    "margin_source": "default",
+    "price": "54.40",
+    "cost_price": "45.32"
+   }
+  },
+  {
+   "name": "tiny price rounds up to one step",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "0.0001",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "0",
+    "rounding_step": "100",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "1",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "default",
+    "price": "100.00",
+    "cost_price": "0.00"
+   }
+  },
+  {
+   "name": "decimals 0 no step half up",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "1.5",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "0",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 0
+   },
+   "rate": "3",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "default",
+    "price": "5",
+    "cost_price": "5"
+   }
+  },
+  {
+   "name": "decimals 0 no step half up .5",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "0.5",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "0",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 0
+   },
+   "rate": "1",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "default",
+    "price": "1",
+    "cost_price": "1"
+   }
+  },
+  {
+   "name": "decimals 2 half up cost",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "0.0005",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "0",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "10",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "default",
+    "price": "0.01",
+    "cost_price": "0.01"
+   }
+  },
+  {
+   "name": "large values near the limit",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "99999.9999",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "33.333",
+    "rounding_step": "100",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "74999.123456",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "33.333",
+    "margin_source": "default",
+    "price": "9999858200.00",
+    "cost_price": "7499912338.10"
+   }
+  },
+  {
+   "name": "small fractional rate",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "250",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "0.000123",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "15",
+    "margin_source": "default",
+    "price": "0.04",
+    "cost_price": "0.03"
+   }
+  },
+  {
+   "name": "margin with 3 decimals",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "19.99",
+    "margin_pct": "12.345"
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3125.125",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "12.345",
+    "margin_source": "product",
+    "price": "70183.32",
+    "cost_price": "62471.25"
+   }
+  },
+  {
+   "name": "disabled business",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": false,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": false,
+    "reason": "disabled"
+   }
+  },
+  {
+   "name": "not linked",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": false,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": false,
+    "reason": "not_linked"
+   }
+  },
+  {
+   "name": "no foreign cost",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": null,
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": false,
+    "reason": "no_cost"
+   }
+  },
+  {
+   "name": "excluded product for this update",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [
+    "p1"
+   ],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": false,
+    "reason": "excluded_now"
+   }
+  },
+  {
+   "name": "other product excluded does not matter",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [
+    "p2"
+   ],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "15",
+    "margin_source": "default",
+    "price": "345000.00",
+    "cost_price": "300000.00"
+   }
+  },
+  {
+   "name": "category permanently excluded",
+   "product": {
+    "id": "p1",
+    "category_id": "c-food",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": false,
+    "reason": "category_excluded"
+   }
+  },
+  {
+   "name": "child of permanently excluded category",
+   "product": {
+    "id": "p1",
+    "category_id": "c-fresh",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": false,
+    "reason": "category_excluded"
+   }
+  },
+  {
+   "name": "category excluded for this update",
+   "product": {
+    "id": "p1",
+    "category_id": "c-phones",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [
+    "c-phones"
+   ],
+   "expected": {
+    "eligible": false,
+    "reason": "category_excluded_now"
+   }
+  },
+  {
+   "name": "parent category excluded for this update",
+   "product": {
+    "id": "p1",
+    "category_id": "c-cases",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [
+    "c-elec"
+   ],
+   "expected": {
+    "eligible": false,
+    "reason": "category_excluded_now"
+   }
+  },
+  {
+   "name": "unrelated category excluded",
+   "product": {
+    "id": "p1",
+    "category_id": "c-cases",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "0",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [
+    "c-misc"
+   ],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "10",
+    "margin_source": "category:c-phones",
+    "price": "330000.00",
+    "cost_price": "300000.00"
+   }
+  },
+  {
+   "name": "zero cost",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "0",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "100",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "15",
+    "margin_source": "default",
+    "price": "0.00",
+    "cost_price": "0.00"
+   }
+  },
+  {
+   "name": "rate below 1 with step",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "100",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "0",
+    "rounding_step": "1",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "0.85",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "default",
+    "price": "85.00",
+    "cost_price": "85.00"
+   }
+  },
+  {
+   "name": "nearest just below half",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "1.0499",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "0",
+    "rounding_step": "100",
+    "rounding_mode": "nearest",
+    "local_decimals": 2
+   },
+   "rate": "1000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "default",
+    "price": "1000.00",
+    "cost_price": "1049.90"
+   }
+  },
+  {
+   "name": "up just above multiple",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "1.0001",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "0",
+    "rounding_step": "100",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "1000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "0",
+    "margin_source": "default",
+    "price": "1100.00",
+    "cost_price": "1000.10"
+   }
+  },
+  {
+   "name": "SDG example iPhone",
+   "product": {
+    "id": "p1",
+    "category_id": "c-phones",
+    "linked": true,
+    "cost_foreign": "900",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "100",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "3000",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "10",
+    "margin_source": "category:c-phones",
+    "price": "2970000.00",
+    "cost_price": "2700000.00"
+   }
+  },
+  {
+   "name": "SDG example iPhone next week",
+   "product": {
+    "id": "p1",
+    "category_id": "c-phones",
+    "linked": true,
+    "cost_foreign": "900",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "15",
+    "rounding_step": "100",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "6600",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "10",
+    "margin_source": "category:c-phones",
+    "price": "6534000.00",
+    "cost_price": "5940000.00"
+   }
+  },
+  {
+   "name": "EGP example",
+   "product": {
+    "id": "p1",
+    "category_id": "c-misc",
+    "linked": true,
+    "cost_foreign": "45.5",
+    "margin_pct": null
+   },
+   "settings": {
+    "enabled": true,
+    "default_margin_pct": "18",
+    "rounding_step": "1",
+    "rounding_mode": "up",
+    "local_decimals": 2
+   },
+   "rate": "48.75",
+   "excluded_product_ids": [],
+   "excluded_category_ids": [],
+   "expected": {
+    "eligible": true,
+    "margin_pct": "18",
+    "margin_source": "default",
+    "price": "2618.00",
+    "cost_price": "2218.13"
+   }
+  }
+ ]
+}

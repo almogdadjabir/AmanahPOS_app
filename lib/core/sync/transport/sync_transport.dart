@@ -51,9 +51,13 @@ abstract class SyncTransport {
     required String scope,
   });
 
+  /// [entities]: when set, only those entities are pulled (and the opt-in
+  /// ones such as `fx_rate` come with them). Null = the server's default
+  /// set.
   Future<PullResponse> pull({
     String? cursor,
     int limit = 500,
+    List<String>? entities,
     required String scope,
   });
 

@@ -12505,6 +12505,552 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close AmanaPOS?'**
   String get exitAppTitle;
+
+  /// No description provided for @fxPromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today’s {currency} rate'**
+  String fxPromptTitle(String currency);
+
+  /// No description provided for @fxLastYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Last confirmed yesterday at {rate}'**
+  String fxLastYesterday(String rate);
+
+  /// No description provided for @fxLastOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Last confirmed {date} at {rate}'**
+  String fxLastOn(String date, String rate);
+
+  /// No description provided for @fxLastNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No rate confirmed yet'**
+  String get fxLastNone;
+
+  /// No description provided for @fxPer.
+  ///
+  /// In en, this message translates to:
+  /// **'1 {currencyLong} ='**
+  String fxPer(String currencyLong);
+
+  /// No description provided for @fxChangeUpYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% higher than yesterday'**
+  String fxChangeUpYesterday(String pct);
+
+  /// No description provided for @fxChangeDownYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% lower than yesterday'**
+  String fxChangeDownYesterday(String pct);
+
+  /// No description provided for @fxChangeUpLast.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% higher than the last rate'**
+  String fxChangeUpLast(String pct);
+
+  /// No description provided for @fxChangeDownLast.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% lower than the last rate'**
+  String fxChangeDownLast(String pct);
+
+  /// No description provided for @fxChangeSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the last rate'**
+  String get fxChangeSame;
+
+  /// No description provided for @fxRateTooHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'That rate looks too high. Please check it.'**
+  String get fxRateTooHigh;
+
+  /// No description provided for @fxRateBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a rate above 0.'**
+  String get fxRateBad;
+
+  /// No description provided for @fxWhatChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'What changes'**
+  String get fxWhatChanges;
+
+  /// No description provided for @fxProductsNewPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Products with a new price'**
+  String get fxProductsNewPrice;
+
+  /// No description provided for @fxStockValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock cost value ({local})'**
+  String fxStockValue(String local);
+
+  /// No description provided for @fxLeaveOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave some out this time'**
+  String get fxLeaveOut;
+
+  /// No description provided for @fxNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get fxNone;
+
+  /// No description provided for @fxLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} left out'**
+  String fxLeftOut(String count);
+
+  /// No description provided for @fxApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply new prices'**
+  String get fxApply;
+
+  /// No description provided for @fxNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get fxNotNow;
+
+  /// No description provided for @fxApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices updated for {count} products'**
+  String fxApplied(String count);
+
+  /// No description provided for @fxLeaveOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out'**
+  String get fxLeaveOutTitle;
+
+  /// No description provided for @fxDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get fxDone;
+
+  /// No description provided for @fxDoneLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Done · {count} left out'**
+  String fxDoneLeft(String count);
+
+  /// No description provided for @fxLeaveOutIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'These keep their current price this time only. Tomorrow they follow the rate again.'**
+  String get fxLeaveOutIntro;
+
+  /// No description provided for @fxTabCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get fxTabCategories;
+
+  /// No description provided for @fxTabProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get fxTabProducts;
+
+  /// No description provided for @fxProductsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} products'**
+  String fxProductsCount(String count);
+
+  /// No description provided for @fxNeverFollows.
+  ///
+  /// In en, this message translates to:
+  /// **'Never follows the rate (set in the category)'**
+  String get fxNeverFollows;
+
+  /// No description provided for @fxNewerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer rate was used'**
+  String get fxNewerTitle;
+
+  /// No description provided for @fxNewerBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device confirmed {rate} while this phone was offline. Your prices now follow {rate}.'**
+  String fxNewerBody(String rate);
+
+  /// No description provided for @fxRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate not saved'**
+  String get fxRejectedTitle;
+
+  /// No description provided for @fxRejNotEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollar pricing is turned off.'**
+  String get fxRejNotEnabled;
+
+  /// No description provided for @fxRejForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Only owners and managers can set the rate.'**
+  String get fxRejForbidden;
+
+  /// No description provided for @fxRejCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'The pricing currency was changed.'**
+  String get fxRejCurrency;
+
+  /// No description provided for @fxRejInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That rate was not valid. Please check it and try again.'**
+  String get fxRejInvalid;
+
+  /// No description provided for @fxDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get fxDismiss;
+
+  /// No description provided for @fxFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Price follows the {currency}'**
+  String fxFollow(String currency);
+
+  /// No description provided for @fxFollowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Price moves when you confirm the daily rate'**
+  String get fxFollowHelp;
+
+  /// No description provided for @fxCostIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost in {currencyLongPlural}'**
+  String fxCostIn(String currencyLongPlural);
+
+  /// No description provided for @fxProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get fxProfit;
+
+  /// No description provided for @fxProfitSetOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit {pct}% is set on this product.'**
+  String fxProfitSetOn(String pct);
+
+  /// No description provided for @fxProfitFromCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Using {pct}% from the category “{name}”. Type a number here to use a different one for this product.'**
+  String fxProfitFromCategory(String pct, String name);
+
+  /// No description provided for @fxProfitFromShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Using {pct}% from the shop setting. Type a number here to use a different one for this product.'**
+  String fxProfitFromShop(String pct);
+
+  /// No description provided for @fxProfitSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as {name}'**
+  String fxProfitSame(String name);
+
+  /// No description provided for @fxProfitSameShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as shop'**
+  String get fxProfitSameShop;
+
+  /// No description provided for @fxSelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling price'**
+  String get fxSelling;
+
+  /// No description provided for @fxCostPriceLbl.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost price'**
+  String get fxCostPriceLbl;
+
+  /// No description provided for @fxCalc.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked out from today’s rate, {rate}. To type a price yourself, turn the switch off.'**
+  String fxCalc(String rate);
+
+  /// No description provided for @fxManual.
+  ///
+  /// In en, this message translates to:
+  /// **'This price stays until you change it. It does not move with the {currency}.'**
+  String fxManual(String currency);
+
+  /// No description provided for @fxNoRate.
+  ///
+  /// In en, this message translates to:
+  /// **'No {currency} rate has been confirmed yet. Confirm today’s rate and this price fills in.'**
+  String fxNoRate(String currency);
+
+  /// No description provided for @fxNoRateNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm today’s rate first, then add a product that follows the {currency}.'**
+  String fxNoRateNew(String currency);
+
+  /// No description provided for @fxSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{currencyTitle} pricing'**
+  String fxSectionTitle(String currencyTitle, String currency);
+
+  /// No description provided for @fxCatShopDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as shop ({pct}%)'**
+  String fxCatShopDefault(String pct);
+
+  /// No description provided for @fxCatHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to every product here that follows the {currency}, unless the product has its own profit.'**
+  String fxCatHelp(String currency);
+
+  /// No description provided for @fxDontFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t follow the rate'**
+  String get fxDontFollow;
+
+  /// No description provided for @fxDontFollowHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Products here keep the price you typed, whatever the {currency} does'**
+  String fxDontFollowHelp(String currency);
+
+  /// No description provided for @fxNotUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used'**
+  String get fxNotUsed;
+
+  /// No description provided for @fxSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Price in {currencies}'**
+  String fxSettingsTitle(String currencies);
+
+  /// No description provided for @fxOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get fxOn;
+
+  /// No description provided for @fxOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get fxOff;
+
+  /// No description provided for @fxToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get fxToday;
+
+  /// No description provided for @fxRateRow.
+  ///
+  /// In en, this message translates to:
+  /// **'{currencyTitle} rate'**
+  String fxRateRow(String currencyTitle, String currency);
+
+  /// No description provided for @fxConfirmedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed today {time} by {name}'**
+  String fxConfirmedBy(String time, String name);
+
+  /// No description provided for @fxConfirmedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed today {time}'**
+  String fxConfirmedToday(String time);
+
+  /// No description provided for @fxConfirmedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed {date}'**
+  String fxConfirmedOn(String date);
+
+  /// No description provided for @fxNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed yet'**
+  String get fxNotConfirmed;
+
+  /// No description provided for @fxHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate history'**
+  String get fxHistory;
+
+  /// No description provided for @fxRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules'**
+  String get fxRules;
+
+  /// No description provided for @fxMoneyYouPriceIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Money you price in'**
+  String get fxMoneyYouPriceIn;
+
+  /// No description provided for @fxUsualProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual profit'**
+  String get fxUsualProfit;
+
+  /// No description provided for @fxRoundTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Round to'**
+  String get fxRoundTo;
+
+  /// No description provided for @fxRounding.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounding'**
+  String get fxRounding;
+
+  /// No description provided for @fxNearest.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest'**
+  String get fxNearest;
+
+  /// No description provided for @fxUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get fxUp;
+
+  /// No description provided for @fxOffNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices stay exactly as they are and you can type them again. If you turn this on later, nothing changes until you confirm the next rate.'**
+  String get fxOffNote;
+
+  /// No description provided for @fxChangeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing profit or rounding reprices every product that follows the {currency}.'**
+  String fxChangeNote(String currency);
+
+  /// No description provided for @fxCouldNotSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save'**
+  String get fxCouldNotSave;
+
+  /// No description provided for @fxPickCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a currency'**
+  String get fxPickCurrency;
+
+  /// No description provided for @fxHistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate history'**
+  String get fxHistTitle;
+
+  /// No description provided for @fxStatusApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Applied'**
+  String get fxStatusApplied;
+
+  /// No description provided for @fxStatusReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced by newer'**
+  String get fxStatusReplaced;
+
+  /// No description provided for @fxStatusNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved'**
+  String get fxStatusNotSaved;
+
+  /// No description provided for @fxStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to send'**
+  String get fxStatusPending;
+
+  /// No description provided for @fxHistProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'products'**
+  String get fxHistProducts;
+
+  /// No description provided for @fxFromPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get fxFromPhone;
+
+  /// No description provided for @fxFromDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get fxFromDashboard;
+
+  /// No description provided for @fxHistFoot.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: dollar pricing was off, or the person was not allowed to set the rate.'**
+  String get fxHistFoot;
+
+  /// No description provided for @fxHistEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rates yet'**
+  String get fxHistEmpty;
+
+  /// No description provided for @fxHistToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today {time}'**
+  String fxHistToday(String time);
+
+  /// No description provided for @fxHistYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday {time}'**
+  String fxHistYesterday(String time);
 }
 
 class _AppLocalizationsDelegate

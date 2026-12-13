@@ -4,6 +4,9 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../common/services/image/app_image_picker.dart';
+import '../../../core/fx/fx_inputs.dart';
+import '../../../core/fx/fx_local.dart';
+import '../../../core/fx/fx_pricing.dart';
 import '../../../core/offline/stock_index_schema.dart';
 import '../../../core/permissions/app_permissions.dart';
 import '../../../core/sync/appliers/applier_support.dart';
@@ -51,6 +54,7 @@ class ProductService {
   final CategoryService _categories;
   final DateTime Function() _now;
   final Uuid _uuid;
+  final FxLocal _fx = const FxLocal();
 
   static const String entity = 'product';
 
@@ -83,6 +87,7 @@ class ProductService {
     String? initialQuantity,
     String? shopId,
     String? newCategoryName,
+    FxProductInput? fx,
   }) async {
     final actor = _actor();
     CatalogSupport.requireWrite(actor);
@@ -90,8 +95,17 @@ class ProductService {
     if (name.isEmpty) {
       throw const CatalogValidationException('Name is required');
     }
-    final price = _requireMoney(dto.price, 'Price');
-    final cost = _optionalMoney(dto.costPrice, 'Cost price');
+    final fxLinked = fx?.linked == true;
+    final fxCost = fx == null ? null : FxInputs.cost(fx.costForeign);
+    final fxMargin = fx == null ? null : FxInputs.margin(fx.marginPct);
+    if (fxLinked && fxCost == null) {
+      throw const CatalogValidationException('Cost in dollars is required');
+    }
+    // A linked product's price is computed below from the rate.
+    var price = fxLinked
+        ? (_blankToNull(dto.price) ?? '0')
+        : _requireMoney(dto.price, 'Price');
+    var cost = _optionalMoney(dto.costPrice, 'Cost price');
     final unit = dto.unit.trim();
     if (unit.isEmpty) {
       throw const CatalogValidationException('Unit is required');
@@ -150,6 +164,31 @@ class ProductService {
               await _categories.createIn(scope, name: newCategory!, now: now);
           final cat = await _requireCategory(txn, catId);
           await _checkUnique(txn, sku: sku, barcode: barcode, exceptId: null);
+          String? fxEventId;
+          if (fxLinked) {
+            final priced = await _fx.priceFor(
+              txn,
+              costForeign: fxCost,
+              marginPct: fxMargin,
+              categoryId: catId,
+            );
+            if (priced == null) {
+              throw const CatalogValidationException(
+                'Confirm today\'s dollar rate before adding a product that '
+                'follows it',
+              );
+            }
+            price = priced.price.toStringAsFixed(2);
+            cost = priced.costPrice.toStringAsFixed(2);
+            fxEventId = (await _fx.loadBusiness(txn))?.rateEventId;
+          }
+          final fxWire = fx == null
+              ? const <String, dynamic>{}
+              : {
+                  'fx_linked': fxLinked,
+                  'cost_foreign': fxCost,
+                  'fx_margin_pct': fxMargin,
+                };
 
           final wire = AddProductRequestDto(
             name: name,
@@ -167,6 +206,8 @@ class ProductService {
           final iso = now.toIso8601String();
           final json = <String, dynamic>{
             ...wire,
+            ...fxWire,
+            if (fxEventId != null) 'fx_rate_event_id': fxEventId,
             'id': id,
             'category_name':
                 cat.json['name'] ?? await _categoryName(txn, catId),
@@ -208,6 +249,7 @@ class ProductService {
             dependsOn: [catId],
             payload: {
               ...wire,
+              ...fxWire,
               'id': id,
               if (staged != null) 'image_pending': true,
             },
@@ -241,7 +283,11 @@ class ProductService {
   /// row's `version` as `baseVersion` (null while the create is unsent). A
   /// new image replaces the staged upload; an image-only change enqueues no
   /// outbox row (the uploader sends it). No change writes nothing.
-  Future<void> update(String id, UpdateProductRequestDto dto) async {
+  Future<void> update(
+    String id,
+    UpdateProductRequestDto dto, {
+    FxProductInput? fx,
+  }) async {
     CatalogSupport.requireWrite(_actor());
     final proposed = <String, dynamic>{};
     if (dto.name != null) {
@@ -289,6 +335,16 @@ class ProductService {
         dto.expiryAlertDays,
         'Expiry alert days',
       );
+    }
+
+    if (fx != null) {
+      final c = FxInputs.cost(fx.costForeign);
+      if (fx.linked && c == null) {
+        throw const CatalogValidationException('Cost in dollars is required');
+      }
+      proposed['fx_linked'] = fx.linked;
+      proposed['cost_foreign'] = c;
+      proposed['fx_margin_pct'] = FxInputs.margin(fx.marginPct);
     }
 
     final now = _now().toUtc();
@@ -350,6 +406,36 @@ class ProductService {
       );
     }
     final iso = now.toIso8601String();
+    final payload = {...changed};
+    final merged = {...row.json, ...changed};
+    if (merged['fx_linked'] == true) {
+      // The server computes a linked product's price; so does this phone,
+      // from the same function, and the sent payload carries no price.
+      payload.remove('price');
+      payload.remove('cost_price');
+      const fxKeys = {'fx_linked', 'cost_foreign', 'fx_margin_pct', 'category'};
+      if (changed.keys.any(fxKeys.contains)) {
+        final priced = await _fx.priceFor(
+          txn,
+          costForeign: merged['cost_foreign'] as String?,
+          marginPct: merged['fx_margin_pct'] as String?,
+          categoryId: merged['category'] as String?,
+        );
+        if (priced != null) {
+          changed['price'] = priced.price.toStringAsFixed(2);
+          changed['cost_price'] = priced.costPrice.toStringAsFixed(2);
+          changed['fx_rate_event_id'] = (await _fx.loadBusiness(
+            txn,
+          ))?.rateEventId;
+        } else {
+          changed.remove('price');
+          changed.remove('cost_price');
+        }
+      } else {
+        changed.remove('price');
+        changed.remove('cost_price');
+      }
+    }
     final json = <String, dynamic>{
       ...row.json,
       ...changed,
@@ -390,7 +476,7 @@ class ProductService {
       occurredAt: now,
       baseVersion: row.version,
       dependsOn: [?newCategory],
-      payload: changed,
+      payload: payload,
     );
   }
 
@@ -547,11 +633,14 @@ class ProductService {
   ) {
     const money = {'price', 'cost_price'};
     const ints = {'min_stock_level', 'expiry_alert_days'};
+    const decimals = {'cost_foreign', 'fx_margin_pct'};
     final out = <String, dynamic>{};
     proposed.forEach((k, v) {
       final cur = current[k];
       bool same;
-      if (money.contains(k)) {
+      if (decimals.contains(k)) {
+        same = FxPricing.tryParse(cur) == FxPricing.tryParse(v);
+      } else if (money.contains(k)) {
         same = Decimal3.tryParse(cur) == Decimal3.tryParse(v);
       } else if (ints.contains(k)) {
         same = _jsonInt('${cur ?? ''}') == _jsonInt('${v ?? ''}');

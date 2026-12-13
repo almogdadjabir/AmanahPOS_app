@@ -7198,4 +7198,353 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exitAppTitle => 'Close AmanaPOS?';
+
+  @override
+  String fxPromptTitle(String currency) {
+    return 'Today’s $currency rate';
+  }
+
+  @override
+  String fxLastYesterday(String rate) {
+    return 'Last confirmed yesterday at $rate';
+  }
+
+  @override
+  String fxLastOn(String date, String rate) {
+    return 'Last confirmed $date at $rate';
+  }
+
+  @override
+  String get fxLastNone => 'No rate confirmed yet';
+
+  @override
+  String fxPer(String currencyLong) {
+    return '1 $currencyLong =';
+  }
+
+  @override
+  String fxChangeUpYesterday(String pct) {
+    return '$pct% higher than yesterday';
+  }
+
+  @override
+  String fxChangeDownYesterday(String pct) {
+    return '$pct% lower than yesterday';
+  }
+
+  @override
+  String fxChangeUpLast(String pct) {
+    return '$pct% higher than the last rate';
+  }
+
+  @override
+  String fxChangeDownLast(String pct) {
+    return '$pct% lower than the last rate';
+  }
+
+  @override
+  String get fxChangeSame => 'Same as the last rate';
+
+  @override
+  String get fxRateTooHigh => 'That rate looks too high. Please check it.';
+
+  @override
+  String get fxRateBad => 'Enter a rate above 0.';
+
+  @override
+  String get fxWhatChanges => 'What changes';
+
+  @override
+  String get fxProductsNewPrice => 'Products with a new price';
+
+  @override
+  String fxStockValue(String local) {
+    return 'Stock cost value ($local)';
+  }
+
+  @override
+  String get fxLeaveOut => 'Leave some out this time';
+
+  @override
+  String get fxNone => 'None';
+
+  @override
+  String fxLeftOut(String count) {
+    return '$count left out';
+  }
+
+  @override
+  String get fxApply => 'Apply new prices';
+
+  @override
+  String get fxNotNow => 'Not now';
+
+  @override
+  String fxApplied(String count) {
+    return 'Prices updated for $count products';
+  }
+
+  @override
+  String get fxLeaveOutTitle => 'Leave out';
+
+  @override
+  String get fxDone => 'Done';
+
+  @override
+  String fxDoneLeft(String count) {
+    return 'Done · $count left out';
+  }
+
+  @override
+  String get fxLeaveOutIntro =>
+      'These keep their current price this time only. Tomorrow they follow the rate again.';
+
+  @override
+  String get fxTabCategories => 'Categories';
+
+  @override
+  String get fxTabProducts => 'Products';
+
+  @override
+  String fxProductsCount(String count) {
+    return '$count products';
+  }
+
+  @override
+  String get fxNeverFollows => 'Never follows the rate (set in the category)';
+
+  @override
+  String get fxNewerTitle => 'A newer rate was used';
+
+  @override
+  String fxNewerBody(String rate) {
+    return 'Another device confirmed $rate while this phone was offline. Your prices now follow $rate.';
+  }
+
+  @override
+  String get fxRejectedTitle => 'Rate not saved';
+
+  @override
+  String get fxRejNotEnabled => 'Dollar pricing is turned off.';
+
+  @override
+  String get fxRejForbidden => 'Only owners and managers can set the rate.';
+
+  @override
+  String get fxRejCurrency => 'The pricing currency was changed.';
+
+  @override
+  String get fxRejInvalid =>
+      'That rate was not valid. Please check it and try again.';
+
+  @override
+  String get fxDismiss => 'OK';
+
+  @override
+  String fxFollow(String currency) {
+    return 'Price follows the $currency';
+  }
+
+  @override
+  String get fxFollowHelp => 'Price moves when you confirm the daily rate';
+
+  @override
+  String fxCostIn(String currencyLongPlural) {
+    return 'Cost in $currencyLongPlural';
+  }
+
+  @override
+  String get fxProfit => 'Profit';
+
+  @override
+  String fxProfitSetOn(String pct) {
+    return 'Profit $pct% is set on this product.';
+  }
+
+  @override
+  String fxProfitFromCategory(String pct, String name) {
+    return 'Using $pct% from the category “$name”. Type a number here to use a different one for this product.';
+  }
+
+  @override
+  String fxProfitFromShop(String pct) {
+    return 'Using $pct% from the shop setting. Type a number here to use a different one for this product.';
+  }
+
+  @override
+  String fxProfitSame(String name) {
+    return 'Same as $name';
+  }
+
+  @override
+  String get fxProfitSameShop => 'Same as shop';
+
+  @override
+  String get fxSelling => 'Selling price';
+
+  @override
+  String get fxCostPriceLbl => 'Cost price';
+
+  @override
+  String fxCalc(String rate) {
+    return 'Worked out from today’s rate, $rate. To type a price yourself, turn the switch off.';
+  }
+
+  @override
+  String fxManual(String currency) {
+    return 'This price stays until you change it. It does not move with the $currency.';
+  }
+
+  @override
+  String fxNoRate(String currency) {
+    return 'No $currency rate has been confirmed yet. Confirm today’s rate and this price fills in.';
+  }
+
+  @override
+  String fxNoRateNew(String currency) {
+    return 'Confirm today’s rate first, then add a product that follows the $currency.';
+  }
+
+  @override
+  String fxSectionTitle(String currencyTitle, String currency) {
+    return '$currencyTitle pricing';
+  }
+
+  @override
+  String fxCatShopDefault(String pct) {
+    return 'Same as shop ($pct%)';
+  }
+
+  @override
+  String fxCatHelp(String currency) {
+    return 'Applies to every product here that follows the $currency, unless the product has its own profit.';
+  }
+
+  @override
+  String get fxDontFollow => 'Don’t follow the rate';
+
+  @override
+  String fxDontFollowHelp(String currency) {
+    return 'Products here keep the price you typed, whatever the $currency does';
+  }
+
+  @override
+  String get fxNotUsed => 'Not used';
+
+  @override
+  String fxSettingsTitle(String currencies) {
+    return 'Price in $currencies';
+  }
+
+  @override
+  String get fxOn => 'On';
+
+  @override
+  String get fxOff => 'Off';
+
+  @override
+  String get fxToday => 'Today';
+
+  @override
+  String fxRateRow(String currencyTitle, String currency) {
+    return '$currencyTitle rate';
+  }
+
+  @override
+  String fxConfirmedBy(String time, String name) {
+    return 'Confirmed today $time by $name';
+  }
+
+  @override
+  String fxConfirmedToday(String time) {
+    return 'Confirmed today $time';
+  }
+
+  @override
+  String fxConfirmedOn(String date) {
+    return 'Confirmed $date';
+  }
+
+  @override
+  String get fxNotConfirmed => 'Not confirmed yet';
+
+  @override
+  String get fxHistory => 'Rate history';
+
+  @override
+  String get fxRules => 'Rules';
+
+  @override
+  String get fxMoneyYouPriceIn => 'Money you price in';
+
+  @override
+  String get fxUsualProfit => 'Usual profit';
+
+  @override
+  String get fxRoundTo => 'Round to';
+
+  @override
+  String get fxRounding => 'Rounding';
+
+  @override
+  String get fxNearest => 'Nearest';
+
+  @override
+  String get fxUp => 'Up';
+
+  @override
+  String get fxOffNote =>
+      'Prices stay exactly as they are and you can type them again. If you turn this on later, nothing changes until you confirm the next rate.';
+
+  @override
+  String fxChangeNote(String currency) {
+    return 'Changing profit or rounding reprices every product that follows the $currency.';
+  }
+
+  @override
+  String get fxCouldNotSave => 'Could not save';
+
+  @override
+  String get fxPickCurrency => 'Choose a currency';
+
+  @override
+  String get fxHistTitle => 'Rate history';
+
+  @override
+  String get fxStatusApplied => 'Applied';
+
+  @override
+  String get fxStatusReplaced => 'Replaced by newer';
+
+  @override
+  String get fxStatusNotSaved => 'Not saved';
+
+  @override
+  String get fxStatusPending => 'Waiting to send';
+
+  @override
+  String get fxHistProducts => 'products';
+
+  @override
+  String get fxFromPhone => 'Phone';
+
+  @override
+  String get fxFromDashboard => 'Dashboard';
+
+  @override
+  String get fxHistFoot =>
+      'Not saved: dollar pricing was off, or the person was not allowed to set the rate.';
+
+  @override
+  String get fxHistEmpty => 'No rates yet';
+
+  @override
+  String fxHistToday(String time) {
+    return 'Today $time';
+  }
+
+  @override
+  String fxHistYesterday(String time) {
+    return 'Yesterday $time';
+  }
 }

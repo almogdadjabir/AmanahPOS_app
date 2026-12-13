@@ -1,3 +1,4 @@
+import 'package:amana_pos/core/fx/fx_inputs.dart';
 import 'package:amana_pos/features/products/data/model/request/add_product_request_dto.dart';
 import 'package:amana_pos/features/products/data/model/request/update_product_request_dto.dart';
 import 'package:fpdart/fpdart.dart';
@@ -14,12 +15,14 @@ abstract class ProductRepository {
     String? initialQuantity,
     String? shopId,
     String? newCategoryName,
+    FxProductInput? fx,
   });
 
   Future<Either<String, Unit>> editProduct(
     String productId,
-    UpdateProductRequestDto request,
-  );
+    UpdateProductRequestDto request, {
+    FxProductInput? fx,
+  });
 
   /// Soft delete (hidden at once) until the server confirms it.
   Future<Either<String, Unit>> deleteProduct(String productId);

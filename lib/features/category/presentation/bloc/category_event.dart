@@ -33,15 +33,26 @@ class OnAddCategory extends CategoryEvent {
   /// Staged locally and uploaded in the background.
   final PickedAppImage? image;
 
+  /// Dollar pricing of the category (null when the business has it off).
+  final FxCategoryInput? fx;
+
   const OnAddCategory({
     required this.name,
     this.description,
     this.parentId,
     this.image,
+    this.fx,
   });
 
   @override
-  List<Object?> get props => [name, description, parentId, image];
+  List<Object?> get props => [
+    name,
+    description,
+    parentId,
+    image,
+    fx?.marginPct,
+    fx?.excluded,
+  ];
 }
 
 class OnEditCategory extends CategoryEvent {
@@ -51,16 +62,25 @@ class OnEditCategory extends CategoryEvent {
 
   /// A new image (null = unchanged), staged and uploaded in the background.
   final PickedAppImage? image;
+  final FxCategoryInput? fx;
 
   const OnEditCategory({
     required this.categoryId,
     required this.name,
     this.description,
     this.image,
+    this.fx,
   });
 
   @override
-  List<Object?> get props => [categoryId, name, description, image];
+  List<Object?> get props => [
+    categoryId,
+    name,
+    description,
+    image,
+    fx?.marginPct,
+    fx?.excluded,
+  ];
 }
 
 class OnToggleCategoryActive extends CategoryEvent {

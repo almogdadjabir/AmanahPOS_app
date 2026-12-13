@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/services/notifications/notification_permission.dart';
+import 'package:amana_pos/features/fx_pricing/presentation/prompt/fx_prompt_host.dart';
 import 'package:amana_pos/features/main_screen/presentation/bloc/navigation_bloc.dart';
 import 'package:amana_pos/features/main_screen/presentation/exit_confirm_scope.dart';
 import 'package:amana_pos/features/main_screen/presentation/offline_preparation_listener.dart';
@@ -42,19 +43,21 @@ class _MainScreenState extends State<MainScreen> {
 
     return ExitConfirmScope(
       child: OfflinePreparationListener(
-        child: DsShell(
-          // Tab content scrolls under the bar; the backdrop blurs it.
-          navBar: DsNavBar(
-            title: '',
-            showTitle: false,
-            leading: SizedBox(width: barWidth, child: const PosAppBar()),
+        child: FxPromptHost(
+          child: DsShell(
+            // Tab content scrolls under the bar; the backdrop blurs it.
+            navBar: DsNavBar(
+              title: '',
+              showTitle: false,
+              leading: SizedBox(width: barWidth, child: const PosAppBar()),
+            ),
+            body: BlocBuilder<NavigationBloc, NavigationState>(
+              buildWhen: (prev, curr) =>
+                  prev.currentFeature != curr.currentFeature,
+              builder: (context, state) => state.currentScreen,
+            ),
+            bottom: const MainBottomArea(),
           ),
-          body: BlocBuilder<NavigationBloc, NavigationState>(
-            buildWhen: (prev, curr) =>
-                prev.currentFeature != curr.currentFeature,
-            builder: (context, state) => state.currentScreen,
-          ),
-          bottom: const MainBottomArea(),
         ),
       ),
     );

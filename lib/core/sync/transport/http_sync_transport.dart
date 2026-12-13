@@ -202,13 +202,19 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
   Future<PullResponse> pull({
     String? cursor,
     int limit = 500,
+    List<String>? entities,
     required String scope,
   }) => _run(() async {
     final res = await _send(
       'GET',
       'api/v1/sync/pull/',
       _syncTimeout,
-      query: {'cursor': ?cursor, 'limit': limit},
+      query: {
+        'cursor': ?cursor,
+        'limit': limit,
+        if (entities != null && entities.isNotEmpty)
+          'entities': entities.join(','),
+      },
       scope: scope,
     );
     return PullResponse.fromJson(_asMap(res.data));

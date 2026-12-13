@@ -29,6 +29,11 @@ class CategoryData {
   final String? createdAt;
   final String? updatedAt;
 
+  /// Dollar pricing: own profit % (null = inherit) and the permanent
+  /// "don't follow the rate" switch.
+  final String? fxMarginPct;
+  final bool fxExcluded;
+
   const CategoryData({
     this.id,
     this.tenant,
@@ -43,6 +48,8 @@ class CategoryData {
     this.children,
     this.createdAt,
     this.updatedAt,
+    this.fxMarginPct,
+    this.fxExcluded = false,
   });
 
   factory CategoryData.fromJson(Map<String, dynamic> json) {
@@ -62,6 +69,8 @@ class CategoryData {
           .toList(),
       createdAt: json['created_at'],
       updatedAt: json['updated_at'],
+      fxMarginPct: json['fx_margin_pct']?.toString(),
+      fxExcluded: json['fx_excluded'] == true,
     );
   }
 
@@ -87,6 +96,8 @@ class CategoryData {
       children: children ?? this.children,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      fxMarginPct: fxMarginPct,
+      fxExcluded: fxExcluded,
     );
   }
 }

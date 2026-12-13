@@ -4,11 +4,17 @@ import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
 import 'package:amana_pos/common/services/image/app_image_picker.dart';
 import 'package:amana_pos/common/widgets/image_upload_box.dart';
+import 'package:amana_pos/core/fx/fx_inputs.dart';
+import 'package:amana_pos/core/fx/fx_pricing.dart';
+import 'package:amana_pos/core/sync/catalog_support.dart'
+    show CatalogValidationException;
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/category/presentation/bloc/category_bloc.dart';
 import 'package:amana_pos/features/category/presentation/category_detail_screen.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_moves.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_sheet_widgets.dart';
+import 'package:amana_pos/features/fx_pricing/presentation/forms/fx_form_data.dart';
+import 'package:amana_pos/features/fx_pricing/presentation/forms/fx_form_widgets.dart';
 import 'package:amana_pos/features/products/presentation/widgets/option_picker_sheet.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_form_widgets.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
@@ -201,6 +207,11 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
   final _nameCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _nameFocus = FocusNode();
+  final _marginCtrl = TextEditingController();
+
+  /// Dollar pricing of the business (null = off, or not loaded yet).
+  FxFormData? _fx;
+  bool _excluded = false;
 
   bool _saving = false;
   PickedAppImage? _image;
@@ -221,8 +232,13 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
     super.initState();
     _nameCtrl.text = widget.category?.name?.trim() ?? '';
     _descCtrl.text = widget.category?.description?.trim() ?? '';
+    final m = FxPricing.tryParse(widget.category?.fxMarginPct);
+    _marginCtrl.text = m == null ? '' : fxPlain(m);
+    _excluded = widget.category?.fxExcluded ?? false;
     _nameCtrl.addListener(_refresh);
     _descCtrl.addListener(_refresh);
+    _marginCtrl.addListener(_refresh);
+    _loadFx();
     // A new category starts with typing its name.
     if (!_isEdit) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -231,8 +247,20 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
     }
   }
 
+  Future<void> _loadFx() async {
+    FxFormData? data;
+    try {
+      data = await fxFormDataLoader();
+    } catch (_) {
+      data = null;
+    }
+    if (!mounted) return;
+    setState(() => _fx = data);
+  }
+
   @override
   void dispose() {
+    _marginCtrl.dispose();
     _nameCtrl.dispose();
     _descCtrl.dispose();
     _nameFocus.dispose();
@@ -243,8 +271,26 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
     if (mounted) setState(() {});
   }
 
+  bool get _marginValid {
+    if (_fx == null || _excluded) return true;
+    try {
+      FxInputs.margin(_marginCtrl.text);
+      return true;
+    } on CatalogValidationException {
+      return false;
+    }
+  }
+
   bool get _canSave =>
-      CategoryFormValidators.name(context, _nameCtrl.text) == null;
+      CategoryFormValidators.name(context, _nameCtrl.text) == null &&
+      _marginValid;
+
+  FxCategoryInput? get _fxInput => _fx == null
+      ? null
+      : FxCategoryInput(
+          marginPct: _marginCtrl.text.trim(),
+          excluded: _excluded,
+        );
 
   Future<void> _save() async {
     if (_saving || !_canSave) return;
@@ -269,6 +315,7 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
           name: name,
           description: description.isEmpty ? null : description,
           image: _image,
+          fx: _fxInput,
         ),
       );
       await _finish(result, tr.categoryUpdatedSuccessfully);
@@ -283,6 +330,7 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
         name: name,
         description: description.isEmpty ? null : description,
         image: _image,
+        fx: _fxInput,
       ),
     );
     await _finish(result, tr.categoryCreatedSuccessfully);
@@ -336,6 +384,82 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
     // Back to the list: close this form, and the category detail under it.
     navigator.pop();
     if (widget.fromDetail) navigator.pop();
+  }
+
+  List<Widget> _fxSection() {
+    final tr = context.tr;
+    final ds = context.ds;
+    final fx = _fx!;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final w = fx.words(arabic: arabic);
+    return [
+      DsGap.v(ds.space(10)),
+      Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          ds.space(16),
+          ds.space(6),
+          ds.space(16),
+          ds.space(2),
+        ),
+        child: KitText(
+          tr.fxSectionTitle(w.title, w.short).toUpperCase(),
+          size: 13,
+          color: ds.color.globalForegroundSecondary,
+        ),
+      ),
+      if (_excluded)
+        FxLockedCard(
+          children: [
+            FxFieldRow(
+              label: tr.fxProfit,
+              unit: '%',
+              muted: true,
+              flat: true,
+              child: KitText(
+                tr.fxNotUsed,
+                size: 16,
+                color: ds.color.globalForegroundTertiary,
+              ),
+            ),
+          ],
+        )
+      else
+        DsFormGroup(
+          children: [
+            FxFieldRow(
+              label: tr.fxProfit,
+              unit: '%',
+              child: DsRowTextField(
+                textAlign: TextAlign.start,
+                controller: _marginCtrl,
+                hint: tr.fxCatShopDefault(
+                  fxPlain(fx.settings.defaultMarginPct),
+                ),
+                isNumeric: true,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+              ),
+            ),
+          ],
+        ),
+      if (!_excluded) ...[
+        DsGap.v(ds.space(10)),
+        KitFooter(tr.fxCatHelp(w.short)),
+        DsGap.v(ds.space(12)),
+      ] else
+        DsGap.v(ds.space(10)),
+      DsFormGroup(
+        children: [
+          FxSwitchRow(
+            title: tr.fxDontFollow,
+            subtitle: tr.fxDontFollowHelp(w.short),
+            value: _excluded,
+            onChanged: (v) => setState(() => _excluded = v),
+          ),
+        ],
+      ),
+    ];
   }
 
   @override
@@ -395,6 +519,7 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
                 ),
               ],
             ),
+            if (_fx != null) ..._fxSection(),
             if (_isEdit) ...[
               DsGap.v(ds.space(10)),
               KitActionCard(

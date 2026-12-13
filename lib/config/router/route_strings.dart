@@ -31,4 +31,6 @@ class RouteStrings {
   static const String pinSetupScreen = 'pinSetupScreen';
   static const String pinUnlockScreen = 'pinUnlockScreen';
   static const String pinChangeScreen = 'pinChangeScreen';
+  static const String fxSettingsScreen = 'fxSettingsScreen';
+  static const String fxHistoryScreen = 'fxHistoryScreen';
 }

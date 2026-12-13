@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:uuid/uuid.dart';
 
 import '../../../common/services/image/app_image_picker.dart';
+import '../../../core/fx/fx_inputs.dart';
+import '../../../core/fx/fx_local.dart';
+import '../../../core/fx/fx_pricing.dart';
 import '../../../core/sync/appliers/applier_support.dart';
 import '../../../core/sync/catalog_support.dart';
 import '../../../core/sync/images/pending_upload_store.dart';
@@ -39,6 +42,7 @@ class CategoryService {
   final PendingUploadStore? _uploads;
   final DateTime Function() _now;
   final Uuid _uuid;
+  final FxLocal _fx = const FxLocal();
 
   static const String entity = 'category';
 
@@ -56,6 +60,7 @@ class CategoryService {
     String? parent,
     String? description,
     PickedAppImage? image,
+    FxCategoryInput? fx,
   }) async {
     CatalogSupport.requireWrite(_actor());
     final n = name.trim();
@@ -76,6 +81,7 @@ class CategoryService {
             now: now,
             id: id,
             imagePending: staged != null,
+            fx: fx,
           );
           return (id: created, obsolete: await _stage(scope, staged));
         },
@@ -101,8 +107,13 @@ class CategoryService {
     required DateTime now,
     String? id,
     bool imagePending = false,
+    FxCategoryInput? fx,
   }) async {
     final n = name.trim();
+    final fxMargin = fx == null ? null : FxInputs.margin(fx.marginPct);
+    final fxFields = fx == null
+        ? const <String, dynamic>{}
+        : {'fx_margin_pct': fxMargin, 'fx_excluded': fx.excluded};
     if (n.isEmpty) throw const CatalogValidationException('Name is required');
     final desc = _blankToNull(description);
     final parentId = _blankToNull(parent);
@@ -137,6 +148,7 @@ class CategoryService {
         'sort_order': 0,
         'product_count': 0,
         'children': null,
+        ...fxFields,
         'created_at': iso,
         'updated_at': iso,
       }),
@@ -153,6 +165,7 @@ class CategoryService {
         ...dto.toJson(),
         'parent': ?parentId,
         'id': newId,
+        ...fxFields,
         if (imagePending) 'image_pending': true,
       },
     );
@@ -168,6 +181,7 @@ class CategoryService {
     String id,
     EditCategoryRequestDto dto, {
     PickedAppImage? image,
+    FxCategoryInput? fx,
   }) async {
     CatalogSupport.requireWrite(_actor());
     final now = _now().toUtc();
@@ -181,7 +195,7 @@ class CategoryService {
           if (row == null || row.json['is_active'] == false) {
             throw const CatalogValidationException('Category not found');
           }
-          await _applyUpdate(scope, id, dto, now);
+          await _applyUpdate(scope, id, dto, now, fx);
           return _stage(scope, staged);
         },
       );
@@ -198,6 +212,7 @@ class CategoryService {
     String id,
     EditCategoryRequestDto dto,
     DateTime now,
+    FxCategoryInput? fx,
   ) async {
     final txn = scope.txn;
     final row = (await CatalogSupport.loadRow(txn, 'categories', id))!;
@@ -213,6 +228,19 @@ class CategoryService {
       proposed['description'] = dto.description!.trim();
     }
     final changed = CatalogSupport.changedFields(row.json, proposed);
+    var fxChanged = false;
+    if (fx != null) {
+      final m = FxInputs.margin(fx.marginPct);
+      if (FxPricing.tryParse(row.json['fx_margin_pct']) !=
+          FxPricing.tryParse(m)) {
+        changed['fx_margin_pct'] = m;
+        fxChanged = true;
+      }
+      if ((row.json['fx_excluded'] == true) != fx.excluded) {
+        changed['fx_excluded'] = fx.excluded;
+        fxChanged = true;
+      }
+    }
     if (changed.isEmpty) return;
     if (changed.containsKey('name')) {
       await _checkDuplicateName(scope, changed['name'] as String, exceptId: id);
@@ -231,6 +259,14 @@ class CategoryService {
     );
     if (changed.containsKey('name')) {
       await refreshProductsCategoryName(txn, id, changed['name'] as String);
+    }
+    if (fxChanged) {
+      // This category's products (and its sub-categories') follow the new
+      // profit / exclusion at the current rate; the server does the same.
+      await _fx.repriceAtCurrentRate(
+        txn,
+        onlyIds: await _fx.productsInSubtree(txn, id),
+      );
     }
     await scope.enqueue(
       entity: entity,

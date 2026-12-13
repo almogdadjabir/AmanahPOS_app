@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:amana_pos/core/errors/friendly_error.dart';
+import 'package:amana_pos/core/fx/fx_inputs.dart';
 import 'package:amana_pos/core/offline/data/offline_local_cache.dart';
 import 'package:amana_pos/core/sync/catalog_refresh.dart';
 import 'package:amana_pos/core/sync/catalog_sync_marks.dart';
@@ -306,6 +307,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
           event.dto,
           initialQuantity: event.openingStock,
           shopId: event.openingShopId,
+          fx: event.fx,
         );
         return r.getLeft().toNullable();
       });
@@ -335,6 +337,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       initialQuantity: event.openingStock,
       shopId: event.openingShopId,
       newCategoryName: autoCategoryName,
+      fx: event.fx,
     );
     return r.getLeft().toNullable();
   });
@@ -343,7 +346,11 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     OnUpdateProduct event,
     Emitter<ProductState> emit,
   ) => _submit(emit, () async {
-    final r = await useCase.editProduct(event.productId, event.dto);
+    final r = await useCase.editProduct(
+      event.productId,
+      event.dto,
+      fx: event.fx,
+    );
     return r.getLeft().toNullable();
   });
 

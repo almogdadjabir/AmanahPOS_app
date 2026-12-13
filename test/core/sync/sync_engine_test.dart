@@ -80,13 +80,14 @@ class _ScriptedTransport implements SyncTransport {
   Future<PullResponse> pull({
     String? cursor,
     int limit = 500,
+    List<String>? entities,
     required String scope,
   }) async {
     pulls++;
     if (onPull != null) await onPull!(pulls);
     if (pullErrors.isNotEmpty) throw pullErrors.removeAt(0);
     if (pullOverride != null) return pullOverride!(cursor);
-    var r = await inner.pull(cursor: cursor, limit: limit, scope: scope);
+    var r = await inner.pull(cursor: cursor, limit: limit, entities: entities, scope: scope);
     final keep = keepChange;
     if (keep != null) {
       r = PullResponse(

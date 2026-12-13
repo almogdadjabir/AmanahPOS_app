@@ -85,10 +85,11 @@ class BootTransport implements SyncTransport {
   Future<PullResponse> pull({
     String? cursor,
     int limit = 500,
+    List<String>? entities,
     required String scope,
   }) {
     _guard(scope);
-    return inner.pull(cursor: cursor, limit: limit, scope: scope);
+    return inner.pull(cursor: cursor, limit: limit, entities: entities, scope: scope);
   }
 
   @override

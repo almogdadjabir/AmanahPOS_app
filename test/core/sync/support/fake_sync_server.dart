@@ -273,6 +273,7 @@ class FakeSyncServer implements SyncTransport, ImageUploadTransport {
   Future<PullResponse> pull({
     String? cursor,
     int limit = 500,
+    List<String>? entities,
     required String scope,
   }) async {
     if (limit <= 0) throw ArgumentError.value(limit, 'limit', 'must be > 0');

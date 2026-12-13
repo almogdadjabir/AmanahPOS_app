@@ -7212,4 +7212,352 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get exitAppTitle => 'هل تريد إغلاق أمانة؟';
+
+  @override
+  String fxPromptTitle(String currency) {
+    return 'سعر $currency اليوم';
+  }
+
+  @override
+  String fxLastYesterday(String rate) {
+    return 'آخر تأكيد أمس عند $rate';
+  }
+
+  @override
+  String fxLastOn(String date, String rate) {
+    return 'آخر تأكيد $date عند $rate';
+  }
+
+  @override
+  String get fxLastNone => 'لم يتم تأكيد أي سعر بعد';
+
+  @override
+  String fxPer(String currencyLong) {
+    return '1 $currencyLong =';
+  }
+
+  @override
+  String fxChangeUpYesterday(String pct) {
+    return 'أعلى بنسبة $pct% من أمس';
+  }
+
+  @override
+  String fxChangeDownYesterday(String pct) {
+    return 'أقل بنسبة $pct% من أمس';
+  }
+
+  @override
+  String fxChangeUpLast(String pct) {
+    return 'أعلى بنسبة $pct% من آخر سعر';
+  }
+
+  @override
+  String fxChangeDownLast(String pct) {
+    return 'أقل بنسبة $pct% من آخر سعر';
+  }
+
+  @override
+  String get fxChangeSame => 'نفس آخر سعر';
+
+  @override
+  String get fxRateTooHigh => 'هذا السعر يبدو مرتفعًا جدًا. يرجى التحقق منه.';
+
+  @override
+  String get fxRateBad => 'أدخل سعرًا أكبر من 0.';
+
+  @override
+  String get fxWhatChanges => 'ما الذي سيتغير';
+
+  @override
+  String get fxProductsNewPrice => 'منتجات بسعر جديد';
+
+  @override
+  String fxStockValue(String local) {
+    return 'قيمة تكلفة المخزون ($local)';
+  }
+
+  @override
+  String get fxLeaveOut => 'استثناء بعض الأصناف هذه المرة';
+
+  @override
+  String get fxNone => 'لا شيء';
+
+  @override
+  String fxLeftOut(String count) {
+    return '$count مستثناة';
+  }
+
+  @override
+  String get fxApply => 'تطبيق الأسعار الجديدة';
+
+  @override
+  String get fxNotNow => 'ليس الآن';
+
+  @override
+  String fxApplied(String count) {
+    return 'تم تحديث أسعار $count منتج';
+  }
+
+  @override
+  String get fxLeaveOutTitle => 'استثناء';
+
+  @override
+  String get fxDone => 'تم';
+
+  @override
+  String fxDoneLeft(String count) {
+    return 'تم · $count مستثناة';
+  }
+
+  @override
+  String get fxLeaveOutIntro =>
+      'تحتفظ هذه بسعرها الحالي هذه المرة فقط. غدًا تتبع السعر من جديد.';
+
+  @override
+  String get fxTabCategories => 'الفئات';
+
+  @override
+  String get fxTabProducts => 'المنتجات';
+
+  @override
+  String fxProductsCount(String count) {
+    return '$count منتج';
+  }
+
+  @override
+  String get fxNeverFollows => 'لا يتبع السعر أبدًا (من إعدادات الفئة)';
+
+  @override
+  String get fxNewerTitle => 'تم استخدام سعر أحدث';
+
+  @override
+  String fxNewerBody(String rate) {
+    return 'أكد جهاز آخر السعر $rate بينما كان هذا الهاتف بلا اتصال. أسعارك الآن تتبع $rate.';
+  }
+
+  @override
+  String get fxRejectedTitle => 'لم يُحفظ السعر';
+
+  @override
+  String get fxRejNotEnabled => 'التسعير بالعملة الأجنبية متوقف.';
+
+  @override
+  String get fxRejForbidden => 'المالك والمدير فقط يمكنهما تحديد السعر.';
+
+  @override
+  String get fxRejCurrency => 'تم تغيير عملة التسعير.';
+
+  @override
+  String get fxRejInvalid => 'هذا السعر غير صحيح. تحقق منه وحاول مرة أخرى.';
+
+  @override
+  String get fxDismiss => 'حسنًا';
+
+  @override
+  String fxFollow(String currency) {
+    return 'السعر يتبع $currency';
+  }
+
+  @override
+  String get fxFollowHelp => 'يتغير السعر عند تأكيد السعر اليومي';
+
+  @override
+  String fxCostIn(String currencyLongPlural) {
+    return 'التكلفة ب$currencyLongPlural';
+  }
+
+  @override
+  String get fxProfit => 'الربح';
+
+  @override
+  String fxProfitSetOn(String pct) {
+    return 'نسبة الربح $pct% محددة لهذا المنتج.';
+  }
+
+  @override
+  String fxProfitFromCategory(String pct, String name) {
+    return 'يُستخدم $pct% من الفئة «$name». اكتب رقمًا هنا لاستخدام نسبة مختلفة لهذا المنتج.';
+  }
+
+  @override
+  String fxProfitFromShop(String pct) {
+    return 'يُستخدم $pct% من إعداد المتجر. اكتب رقمًا هنا لاستخدام نسبة مختلفة لهذا المنتج.';
+  }
+
+  @override
+  String fxProfitSame(String name) {
+    return 'مثل $name';
+  }
+
+  @override
+  String get fxProfitSameShop => 'مثل المتجر';
+
+  @override
+  String get fxSelling => 'سعر البيع';
+
+  @override
+  String get fxCostPriceLbl => 'سعر التكلفة';
+
+  @override
+  String fxCalc(String rate) {
+    return 'محسوب من سعر اليوم $rate. لكتابة السعر بنفسك أوقف المفتاح.';
+  }
+
+  @override
+  String fxManual(String currency) {
+    return 'يبقى هذا السعر حتى تغيّره. لا يتحرك مع $currency.';
+  }
+
+  @override
+  String fxNoRate(String currency) {
+    return 'لم يتم تأكيد سعر $currency بعد. أكّد سعر اليوم وسيُحسب هذا السعر.';
+  }
+
+  @override
+  String fxNoRateNew(String currency) {
+    return 'أكّد سعر اليوم أولًا، ثم أضف منتجًا يتبع $currency.';
+  }
+
+  @override
+  String fxSectionTitle(String currencyTitle, String currency) {
+    return 'التسعير ب$currency';
+  }
+
+  @override
+  String fxCatShopDefault(String pct) {
+    return 'مثل المتجر ($pct%)';
+  }
+
+  @override
+  String fxCatHelp(String currency) {
+    return 'ينطبق على كل منتج هنا يتبع $currency، ما لم يكن للمنتج ربح خاص به.';
+  }
+
+  @override
+  String get fxDontFollow => 'لا تتبع السعر';
+
+  @override
+  String fxDontFollowHelp(String currency) {
+    return 'تحتفظ المنتجات هنا بالسعر الذي كتبته مهما تغير $currency';
+  }
+
+  @override
+  String get fxNotUsed => 'غير مستخدم';
+
+  @override
+  String fxSettingsTitle(String currencies) {
+    return 'التسعير ب$currencies';
+  }
+
+  @override
+  String get fxOn => 'مفعّل';
+
+  @override
+  String get fxOff => 'متوقف';
+
+  @override
+  String get fxToday => 'اليوم';
+
+  @override
+  String fxRateRow(String currencyTitle, String currency) {
+    return 'سعر $currency';
+  }
+
+  @override
+  String fxConfirmedBy(String time, String name) {
+    return 'أُكّد اليوم $time بواسطة $name';
+  }
+
+  @override
+  String fxConfirmedToday(String time) {
+    return 'أُكّد اليوم $time';
+  }
+
+  @override
+  String fxConfirmedOn(String date) {
+    return 'أُكّد $date';
+  }
+
+  @override
+  String get fxNotConfirmed => 'لم يُؤكَّد بعد';
+
+  @override
+  String get fxHistory => 'سجل الأسعار';
+
+  @override
+  String get fxRules => 'القواعد';
+
+  @override
+  String get fxMoneyYouPriceIn => 'العملة التي تسعّر بها';
+
+  @override
+  String get fxUsualProfit => 'الربح المعتاد';
+
+  @override
+  String get fxRoundTo => 'تقريب إلى';
+
+  @override
+  String get fxRounding => 'التقريب';
+
+  @override
+  String get fxNearest => 'الأقرب';
+
+  @override
+  String get fxUp => 'للأعلى';
+
+  @override
+  String get fxOffNote =>
+      'تبقى الأسعار كما هي ويمكنك كتابتها من جديد. إذا فعّلته لاحقًا فلن يتغير شيء حتى تؤكد السعر التالي.';
+
+  @override
+  String fxChangeNote(String currency) {
+    return 'تغيير الربح أو التقريب يعيد تسعير كل منتج يتبع $currency.';
+  }
+
+  @override
+  String get fxCouldNotSave => 'تعذر الحفظ';
+
+  @override
+  String get fxPickCurrency => 'اختر عملة';
+
+  @override
+  String get fxHistTitle => 'سجل الأسعار';
+
+  @override
+  String get fxStatusApplied => 'مُطبَّق';
+
+  @override
+  String get fxStatusReplaced => 'استُبدل بأحدث';
+
+  @override
+  String get fxStatusNotSaved => 'لم يُحفظ';
+
+  @override
+  String get fxStatusPending => 'بانتظار الإرسال';
+
+  @override
+  String get fxHistProducts => 'منتج';
+
+  @override
+  String get fxFromPhone => 'الهاتف';
+
+  @override
+  String get fxFromDashboard => 'لوحة التحكم';
+
+  @override
+  String get fxHistFoot =>
+      'لم يُحفظ: كان التسعير بالعملة الأجنبية متوقفًا، أو لم يكن مسموحًا للشخص بتحديد السعر.';
+
+  @override
+  String get fxHistEmpty => 'لا توجد أسعار بعد';
+
+  @override
+  String fxHistToday(String time) {
+    return 'اليوم $time';
+  }
+
+  @override
+  String fxHistYesterday(String time) {
+    return 'أمس $time';
+  }
 }

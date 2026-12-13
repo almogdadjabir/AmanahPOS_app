@@ -549,3 +549,33 @@ Map<String, dynamic> buildPushRequestJson({
       )
       .toList(),
 };
+
+
+/// `ping` capability for foreign-currency pricing.
+const String kFxCapability = 'fx_pricing';
+
+/// Opt-in entities fetched by name once (see `SyncEngine._fxCatchUp`).
+const List<String> kFxBootstrapEntities = ['currency', 'fx_rate'];
+
+/// The server's default pull set plus `fx_rate`. Naming `entities` makes the
+/// server send ONLY those, so every default entity is listed. Opt-in
+/// entities are named only when the server has the capability. Cashiers are
+/// filtered server-side (they simply get no `fx_rate`).
+const List<String> kPullEntitiesWithFx = [
+  'business',
+  'shop',
+  'category',
+  'product',
+  'customer',
+  'vendor',
+  'stock',
+  'expiry_batch',
+  'sale',
+  'refund',
+  'inbound',
+  'user',
+  'subscription',
+  'notification',
+  'bankak_account',
+  'fx_rate',
+];
