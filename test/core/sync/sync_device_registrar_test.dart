@@ -58,7 +58,7 @@ void main() {
   });
   tearDown(() async => (await odb.database).close());
 
-  SyncDeviceRegistrar make() {
+  SyncDeviceRegistrar make({Future<void> Function()? onRevoked}) {
     final dio = HttpSyncTransport.createDio(
       baseUrl: 'https://api.test/',
       readAccessToken: () async => 'access',
@@ -74,6 +74,7 @@ void main() {
       platform: 'android',
       name: 'android 14',
       fcmToken: () async => fcm,
+      onDeviceRevoked: onRevoked,
     );
   }
 
@@ -171,5 +172,45 @@ void main() {
     ]);
     expect(results, [true, true]);
     expect(adapter.requests.length, 1);
+  });
+
+  test(
+    'logout reset: the next sign-in registers again; the device id stays',
+    () async {
+      final r = make();
+      await r.registerIfNeeded(userKey: 'u1|t1');
+      final id = await state.deviceId();
+      expect(adapter.requests.length, 1);
+
+      await r.reset();
+      expect(await state.deviceRegistration(), isNull);
+      expect(await state.deviceId(), id);
+
+      // Same user signs in again: it registers once more.
+      await make().registerIfNeeded(userKey: 'u1|t1');
+      expect(adapter.requests.length, 2);
+    },
+  );
+
+  test('a business switch (new tenant) alone registers again', () async {
+    await make().registerIfNeeded(userKey: 'u1|t1');
+    await make().registerIfNeeded(userKey: 'u1|t2');
+    expect(adapter.requests.length, 2);
+  });
+
+  test('401 device_revoked tells the session to end (never throws)', () async {
+    adapter.reply = () async => ResponseBody.fromString(
+      '{"success":false,"error":{"code":"device_revoked"}}',
+      401,
+      headers: {
+        Headers.contentTypeHeader: ['application/json'],
+      },
+    );
+    var revoked = 0;
+    final r = make(onRevoked: () async => revoked++);
+    expect(await r.registerIfNeeded(userKey: 'u1|t1'), isFalse);
+    await Future<void>.delayed(Duration.zero);
+    expect(revoked, 1);
+    expect(await state.deviceRegistration(), isNull);
   });
 }

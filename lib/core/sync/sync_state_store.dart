@@ -513,6 +513,15 @@ class SyncStateStore {
   Future<void> setDeviceRegistration(String signature) async =>
       _put(await _db.database, _kDeviceRegistration, signature);
 
+  /// Logout: forget the registration so the next sign-in (maybe another
+  /// account, another business) registers this phone again. The device id
+  /// itself is never touched.
+  Future<void> clearDeviceRegistration() async => (await _db.database).delete(
+    SyncTables.syncState,
+    where: 'key = ?',
+    whereArgs: [_kDeviceRegistration],
+  );
+
   // ---- repair flag: a push result could not be applied locally ----
 
   /// Sets the flag; pass [txn] to write it inside an open transaction.

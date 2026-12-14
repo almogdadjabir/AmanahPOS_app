@@ -178,7 +178,10 @@ void main() {
         t
                 .widget<ClipRSuperellipse>(
                   find
-                      .ancestor(of: row, matching: find.byType(ClipRSuperellipse))
+                      .ancestor(
+                        of: row,
+                        matching: find.byType(ClipRSuperellipse),
+                      )
                       .first,
                 )
                 .borderRadius

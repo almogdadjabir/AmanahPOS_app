@@ -131,6 +131,18 @@ class DeviceRegistrar {
     }
   }
 
+  /// Logout (the server logout call already turned the push tokens off):
+  /// forget the stored signature so the next sign-in registers again, and
+  /// drop any register still in flight. Never throws.
+  Future<void> forget() async {
+    _generation++;
+    try {
+      await writeSignature(null);
+    } catch (e) {
+      developer.log('device forget failed: $e', name: 'DeviceRegistrar');
+    }
+  }
+
   /// Logout: deactivate this token. Best effort: never throws, waits at most
   /// [unregisterTimeout].
   Future<void> unregister() async {

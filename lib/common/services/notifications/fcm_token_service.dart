@@ -27,14 +27,20 @@ class FcmTokenService {
     Duration retryDelay = const Duration(seconds: 5),
     Future<String?> Function()? fetchToken,
     Stream<String> Function()? tokenRefreshes,
+    Future<void> Function()? deleteFirebaseToken,
   }) : _cacheStorage = cacheStorage,
        _retryDelay = retryDelay,
        _fetchToken = fetchToken ?? _firebaseToken,
+       _deleteFirebaseToken =
+           deleteFirebaseToken ??
+           (() => FirebaseMessaging.instance.deleteToken()),
        _tokenRefreshes =
            tokenRefreshes ?? (() => FirebaseMessaging.instance.onTokenRefresh);
 
   final Duration _retryDelay;
   final Future<String?> Function() _fetchToken;
+  final Future<void> Function() _deleteFirebaseToken;
+  Future<void>? _deleting;
   final Stream<String> Function() _tokenRefreshes;
 
   /// Null while Google has none to give (offline, or iOS without its Apple
@@ -150,6 +156,8 @@ class FcmTokenService {
 
   /// Get cached token with validation
   Future<String?> getToken() async {
+    // A logout is deleting the token: never hand the old one back.
+    await _deleting;
     if (_cachedToken != null && _cachedToken!.isNotEmpty) {
       return _cachedToken;
     }
@@ -252,6 +260,23 @@ class FcmTokenService {
       }
     }
     return null;
+  }
+
+  /// Logout: forget the token here AND have Firebase invalidate it. This is
+  /// the only thing that stops pushes when the server logout call did not
+  /// get through (offline). Never throws; the next [getToken] asks Firebase
+  /// for a fresh token (the next sign-in registers with it).
+  Future<void> deleteToken() => _deleting = _delete().whenComplete(() {
+    _deleting = null;
+  });
+
+  Future<void> _delete() async {
+    await clearToken();
+    try {
+      await _deleteFirebaseToken().timeout(const Duration(seconds: 10));
+    } catch (e) {
+      if (kDebugMode) log('Failed to delete FCM token: $e');
+    }
   }
 
   /// Clear cached token - call on logout

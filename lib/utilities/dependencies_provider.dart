@@ -2,6 +2,8 @@ import '../core/fx/fx_service.dart';
 import 'package:amana_pos/core/network/contract/api_error.dart';
 import 'package:amana_pos/core/network/contract/catalog_version_interceptor.dart';
 import 'package:amana_pos/common/services/device/device_id_service.dart';
+import 'package:amana_pos/common/services/device/device_logout_service.dart';
+import 'package:amana_pos/core/sync/wire_device_id.dart';
 import 'package:amana_pos/core/network/contract/api_headers_interceptor.dart';
 import 'package:amana_pos/core/network/contract/error_catalog.dart';
 import 'package:amana_pos/core/network/contract/idempotency.dart';
@@ -400,7 +402,8 @@ class DependenciesProvider {
         identity: () async {
           final info = await DeviceInfoService.instance.getDeviceInfo();
           return DeviceIdentity(
-            deviceId: await getIt<DeviceIdService>().ensure(),
+            // The id sync sends (lower-case UUID), never the raw ANDROID_ID.
+            deviceId: wireDeviceId(await getIt<DeviceIdService>().ensure()),
             deviceName: info.deviceName,
             platform: ApiHeadersInterceptor.platformName(),
             appVersion: info.appVersion.isNotEmpty
@@ -870,6 +873,28 @@ class DependenciesProvider {
       () => RefundService(writer: getIt<LocalWriter>()),
     );
 
+    // Sign-out of THIS PHONE (server logout, push token, registrations,
+    // background work). Own Dio: no auth interceptor, so an expired access
+    // token never triggers a refresh while logging out.
+    getIt.registerLazySingleton<DeviceLogoutService>(
+      () => DeviceLogoutService(
+        dio: Dio(
+          BaseOptions(
+            baseUrl: baseUrl,
+            connectTimeout: const Duration(seconds: 5),
+            responseType: ResponseType.json,
+          ),
+        )..interceptors.add(getIt<ApiHeadersInterceptor>()),
+        deviceId: () async =>
+            wireDeviceId(await getIt<DeviceIdService>().ensure()),
+        fcmToken: () => getIt<FcmTokenService>().getToken(),
+        deleteFcmToken: () => getIt<FcmTokenService>().deleteToken(),
+        forgetPushRegistration: () => getIt<DeviceRegistrar>().forget(),
+        forgetSyncRegistration: () => getIt<SyncDeviceRegistrar>().reset(),
+        cancelBackgroundSync: BackgroundSync.cancel,
+      ),
+    );
+
     getIt.registerLazySingleton<SyncTokenRefresher>(
       () => SyncTokenRefresher(
         baseUrl: baseUrl,
@@ -1051,6 +1076,19 @@ class DependenciesProvider {
             ? 'web'
             : '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
         fcmToken: () => getIt<FcmTokenService>().getToken(),
+        // 401 device_revoked on registration ends the session exactly like
+        // one answered by push / pull (message, then the full sign-out).
+        onDeviceRevoked: () =>
+            getIt<RevokeSessionPolicy>().handle(SyncSessionEvent.deviceRevoked),
+      ),
+    );
+
+    getIt.registerLazySingleton<RevokeSessionPolicy>(
+      () => RevokeSessionPolicy(
+        outbox: getIt<OutboxStore>(),
+        state: getIt<SyncStateStore>(),
+        wipe: getIt<OfflineDb>().clearAllLocalOfflineData,
+        logout: AppInterceptors.forceLogout,
       ),
     );
 
@@ -1067,12 +1105,7 @@ class DependenciesProvider {
         // Every session event (explicit refresh rejection, account disabled,
         // device revoked) uses the app's existing forced-logout path: tokens
         // + PIN/biometric cleared, offline data and the outbox KEPT.
-        onSessionEnded: RevokeSessionPolicy(
-          outbox: getIt<OutboxStore>(),
-          state: getIt<SyncStateStore>(),
-          wipe: getIt<OfflineDb>().clearAllLocalOfflineData,
-          logout: AppInterceptors.forceLogout,
-        ).handle,
+        onSessionEnded: getIt<RevokeSessionPolicy>().handle,
         bootstrapper: await getIt.getAsync<Bootstrapper>(),
       );
     });

@@ -94,6 +94,32 @@ class BackgroundSync {
     }
   }
 
+  /// Logout: cancels every scheduled run, so no worker wakes up with no
+  /// session or with the old account. [register] schedules them again at the
+  /// next sign-in. Never throws.
+  static Future<void> cancel() async {
+    if (!kSyncEngineEnabled || !_platformSupported || !_initialized) return;
+    try {
+      await Workmanager().cancelByUniqueName(kBackgroundSyncPeriodic);
+      await Workmanager().cancelByUniqueName(kBackgroundSyncOneOff);
+      if (Platform.isIOS) {
+        await Workmanager().cancelByUniqueName(kBackgroundSyncProcessing);
+      }
+    } catch (e, st) {
+      _log('cancel failed', e, st);
+    }
+  }
+
+  /// Sign-in: schedule the periodic run again (after [cancel]). Never throws.
+  static Future<void> resume() async {
+    if (!kSyncEngineEnabled || !_platformSupported || !_initialized) return;
+    try {
+      await register();
+    } catch (e, st) {
+      _log('resume failed', e, st);
+    }
+  }
+
   /// Asks the OS for one sync soon (expedited on Android 12+ when quota
   /// allows, see [shouldExpedite]). Fire-and-forget; repeated calls collapse
   /// into one task.

@@ -1,3 +1,4 @@
+import 'package:amana_pos/common/services/device/device_logout_service.dart';
 import 'package:amana_pos/common/services/notifications/device_registrar.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
@@ -30,6 +31,8 @@ class _MockBiometric extends Mock implements BiometricUnlockService {}
 
 class _MockCoordinator extends Mock implements SyncCoordinator {}
 
+class _MockDeviceLogout extends Mock implements DeviceLogoutService {}
+
 /// F2: the blocking first-setup screen's "Sign out" works offline when
 /// nothing is unsynced (local-only sign-out), and is refused otherwise.
 void main() {
@@ -38,6 +41,7 @@ void main() {
   late _MockOfflineStatusBloc status;
   late _MockCacheStorage storage;
   late _MockCoordinator coordinator;
+  late _MockDeviceLogout deviceLogout;
 
   setUpAll(() => registerFallbackValue(const OnOfflineStatusResetRequested()));
 
@@ -48,6 +52,11 @@ void main() {
     status = _MockOfflineStatusBloc();
     storage = _MockCacheStorage();
     coordinator = _MockCoordinator();
+    deviceLogout = _MockDeviceLogout();
+    when(
+      () => deviceLogout.signOut(refreshToken: any(named: 'refreshToken')),
+    ).thenAnswer((_) async {});
+    when(() => storage.getValue(any())).thenAnswer((_) async => 'refresh-1');
     when(() => login.cacheStorage).thenReturn(storage);
     when(() => storage.save(any(), any())).thenAnswer((_) async => true);
     when(() => storage.clearOnLogout()).thenAnswer((_) async {});
@@ -77,6 +86,7 @@ void main() {
           writeSignature: (_) async {},
         ),
       )
+      ..registerSingleton<DeviceLogoutService>(deviceLogout)
       ..registerSingleton<PinVaultService>(pin)
       ..registerSingleton<BiometricUnlockService>(bio)
       ..registerSingletonAsync<SyncCoordinator>(() async => coordinator);
@@ -106,7 +116,10 @@ void main() {
 
     expect(s.authStatus, isNot(AuthStatus.failure));
     expect(s.responseError, isNull);
+    // Phone-side sign-out first (with the refresh token read BEFORE the
+    // session is cleared), then the wipe.
     verifyInOrder([
+      () => deviceLogout.signOut(refreshToken: 'refresh-1'),
       () => coordinator.pauseForWipe(),
       () => offline.clearAllOnLogout(),
     ]);

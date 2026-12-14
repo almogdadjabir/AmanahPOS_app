@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:amana_pos/common/services/notifications/device_registrar.dart';
+import 'package:amana_pos/common/services/device/device_logout_service.dart';
 import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/core/offline/data/offline_local_cache.dart';
@@ -206,9 +206,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
       // Stop sync of this scope first: no bootstrap/pull page may land
       // after the wipe (ledger T7 M2).
-      // Deactivate this device's push token while the session is still
-      // valid (best effort; never blocks sign-out).
-      await getIt<DeviceRegistrar>().unregister();
+      // Server logout (refresh token, push tokens, device list), delete the
+      // Firebase token, forget the registrations, cancel background sync.
+      // Best effort with a short timeout: never blocks sign-out. The device
+      // id is kept (it belongs to the phone).
+      await getIt<DeviceLogoutService>().signOut(
+        refreshToken: await useCase.cacheStorage.getValue(
+          Constants.refreshToken,
+        ),
+      );
       await DependenciesProvider.pauseSyncForWipe();
       await offlineLocalCache.clearAllOnLogout();
       await useCase.cacheStorage.save(Constants.xTenantID, null);

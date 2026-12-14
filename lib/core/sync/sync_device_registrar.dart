@@ -29,6 +29,7 @@ class SyncDeviceRegistrar {
     required String platform,
     required String name,
     Future<String?> Function()? fcmToken,
+    this.onDeviceRevoked,
     Duration timeout = const Duration(seconds: 15),
   }) : _dio = dio,
        _state = state,
@@ -52,6 +53,14 @@ class SyncDeviceRegistrar {
   final Duration _timeout;
 
   Future<bool>? _inFlight;
+
+  /// The owner of THIS business removed the phone (401 `device_revoked`):
+  /// the session must end like any other revoke (same policy as a revoke
+  /// answered by push / pull).
+  final Future<void> Function()? onDeviceRevoked;
+
+  /// Logout: forget the stored signature so the next sign-in registers again.
+  Future<void> reset() => _state.clearDeviceRegistration();
 
   /// Returns true when the device is (now or already) registered under the
   /// current signature. [userKey] identifies the signed-in user + tenant.
@@ -109,8 +118,13 @@ class SyncDeviceRegistrar {
       await _state.setDeviceRegistration(signature);
       return true;
     } catch (e, st) {
-      // 403 (device of another tenant / revoked), offline, timeout, ...:
-      // nothing is stored, the next start tries again.
+      // Offline, timeout, server error, ...: nothing is stored, the next
+      // start tries again. (The server links a phone to each business
+      // separately now: no "device id is not available" refusal exists.)
+      if (e is DioException && _isDeviceRevoked(e)) {
+        final cb = onDeviceRevoked;
+        if (cb != null) unawaited(cb().catchError((Object _) {}));
+      }
       if (kDebugMode && e is DioException) {
         debugPrint('device registration refused: ${e.response?.data}');
       }
@@ -122,6 +136,16 @@ class SyncDeviceRegistrar {
       );
       return false;
     }
+  }
+
+  static bool _isDeviceRevoked(DioException e) {
+    if (e.response?.statusCode != 401) return false;
+    final data = e.response?.data;
+    final error = data is Map ? data['error'] : null;
+    final code = error is Map
+        ? error['code']
+        : (data is Map ? data['code'] : null);
+    return code == 'device_revoked';
   }
 
   static Future<String?> _safe(Future<String?> Function() f) async {

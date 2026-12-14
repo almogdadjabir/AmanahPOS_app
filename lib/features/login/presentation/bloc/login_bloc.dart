@@ -6,6 +6,7 @@ import 'package:amana_pos/common/services/local/local_storage.dart';
 import 'package:amana_pos/common/services/notifications/device_registrar.dart';
 import 'package:amana_pos/common/services/notifications/fcm_token_service.dart';
 import 'package:amana_pos/config/constants.dart';
+import 'package:amana_pos/core/sync/background/background_entry.dart';
 import 'package:amana_pos/features/login/data/models/login_request.dart';
 import 'package:amana_pos/features/login/data/models/login_response.dart';
 import 'package:amana_pos/features/login/data/models/password_login_request.dart';
@@ -343,6 +344,8 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   void _registerDevice() {
     try {
       unawaited(getIt<DeviceRegistrar>().registerIfSignedIn(force: true));
+      // Logout cancelled the OS background sync: schedule it again.
+      unawaited(BackgroundSync.resume());
     } catch (_) {}
   }
 

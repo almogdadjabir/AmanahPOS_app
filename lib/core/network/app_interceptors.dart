@@ -5,6 +5,7 @@ import 'package:amana_pos/core/network/contract/api_error.dart';
 import 'package:amana_pos/core/network/multipart_file_extended.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
 import 'package:amana_pos/config/constants.dart';
+import 'package:amana_pos/common/services/device/device_logout_service.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/pin/data/biometric_unlock_service.dart';
 import 'package:amana_pos/features/pin/data/pin_vault_service.dart';
@@ -388,6 +389,19 @@ class AppInterceptors extends Interceptor {
     await _recordLogoutReason(reason);
 
     try {
+      // Same phone-side sign-out as a normal logout (the refresh token is
+      // read before the tokens are wiped). Not awaited: ending the session
+      // must never wait on the network. A dead refresh token just answers 401.
+      try {
+        final refresh = await _cacheStorage.getValue(Constants.refreshToken);
+        unawaited(
+          getIt<DeviceLogoutService>()
+              .signOut(refreshToken: refresh)
+              .catchError((Object _) {}),
+        );
+      } catch (_) {
+        // Never let the phone-side sign-out stop the session from ending.
+      }
       await _cacheStorage.resetTokens();
 
       // The session is dead, so a PIN or Face ID would unlock into nothing.

@@ -43,4 +43,40 @@ void main() {
     expect(await service(9).getToken(), isNull);
     expect(calls, 1);
   });
+
+  group('deleteToken (logout)', () {
+    test(
+      'clears the cache, deletes the Firebase token, fetches a new one',
+      () async {
+        var deleted = 0;
+        final svc = FcmTokenService(
+          cacheStorage: cache,
+          retryDelay: Duration.zero,
+          fetchToken: () async => ++calls == 1 ? _token : '$_token-new',
+          tokenRefreshes: () => const Stream<String>.empty(),
+          deleteFirebaseToken: () async => deleted++,
+        );
+        await svc.initialize();
+        expect(await svc.getToken(), _token);
+
+        await svc.deleteToken();
+
+        expect(deleted, 1);
+        verify(() => cache.save('fcm_token', null)).called(1);
+        // The old token is never handed back: Firebase issues a new one.
+        expect(await svc.getToken(), '$_token-new');
+      },
+    );
+
+    test('a Firebase failure is swallowed', () async {
+      final svc = FcmTokenService(
+        cacheStorage: cache,
+        retryDelay: Duration.zero,
+        fetchToken: () async => _token,
+        tokenRefreshes: () => const Stream<String>.empty(),
+        deleteFirebaseToken: () async => throw StateError('no play services'),
+      );
+      await svc.deleteToken(); // must not throw
+    });
+  });
 }
