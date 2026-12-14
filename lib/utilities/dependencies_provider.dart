@@ -703,6 +703,7 @@ class DependenciesProvider {
         readTenantId: readTenantId,
         readDeviceId: readDeviceId,
         readSessionKey: readSessionKey,
+        refreshExpired: () => getIt<SyncTokenRefresher>().refresh(),
         apiHeaders: _buildApiHeaders(),
       ),
     );
@@ -713,6 +714,7 @@ class DependenciesProvider {
         readAccessToken: readAccessToken,
         readTenantId: readTenantId,
         readDeviceId: readDeviceId,
+        refreshExpired: () => getIt<SyncTokenRefresher>().refresh(),
         apiHeaders: _buildApiHeaders(),
       ),
       instanceName: syncDioName,

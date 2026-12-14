@@ -32,6 +32,7 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
     required Future<String?> Function() readTenantId,
     Future<String?> Function()? readDeviceId,
     Future<String?> Function()? readSessionKey,
+    Future<void> Function()? refreshExpired,
     HttpClientAdapter? adapter,
     Interceptor? apiHeaders,
   }) => HttpSyncTransport(
@@ -41,6 +42,7 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
       readTenantId: readTenantId,
       readDeviceId: readDeviceId,
       readSessionKey: readSessionKey,
+      refreshExpired: refreshExpired,
       adapter: adapter,
       apiHeaders: apiHeaders,
     ),
@@ -54,6 +56,7 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
     required Future<String?> Function() readTenantId,
     Future<String?> Function()? readDeviceId,
     Future<String?> Function()? readSessionKey,
+    Future<void> Function()? refreshExpired,
     HttpClientAdapter? adapter,
     Interceptor? apiHeaders,
   }) {
@@ -67,6 +70,7 @@ class HttpSyncTransport implements SyncTransport, ImageUploadTransport {
         readTenantId: readTenantId,
         readDeviceId: readDeviceId,
         readSessionKey: readSessionKey,
+        refreshExpired: refreshExpired,
       ),
     );
     if (apiHeaders != null) dio.interceptors.add(apiHeaders);

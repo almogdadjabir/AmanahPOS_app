@@ -25,7 +25,9 @@ class SyncAuthInterceptor extends Interceptor {
     required this.readTenantId,
     this.readDeviceId,
     this.readSessionKey,
-  });
+    this.refreshExpired,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
 
   final Future<String?> Function() readAccessToken;
   final Future<String?> Function() readTenantId;
@@ -36,11 +38,44 @@ class SyncAuthInterceptor extends Interceptor {
   /// one user's rows can never go out under another user's token.
   final Future<String?> Function()? readSessionKey;
 
+  /// Refreshes the access token. When set, a bearer that has expired (or
+  /// expires within [_skew]) is renewed BEFORE the request, instead of being
+  /// sent, answered `token_expired` by the server (one error line in the
+  /// server log per caller) and only then renewed. Best effort: whatever the
+  /// outcome, the request goes out with the token then stored.
+  final Future<void> Function()? refreshExpired;
+  final DateTime Function() _now;
+  static const _skew = Duration(seconds: 30);
+
+  /// After a failed proactive refresh (offline, server down) do not try again
+  /// for a while: every request would otherwise wait on it.
+  static const _retryAfterFailure = Duration(seconds: 20);
+  DateTime? _lastRefreshTry;
+
+  Future<void> _renewIfExpired() async {
+    final refresh = refreshExpired;
+    if (refresh == null) return;
+    final token = await readAccessToken();
+    final exp = token == null ? null : jwtExpiry(token);
+    if (exp == null || exp.isAfter(_now().add(_skew))) return;
+    final last = _lastRefreshTry;
+    if (last != null && _now().difference(last) < _retryAfterFailure) return;
+    _lastRefreshTry = _now();
+    try {
+      await refresh();
+    } catch (_) {
+      // The reactive path (refresh on `token_expired`) still applies.
+    }
+  }
+
   @override
   Future<void> onRequest(
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
+    if (options.path.startsWith('api/') || options.path.startsWith('/api/')) {
+      await _renewIfExpired();
+    }
     final deviceId = await readDeviceId?.call();
     // Read in this order, and compare before anything else is awaited: the
     // values checked are exactly the ones about to be sent.
@@ -96,6 +131,25 @@ class SyncAuthInterceptor extends Interceptor {
     if (i <= 0 || token == null || tenant == null) return false;
     if (tenant != scope.substring(i + 1)) return false;
     return jwtUserId(token) == scope.substring(0, i);
+  }
+
+  /// `exp` claim of an (unverified) JWT, or null when not decodable.
+  static DateTime? jwtExpiry(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+      final payload = utf8.decode(
+        base64Url.decode(base64Url.normalize(parts[1])),
+      );
+      final exp = (jsonDecode(payload) as Map)['exp'];
+      if (exp is! num) return null;
+      return DateTime.fromMillisecondsSinceEpoch(
+        exp.toInt() * 1000,
+        isUtc: true,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   /// `user_id` claim of an (unverified) JWT, or null when not decodable.

@@ -66,7 +66,9 @@ class _FxRateSheetState extends State<FxRateSheet> {
 
   Future<void> _notNow() async {
     final nav = Navigator.of(context);
-    await context.read<FxPromptCubit>().notNow();
+    final cubit = context.read<FxPromptCubit>();
+    // Opened from Settings: just close, never hide today's daily prompt.
+    if (!cubit.state.manual) await cubit.notNow();
     nav.pop();
   }
 
@@ -173,7 +175,7 @@ class _FxRateSheetState extends State<FxRateSheet> {
                     padding: EdgeInsets.all(ds.space(14)),
                     alignment: Alignment.center,
                     child: KitText(
-                      tr.fxNotNow,
+                      s.manual ? tr.cancel : tr.fxNotNow,
                       size: 16,
                       weight: 600,
                       color: ds.brand.brandForegroundPrimary,

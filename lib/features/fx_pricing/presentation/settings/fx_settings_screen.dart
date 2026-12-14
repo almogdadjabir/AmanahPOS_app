@@ -17,6 +17,8 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../prompt/fx_prompt_cubit.dart';
+import '../prompt/fx_rate_sheet.dart';
 import 'fx_settings_format.dart';
 
 /// "Price in dollars" (owner). The master switch, today's rate and the rules.
@@ -226,6 +228,19 @@ class _FxSettingsScreenState extends State<FxSettingsScreen> {
     await _save(currency: picked, mode: row?.defaultMode);
   }
 
+  /// Opens the rate sheet any time: Sudan's dollar moves several times an
+  /// hour, so there is no once-a-day limit here.
+  Future<void> _changeRate() async {
+    final cubit = FxPromptCubit(service: _service, clock: _clock);
+    try {
+      await cubit.load(manual: true);
+      if (!mounted) return;
+      await showFxRateSheet(context, cubit);
+    } finally {
+      await cubit.close();
+    }
+  }
+
   String? _who(String? eventId) {
     for (final e in _events) {
       if (e.id == eventId) return e.confirmedByName;
@@ -326,10 +341,18 @@ class _FxSettingsScreenState extends State<FxSettingsScreen> {
           KitRow(
             title: tr.fxRateRow(words.title, words.short),
             subtitle: _confirmedLine(biz),
-            trailing: KitText(
-              biz.rate == null ? '—' : FxFormat.rate(biz.rate!),
-              size: 16,
-              weight: 600,
+            onTap: _changeRate,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: ds.space.xs,
+              children: [
+                KitText(
+                  biz.rate == null ? '—' : FxFormat.rate(biz.rate!),
+                  size: 16,
+                  weight: 600,
+                ),
+                const KitCaret(),
+              ],
             ),
           ),
           KitRow(

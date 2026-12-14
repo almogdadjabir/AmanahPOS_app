@@ -111,9 +111,14 @@ class FxPromptState {
     this.previewing = false,
     this.applying = false,
     this.exclusions = FxExclusions.none,
+    this.manual = false,
   });
 
   final bool loaded;
+
+  /// Opened by the owner from Settings (any time, any number of times a
+  /// day), not by the daily prompt: "Not now" becomes a plain cancel.
+  final bool manual;
   final bool show;
   final String? currency;
   final String? currencyNameEn;
@@ -175,6 +180,7 @@ class FxPromptState {
     previewing: previewing ?? this.previewing,
     applying: applying ?? this.applying,
     exclusions: exclusions ?? this.exclusions,
+    manual: manual,
   );
 
   FxPromptState withInfo({
@@ -186,7 +192,9 @@ class FxPromptState {
     required Decimal? lastRate,
     required bool yesterday,
     required DateTime? confirmedAt,
+    bool manual = false,
   }) => FxPromptState(
+    manual: manual,
     loaded: true,
     show: show,
     currency: currency,
@@ -220,7 +228,10 @@ class FxPromptCubit extends Cubit<FxPromptState> {
   Timer? _timer;
   int _gen = 0;
 
-  Future<void> load() async {
+  /// [manual]: the owner asked for the sheet (Settings): it opens whether or
+  /// not a rate is already known today, so the rate can change as often as the
+  /// market does.
+  Future<void> load({bool manual = false}) async {
     final info = await _service.promptInfo();
     final biz = await _service.business();
     final currencies = await _service.currencies();
@@ -234,7 +245,8 @@ class FxPromptCubit extends Cubit<FxPromptState> {
     if (isClosed) return;
     emit(
       state.withInfo(
-        show: info.show,
+        show: manual || info.show,
+        manual: manual,
         currency: info.currency,
         nameEn: cur?.nameEn,
         nameAr: cur?.nameAr,
@@ -244,7 +256,7 @@ class FxPromptCubit extends Cubit<FxPromptState> {
         confirmedAt: at,
       ),
     );
-    if (info.show && info.lastRate != null) _runPreview();
+    if ((manual || info.show) && info.lastRate != null) _runPreview();
   }
 
   void onRateText(String text) {

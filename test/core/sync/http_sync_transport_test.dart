@@ -421,6 +421,31 @@ void main() {
       expect(h.containsKey('X-Tenant-ID'), isFalse);
     });
 
+    test('an expired bearer is refreshed BEFORE the request is sent', () async {
+      String jwtExp(int exp) =>
+          '${base64Url.encode(utf8.encode('{}'))}.'
+          '${base64Url.encode(utf8.encode('{"exp":$exp}'))}.s';
+      final nowS = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      var stored = jwtExp(nowS - 60); // expired a minute ago
+      var refreshes = 0;
+      adapter.handler = (_) async => _json(200, pingOk);
+      final t = HttpSyncTransport.create(
+        baseUrl: 'https://example.test/',
+        readAccessToken: () async => stored,
+        readTenantId: () async => 'ten',
+        refreshExpired: () async {
+          refreshes++;
+          stored = jwtExp(nowS + 900);
+        },
+        adapter: adapter,
+      );
+      await t.ping();
+      expect(refreshes, 1);
+      expect(adapter.last!.options.headers['Authorization'], 'Bearer $stored');
+      await t.ping(); // still valid: no second refresh
+      expect(refreshes, 1);
+    });
+
     test('401 is not refreshed or retried: 1 call, tokenExpired', () async {
       var calls = 0;
       var tokenReads = 0;
