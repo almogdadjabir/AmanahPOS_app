@@ -228,14 +228,24 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
       } catch (_) {}
 
       final result = await useCases.getUnreadCount();
+      if (emit.isDone) return;
       result.fold(
         (_) {
-          // Silent failure — badge stays at the cached value.
+          // Silent failure: the badge stays at the cached value, but the
+          // status must leave `loading` or no later refresh can ever run.
+          emit(
+            state.copyWith(
+              unreadCountStatus: NotificationUnreadCountStatus.failure,
+            ),
+          );
         },
-        (count) async {
-          if (!emit.isDone && count.unreadCount != state.unreadCount) {
-            emit(state.copyWith(unreadCount: count.unreadCount));
-          }
+        (count) {
+          emit(
+            state.copyWith(
+              unreadCountStatus: NotificationUnreadCountStatus.success,
+              unreadCount: count.unreadCount ?? state.unreadCount,
+            ),
+          );
           unawaited(_persistCount(count.unreadCount ?? 0));
         },
       );

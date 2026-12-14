@@ -2503,7 +2503,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeStatusOffline => 'Offline sales included';
 
   @override
-  String get homeGrossSales => 'Gross sales';
+  String get homeGrossSales => 'Net sales';
 
   @override
   String get homeStatSales => 'Sales';

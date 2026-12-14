@@ -421,12 +421,19 @@ class SyncStateStore {
   /// are kept: they protect unsynced work.
   static Future<void> resetSetupOfAllScopes(DatabaseExecutor txn) => txn.delete(
     SyncTables.syncState,
-    where: 'key LIKE ? OR key LIKE ? OR key LIKE ? OR key LIKE ?',
+    where:
+        'key LIKE ? OR key LIKE ? OR key LIKE ? OR key LIKE ? '
+        'OR key LIKE ? OR key LIKE ?',
     whereArgs: [
       '$_kCursor|%',
       '$_kBootstrapped|%',
       '$_kBootstrapProgress|%',
       '$_kBootstrapCompletedAt|%',
+      // The self-audit verdict described the data this wipe just removed:
+      // a "drift" kept past it would show on the next sign-in, and its
+      // 6 h throttle would hold the banner up long after the data is right.
+      '$_kAuditState|%',
+      '$_kAuditLastAt|%',
     ],
   );
 

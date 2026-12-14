@@ -80,7 +80,6 @@ class LocalSalesReport {
     var tax = 0;
     final byBucket = <String, _Tally>{};
     final refundedByBucket = <String, int>{};
-    final byMethod = <String, _Tally>{};
     final byHour = <int, _Tally>{};
     final byWeekday = <int, _Tally>{};
     final singleDay = first == last;
@@ -93,7 +92,6 @@ class LocalSalesReport {
       final local = DateTime.parse('${r['at']}').toUtc().add(offset);
       final bucket = bucketOf(local);
       byBucket.putIfAbsent(bucket, _Tally.new).add(cents);
-      byMethod.putIfAbsent('${r['method'] ?? ''}', _Tally.new).add(cents);
       byHour.putIfAbsent(local.hour, _Tally.new).add(cents);
       byWeekday.putIfAbsent(local.weekday, _Tally.new).add(cents);
     }
@@ -119,9 +117,9 @@ class LocalSalesReport {
     // Returns come off the method, product and category they came from, so
     // every block adds up to the net.
     final back = await _returns(db, start, end, shopId, tenant);
-    final methodCents = {
-      for (final e in byMethod.entries) e.key: e.value.cents,
-    };
+    // A split sale is shared over its parts: "split" is not a way of paying.
+    final shared = await LocalDashboardQueries.salesByMethod(db, w);
+    final methodCents = {...shared.cents};
     for (final e in back.byMethod.entries) {
       methodCents[e.key] = (methodCents[e.key] ?? 0) - e.value;
     }
@@ -158,11 +156,11 @@ class LocalSalesReport {
         for (final e
             in methodCents.entries.toList()
               ..sort((a, b) => b.value.compareTo(a.value)))
-          if (e.value != 0 || byMethod.containsKey(e.key))
+          if (e.value != 0 || shared.counts.containsKey(e.key))
             PaymentMethodBreakdown(
               method: e.key,
               amount: _money(e.value),
-              count: byMethod[e.key]?.count ?? 0,
+              count: shared.counts[e.key] ?? 0,
             ),
       ],
       topProducts: products,
@@ -205,7 +203,7 @@ class LocalSalesReport {
     }
     final visible = SaleLocalStore.visibleShopSql('r.shop_id', tenant);
     final rows = await db.rawQuery(
-      'SELECT COALESCE(r.method, s.payment_method) AS method, r.total AS total, '
+      'SELECT r.sale_id AS sid, COALESCE(r.method, s.payment_method) AS method, r.total AS total, '
       'r.json AS json FROM ${LocalDashboardQueries.refundsTable} r '
       'LEFT JOIN sales s ON s.id = r.sale_id '
       'WHERE r.occurred_at >= ? AND r.occurred_at < ? '
@@ -213,11 +211,18 @@ class LocalSalesReport {
       "${shopId == null ? '' : 'AND r.shop_id = ? '}AND ${visible.sql}",
       [start, end, ?shopId, ...visible.args],
     );
+    out.byMethod.addAll(
+      await LocalDashboardQueries.refundCentsByMethod(db, [
+        for (final r in rows)
+          (
+            saleId: '${r['sid']}',
+            method: '${r['method'] ?? ''}',
+            cents: _scaled(r['total'], 100),
+          ),
+      ]),
+    );
     final lines = <String, ({int qty, int cents})>{};
     for (final r in rows) {
-      final method = '${r['method'] ?? ''}';
-      out.byMethod[method] =
-          (out.byMethod[method] ?? 0) + _scaled(r['total'], 100);
       Object? j;
       try {
         j = jsonDecode('${r['json']}');

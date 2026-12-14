@@ -104,7 +104,12 @@ class ScenarioTransport implements SyncTransport {
     await onBeforeSend?.call('pull');
     _guard(scope);
     pullCalls++;
-    return inner.pull(cursor: cursor, limit: limit, entities: entities, scope: scope);
+    return inner.pull(
+      cursor: cursor,
+      limit: limit,
+      entities: entities,
+      scope: scope,
+    );
   }
 
   int bootstrapManifestCalls = 0;

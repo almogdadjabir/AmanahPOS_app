@@ -45,7 +45,12 @@ class _CountingTransport implements SyncTransport {
     int limit = 500,
     List<String>? entities,
     required String scope,
-  }) => inner.pull(cursor: cursor, limit: limit, entities: entities, scope: scope);
+  }) => inner.pull(
+    cursor: cursor,
+    limit: limit,
+    entities: entities,
+    scope: scope,
+  );
 
   @override
   Future<BootstrapManifest> bootstrapManifest({required String scope}) =>

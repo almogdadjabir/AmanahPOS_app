@@ -73,10 +73,7 @@ void main() {
     testWidgets('Arabic uses ج.س, left of the number', (tester) async {
       await _pumpPaper(tester, arabic: true);
       expect(find.textContaining('SDG'), findsNothing);
-      expect(
-        _x(tester, 'ج.س', 'ج.س'),
-        lessThan(_x(tester, 'ج.س', '13.00')),
-      );
+      expect(_x(tester, 'ج.س', 'ج.س'), lessThan(_x(tester, 'ج.س', '13.00')));
     });
   });
 }

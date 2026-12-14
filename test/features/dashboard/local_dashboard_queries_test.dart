@@ -338,6 +338,64 @@ void main() {
       },
     );
 
+    test(
+      'a split sale is shared into cash and Bankak, never its own row',
+      () async {
+        await saleAt(DateTime.utc(2026, 11, 16, 8), _cash([_tea('1')]));
+        await saleAt(
+          DateTime.utc(2026, 11, 16, 9),
+          SaleDraft(
+            shopId: kShop,
+            paymentMethod: 'split',
+            lines: [_tea('2')], // 1000
+            payments: const [
+              SalePaymentPart(method: 'cash', amount: '600'),
+              SalePaymentPart(method: 'bankak', amount: '400'),
+            ],
+          ),
+        );
+        final t = (await day('2026-11-16')).today;
+        expect(t.grossSalesAmount, 1500.0);
+        expect(t.cashAmount, 1100.0); // 500 + 600
+        expect(t.bankakAmount, 400.0);
+        expect(t.otherAmount, 0);
+        expect(t.paymentBreakdown.map((e) => e.method), ['cash', 'bankak']);
+        expect(
+          t.paymentBreakdown.fold<double>(0, (a, e) => a + e.amount),
+          t.grossSalesAmount,
+        );
+      },
+    );
+
+    test(
+      'split parts that differ from the revenue share it in proportion',
+      () async {
+        // Tax pushes the tendered total (1100) above the line total (1000).
+        await saleAt(
+          DateTime.utc(2026, 11, 16, 9),
+          SaleDraft(
+            shopId: kShop,
+            paymentMethod: 'split',
+            lines: [_tea('2')],
+            taxConfig: const TaxConfig(
+              enabled: true,
+              name: 'VAT',
+              rate: 10,
+              inclusive: false,
+            ),
+            payments: const [
+              SalePaymentPart(method: 'cash', amount: '550'),
+              SalePaymentPart(method: 'bankak', amount: '550'),
+            ],
+          ),
+        );
+        final t = (await day('2026-11-16')).today;
+        expect(t.cashAmount, 500.0);
+        expect(t.bankakAmount, 500.0);
+        expect(t.cashAmount + t.bankakAmount, t.grossSalesAmount);
+      },
+    );
+
     test('large amounts sum exactly (no double accumulation)', () async {
       for (var i = 0; i < 3; i++) {
         await saleAt(
@@ -530,7 +588,20 @@ void main() {
         businessId: _kBiz,
       );
 
-      expect(local.today, be.today);
+      // The one deliberate difference: the BE lists a split sale as its own
+      // `split` entry (500); the app shares it into cash 300 / Bankak 200.
+      expect(
+        local.today,
+        be.today.copyWith(
+          cashAmount: be.today.cashAmount + 300,
+          bankakAmount: be.today.bankakAmount + 200,
+          otherAmount: 0,
+          paymentBreakdown: const [
+            PaymentBreakdownItem(method: 'cash', amount: 1550.0, count: 2),
+            PaymentBreakdownItem(method: 'bankak', amount: 1130.0, count: 2),
+          ],
+        ),
+      );
       expect(local.shift, be.shift);
       expect(local.sparkline, be.sparkline);
       expect(local.topSellers, be.topSellers);

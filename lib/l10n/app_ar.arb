@@ -950,7 +950,7 @@
   "homeStatusLive": "مباشر",
   "homeStatusCached": "محفوظ",
   "homeStatusOffline": "تشمل مبيعات دون اتصال",
-  "homeGrossSales": "إجمالي المبيعات",
+  "homeGrossSales": "صافي المبيعات",
   "homeStatSales": "المبيعات",
   "homeStatAverage": "المتوسط",
   "homeStatRefunds": "المرتجعات",

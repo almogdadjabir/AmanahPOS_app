@@ -550,7 +550,6 @@ Map<String, dynamic> buildPushRequestJson({
       .toList(),
 };
 
-
 /// `ping` capability for foreign-currency pricing.
 const String kFxCapability = 'fx_pricing';
 

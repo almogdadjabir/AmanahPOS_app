@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'dart:io';
 
 import 'package:amana_pos/app.dart';
+import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
 import 'package:amana_pos/common/services/notifications/device_registrar.dart';
 import 'package:amana_pos/features/notification/presentation/open_notification_link.dart';
@@ -17,6 +18,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:amana_pos/features/notification/presentation/bloc/notification_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // kIsWeb is checked first to avoid dart:io Platform calls on web.
@@ -150,6 +153,14 @@ Future<void> _handleForegroundMessage(RemoteMessage message) async {
     log('[FCM][foreground] body=${message.notification?.body}');
     log('[FCM][foreground] data=${message.data}');
   }
+
+  // A push means a new unread notification: refresh the bell badge now.
+  try {
+    final ctx = Constants.navigatorKey.currentContext;
+    if (ctx != null) {
+      ctx.read<NotificationBloc>().add(const OnLoadUnreadCount());
+    }
+  } catch (_) {}
 
   final title = _resolveNotificationTitle(message);
   final body = _resolveNotificationBody(message);

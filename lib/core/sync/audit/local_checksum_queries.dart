@@ -1,4 +1,5 @@
 import '../../offline/offline_db.dart';
+import '../../../features/pos/data/local/sale_local_store.dart';
 import '../decimal3.dart';
 
 /// Local totals the self-audit compares with `GET sync/checksum/`.
@@ -47,18 +48,26 @@ class LocalChecksumQueries {
   ];
 
   /// Sale time = `received_at` (the server's created_at), else `occurred_at`.
+  ///
+  /// [tenantId]: only that business's shops. Sales stay on the phone across
+  /// sign-out, and the server's totals are per business, so another
+  /// business's rows would show as a drift that no sync can ever fix.
   Future<LocalChecksum> sales({
     required DateTime cutoff,
     Duration edgeTolerance = const Duration(minutes: 5),
+    String? tenantId,
   }) async {
     final db = await _db.database;
+    final vis = tenantId == null
+        ? (sql: '1 = 1', args: const <Object?>[])
+        : SaleLocalStore.visibleShopSql('shop_id', tenantId);
     final rows = await db.rawQuery(
       "SELECT COALESCE(received_at, occurred_at) AS ts, status, net_amount "
-      "FROM sales WHERE sync_state = 'synced' "
+      "FROM sales WHERE sync_state = 'synced' AND ${vis.sql} "
       "AND COALESCE(received_at, occurred_at) >= ?",
       // Coarse text pre-filter only (a 2 day margin covers any UTC offset);
       // the exact instant check stays in Dart below.
-      [cutoff.subtract(const Duration(days: 2)).toIso8601String()],
+      [...vis.args, cutoff.subtract(const Duration(days: 2)).toIso8601String()],
     );
     var count = 0;
     var total = BigInt.zero;
@@ -86,13 +95,18 @@ class LocalChecksumQueries {
   Future<LocalChecksum> refunds({
     required DateTime cutoff,
     Duration edgeTolerance = const Duration(minutes: 5),
+    String? tenantId,
   }) async {
     final db = await _db.database;
+    final vis = tenantId == null
+        ? (sql: '1 = 1', args: const <Object?>[])
+        : SaleLocalStore.visibleShopSql('r.shop_id', tenantId);
     final rows = await db.rawQuery(
       "SELECT r.occurred_at AS rts, "
       "COALESCE(s.received_at, s.occurred_at) AS sts, r.total AS total "
       "FROM sale_refunds r LEFT JOIN sales s ON s.id = r.sale_id "
-      "WHERE r.sync_state = 'synced'",
+      "WHERE r.sync_state = 'synced' AND ${vis.sql}",
+      vis.args,
     );
     var count = 0;
     var total = BigInt.zero;

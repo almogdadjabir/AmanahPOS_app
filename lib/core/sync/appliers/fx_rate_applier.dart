@@ -77,7 +77,9 @@ class FxRateApplier implements ChangeApplier {
     );
     if (stored.isNotEmpty && result.status != PushStatus.duplicate) {
       final j = decodeJsonMap(stored.first['json']);
-      j['status'] = status ?? (result.status == PushStatus.rejected ? 'rejected' : j['status']);
+      j['status'] =
+          status ??
+          (result.status == PushStatus.rejected ? 'rejected' : j['status']);
       j['reason'] = reason ?? result.code;
       j['local'] = false;
       if (result.extra['products_repriced'] is int) {
@@ -187,4 +189,3 @@ class CurrencyApplier implements ChangeApplier {
     PushResult result,
   ) async {}
 }
-

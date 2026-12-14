@@ -22,6 +22,13 @@ void main() {
     test('audit converges (seed $seed)', () async {
       final rnd = Random(seed);
       final h = await BootHarness.create();
+      for (final id in const ['s', '11111111-1111-4111-8111-111111111111']) {
+        await h.db.insert('shops', {
+          'id': id,
+          'business_id': 't1',
+          'json': '{}',
+        });
+      }
       addTearDown(h.dispose);
       h.server.bootstrapEntities = ['sale', 'refund', 'stock'];
       final n = rnd.nextInt(9);

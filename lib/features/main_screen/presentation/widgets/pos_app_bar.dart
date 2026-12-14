@@ -1,6 +1,7 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/core/offline/presentation/bloc/offline_status_bloc.dart';
+import 'package:amana_pos/features/business/presentation/widgets/business_brand.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/location_chip.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/notification_button.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/sync_pill.dart';
@@ -24,18 +25,18 @@ class PosAppBar extends StatelessWidget {
         Expanded(
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: BlocBuilder<AuthBloc, AuthState>(
-              buildWhen: (p, c) =>
-                  p.defaultBusiness != c.defaultBusiness ||
-                  p.businessStatus != c.businessStatus,
-              builder: (context, authState) {
+            // The business list is the freshest copy (an edit lands there
+            // first); the sign-in's default business is only the fallback.
+            child: Builder(
+              builder: (context) {
+                final business = watchBusiness(context);
                 return BlocBuilder<PosBloc, PosState>(
                   buildWhen: (p, c) =>
                       p.selectedShopId != c.selectedShopId ||
                       p.selectedShopName != c.selectedShopName,
                   builder: (context, posState) {
                     return LocationChip(
-                      business: authState.defaultBusiness,
+                      business: business,
                       selectedShopId: posState.selectedShopId,
                     );
                   },

@@ -1,3 +1,5 @@
+import 'package:amana_pos/core/sync/appliers/refund_applier.dart';
+import 'package:amana_pos/core/sync/contract/sync_contract.dart';
 import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/core/time/business_day.dart';
 import 'package:amana_pos/features/dashboard/data/local/local_dashboard_queries.dart';
@@ -101,4 +103,89 @@ void main() {
     ]);
     expect(report.dayOfWeek.where((d) => d.salesCount > 0), hasLength(2));
   });
+
+  test(
+    'a split sale and its return reach Home, Reports and History alike',
+    () async {
+      final f = await SaleFixture.on(await openTestDb());
+      addTearDown(() async {
+        f.notifier.dispose();
+        await f.db.close();
+      });
+      await f.seedShop(kShop, businessId: _biz);
+      final now = DateTime.utc(2026, 11, 29, 10, 30);
+      await pullSale(f, 's', {
+        ...feedSale('s', '2026-11-29T10:00:00Z'),
+        'payment_method': 'split',
+        'payments': [
+          {'method': 'cash', 'amount': '600.00'},
+          {'method': 'bankak', 'amount': '400.00'},
+        ],
+      });
+      // A refund with no method of its own, on the split sale.
+      await f.db.transaction(
+        (txn) => RefundApplier().apply(
+          txn,
+          PullChange(
+            seq: 1,
+            entity: 'refund',
+            op: 'upsert',
+            id: 'rf',
+            version: 0,
+            data: {
+              'id': 'rf',
+              'sale': 's',
+              'shop': kShop,
+              'reference': 'RF',
+              'total': '500.00',
+              'method': null,
+              'notes': '',
+              'refunded_by': null,
+              'occurred_at': '2026-11-29T10:10:00Z',
+              'created_at': '2026-11-29T10:10:00Z',
+              'items': const [],
+            },
+          ),
+        ),
+      );
+
+      final q = LocalDashboardQueries(
+        db: f.odb,
+        notifier: f.notifier,
+        clock: BusinessClock(timezone: () => _tz, now: () => now),
+        tenantId: () => _biz,
+      );
+      final home = (await q.summaryFor(
+        day: BusinessDay.of(now, _tz),
+        shopId: null,
+        timezone: _tz,
+      )).today;
+      final report = await LocalSalesReport(db: f.odb, tenantId: () => _biz)
+          .build(
+            from: DateTime(2026, 11, 29),
+            to: DateTime(2026, 11, 29),
+            timezone: _tz,
+          );
+      final hist = LocalSalesHistory(db: f.odb, tenantId: () => _biz);
+      Future<int?> listed(String m) async => (await hist.page(
+        page: 1,
+        paymentMethod: m,
+        dateFrom: DateTime(2026, 11, 29),
+        dateTo: DateTime(2026, 11, 29),
+        timezone: _tz,
+      )).totalCount;
+
+      expect(home.paymentBreakdown.map((e) => e.method), ['cash', 'bankak']);
+      expect(home.refundCashAmount, 300);
+      expect(home.refundBankakAmount, 200);
+      final byMethod = {
+        for (final m in report.paymentMethods) m.method: m.amount,
+      };
+      expect(byMethod, {'cash': 300.0, 'bankak': 200.0}); // 600-300, 400-200
+      expect(await listed('cash'), 1);
+      expect(await listed('bankak'), 1);
+      expect(await listed('split'), 1);
+      expect(await listed('card'), 0);
+    },
+  );
 }

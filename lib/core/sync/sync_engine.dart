@@ -526,13 +526,12 @@ class SyncEngine {
       await _assertScope();
       final sent = cursor;
       final page = await _authed(
-        () =>
-            _transport.pull(
-              cursor: sent,
-              limit: _pullPageSize,
-              entities: pullEntities,
-              scope: _scope,
-            ),
+        () => _transport.pull(
+          cursor: sent,
+          limit: _pullPageSize,
+          entities: pullEntities,
+          scope: _scope,
+        ),
       );
       pages++;
       _reachability.reportSuccess();

@@ -1061,7 +1061,7 @@
   "homeStatusLive": "Live",
   "homeStatusCached": "Cached",
   "homeStatusOffline": "Offline sales included",
-  "homeGrossSales": "Gross sales",
+  "homeGrossSales": "Net sales",
   "homeStatSales": "Sales",
   "homeStatAverage": "Average",
   "homeStatRefunds": "Refunds",

@@ -110,7 +110,9 @@ class ChecksumAudit {
           await st.setAuditState(
             AuditState(status: AuditState.drift, at: now, detail: _lastDetail),
           );
-          await st.setLastAuditAt(now);
+          // A warning on screen must not wait 6 h to be re-checked: look
+          // again soon, so a drift that has since been fixed goes away.
+          await _backOff(st);
           _notifier.notify({SyncTables.syncState});
           return AuditRun.drift;
       }
@@ -155,6 +157,8 @@ class ChecksumAudit {
   /// One pass over sale, refund and stock.
   Future<AuditVerdict> verdict(String scope) async {
     final authed = _authedFor(scope);
+    // Scope is `userId|tenantId`; the server's totals are for that tenant.
+    final tenant = scope.contains('|') ? scope.split('|').last : null;
     final cutoff = _now().toUtc().subtract(const Duration(days: windowDays));
     var mismatch = false;
     var inconclusive = false;
@@ -171,8 +175,8 @@ class ChecksumAudit {
     for (final entity in const ['sale', 'refund', 'stock']) {
       final before = await server(entity);
       final LocalChecksum mine = switch (entity) {
-        'sale' => await _local.sales(cutoff: cutoff),
-        'refund' => await _local.refunds(cutoff: cutoff),
+        'sale' => await _local.sales(cutoff: cutoff, tenantId: tenant),
+        'refund' => await _local.refunds(cutoff: cutoff, tenantId: tenant),
         _ => await _local.stock(),
       };
       final after = await server(entity);

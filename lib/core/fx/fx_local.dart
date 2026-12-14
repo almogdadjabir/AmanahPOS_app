@@ -64,8 +64,8 @@ class FxBusiness {
       currency: (j['fx_currency'] as String?)?.isEmpty ?? true
           ? null
           : j['fx_currency'] as String,
-      defaultMarginPct: FxPricing.tryParse(j['fx_default_margin_pct']) ??
-          Decimal.zero,
+      defaultMarginPct:
+          FxPricing.tryParse(j['fx_default_margin_pct']) ?? Decimal.zero,
       roundingStep: FxPricing.tryParse(j['fx_rounding_step']) ?? Decimal.zero,
       roundingMode: j['fx_rounding_mode'] == 'up' ? 'up' : 'nearest',
       rate: FxPricing.tryParse(j['fx_rate']),
@@ -171,7 +171,10 @@ class FxLocal {
   }
 
   Future<Map<String, FxCategory>> loadCategories(DatabaseExecutor db) async {
-    final r = await db.query('categories', columns: ['id', 'parent_id', 'json']);
+    final r = await db.query(
+      'categories',
+      columns: ['id', 'parent_id', 'json'],
+    );
     final out = <String, FxCategory>{};
     for (final row in r) {
       final j = decodeJsonMap(row['json']);
@@ -236,7 +239,13 @@ class FxLocal {
       for (final p in rows)
         if (onlyIds == null || onlyIds.contains(p.id)) p.fx,
     ];
-    final priced = FxPricing.reprice(eligible, cats, settings, rate, exclusions);
+    final priced = FxPricing.reprice(
+      eligible,
+      cats,
+      settings,
+      rate,
+      exclusions,
+    );
     final out = <FxChange>[];
     for (final e in priced.entries) {
       final row = byId[e.key]!;
@@ -392,7 +401,10 @@ class FxLocal {
     final rows = await loadProducts(db);
     return {
       for (final p in rows)
-        if (FxPricing.chain(p.fx.categoryId, cats).any((c) => c.id == categoryId))
+        if (FxPricing.chain(
+          p.fx.categoryId,
+          cats,
+        ).any((c) => c.id == categoryId))
           p.id,
     };
   }
@@ -428,7 +440,9 @@ class FxLocal {
   ) async {
     await db.update(
       'synced_entities',
-      {'json': jsonEncode({...biz.json, ...fields})},
+      {
+        'json': jsonEncode({...biz.json, ...fields}),
+      },
       where: 'entity = ? AND id = ?',
       whereArgs: [businessEntity, biz.id],
     );

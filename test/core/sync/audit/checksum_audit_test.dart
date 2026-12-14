@@ -49,6 +49,9 @@ void main() {
     );
     parityCalls = 0;
     parityThrows = false;
+    for (final id in const ['s', '11111111-1111-4111-8111-111111111111']) {
+      await h.db.insert('shops', {'id': id, 'business_id': 't1', 'json': '{}'});
+    }
   });
   tearDown(() async => h.dispose());
 
@@ -151,6 +154,45 @@ void main() {
     expect(s.detail['sale']['serverCount'], 2);
     expect(await h.ids('sales'), contains(_id(9)));
   });
+
+  test(
+    'a drift verdict is rechecked soon, so a fixed drift clears (6)',
+    () async {
+      await syncedBoth(2);
+      await localSale(9); // surplus -> drift
+      expect(await audit.maybeRun(), AuditRun.drift);
+
+      await h.db.delete('sales', where: 'id = ?', whereArgs: [_id(9)]);
+      h.advance(ChecksumAudit.retryInterval + const Duration(minutes: 1));
+      expect(await audit.maybeRun(), AuditRun.ok);
+      expect(
+        (await h.state.forScope(BootHarness.scope).auditState())!.status,
+        'ok',
+      );
+    },
+  );
+
+  test(
+    'another business\'s sales kept on the phone cause no drift (7)',
+    () async {
+      await syncedBoth(2);
+      // Sales stay on the device across sign-out; this one belongs to a shop of
+      // another business, so the server's totals for t1 never include it.
+      await h.db.insert('shops', {
+        'id': 'x',
+        'business_id': 't9',
+        'json': '{}',
+      });
+      await localSale(50);
+      await h.db.update(
+        'sales',
+        {'shop_id': 'x'},
+        where: 'id = ?',
+        whereArgs: [_id(50)],
+      );
+      expect(await audit.maybeRun(), AuditRun.ok);
+    },
+  );
 
   test('not idle, no capability, no scope -> skipped', () async {
     await syncedBoth(1);

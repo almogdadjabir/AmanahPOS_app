@@ -4733,7 +4733,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeGrossSales.
   ///
   /// In en, this message translates to:
-  /// **'Gross sales'**
+  /// **'Net sales'**
   String get homeGrossSales;
 
   /// No description provided for @homeStatSales.

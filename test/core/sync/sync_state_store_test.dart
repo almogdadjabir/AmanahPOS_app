@@ -304,6 +304,18 @@ void main() {
   });
 
   group('audit state', () {
+    test('a wipe forgets the old verdict, it described wiped data', () async {
+      await store.setAuditState(
+        AuditState(status: AuditState.drift, at: DateTime.utc(2026, 11, 17)),
+      );
+      await store.setLastAuditAt(DateTime.utc(2026, 11, 17));
+      await (await odb.database).transaction(
+        SyncStateStore.resetSetupOfAllScopes,
+      );
+      expect(await store.auditState(), isNull);
+      expect(await store.lastAuditAt(), isNull);
+    });
+
     test('round-trips and is scope isolated', () async {
       expect(await store.auditState(), isNull);
       expect(await store.lastAuditAt(), isNull);

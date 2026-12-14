@@ -89,7 +89,12 @@ class BootTransport implements SyncTransport {
     required String scope,
   }) {
     _guard(scope);
-    return inner.pull(cursor: cursor, limit: limit, entities: entities, scope: scope);
+    return inner.pull(
+      cursor: cursor,
+      limit: limit,
+      entities: entities,
+      scope: scope,
+    );
   }
 
   @override

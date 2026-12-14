@@ -95,7 +95,8 @@ class FxCurrency {
       nameEn: '${j['name_en'] ?? code}',
       nameAr: '${j['name_ar'] ?? ''}',
       decimals: d is int ? d : int.tryParse('$d') ?? 2,
-      defaultStep: FxPricing.tryParse(j['default_rounding_step']) ?? Decimal.zero,
+      defaultStep:
+          FxPricing.tryParse(j['default_rounding_step']) ?? Decimal.zero,
       defaultMode: j['default_rounding_mode'] == 'up' ? 'up' : 'nearest',
       canBePricing: j['can_be_pricing'] == true,
     );

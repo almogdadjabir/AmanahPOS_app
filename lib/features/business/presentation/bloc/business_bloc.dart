@@ -273,36 +273,47 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
         if (emit.isDone) return;
       }
 
+      final updated =
+          fresh ??
+          state.businessList?.map((b) {
+            if (b.id != event.businessId) return b;
+            return BusinessData(
+              id: b.id,
+              name: event.name,
+              address: event.address,
+              phone: event.phone,
+              email: event.email,
+              slug: b.slug,
+              businessType: b.businessType,
+              owner: b.owner,
+              logo: b.logo,
+              taxEnabled: event.taxEnabled ?? b.taxEnabled,
+              taxName: event.taxName ?? b.taxName,
+              taxRate: event.taxRate?.toString() ?? b.taxRate,
+              taxInclusive: event.taxInclusive ?? b.taxInclusive,
+              activeSubscription: b.activeSubscription,
+              isActive: b.isActive,
+              shopCount: b.shopCount,
+              counts: b.counts,
+              shops: b.shops,
+              createdAt: b.createdAt,
+              updatedAt: b.updatedAt,
+            );
+          }).toList();
+
+      // A restart reads the business from the cache: an edit that only
+      // reached the in-memory list would show the old name again.
+      if (fresh == null && updated != null) {
+        try {
+          await offlineLocalCache.saveBusinessesToCache(updated);
+        } catch (_) {}
+        if (emit.isDone) return;
+      }
+
       emit(
         state.copyWith(
           submitStatus: BusinessSubmitStatus.success,
-          businessList:
-              fresh ??
-              state.businessList?.map((b) {
-                if (b.id != event.businessId) return b;
-                return BusinessData(
-                  id: b.id,
-                  name: event.name,
-                  address: event.address,
-                  phone: event.phone,
-                  email: event.email,
-                  slug: b.slug,
-                  businessType: b.businessType,
-                  owner: b.owner,
-                  logo: b.logo,
-                  taxEnabled: event.taxEnabled ?? b.taxEnabled,
-                  taxName: event.taxName ?? b.taxName,
-                  taxRate: event.taxRate?.toString() ?? b.taxRate,
-                  taxInclusive: event.taxInclusive ?? b.taxInclusive,
-                  activeSubscription: b.activeSubscription,
-                  isActive: b.isActive,
-                  shopCount: b.shopCount,
-                  counts: b.counts,
-                  shops: b.shops,
-                  createdAt: b.createdAt,
-                  updatedAt: b.updatedAt,
-                );
-              }).toList(),
+          businessList: updated,
         ),
       );
     } catch (e) {

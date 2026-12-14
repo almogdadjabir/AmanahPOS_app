@@ -120,9 +120,7 @@ class ImageUploadBox extends StatelessWidget {
                     width: ds.space(_clearSize),
                     height: ds.space(_clearSize),
                     decoration: BoxDecoration(
-                      color: DsPalette.gray975.withValues(
-                        alpha: DsOpacity.o60,
-                      ),
+                      color: DsPalette.gray975.withValues(alpha: DsOpacity.o60),
                       shape: BoxShape.circle,
                     ),
                     child: Center(

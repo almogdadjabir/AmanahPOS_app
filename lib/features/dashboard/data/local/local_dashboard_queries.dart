@@ -188,20 +188,17 @@ class LocalDashboardQueries {
     final agg = (await db.rawQuery('''
       SELECT COUNT(*) AS n,
         COALESCE(SUM($rev), 0) AS gross,
-        COALESCE(SUM(CASE WHEN s.payment_method = 'cash' THEN $rev END), 0)
-          AS cash,
-        COALESCE(SUM(CASE WHEN s.payment_method = 'bankak' THEN $rev END), 0)
-          AS bankak,
         COALESCE(MAX(s.sync_state != 'synced'), 0) AS unsynced
       FROM sales s WHERE ${w.sql}
     ''', w.args)).single;
     final count = _int(agg['n']);
     final gross = _int(agg['gross']);
-    final cash = _int(agg['cash']);
-    final bankak = _int(agg['bankak']);
     final unsynced = _int(agg['unsynced']) > 0;
 
-    final breakdown = await _breakdown(db, w);
+    final methods = await _byMethod(db, w);
+    final breakdown = methods.items;
+    final cash = methods.cents['cash'] ?? 0;
+    final bankak = methods.cents['bankak'] ?? 0;
     final refunds = await refundsBetween(
       db,
       range.start,
@@ -395,31 +392,167 @@ class LocalDashboardQueries {
     );
   }
 
-  /// Every method with sales, by `sales.payment_method` on the revenue
-  /// basis; ordered like the endpoint (`-amount, payment_method`).
-  Future<List<PaymentBreakdownItem>> _breakdown(
-    Database db,
-    RevenueWhere w,
-  ) async {
-    final rows = await db.rawQuery('''
+  /// Revenue cents and sale counts per payment method for the sales [w]
+  /// selects, a split sale already shared over its parts (see [_byMethod]).
+  /// The one place Home and Reports get their method split from.
+  static Future<({Map<String, int> cents, Map<String, int> counts})>
+  salesByMethod(Database db, RevenueWhere w) async {
+    final cents = <String, int>{};
+    final counts = <String, int>{};
+
+    final plain = await db.rawQuery('''
       SELECT s.payment_method AS m, SUM(${saleRevenueCentsSql()}) AS a,
         COUNT(*) AS n
-      FROM sales s WHERE ${w.sql}
+      FROM sales s WHERE ${w.sql} AND COALESCE(s.payment_method, '') != 'split'
       GROUP BY s.payment_method
     ''', w.args);
-    final sorted = [...rows]
-      ..sort((x, y) {
-        final c = _int(y['a']).compareTo(_int(x['a']));
-        return c != 0 ? c : '${x['m']}'.compareTo('${y['m']}');
+    for (final r in plain) {
+      final m = (r['m'] as String?) ?? '';
+      cents[m] = (cents[m] ?? 0) + _int(r['a']);
+      counts[m] = (counts[m] ?? 0) + _int(r['n']);
+    }
+
+    final splitSales = await db.rawQuery('''
+      SELECT s.id AS id, ${saleRevenueCentsSql()} AS a
+      FROM sales s WHERE ${w.sql} AND s.payment_method = 'split'
+    ''', w.args);
+    final parts = await _partsOf(db, [
+      for (final r in splitSales) r['id'] as String,
+    ]);
+    for (final sale in splitSales) {
+      final revenue = _int(sale['a']);
+      final shares = _share(revenue, parts['${sale['id']}'] ?? const []);
+      if (shares.isEmpty) {
+        cents['split'] = (cents['split'] ?? 0) + revenue;
+        counts['split'] = (counts['split'] ?? 0) + 1;
+        continue;
+      }
+      shares.forEach((m, c) {
+        cents[m] = (cents[m] ?? 0) + c;
+        counts[m] = (counts[m] ?? 0) + 1;
       });
-    return [
-      for (final r in sorted)
-        PaymentBreakdownItem(
+    }
+    return (cents: cents, counts: counts);
+  }
+
+  /// The payment parts of [saleIds] as weights (cents tendered per method).
+  static Future<Map<String, List<({String method, int weight})>>> _partsOf(
+    Database db,
+    List<String> saleIds,
+  ) async {
+    final parts = <String, List<({String method, int weight})>>{};
+    const chunk = 400; // stays under SQLite's bound-variable limit
+    for (var i = 0; i < saleIds.length; i += chunk) {
+      final ids = saleIds.skip(i).take(chunk).toList();
+      final rows = await db.rawQuery(
+        'SELECT p.sale_id AS sid, p.method AS m, ${_cents('p.amount')} AS w '
+        'FROM sale_payments p '
+        'WHERE p.sale_id IN (${List.filled(ids.length, '?').join(',')}) '
+        'ORDER BY p.sale_id, p.position',
+        ids,
+      );
+      for (final r in rows) {
+        (parts['${r['sid']}'] ??= []).add((
           method: (r['m'] as String?) ?? '',
-          amount: _money(_int(r['a'])),
-          count: _int(r['n']),
-        ),
-    ];
+          weight: _int(r['w']),
+        ));
+      }
+    }
+    return parts;
+  }
+
+  /// Refund cents per payment method for rows of (sale id, method, cents).
+  /// A refund whose method is `split` (a pulled refund with no method of its
+  /// own, on a split sale) is paid back through the sale's parts, in the same
+  /// proportion the sale was paid in.
+  static Future<Map<String, int>> refundCentsByMethod(
+    Database db,
+    List<({String saleId, String method, int cents})> rows,
+  ) async {
+    final parts = await _partsOf(db, [
+      for (final r in rows)
+        if (r.method == 'split') r.saleId,
+    ]);
+    final out = <String, int>{};
+    for (final r in rows) {
+      final shares = r.method == 'split'
+          ? _share(r.cents, parts[r.saleId] ?? const [])
+          : const <String, int>{};
+      if (shares.isEmpty) {
+        out[r.method] = (out[r.method] ?? 0) + r.cents;
+        continue;
+      }
+      shares.forEach((m, c) => out[m] = (out[m] ?? 0) + c);
+    }
+    return out;
+  }
+
+  /// Every method with sales on the revenue basis, ordered like the endpoint
+  /// (`-amount, payment_method`).
+  ///
+  /// `split` is how the sale was rung up, not a way of paying: the money
+  /// still came in as cash / Bankak / ... So a split sale's revenue is shared
+  /// over its `sale_payments` parts in proportion to what each part paid
+  /// (the parts include tax and exclude the discount, the revenue does not,
+  /// so the parts are weights, never amounts). The shares add up to the sale's
+  /// revenue exactly. A split sale with no readable parts stays a `split` row
+  /// rather than vanishing.
+  Future<({List<PaymentBreakdownItem> items, Map<String, int> cents})>
+  _byMethod(Database db, RevenueWhere w) async {
+    final t = await salesByMethod(db, w);
+    final cents = t.cents;
+    final counts = t.counts;
+
+    final order = cents.keys.toList()
+      ..sort((x, y) {
+        final c = cents[y]!.compareTo(cents[x]!);
+        return c != 0 ? c : x.compareTo(y);
+      });
+    return (
+      items: [
+        for (final m in order)
+          PaymentBreakdownItem(
+            method: m,
+            amount: _money(cents[m]!),
+            count: counts[m] ?? 0,
+          ),
+      ],
+      cents: cents,
+    );
+  }
+
+  /// [total] cents shared over [parts] by weight (largest remainder, so the
+  /// shares add up to [total] exactly). Empty when there is nothing to weigh.
+  static Map<String, int> _share(
+    int total,
+    List<({String method, int weight})> parts,
+  ) {
+    final weights = <String, int>{};
+    for (final p in parts) {
+      if (p.weight > 0) weights[p.method] = (weights[p.method] ?? 0) + p.weight;
+    }
+    final sum = weights.values.fold<int>(0, (a, b) => a + b);
+    if (sum <= 0) return const {};
+
+    final out = <String, int>{};
+    final rest = <String, int>{};
+    var given = 0;
+    weights.forEach((m, w) {
+      final exact = BigInt.from(total) * BigInt.from(w);
+      final floor = (exact ~/ BigInt.from(sum)).toInt();
+      out[m] = floor;
+      rest[m] = (exact % BigInt.from(sum)).toInt();
+      given += floor;
+    });
+    final byRest = weights.keys.toList()
+      ..sort((x, y) {
+        final c = rest[y]!.compareTo(rest[x]!);
+        return c != 0 ? c : x.compareTo(y);
+      });
+    for (var i = 0; given < total && i < byRest.length; i++, given++) {
+      out[byRest[i]] = out[byRest[i]]! + 1;
+    }
+    return out;
   }
 
   /// Refunds made on this device count as soon as they are saved (pending);
@@ -441,20 +574,21 @@ class LocalDashboardQueries {
   ) async {
     if (!await _refundsTableExists(db)) return const RefundTotals(0, 0, 0, 0);
     final w = _refundWhere(start, end, shopId, tenant);
-    final r = (await db.rawQuery('''
-      SELECT COUNT(*) AS n, COALESCE(SUM(${_cents('r.total')}), 0) AS a,
-        COALESCE(SUM(CASE WHEN COALESCE(r.method, s.payment_method) = 'cash'
-          THEN ${_cents('r.total')} END), 0) AS cash,
-        COALESCE(SUM(CASE WHEN COALESCE(r.method, s.payment_method) = 'bankak'
-          THEN ${_cents('r.total')} END), 0) AS bankak
+    final rows = await db.rawQuery('''
+      SELECT r.sale_id AS sid, COALESCE(r.method, s.payment_method) AS m,
+        ${_cents('r.total')} AS c
       FROM $refundsTable r LEFT JOIN sales s ON s.id = r.sale_id
       WHERE ${w.sql}
-    ''', w.args)).single;
+    ''', w.args);
+    final byMethod = await refundCentsByMethod(db, [
+      for (final r in rows)
+        (saleId: '${r['sid']}', method: '${r['m'] ?? ''}', cents: _int(r['c'])),
+    ]);
     return RefundTotals(
-      _int(r['a']),
-      _int(r['n']),
-      _int(r['cash']),
-      _int(r['bankak']),
+      rows.fold<int>(0, (a, r) => a + _int(r['c'])),
+      rows.length,
+      byMethod['cash'] ?? 0,
+      byMethod['bankak'] ?? 0,
     );
   }
 

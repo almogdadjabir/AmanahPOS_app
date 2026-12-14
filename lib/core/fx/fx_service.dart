@@ -1,4 +1,3 @@
-
 import 'package:decimal/decimal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -132,7 +131,9 @@ class FxService {
   }) async {
     final biz = await business();
     if (biz == null) throw const CatalogValidationException('No business');
-    return _writer.read((db) => _fx.preview(db, biz, rate, exclusions: exclusions));
+    return _writer.read(
+      (db) => _fx.preview(db, biz, rate, exclusions: exclusions),
+    );
   }
 
   /// Apply: one local transaction. Throws [FxRateInvalidException] (nothing
@@ -174,23 +175,24 @@ class FxService {
         final iso = now.toIso8601String();
         final excludedProducts = exclusions.productIds.toList()..sort();
         final excludedCategories = exclusions.categoryIds.toList()..sort();
-        await const SyncedEntitiesStore().upsert(txn, FxLocal.eventEntity, id, null, {
-          'id': id,
-          'pricing_currency': biz.currency,
-          'local_currency': biz.localCurrency,
-          'rate': rate.toString(),
-          'confirmed_at': iso,
-          'effective_at': iso,
-          'confirmed_by': userOfScope(scope.scope),
-          'device_id': device,
-          'excluded_product_ids': excludedProducts,
-          'excluded_category_ids': excludedCategories,
-          'status': 'pending',
-          'reason': null,
-          'products_repriced': changes.length,
-          'created_at': iso,
-          'local': true,
-        });
+        await const SyncedEntitiesStore()
+            .upsert(txn, FxLocal.eventEntity, id, null, {
+              'id': id,
+              'pricing_currency': biz.currency,
+              'local_currency': biz.localCurrency,
+              'rate': rate.toString(),
+              'confirmed_at': iso,
+              'effective_at': iso,
+              'confirmed_by': userOfScope(scope.scope),
+              'device_id': device,
+              'excluded_product_ids': excludedProducts,
+              'excluded_category_ids': excludedCategories,
+              'status': 'pending',
+              'reason': null,
+              'products_repriced': changes.length,
+              'created_at': iso,
+              'local': true,
+            });
         await scope.enqueue(
           entity: FxLocal.eventEntity,
           op: 'confirm',
@@ -210,8 +212,7 @@ class FxService {
   }
 
   /// The user id part of a `userId|tenantId` scope.
-  static String? userOfScope(String? scope) =>
-      scope?.split('|').first;
+  static String? userOfScope(String? scope) => scope?.split('|').first;
 
   // --------------------------------------------------------- settings
 
@@ -251,8 +252,7 @@ class FxService {
         wanted.forEach((k, v) {
           final cur = biz.json[k];
           final same = switch (k) {
-            'fx_default_margin_pct' ||
-            'fx_rounding_step' =>
+            'fx_default_margin_pct' || 'fx_rounding_step' =>
               FxPricing.tryParse(cur) == FxPricing.tryParse(v),
             _ => cur == v,
           };
@@ -289,10 +289,7 @@ class FxService {
         'synced_entities',
         columns: ['json'],
         where: 'entity = ? AND id = ?',
-        whereArgs: [
-          BusinessApplier.fxNoticeEntity,
-          BusinessApplier.fxNoticeId,
-        ],
+        whereArgs: [BusinessApplier.fxNoticeEntity, BusinessApplier.fxNoticeId],
         limit: 1,
       ),
     );
@@ -358,18 +355,16 @@ class FxService {
     );
     final names = {
       for (final u in users)
-        u['id'] as String: ((decodeJsonMap(u['json']))['full_name'] ??
-                (decodeJsonMap(u['json']))['name'] ??
-                '')
-            as String,
+        u['id'] as String:
+            ((decodeJsonMap(u['json']))['full_name'] ??
+                    (decodeJsonMap(u['json']))['name'] ??
+                    '')
+                as String,
     };
     final out = <FxRateEvent>[];
     for (final r in rows) {
       final j = decodeJsonMap(r['json']);
-      final e = FxRateEvent.fromJson(
-        j,
-        userName: names[j['confirmed_by']],
-      );
+      final e = FxRateEvent.fromJson(j, userName: names[j['confirmed_by']]);
       if (e != null) out.add(e);
     }
     out.sort((a, b) => b.effectiveAt.compareTo(a.effectiveAt));

@@ -52,6 +52,11 @@ class _OfflinePreparationListenerState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _syncSession(context.read<AuthBloc>().state.sessionId);
+      // The login listener below only sees a false -> true change, and this
+      // widget mounts after it: load the badge count here (after the reset).
+      if (context.read<AuthBloc>().state.isLoggedIn) {
+        context.read<NotificationBloc>().add(const OnLoadUnreadCount());
+      }
       _handleSubscriptionState(context, context.read<AuthBloc>().state);
       // The readiness may have been decided before this widget mounted.
       _handleOfflineStateChange(
@@ -69,7 +74,9 @@ class _OfflinePreparationListenerState
     context.read<CategoryBloc>().add(const OnCategoryReset());
     context.read<BusinessBloc>().add(const OnBusinessReset());
     context.read<InventoryBloc>().add(const OnInventoryReset());
-    context.read<NotificationBloc>().add(const OnNotificationReset());
+    context.read<NotificationBloc>()
+      ..add(const OnNotificationReset())
+      ..add(const OnLoadUnreadCount());
     context.read<PosBloc>().add(const PosSessionReset());
     context.read<DashboardSummaryBloc>().add(const OnDashboardSummaryReset());
     context.read<PremiumInventoryBloc>().add(const OnPremiumInventoryReset());

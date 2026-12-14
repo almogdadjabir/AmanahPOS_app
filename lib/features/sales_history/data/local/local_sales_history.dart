@@ -61,8 +61,16 @@ class LocalSalesHistory {
       args.add(status);
     }
     if (paymentMethod != null && paymentMethod.isNotEmpty) {
-      where.add('payment_method = ?');
-      args.add(paymentMethod);
+      // A split sale belongs to every method it was paid with: Reports counts
+      // it there, so the list behind that row must show it too.
+      where.add(
+        '(payment_method = ? OR (payment_method = \'split\' AND EXISTS ('
+        'SELECT 1 FROM sale_payments p '
+        'WHERE p.sale_id = sales.id AND p.method = ?)))',
+      );
+      args
+        ..add(paymentMethod)
+        ..add(paymentMethod);
     }
     if (onlyUnsynced) where.add("sync_state != 'synced'");
     if (dateFrom != null) {

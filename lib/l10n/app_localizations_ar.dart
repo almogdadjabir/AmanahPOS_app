@@ -2482,7 +2482,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeStatusOffline => 'تشمل مبيعات دون اتصال';
 
   @override
-  String get homeGrossSales => 'إجمالي المبيعات';
+  String get homeGrossSales => 'صافي المبيعات';
 
   @override
   String get homeStatSales => 'المبيعات';

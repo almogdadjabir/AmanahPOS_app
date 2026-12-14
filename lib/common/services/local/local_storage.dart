@@ -7,11 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _fastKeys = {
-  Constants.appTheme,
-  Constants.appLocale,
-  Constants.deviceId,
-};
+const _fastKeys = {Constants.appTheme, Constants.appLocale, Constants.deviceId};
 
 class CacheStorage {
   final storage = const FlutterSecureStorage(

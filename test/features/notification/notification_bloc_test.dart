@@ -39,6 +39,25 @@ void main() {
   Future<void> settle() =>
       Future<void>.delayed(const Duration(milliseconds: 20));
 
+  test('a later unread-count load still refreshes the badge', () async {
+    final bloc = build();
+    bloc.add(const OnLoadUnreadCount());
+    await settle();
+    expect(bloc.state.unreadCount, 1);
+    expect(
+      bloc.state.unreadCountStatus,
+      isNot(NotificationUnreadCountStatus.loading),
+    );
+
+    when(() => useCases.getUnreadCount()).thenAnswer(
+      (_) async => Right(NotificationsUnreadCountResponseDto(unreadCount: 4)),
+    );
+    bloc.add(const OnLoadUnreadCount());
+    await settle();
+    expect(bloc.state.unreadCount, 4);
+    await bloc.close();
+  });
+
   test('first load shows a skeleton state, a reload keeps the list', () async {
     when(
       () => useCases.getNotifications(cursor: true),

@@ -82,10 +82,7 @@ class FxProduct {
 }
 
 class FxExclusions {
-  const FxExclusions({
-    this.productIds = const {},
-    this.categoryIds = const {},
-  });
+  const FxExclusions({this.productIds = const {}, this.categoryIds = const {}});
 
   static const none = FxExclusions();
 
@@ -201,8 +198,9 @@ class FxPricing {
   }) {
     final dp = settings.localDecimals;
     final cost = (costForeign * rate).round(scale: dp);
-    final raw =
-        (costForeign * (Decimal.fromInt(100) + marginPct) * rate).shift(-2);
+    final raw = (costForeign * (Decimal.fromInt(100) + marginPct) * rate).shift(
+      -2,
+    );
     final price = _roundToStep(
       raw,
       settings.roundingStep,

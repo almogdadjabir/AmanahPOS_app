@@ -43,7 +43,7 @@ class HomeTodayCard extends StatelessWidget {
                 ),
                 DsGap.v(ds.space.xs2),
                 DsAmount(
-                  value: homeMoney(today?.grossSalesAmount ?? 0),
+                  value: homeMoney(today?.netSalesAmount ?? 0),
                   unit: currencyLabel(context.tr, s?.currency),
                   size: DsAmountSize.largeTitle,
                   align: DsAmountAlign.start,

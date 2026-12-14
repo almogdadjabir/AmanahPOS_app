@@ -18,7 +18,7 @@ class HomePaymentsCard extends StatelessWidget {
     final ds = context.ds;
     final tr = context.tr;
     final rows = _rows(tr, ds.color);
-    final percents = _percents(rows.map((r) => r.amount).toList());
+    final percents = homePaymentPercents(rows.map((r) => r.amount).toList());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,37 +78,23 @@ class HomePaymentsCard extends StatelessWidget {
 
   /// Cash and Bankak always show; other methods only when they have sales.
   List<_Pay> _rows(AppLocalizations tr, DsColors colors) {
-    final breakdown = today.paymentBreakdown;
-    double of(String m) {
-      for (final e in breakdown) {
-        if (e.method == m) return e.amount;
-      }
-      return m == 'cash' ? today.cashAmount : today.bankakAmount;
-    }
-
-    final rows = <_Pay>[
-      _Pay(tr.cash, of('cash'), colors.accentOrangeBackgroundPrimary),
-      _Pay(tr.bankak, of('bankak'), colors.accentVioletBackgroundPrimary),
-    ];
-
-    for (final e in breakdown) {
-      if (e.method == 'cash' || e.method == 'bankak' || e.amount <= 0) continue;
-      rows.add(
-        _Pay(_label(tr, e.method), e.amount, colors.globalForegroundTertiary),
-      );
-    }
-
-    // Older servers send no breakdown: fold the rest into one row.
-    if (breakdown.isEmpty && today.otherAmount > 0) {
-      rows.add(
+    return [
+      for (final r in homeNetPayments(today))
         _Pay(
-          tr.homePayOther,
-          today.otherAmount,
-          colors.globalForegroundTertiary,
+          switch (r.method) {
+            'cash' => tr.cash,
+            'bankak' => tr.bankak,
+            final m => _label(tr, m),
+          },
+          r.amount,
+          switch (r.method) {
+            'cash' => colors.accentOrangeBackgroundPrimary,
+            'bankak' => colors.accentVioletBackgroundPrimary,
+            _ => colors.globalForegroundTertiary,
+          },
+          r.method,
         ),
-      );
-    }
-    return rows;
+    ];
   }
 
   String _label(AppLocalizations tr, String method) => switch (method) {
@@ -120,32 +106,65 @@ class HomePaymentsCard extends StatelessWidget {
     'split' => tr.homePaySplit,
     _ => tr.homePayOther,
   };
+}
 
-  /// Largest-remainder rounding so the shown percentages sum to 100.
-  List<int> _percents(List<double> amounts) {
-    final total = amounts.fold<double>(0, (a, b) => a + b);
-    if (total <= 0) return List.filled(amounts.length, 0);
-
-    final raw = [for (final a in amounts) a / total * 100];
-    final floors = [for (final r in raw) r.floor()];
-    var left = 100 - floors.fold<int>(0, (a, b) => a + b);
-    final order = List.generate(raw.length, (i) => i)
-      ..sort((a, b) => (raw[b] - floors[b]).compareTo(raw[a] - floors[a]));
-    for (final i in order) {
-      if (left <= 0) break;
-      floors[i]++;
-      left--;
+/// What each method kept today: its sales (a split sale already shared into
+/// its parts) minus the returns paid back through it, so the rows add up to
+/// the net total shown above them. Cash and Bankak always show; other methods
+/// only when they have sales.
+List<({String method, double amount})> homeNetPayments(
+  TodaySalesSummary today,
+) {
+  final breakdown = today.paymentBreakdown;
+  double of(String m) {
+    for (final e in breakdown) {
+      if (e.method == m) return e.amount;
     }
-    return floors;
+    return m == 'cash' ? today.cashAmount : today.bankakAmount;
   }
+
+  final rows = <({String method, double amount})>[
+    (method: 'cash', amount: of('cash') - today.refundCashAmount),
+    (method: 'bankak', amount: of('bankak') - today.refundBankakAmount),
+  ];
+  for (final e in breakdown) {
+    if (e.method == 'cash' || e.method == 'bankak' || e.amount <= 0) continue;
+    rows.add((method: e.method, amount: e.amount));
+  }
+  // Older servers send no breakdown: fold the rest into one row.
+  if (breakdown.isEmpty && today.otherAmount > 0) {
+    rows.add((method: 'other', amount: today.otherAmount));
+  }
+  return rows;
+}
+
+/// Largest-remainder rounding so the shown percentages sum to 100. A method
+/// that nets to zero or less (more returned than it took today) gets none.
+List<int> homePaymentPercents(List<double> amounts) {
+  final shares = [for (final a in amounts) a > 0 ? a : 0.0];
+  final total = shares.fold<double>(0, (a, b) => a + b);
+  if (total <= 0) return List.filled(amounts.length, 0);
+
+  final raw = [for (final a in shares) a / total * 100];
+  final floors = [for (final r in raw) r.floor()];
+  var left = 100 - floors.fold<int>(0, (a, b) => a + b);
+  final order = List.generate(raw.length, (i) => i)
+    ..sort((a, b) => (raw[b] - floors[b]).compareTo(raw[a] - floors[a]));
+  for (final i in order) {
+    if (left <= 0) break;
+    floors[i]++;
+    left--;
+  }
+  return floors;
 }
 
 class _Pay {
   final String label;
   final double amount;
   final Color color;
+  final String method;
 
-  const _Pay(this.label, this.amount, this.color);
+  const _Pay(this.label, this.amount, this.color, this.method);
 }
 
 class _PayRow extends StatelessWidget {
