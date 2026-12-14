@@ -5,21 +5,58 @@ import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/core/offline/presentation/bloc/offline_status_bloc.dart';
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
 import 'package:amana_pos/features/notification/presentation/bloc/notification_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/premium_inventory_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/stock_levels_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/inbound_bloc.dart';
-import 'package:amana_pos/features/inventory/presentation/bloc/vendors_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/core/offline/presentation/first_setup_screen.dart';
 import 'package:amana_pos/features/business/presentation/fancy_business_bottom_sheet.dart';
 import 'package:amana_pos/features/business/presentation/subscription_expired_screen.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart'
     hide BusinessStatus;
-import 'package:amana_pos/features/category/presentation/bloc/category_bloc.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
+/// Clears every APP-WIDE bloc when a different user signs in, then reloads the
+/// notification badge for the new user.
+///
+/// Only blocs provided above [OfflinePreparationListener] are listed. Category,
+/// inventory, stock-levels, inbound and vendors are scoped to their own screens
+/// (see FeatureBlocProviders): they are created fresh with the screen and have
+/// nothing to reset. Reading one of them here threw ProviderNotFoundException on
+/// the first of them, which aborted the whole reset: after an account switch the
+/// notification badge, cart and Home figures kept the previous account's data.
+/// Each reset is also isolated, so one missing provider can never skip the rest.
+@visibleForTesting
+void resetSessionBlocs(BuildContext context) {
+  void guarded(String name, void Function() reset) {
+    try {
+      reset();
+    } catch (e) {
+      debugPrint('[session] reset of $name skipped: $e');
+    }
+  }
+
+  guarded(
+    'products',
+    () => context.read<ProductBloc>().add(const OnProductReset()),
+  );
+  guarded(
+    'business',
+    () => context.read<BusinessBloc>().add(const OnBusinessReset()),
+  );
+  guarded(
+    'notifications',
+    () => context.read<NotificationBloc>()
+      ..add(const OnNotificationReset())
+      ..add(const OnLoadUnreadCount()),
+  );
+  guarded('pos', () => context.read<PosBloc>().add(const PosSessionReset()));
+  guarded(
+    'dashboard',
+    () => context.read<DashboardSummaryBloc>().add(
+      const OnDashboardSummaryReset(),
+    ),
+  );
+}
 
 class OfflinePreparationListener extends StatefulWidget {
   const OfflinePreparationListener({super.key, required this.child});
@@ -70,19 +107,7 @@ class _OfflinePreparationListenerState
     if (sessionId == _lastSessionId) return;
     _lastSessionId = sessionId;
 
-    context.read<ProductBloc>().add(const OnProductReset());
-    context.read<CategoryBloc>().add(const OnCategoryReset());
-    context.read<BusinessBloc>().add(const OnBusinessReset());
-    context.read<InventoryBloc>().add(const OnInventoryReset());
-    context.read<NotificationBloc>()
-      ..add(const OnNotificationReset())
-      ..add(const OnLoadUnreadCount());
-    context.read<PosBloc>().add(const PosSessionReset());
-    context.read<DashboardSummaryBloc>().add(const OnDashboardSummaryReset());
-    context.read<PremiumInventoryBloc>().add(const OnPremiumInventoryReset());
-    context.read<StockLevelsBloc>().add(const OnStockLevelsReset());
-    context.read<InboundBloc>().add(const OnInboundReset());
-    context.read<VendorsBloc>().add(const OnVendorsReset());
+    resetSessionBlocs(context);
   }
 
   @override

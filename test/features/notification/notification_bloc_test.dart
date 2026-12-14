@@ -58,6 +58,42 @@ void main() {
     await bloc.close();
   });
 
+  test(
+    'after a reset the next account never sees the old cached count',
+    () async {
+      // The previous account left 14 in the cache. A real cache: reads see saves.
+      final store = <String, String?>{'notification_unread_count': '14'};
+      when(() => cache.save(any(), any())).thenAnswer((i) async {
+        store[i.positionalArguments[0] as String] =
+            i.positionalArguments[1] as String?;
+        return true;
+      });
+      when(
+        () => cache.getValue(any()),
+      ).thenAnswer((i) async => store[i.positionalArguments[0] as String]);
+      // The server is slow: only the cache could put 14 on the badge meanwhile.
+      final gate =
+          Completer<Either<String?, NotificationsUnreadCountResponseDto>>();
+      when(() => useCases.getUnreadCount()).thenAnswer((_) => gate.future);
+
+      final bloc = build();
+      final seen = <int>[];
+      final sub = bloc.stream.listen((s) => seen.add(s.unreadCount));
+
+      bloc
+        ..add(const OnNotificationReset())
+        ..add(const OnLoadUnreadCount());
+      await settle();
+      expect(seen, isNot(contains(14)), reason: 'old account count leaked');
+
+      gate.complete(Right(NotificationsUnreadCountResponseDto(unreadCount: 1)));
+      await settle();
+      expect(bloc.state.unreadCount, 1);
+      await sub.cancel();
+      await bloc.close();
+    },
+  );
+
   test('first load shows a skeleton state, a reload keeps the list', () async {
     when(
       () => useCases.getNotifications(cursor: true),

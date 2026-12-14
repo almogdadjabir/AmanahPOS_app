@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
@@ -293,10 +294,22 @@ class LocalDashboardQueries {
     ''', w.args);
     // Phase 4: subtract returned quantity/amount of refund items dated in
     // the window (endpoint: SaleRefundItem by refund.created_at).
+    final returned = await refundedByProduct(
+      db,
+      range.start,
+      range.end,
+      shopId,
+      tenant,
+    );
     final ranked =
         [
           for (final r in top)
-            if (_int(r['q']) > 0) r,
+            if (_int(r['q']) - (returned['${r['pid']}']?.qty ?? 0) > 0)
+              {
+                ...r,
+                'q': _int(r['q']) - (returned['${r['pid']}']?.qty ?? 0),
+                'a': _int(r['a']) - (returned['${r['pid']}']?.cents ?? 0),
+              },
         ]..sort((x, y) {
           final c = _int(y['q']).compareTo(_int(x['q']));
           return c != 0 ? c : '${x['pid']}'.compareTo('${y['pid']}');
@@ -609,6 +622,64 @@ class LocalDashboardQueries {
       w.args,
     );
     return [for (final r in rows) (at: '${r['at']}', cents: _int(r['cents']))];
+  }
+
+  /// What the window's refunds took back, per product: quantity in
+  /// thousandths and amount in cents. Lines come from each refund's `json`.
+  static Future<Map<String, ({int qty, int cents})>> refundedByProduct(
+    Database db,
+    String start,
+    String end,
+    String? shopId,
+    String? tenant,
+  ) async {
+    final out = <String, ({int qty, int cents})>{};
+    if (!await _refundsTableExists(db)) return out;
+    final w = _refundWhere(start, end, shopId, tenant);
+    final rows = await db.rawQuery(
+      'SELECT r.json AS json FROM $refundsTable r WHERE ${w.sql}',
+      w.args,
+    );
+    final lines = <String, ({int qty, int cents})>{};
+    for (final r in rows) {
+      Object? j;
+      try {
+        j = jsonDecode('${r['json']}');
+      } on FormatException {
+        continue;
+      }
+      final items = j is Map ? j['items'] : null;
+      if (items is! List) continue;
+      for (final it in items.whereType<Map>()) {
+        final line = '${it['sale_item'] ?? it['sale_item_id'] ?? ''}';
+        final old = lines[line] ?? (qty: 0, cents: 0);
+        lines[line] = (
+          qty:
+              old.qty +
+              ((double.tryParse('${it['quantity']}') ?? 0) * 1000).round(),
+          cents:
+              old.cents +
+              ((double.tryParse('${it['amount']}') ?? 0) * 100).round(),
+        );
+      }
+    }
+    if (lines.isEmpty) return out;
+    final ids = lines.keys.toList();
+    for (var i = 0; i < ids.length; i += 500) {
+      final chunk = ids.sublist(i, i + 500 > ids.length ? ids.length : i + 500);
+      final found = await db.rawQuery(
+        'SELECT i.id AS id, i.product_id AS pid FROM sale_items i '
+        'WHERE i.is_custom = 0 AND i.product_id IS NOT NULL AND i.id IN '
+        '(${List.filled(chunk.length, '?').join(',')})',
+        chunk,
+      );
+      for (final f in found) {
+        final v = lines['${f['id']}']!;
+        final old = out['${f['pid']}'] ?? (qty: 0, cents: 0);
+        out['${f['pid']}'] = (qty: old.qty + v.qty, cents: old.cents + v.cents);
+      }
+    }
+    return out;
   }
 
   static Future<bool> _refundsTableExists(Database db) async =>

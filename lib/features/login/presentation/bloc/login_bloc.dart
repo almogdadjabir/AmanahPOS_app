@@ -321,7 +321,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
       );
       _registerDevice();
 
-      await Future.delayed(const Duration(milliseconds: 600));
+      await Future.delayed(const Duration(milliseconds: 200));
       if (emit.isDone) return;
 
       emit(state.copyWith(loginStatus: LoginStatus.competed));

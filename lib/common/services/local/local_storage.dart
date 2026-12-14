@@ -9,6 +9,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _fastKeys = {Constants.appTheme, Constants.appLocale, Constants.deviceId};
 
+// Read before every request; the Android plugin serves one read at a time.
+// The refresh token is read only on refresh, so it stays out of memory.
+const _sessionKeys = {Constants.authToken, Constants.xTenantID};
+
 class CacheStorage {
   final storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -20,7 +24,19 @@ class CacheStorage {
 
   static SharedPreferences? _staticPrefs;
 
+  static final Map<String, Future<String?>> _sessionCache = {};
+
   SharedPreferences? get prefs => _staticPrefs;
+
+  @visibleForTesting
+  static void resetSessionCacheForTest() => _sessionCache.clear();
+
+  static void _forgetSession() => _sessionCache.clear();
+
+  static void _forgetSessionKey(String key, [Future<String?>? only]) =>
+      _sessionCache.removeWhere(
+        (k, v) => k == key && (only == null || identical(v, only)),
+      );
 
   static void preloadPrefs(SharedPreferences prefs) {
     _staticPrefs = prefs;
@@ -66,11 +82,13 @@ class CacheStorage {
         await _prefsSave(key, value);
         return true;
       }
+      _forgetSessionKey(key);
       if (value == null) {
         await storage.delete(key: key);
       } else {
         await storage.write(key: key, value: value);
       }
+      if (_sessionKeys.contains(key)) _sessionCache[key] = Future.value(value);
       return true;
     } catch (e) {
       if (kDebugMode) log('Error saving data: $e');
@@ -83,7 +101,22 @@ class CacheStorage {
       if (_fastKeys.contains(key)) {
         return await _prefsGet(key);
       }
-      return await _readSecure(key);
+      if (!_sessionKeys.contains(key)) return await _readSecure(key);
+
+      final cached = _sessionCache[key];
+      if (cached != null) return await cached;
+
+      final pending = _readSecure(key);
+      _sessionCache[key] = pending;
+      try {
+        final value = await pending;
+        // A miss is never remembered: it may be a transient keystore hiccup.
+        if (value == null) _forgetSessionKey(key, pending);
+        return value;
+      } catch (_) {
+        _forgetSessionKey(key, pending);
+        rethrow;
+      }
     } catch (e) {
       if (kDebugMode) log('Error reading data: $e');
       return null;
@@ -154,6 +187,7 @@ class CacheStorage {
   }
 
   Future<bool> resetTokens() async {
+    _forgetSession();
     try {
       for (final key in [
         Constants.authToken,
@@ -169,16 +203,21 @@ class CacheStorage {
     } catch (e) {
       if (kDebugMode) log('Error resetting tokens: $e');
       return false;
+    } finally {
+      _forgetSession();
     }
   }
 
   Future<bool> deleteAllSecure() async {
+    _forgetSession();
     try {
       await storage.deleteAll();
       return true;
     } catch (e) {
       if (kDebugMode) log('Error deleting all secure data: $e');
       return false;
+    } finally {
+      _forgetSession();
     }
   }
 
@@ -206,6 +245,7 @@ class CacheStorage {
       final bool isKnownInstall =
           _staticPrefs?.getBool(freshInstallSentinel) ?? false;
       if (isKnownInstall) return;
+      _forgetSession();
 
       await Future.wait([
         storage.delete(key: Constants.authToken),
@@ -213,6 +253,7 @@ class CacheStorage {
         storage.delete(key: Constants.refreshToken),
         storage.delete(key: Constants.cachedProfile),
       ]);
+      _forgetSession();
 
       await _staticPrefs?.setBool(freshInstallSentinel, true);
       if (kDebugMode) {

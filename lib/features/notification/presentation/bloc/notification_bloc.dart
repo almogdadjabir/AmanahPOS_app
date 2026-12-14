@@ -28,10 +28,25 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     on<OnNotificationReset>(_onReset);
   }
 
-  void _onReset(OnNotificationReset event, Emitter<NotificationState> emit) {
+  Future<void> _onReset(
+    OnNotificationReset event,
+    Emitter<NotificationState> emit,
+  ) async {
     _isLoadingUnreadCount = false;
     emit(NotificationState.initial());
+    // The cached count belongs to the previous account: left in place, the
+    // next user's badge starts from it (and shows it until the server answers).
+    _clearingCache = () async {
+      try {
+        await cacheStorage.save(_kUnreadCountKey, null);
+      } catch (_) {}
+    }();
+    await _clearingCache;
   }
+
+  /// A load that follows a reset must not read the cached count before the
+  /// reset has removed it.
+  Future<void> _clearingCache = Future<void>.value();
 
   Future<void> _onInit(
     OnNotificationInitial event,
@@ -219,6 +234,7 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
         ),
       );
 
+      await _clearingCache;
       try {
         final raw = await cacheStorage.getValue(_kUnreadCountKey);
         final cached = raw != null ? int.tryParse(raw) : null;

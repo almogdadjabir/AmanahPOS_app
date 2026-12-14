@@ -46,7 +46,16 @@ class RefundResponseDto {
     return double.tryParse(refundTotal?.toString() ?? '0') ?? 0;
   }
 
-  String get safeRefundReference => refundReference ?? '';
+  static final _uuid = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  /// The server's reference, or a short `RF-XXXXXXXX` while the refund is
+  /// still offline and only carries its client-generated UUID.
+  String get safeRefundReference {
+    final ref = refundReference ?? '';
+    return _uuid.hasMatch(ref) ? 'RF-${ref.substring(0, 8).toUpperCase()}' : ref;
+  }
 }
 
 class ReturnedItems {

@@ -51,3 +51,6 @@ app.*.map.json
 # Logs and local tooling
 firepit-log.txt
 .superpowers/
+
+# Package build output (unit-test asset copies)
+packages/*/build/

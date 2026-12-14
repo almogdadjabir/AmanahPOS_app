@@ -23,8 +23,11 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     // Ask for notifications only after the user is inside the app.
+    // Automated QA runs (--dart-define=QA_AUTOMATION=true) skip the Android
+    // system permission box: a Flutter test cannot tap it.
+    const qaAutomation = bool.fromEnvironment('QA_AUTOMATION');
     _notifTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted) requestNotificationPermissionInContext();
+      if (mounted && !qaAutomation) requestNotificationPermissionInContext();
     });
   }
 
