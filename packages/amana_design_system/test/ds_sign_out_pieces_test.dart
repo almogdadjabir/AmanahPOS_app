@@ -27,7 +27,7 @@ void main() {
     final box = tester.widget<Container>(
       find.descendant(of: find.byType(DsIconTile), matching: find.byType(Container)),
     );
-    final fill = (box.decoration! as BoxDecoration).color!;
+    final fill = (box.decoration! as ShapeDecoration).color!;
     expect(fill, context.ds.color.systemInfoBackgroundPrimary);
     expect(fill.a, 1);
     expect(tester.widget<Icon>(find.byType(Icon)).color, context.ds.color.globalForegroundOnAccent);

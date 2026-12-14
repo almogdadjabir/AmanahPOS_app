@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:flutter/widgets.dart';
+import '../theme/ds_layers.dart';
 
 enum DsListTextLines { one, two, three }
 
@@ -72,7 +73,7 @@ class DsList extends StatelessWidget {
             foregroundDecoration: _listStroke(ds),
             // A row that paints itself (press, swipe, own fill) keeps the
             // card's rounded top and bottom.
-            child: ClipRRect(borderRadius: BorderRadius.circular(ds.radius.xl3), child: body),
+            child: DsClip(borderRadius: BorderRadius.circular(ds.radius.xl3), child: body),
           )
         else
           body,
@@ -124,7 +125,7 @@ class DsSliverList extends StatelessWidget {
       final corner = Radius.circular(ds.radius.xl3);
       return KeyedSubtree(
         key: row.key,
-        child: ClipRRect(
+        child: DsClip(
           clipBehavior: first || last ? Clip.antiAlias : Clip.none,
           borderRadius: BorderRadius.vertical(
             top: first ? corner : Radius.zero,
@@ -212,16 +213,15 @@ class _DsListRowScope extends InheritedWidget {
   bool updateShouldNotify(_DsListRowScope oldWidget) => ownsSemantics != oldWidget.ownsSemantics;
 }
 
-BoxDecoration _listBackground(DsTokens ds, {bool hasShadow = true}) => BoxDecoration(
+// Flat card: separated from the page by fill, not by a shadow.
+ShapeDecoration _listBackground(DsTokens ds, {bool hasShadow = true}) => ShapeDecoration(
   color: ds.color.globalBackgroundElevated,
-  borderRadius: BorderRadius.circular(ds.radius.xl3),
-  boxShadow: hasShadow ? DsEffects.shadowDefault(ds.color.shadowDefault) : null,
+  shape: DsShape.rounded(ds.radius.xl3),
 );
 
 // Transparent outside high contrast; foreground so it never shifts the content.
-BoxDecoration _listStroke(DsTokens ds) => BoxDecoration(
-  borderRadius: BorderRadius.circular(ds.radius.xl3),
-  border: Border.all(color: ds.color.strokeHcOnlyDefault),
+ShapeDecoration _listStroke(DsTokens ds) => ShapeDecoration(
+  shape: DsShape.rounded(ds.radius.xl3, side: BorderSide(color: ds.color.strokeHcOnlyDefault)),
 );
 
 Widget _listSeparator(
@@ -442,13 +442,11 @@ class DsListItem extends StatelessWidget {
               minHeight: ds.space(minRowHeight ?? (_hugsContent ? 0 : minHeight)),
             ),
             padding: EdgeInsets.symmetric(horizontal: isTransparent ? 0 : ds.space.md),
-            decoration: BoxDecoration(
-              // A flat sheet row marks selection with its colours and
-              // control only: a fill with no padding crowds the text.
+            decoration: ShapeDecoration(
               color: isTransparent && (!_selected || DsSheetScope.of(context))
                   ? null
                   : palette.background,
-              borderRadius: BorderRadius.circular(ds.radius.xl3),
+              shape: DsShape.adaptive(borderRadius: BorderRadius.circular(ds.radius.xl3)),
             ),
             child: Row(
               crossAxisAlignment: crossAxisAlignment,
@@ -845,7 +843,7 @@ class DsListLeading extends StatelessWidget {
 
   Widget buildFlag(BuildContext context) {
     final ds = context.ds;
-    return ClipRRect(
+    return DsClip(
       borderRadius: BorderRadius.circular(ds.radius.full),
       child: SizedBox(width: ds.space(32), height: ds.space(32), child: child),
     );
@@ -904,9 +902,9 @@ class DsListLeading extends StatelessWidget {
     return Container(
       width: ds.space(72),
       height: ds.space(72),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.brand.brandBackgroundSecondary,
-        borderRadius: BorderRadius.circular(ds.radius.lg),
+        shape: DsShape.adaptive(borderRadius: BorderRadius.circular(ds.radius.lg)),
       ),
       alignment: Alignment.center,
       child: IconTheme(
@@ -920,7 +918,7 @@ class DsListLeading extends StatelessWidget {
     final ds = context.ds;
     final size = ds.space(small ? 60.0 : 72.0);
 
-    return ClipRRect(
+    return DsClip(
       borderRadius: BorderRadius.circular(ds.radius.lg),
       child: SizedBox(
         width: size,
@@ -977,7 +975,7 @@ class DsListCard extends StatelessWidget {
     final ds = context.ds;
     final blocked = state == DsListCardState.blocked;
 
-    return ClipRRect(
+    return DsClip(
       borderRadius: BorderRadius.circular(context.ds.radius.md),
       child: Stack(
         alignment: Alignment.center,
@@ -987,7 +985,7 @@ class DsListCard extends StatelessWidget {
             child: Container(
               width: 48,
               height: 30,
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 gradient: LinearGradient(
                   begin: AlignmentDirectional.centerStart,
                   end: AlignmentDirectional.centerEnd,
@@ -996,7 +994,7 @@ class DsListCard extends StatelessWidget {
                     ds.color.accentAmanaBackgroundPrimary,
                   ],
                 ),
-                borderRadius: BorderRadius.circular(context.ds.radius.md),
+                shape: DsShape.adaptive(borderRadius: BorderRadius.circular(context.ds.radius.md)),
               ),
             ),
           ),
@@ -1324,9 +1322,9 @@ class _Switch extends StatelessWidget {
         width: 64,
         height: 28,
         padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: selected ? ds.brand.brandBackgroundPrimary : ds.color.globalBackgroundMuted,
-          borderRadius: BorderRadius.circular(100),
+          shape: StadiumBorder(),
         ),
         child: AnimatedAlign(
           duration: const Duration(milliseconds: 150),
@@ -1334,9 +1332,9 @@ class _Switch extends StatelessWidget {
           child: Container(
             width: 39,
             height: 24,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(100),
+            decoration: ShapeDecoration(
               color: ds.color.globalForegroundOnAccent,
+              shape: StadiumBorder(),
             ),
           ),
         ),
@@ -1461,10 +1459,11 @@ class _CheckBox extends StatelessWidget {
       child: Container(
         width: 24,
         height: 24,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: selected ? ds.brand.brandBackgroundPrimary : null,
-          border: Border.all(color: ds.brand.brandBackgroundPrimary, width: 1.5),
-          borderRadius: BorderRadius.circular(context.ds.radius.full),
+          shape: StadiumBorder(
+            side: BorderSide(color: ds.brand.brandBackgroundPrimary, width: 1.5),
+          ),
         ),
         child: selected
             ? DsPlainIcon(
@@ -1541,9 +1540,9 @@ class DsEmptyState extends StatelessWidget {
         horizontal: context.ds.space.xl,
         vertical: context.ds.space.xl4,
       ),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundElevated,
-        borderRadius: BorderRadius.circular(context.ds.radius.xl3),
+        shape: DsShape.adaptive(borderRadius: BorderRadius.circular(context.ds.radius.xl3)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

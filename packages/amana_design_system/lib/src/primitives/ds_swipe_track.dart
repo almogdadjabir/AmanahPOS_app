@@ -229,10 +229,7 @@ class _DsSwipeTrackState extends State<DsSwipeTrack> with SingleTickerProviderSt
                 duration: fade,
                 curve: DsMotion.fade,
                 height: DsSwipeTrack.height,
-                decoration: BoxDecoration(
-                  color: trackBg,
-                  borderRadius: BorderRadius.circular(ds.radius.full),
-                ),
+                decoration: ShapeDecoration(color: trackBg, shape: StadiumBorder()),
                 child: Stack(
                   children: [
                     Positioned.fill(
@@ -284,10 +281,7 @@ class _DsSwipeTrackState extends State<DsSwipeTrack> with SingleTickerProviderSt
                             curve: DsMotion.fade,
                             width: DsSwipeTrack.knobSize,
                             height: DsSwipeTrack.knobSize,
-                            decoration: BoxDecoration(
-                              color: knobBg,
-                              borderRadius: BorderRadius.circular(ds.radius.full),
-                            ),
+                            decoration: ShapeDecoration(color: knobBg, shape: StadiumBorder()),
                             alignment: Alignment.center,
                             child: waiting
                                 ? SizedBox.square(

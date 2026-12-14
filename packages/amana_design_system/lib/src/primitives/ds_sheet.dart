@@ -3,25 +3,32 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../generated/ds_palette.g.dart';
 import '../theme/ds_context.dart';
 import 'ds_backdrop_perf.dart';
 import 'ds_scope.dart';
 
-final Color _sheetTint = DsPalette.gray925.withValues(alpha: 0.5);
+const Color _sheetTint = Color(0x59000000);
 const double _sheetBlur = 8;
+
+/// How tall a sheet may grow. [large] is the full height below the status
+/// bar; [medium] caps it at about half the screen (a picker, a short form).
+enum DsSheetDetent { medium, large }
 
 Future<T?> showDsSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   bool isDismissible = true,
   ValueListenable<bool>? dismissible,
+  DsSheetDetent detent = DsSheetDetent.large,
 }) {
   final navigator = Navigator.of(context);
   return navigator.push(
     _DsSheetRoute<T>(
       builder: (sheetContext) => DsSheetScope(
-        child: _TapStrip(child: Builder(builder: builder)),
+        child: _TapStrip(
+          detent: detent,
+          child: Builder(builder: builder),
+        ),
       ),
       isDismissible: isDismissible,
       dismissible: dismissible,
@@ -33,16 +40,23 @@ Future<T?> showDsSheet<T>(
 
 /// Caps a sheet below the status bar, so there is always backdrop to tap.
 class _TapStrip extends StatelessWidget {
-  const _TapStrip({required this.child});
+  const _TapStrip({required this.child, required this.detent});
 
   final Widget child;
+  final DsSheetDetent detent;
 
   static const double _height = 56;
+  static const double _mediumFraction = 0.55;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) => ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: box.maxHeight - context.ds.space(_height)),
+      constraints: BoxConstraints(
+        maxHeight: switch (detent) {
+          DsSheetDetent.large => box.maxHeight - context.ds.space(_height),
+          DsSheetDetent.medium => box.maxHeight * _mediumFraction,
+        },
+      ),
       child: child,
     ),
   );

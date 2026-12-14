@@ -31,9 +31,11 @@ class LocationSwitcherSheet extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.all(ds.space.md),
         child: DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: ds.color.globalBackgroundElevated,
-            borderRadius: BorderRadius.circular(ds.radius.xl3),
+            shape: DsShape.adaptive(
+              borderRadius: BorderRadius.circular(ds.radius.xl3),
+            ),
           ),
           child: Padding(
             padding: EdgeInsets.all(ds.space.md),

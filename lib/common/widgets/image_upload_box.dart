@@ -56,9 +56,9 @@ class ImageUploadBox extends StatelessWidget {
       child: Container(
         height: ds.space(_boxHeight),
         width: double.infinity,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ds.color.globalBackgroundMuted,
-          borderRadius: radius,
+          shape: DsShape.adaptive(borderRadius: radius),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(

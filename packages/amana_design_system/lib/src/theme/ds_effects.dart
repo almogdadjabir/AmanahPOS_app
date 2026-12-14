@@ -1,13 +1,11 @@
 import 'package:flutter/painting.dart';
 
+/// Shadows. Rule: in-content cards are flat (separated by fill contrast, not
+/// shadow); only floating surfaces get a soft, black, low-opacity shadow, via
+/// `context.ds.layers.floating`. No coloured glows, ever.
 abstract final class DsEffects {
-  static List<BoxShadow> shadowDefault(Color color) => [
-    BoxShadow(color: color, offset: const Offset(0, 6), blurRadius: 16, spreadRadius: -4),
-  ];
-
-  static List<BoxShadow> shadowCard(Color color) => [
-    BoxShadow(color: color, offset: const Offset(0, 36), blurRadius: 16, spreadRadius: -24),
-  ];
+  /// Cards are flat. Kept so call sites stay valid; always empty.
+  static List<BoxShadow> shadowDefault(Color color) => const <BoxShadow>[];
 
   static List<BoxShadow> shadowLogo(double k) => [
     BoxShadow(
@@ -16,12 +14,5 @@ abstract final class DsEffects {
       blurRadius: 60 * k,
       spreadRadius: -12 * k,
     ),
-  ];
-
-  /// A soft, blurred glow in the brand/error colour: the one piece of
-  /// emphasis a focused field gets, instead of a second hard ring stacked
-  /// outside its border.
-  static List<BoxShadow> shadowFocus(Color color) => [
-    BoxShadow(color: color.withValues(alpha: 0.22), blurRadius: 10, spreadRadius: 0.5),
   ];
 }

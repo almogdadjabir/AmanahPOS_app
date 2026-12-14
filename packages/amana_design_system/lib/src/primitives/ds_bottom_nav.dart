@@ -10,7 +10,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/ds_context.dart';
-import '../theme/ds_effects.dart';
 import 'ds_badge.dart';
 import 'ds_collapsible_nav.dart';
 import 'ds_pressable.dart';
@@ -95,8 +94,6 @@ class _DsBottomNavState extends State<DsBottomNav> with TickerProviderStateMixin
   static const double _itemHeight = 56;
   static const double _badgeOverhang = 10;
   static const double _actionSize = 64;
-  static const double _actionGlowBlur = 8;
-  static const double _actionGlowSpread = -2;
   static const double _collapsedSize = 52;
   static const double _collapsedTab = 48;
 
@@ -465,7 +462,7 @@ class _DsBottomNavState extends State<DsBottomNav> with TickerProviderStateMixin
         fold: _fold,
         fill: c.globalBackgroundElevated,
         stroke: c.strokeHcOnlyDefault,
-        shadows: DsEffects.shadowDefault(c.shadowDefault),
+        shadows: ds.layers.floating,
       ),
       child: ClipRRect(
         clipper: _PillClipper(geometry: g, fold: _fold, bleed: ds.space(_badgeOverhang)),
@@ -574,23 +571,12 @@ class _DsBottomNavState extends State<DsBottomNav> with TickerProviderStateMixin
 
   Widget _indicator(DsTokens ds, double slot) {
     final color = ds.brand.brandBackgroundPrimary;
-    final resting = [
-      BoxShadow(color: color.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 3)),
-    ];
-    final lifted = [
-      BoxShadow(
-        color: const Color(0xFF000000).withValues(alpha: 0.26),
-        blurRadius: 18,
-        offset: const Offset(0, 7),
-        spreadRadius: 1.2,
-      ),
-      BoxShadow(
-        color: color.withValues(alpha: 0.50),
-        blurRadius: 14,
-        offset: const Offset(0, 4),
-        spreadRadius: 0.5,
-      ),
-    ];
+    // Black only, no accent glow; none in dark mode (depth comes from fill).
+    final dark = ds.layers.isDark;
+    final resting = <BoxShadow>[];
+    final lifted = dark
+        ? <BoxShadow>[]
+        : [const BoxShadow(color: Color(0x1F000000), blurRadius: 14, offset: Offset(0, 5))];
 
     return AnimatedBuilder(
       animation: Listenable.merge([_position, _pop]),
@@ -603,10 +589,10 @@ class _DsBottomNavState extends State<DsBottomNav> with TickerProviderStateMixin
           child: Transform.scale(
             scale: 1 + _popScale * pop,
             child: DecoratedBox(
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: color,
-                borderRadius: BorderRadius.circular(ds.radius.full),
-                boxShadow: BoxShadow.lerpList(resting, lifted, pop.clamp(0.0, 1.0)),
+                shadows: BoxShadow.lerpList(resting, lifted, pop.clamp(0.0, 1.0)),
+                shape: StadiumBorder(),
               ),
             ),
           ),
@@ -627,7 +613,11 @@ class _DsBottomNavState extends State<DsBottomNav> with TickerProviderStateMixin
     final size = ds.space(_iconSize);
     final glyph = item.glyph;
     if (glyph != null) return SizedBox.square(dimension: size, child: glyph(color, size));
-    return DsPlainIcon(selected ? item.activeIcon ?? item.icon : item.icon, size: size, color: color);
+    return DsPlainIcon(
+      selected ? item.activeIcon ?? item.icon : item.icon,
+      size: size,
+      color: color,
+    );
   }
 
   Widget _item(DsTokens ds, int index, DsBottomNavItem item) {
@@ -722,15 +712,7 @@ class _DsBottomNavState extends State<DsBottomNav> with TickerProviderStateMixin
                     stops: const [0, 0.34, 0.67, 1],
                   )
                 : null,
-            shadows: selected
-                ? [
-                    BoxShadow(
-                      color: c.accentVioletBackgroundPrimary,
-                      blurRadius: _actionGlowBlur,
-                      spreadRadius: _actionGlowSpread,
-                    ),
-                  ]
-                : DsEffects.shadowDefault(c.shadowDefault),
+            shadows: ds.layers.floating,
           ),
           child: SlideTransition(
             position: _fold.drive(Tween(begin: Offset.zero, end: Offset(nudge, 0))),

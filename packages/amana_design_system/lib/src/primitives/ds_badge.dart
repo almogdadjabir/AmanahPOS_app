@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'ds_plain_icon.dart';
 
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import '../theme/ds_effects.dart';
 
 enum DsBadgeType { info, positive, warning, negative, neutral, brand }
@@ -117,7 +118,6 @@ class DsBadge extends StatelessWidget {
   final _Anatomy _anatomy;
 
   static const double _iconSize = 24;
-  static const double _strokeWidth = 1;
   static const int _maxCount = 99;
 
   static const List<FontFeature> _figures = [
@@ -219,15 +219,20 @@ class DsBadge extends StatelessWidget {
         constraints: _anatomy == _Anatomy.count
             ? BoxConstraints(minWidth: style.fontSize! * style.height! + 2 * ds.space.xs2)
             : null,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: palette.background,
-          borderRadius: radius,
-          boxShadow: palette.hasShadow ? DsEffects.shadowDefault(ds.color.shadowDefault) : null,
+          shadows: palette.hasShadow ? DsEffects.shadowDefault(ds.color.shadowDefault) : null,
+          shape: DsShape.adaptive(borderRadius: radius),
         ),
         foregroundDecoration: _isLarge
-            ? BoxDecoration(
-                border: Border.all(color: ds.color.strokeHcOnlyDefault, width: _strokeWidth),
-                borderRadius: radius,
+            ? ShapeDecoration(
+                shape: DsShape.adaptive(
+                  borderRadius: radius,
+                  side: BorderSide(
+                    color: ds.color.strokeHcOnlyDefault,
+                    width: DsLayers.hairline(context),
+                  ),
+                ),
               )
             : null,
         child: _content(ds, style, palette.icon ?? palette.foreground),

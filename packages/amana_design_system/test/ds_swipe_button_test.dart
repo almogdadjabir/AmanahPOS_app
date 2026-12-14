@@ -76,7 +76,7 @@ void main() {
           .descendant(of: find.byKey(DsSwipeButton.trackKey), matching: find.byType(Container))
           .first,
     );
-    expect((track.decoration! as BoxDecoration).color, ds.color.globalForegroundDisabled);
+    expect((track.decoration! as ShapeDecoration).color, ds.color.globalForegroundDisabled);
     expect(find.byType(DsGlyphField), findsNothing);
 
     final start = tester.getTopLeft(find.byKey(DsSwipeButton.knobKey));

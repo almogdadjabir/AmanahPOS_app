@@ -44,7 +44,7 @@ class ProductThumb extends StatelessWidget {
       ),
     );
 
-    return ClipRRect(
+    return DsClip(
       borderRadius: BorderRadius.circular(ds.space(radius)),
       child: SizedBox(
         width: ds.space(size),
@@ -363,10 +363,12 @@ class ProductGridTile extends StatelessWidget {
     return DsPressable(
       onPressed: () => openProductDetail(context, product),
       child: DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ds.color.globalBackgroundElevated,
-          borderRadius: BorderRadius.circular(ds.radius.lg),
-          boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
+          shadows: DsEffects.shadowDefault(ds.color.shadowDefault),
+          shape: DsShape.adaptive(
+            borderRadius: BorderRadius.circular(ds.radius.lg),
+          ),
         ),
         child: Padding(
           padding: EdgeInsets.fromLTRB(

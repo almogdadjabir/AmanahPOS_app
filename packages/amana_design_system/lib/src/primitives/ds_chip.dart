@@ -4,6 +4,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import '../theme/ds_strings.dart';
 import 'ds_pressable.dart';
 import 'ds_scope.dart';
@@ -97,10 +98,7 @@ class DsChip extends StatelessWidget {
   bool get _showRemove => selected && onRemove != null;
 
   EdgeInsetsDirectional _padding(DsTokens ds) => outlined
-      ? EdgeInsetsDirectional.symmetric(
-          horizontal: ds.space(14),
-          vertical: ds.space.xs,
-        )
+      ? EdgeInsetsDirectional.symmetric(horizontal: ds.space(14), vertical: ds.space.xs)
       : compact
       ? EdgeInsetsDirectional.symmetric(horizontal: ds.space.sm)
       : _isTime
@@ -122,19 +120,15 @@ class DsChip extends StatelessWidget {
     if (_isDisclosure) return _disclosure(context);
     final ds = context.ds;
     final foreground = outlined
-        ? (selected
-              ? ds.color.globalForegroundPrimary
-              : ds.brand.brandForegroundPrimary)
+        ? (selected ? ds.color.globalForegroundPrimary : ds.brand.brandForegroundPrimary)
         : selected
         ? ds.color.globalForegroundOnAccent
         : ds.color.globalForegroundPrimary;
-    final shape = RoundedRectangleBorder(
+    final shape = DsShape.adaptive(
       borderRadius: BorderRadius.circular(_isTime ? ds.radius.md : ds.radius.full),
       side: outlined && selected
           ? BorderSide(color: ds.color.globalForegroundPrimary, width: 1.5)
-          : !selected && DsSheetScope.of(context)
-          ? DsSheetScope.edge(context)
-          : BorderSide(color: ds.color.strokeHcOnlyDefault),
+          : BorderSide(color: ds.color.strokeHcOnlyDefault, width: DsLayers.hairline(context)),
     );
 
     return Semantics(
@@ -146,6 +140,8 @@ class DsChip extends StatelessWidget {
             ? ds.brand.brandBackgroundPrimary
             : muted
             ? ds.color.globalBackgroundMuted
+            : DsSheetScope.of(context)
+            ? ds.layers.elevatedFill
             : ds.color.globalBackgroundElevated,
         shape: shape,
         child: InkWell(
@@ -176,8 +172,7 @@ class DsChip extends StatelessWidget {
           maxLines: 1,
           softWrap: false,
           overflow: TextOverflow.ellipsis,
-          style: (compact || outlined ? ds.text.subheadline : ds.text.callout)
-              .copyWith(
+          style: (compact || outlined ? ds.text.subheadline : ds.text.callout).copyWith(
             color: foreground,
             fontWeight: compact || (outlined && selected)
                 ? FontWeight.w600
@@ -215,12 +210,9 @@ class DsChip extends StatelessWidget {
         child: Container(
           height: ds.space(36),
           padding: EdgeInsetsDirectional.only(start: ds.space.sm, end: ds.space.xs2),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: ds.color.globalBackgroundElevated,
-            borderRadius: BorderRadius.circular(ds.radius.full),
-            boxShadow: const [
-              BoxShadow(color: Color(0x0D000000), offset: Offset(0, 1), blurRadius: 6),
-            ],
+            shape: StadiumBorder(),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

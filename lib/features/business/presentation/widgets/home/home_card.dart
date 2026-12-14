@@ -14,12 +14,12 @@ class HomeCard extends StatelessWidget {
     final radius = BorderRadius.circular(ds.radius.xl2);
 
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundElevated,
-        borderRadius: radius,
-        boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
+        shadows: DsEffects.shadowDefault(ds.color.shadowDefault),
+        shape: DsShape.adaptive(borderRadius: radius),
       ),
-      child: ClipRRect(
+      child: DsClip(
         borderRadius: radius,
         child: padding == null
             ? child

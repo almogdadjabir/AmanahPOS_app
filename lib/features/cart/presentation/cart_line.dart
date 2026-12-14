@@ -339,7 +339,7 @@ class _ProductThumb extends StatelessWidget {
     final ds = context.ds;
     final hasImage = imageUrl?.trim().isNotEmpty == true;
 
-    return ClipRRect(
+    return DsClip(
       borderRadius: BorderRadius.circular(ds.radius.md),
       child: SizedBox(
         width: ds.space(40),

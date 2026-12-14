@@ -5,6 +5,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import 'ds_pressable.dart';
 import 'ds_field_scroll_padding.dart';
 
@@ -236,13 +237,15 @@ class _DsSearchFieldState extends State<DsSearchField> {
     return Container(
       height: _height,
       padding: EdgeInsets.symmetric(horizontal: ds.space.xl),
-      foregroundDecoration: BoxDecoration(
-        border: Border.all(color: colors.strokeHcOnlyDefault),
-        borderRadius: radius,
+      foregroundDecoration: ShapeDecoration(
+        shape: DsShape.adaptive(
+          borderRadius: radius,
+          side: BorderSide(color: colors.strokeHcOnlyDefault, width: DsLayers.hairline(context)),
+        ),
       ),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: widget.fillColor ?? colors.globalBackgroundMuted,
-        borderRadius: radius,
+        shape: DsShape.adaptive(borderRadius: radius),
       ),
       child: Row(
         spacing: ds.space.xs,

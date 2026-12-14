@@ -224,10 +224,7 @@ abstract final class AppTheme {
       shadowColor: colors.shadow,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppDims.borderLg,
-        side: BorderSide(color: colors.border, width: 1),
-      ),
+      shape: RoundedSuperellipseBorder(borderRadius: AppDims.borderLg),
     );
   }
 
@@ -251,7 +248,7 @@ abstract final class AppTheme {
         splashFactory: NoSplash.splashFactory,
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: AppDims.borderMd),
+          RoundedSuperellipseBorder(borderRadius: AppDims.borderMd),
         ),
         textStyle: const WidgetStatePropertyAll(
           TextStyle(
@@ -279,7 +276,7 @@ abstract final class AppTheme {
           return BorderSide(color: colors.border);
         }),
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: AppDims.borderMd),
+          RoundedSuperellipseBorder(borderRadius: AppDims.borderMd),
         ),
         textStyle: const WidgetStatePropertyAll(
           TextStyle(
@@ -311,10 +308,10 @@ abstract final class AppTheme {
   }
 
   static InputDecorationTheme _inputDecorationTheme(AppThemeColors colors) {
-    OutlineInputBorder border(Color color) {
-      return OutlineInputBorder(
+    DsInputBorder border(Color color, [double width = 0.5]) {
+      return DsInputBorder(
         borderRadius: AppDims.borderMd,
-        borderSide: BorderSide(color: color, width: 1),
+        borderSide: BorderSide(color: color, width: width),
       );
     }
 
@@ -343,7 +340,7 @@ abstract final class AppTheme {
       border: border(colors.border),
       enabledBorder: border(colors.border),
       disabledBorder: border(colors.disabled),
-      focusedBorder: border(colors.primary),
+      focusedBorder: border(colors.primary, 1.5),
       errorBorder: border(colors.danger),
       focusedErrorBorder: border(colors.danger),
     );
@@ -408,7 +405,7 @@ abstract final class AppTheme {
       focusElevation: 0,
       hoverElevation: 0,
       highlightElevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: AppDims.borderLg),
+      shape: RoundedSuperellipseBorder(borderRadius: AppDims.borderLg),
     );
   }
 
@@ -425,7 +422,7 @@ abstract final class AppTheme {
 
         return BorderSide(color: colors.border, width: 1.4);
       }),
-      shape: RoundedRectangleBorder(borderRadius: AppDims.borderXs),
+      shape: RoundedSuperellipseBorder(borderRadius: AppDims.borderXs),
     );
   }
 
@@ -455,10 +452,10 @@ abstract final class AppTheme {
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
       modalBackgroundColor: colors.surface,
-      modalBarrierColor: AppColors.black.withValues(alpha: 0.45),
+      modalBarrierColor: AppColors.black.withValues(alpha: 0.35),
       dragHandleColor: colors.border,
       dragHandleSize: const Size(48, 5),
-      shape: const RoundedRectangleBorder(
+      shape: const RoundedSuperellipseBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppDims.rXl)),
       ),
     );
@@ -468,10 +465,7 @@ abstract final class AppTheme {
     return DialogThemeData(
       backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppDims.borderXl,
-        side: BorderSide(color: colors.border, width: 1),
-      ),
+      shape: RoundedSuperellipseBorder(borderRadius: AppDims.borderXl),
       titleTextStyle: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         fontSize: 20,
@@ -498,7 +492,7 @@ abstract final class AppTheme {
       ),
       behavior: SnackBarBehavior.floating,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: AppDims.borderMd),
+      shape: RoundedSuperellipseBorder(borderRadius: AppDims.borderMd),
     );
   }
 
@@ -507,7 +501,7 @@ abstract final class AppTheme {
       backgroundColor: colors.surfaceSoft,
       selectedColor: colors.primaryContainer,
       disabledColor: colors.disabled,
-      side: BorderSide(color: colors.border),
+      side: BorderSide.none,
       labelStyle: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         color: colors.textPrimary,
@@ -520,7 +514,7 @@ abstract final class AppTheme {
         fontSize: 13,
         fontWeight: AppTextStyles.bold,
       ),
-      shape: RoundedRectangleBorder(borderRadius: AppDims.borderPill),
+      shape: StadiumBorder(),
     );
   }
 
@@ -530,10 +524,7 @@ abstract final class AppTheme {
       surfaceTintColor: Colors.transparent,
       elevation: 4,
       shadowColor: colors.shadow,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppDims.borderMd,
-        side: BorderSide(color: colors.border),
-      ),
+      shape: RoundedSuperellipseBorder(borderRadius: AppDims.borderMd),
       textStyle: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
         fontSize: 14,

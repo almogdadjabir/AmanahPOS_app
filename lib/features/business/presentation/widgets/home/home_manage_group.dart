@@ -103,9 +103,11 @@ class _ManageRow extends StatelessWidget {
         Container(
           width: ds.space(36),
           height: ds.space(36),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: fill,
-            borderRadius: BorderRadius.circular(ds.radius.sm),
+            shape: DsShape.adaptive(
+              borderRadius: BorderRadius.circular(ds.radius.sm),
+            ),
           ),
           child: Center(
             child: DsIcon(

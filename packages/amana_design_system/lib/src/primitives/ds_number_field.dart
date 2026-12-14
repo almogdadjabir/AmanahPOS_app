@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import 'ds_field_scroll_padding.dart';
 
 /// A short number typed inside a list row (a counted quantity). A small
@@ -32,7 +33,7 @@ class DsNumberField extends StatelessWidget {
     final c = ds.color;
     final accent = hasError ? c.systemNegativeForegroundPrimary : ds.brand.brandForegroundPrimary;
     final radius = BorderRadius.circular(ds.radius.md);
-    OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
+    DsInputBorder border(Color color, [double width = 1]) => DsInputBorder(
       borderRadius: radius,
       borderSide: BorderSide(color: color, width: width),
     );

@@ -85,10 +85,7 @@ class _TabBarItems extends StatelessWidget {
     return Container(
       height: ds.space(64),
       padding: EdgeInsets.all(ds.space.xs2),
-      decoration: BoxDecoration(
-        color: ds.color.globalBackgroundElevated,
-        borderRadius: BorderRadius.circular(ds.radius.full),
-      ),
+      decoration: ShapeDecoration(color: ds.color.globalBackgroundElevated, shape: StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -134,11 +131,11 @@ class _TabItem extends StatelessWidget {
               width: ds.space(72),
               height: ds.space(56),
               padding: EdgeInsets.all(ds.space.xs2),
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: isActive
                     ? ds.brand.brandBackgroundPrimary
                     : ds.color.globalBackgroundElevated,
-                borderRadius: BorderRadius.circular(ds.radius.full),
+                shape: StadiumBorder(),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -186,9 +183,9 @@ class _Badge extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: ds.space.xs, vertical: ds.space.xs2),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.accentPinkBackgroundPrimary,
-        borderRadius: BorderRadius.circular(ds.radius.full),
+        shape: StadiumBorder(),
       ),
       child: DsText.caption2(label, color: ds.color.globalForegroundOnAccent, maxLines: 1),
     );
@@ -232,16 +229,6 @@ class _AiTab extends StatelessWidget {
                   )
                 : null,
             color: isActive ? null : ds.color.globalBackgroundElevated,
-            boxShadow: isActive
-                ? [
-                    BoxShadow(
-                      color: ds.color.accentVioletBackgroundPrimary,
-                      offset: Offset.zero,
-                      blurRadius: 8,
-                      spreadRadius: -2,
-                    ),
-                  ]
-                : null,
           ),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: ds.space.xs),

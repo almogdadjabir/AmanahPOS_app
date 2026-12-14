@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import 'ds_divider.dart';
 import 'ds_pressable.dart';
 import 'ds_sheet.dart';
@@ -23,7 +24,7 @@ Future<bool> showDsActionSheet(
 
       Widget card(List<Widget> children) => Material(
         color: ds.color.globalBackgroundElevated,
-        borderRadius: BorderRadius.circular(ds.radius.xl3),
+        shape: DsShape.rounded(ds.radius.xl3),
         clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,

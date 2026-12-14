@@ -44,7 +44,7 @@ void main() {
       wrap(const DsSurface(level: DsSurfaceLevel.elevated, child: SizedBox(width: 10, height: 10))),
     );
     final container = tester.widget<Container>(find.byType(Container).first);
-    final decoration = container.decoration! as BoxDecoration;
+    final decoration = container.decoration! as ShapeDecoration;
     expect(decoration.color, DsColors.light.globalBackgroundElevated);
   });
 
@@ -524,7 +524,7 @@ void main() {
     final box = tester.widget<Container>(
       find.descendant(of: find.byType(DsBadge), matching: find.byType(Container)),
     );
-    expect((box.decoration! as BoxDecoration).color, brand.brandBackgroundSecondary);
+    expect((box.decoration! as ShapeDecoration).color, brand.brandBackgroundSecondary);
     expect(tester.widget<Text>(find.text('Soon')).style!.color, brand.brandForegroundSecondary);
     expect(tester.widget<Icon>(find.byType(Icon)).color, brand.brandForegroundSecondary);
   });
@@ -555,7 +555,7 @@ void main() {
                       find.ancestor(of: find.text(label), matching: find.byType(Container)),
                     )
                     .decoration!
-                as BoxDecoration)
+                as ShapeDecoration)
             .color;
     Color? ink(String label) => tester.widget<Text>(find.text(label)).style!.color;
 
@@ -566,7 +566,6 @@ void main() {
     expect(fill('Subtle'), brand.brandBackgroundSecondary);
     expect(ink('Subtle'), brand.brandForegroundPrimary);
   });
-
 }
 
 // ---------------------------------------------------------------- DsCalendar
@@ -591,10 +590,10 @@ Finder _circles(Color color) => find.byWidgetPredicate(
       (w.decoration as BoxDecoration).shape == BoxShape.circle,
 );
 
-BoxDecoration _pillOf(WidgetTester tester, String day) =>
+ShapeDecoration _pillOf(WidgetTester tester, String day) =>
     tester
             .widget<Container>(
               find.ancestor(of: find.text(day), matching: find.byType(Container)).first,
             )
             .decoration!
-        as BoxDecoration;
+        as ShapeDecoration;

@@ -19,9 +19,9 @@ class QtyStepper extends StatelessWidget {
     final ds = context.ds;
 
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundMuted,
-        borderRadius: BorderRadius.circular(ds.radius.full),
+        shape: StadiumBorder(),
       ),
       child: SizedBox(
         height: ds.space(32),

@@ -3,6 +3,7 @@ import 'ds_plain_icon.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import '../theme/ds_effects.dart';
 import '../theme/ds_strings.dart';
 import 'ds_button.dart';
@@ -188,10 +189,10 @@ class DsInlineAlert extends StatelessWidget {
       explicitChildNodes: true,
       child: Container(
         constraints: BoxConstraints(minHeight: onDismiss == null ? 0 : closeHeight),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: surface,
-          borderRadius: BorderRadius.circular(ds.radius.xl3),
-          boxShadow: DsEffects.shadowDefault(colors.shadowDefault),
+          shadows: DsEffects.shadowDefault(colors.shadowDefault),
+          shape: DsShape.adaptive(borderRadius: BorderRadius.circular(ds.radius.xl3)),
         ),
         child: Stack(
           children: [
@@ -227,7 +228,11 @@ class DsInlineAlert extends StatelessWidget {
                         padding: EdgeInsets.only(top: closeTop),
                         child: Align(
                           alignment: Alignment.topCenter,
-                          child: DsPlainIcon(PhosphorIconsBold.x, size: glyphSize, color: closeColor),
+                          child: DsPlainIcon(
+                            PhosphorIconsBold.x,
+                            size: glyphSize,
+                            color: closeColor,
+                          ),
                         ),
                       ),
                     ),

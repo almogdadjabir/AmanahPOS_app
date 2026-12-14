@@ -370,7 +370,7 @@ class _ProgressBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
 
-    return ClipRRect(
+    return DsClip(
       borderRadius: BorderRadius.circular(ds.radius.full),
       child: Container(
         height: ds.space(_height),

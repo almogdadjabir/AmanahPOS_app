@@ -35,7 +35,7 @@ class HomePaymentsCard extends StatelessWidget {
             children: [
               Directionality(
                 textDirection: TextDirection.ltr,
-                child: ClipRRect(
+                child: DsClip(
                   borderRadius: BorderRadius.circular(ds.radius.full),
                   child: SizedBox(
                     height: ds.space.xs,

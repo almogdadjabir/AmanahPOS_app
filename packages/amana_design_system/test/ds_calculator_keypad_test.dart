@@ -66,13 +66,13 @@ void main() {
     await t.pumpWidget(host(DsCalculatorKeypad(onKey: (_) {}, activeOperator: '×')));
     await t.pumpAndSettle();
     final ds = t.element(key('×')).ds;
-    BoxDecoration deco(String k) =>
+    ShapeDecoration deco(String k) =>
         t
                 .widget<AnimatedContainer>(
                   find.descendant(of: key(k), matching: find.byType(AnimatedContainer)),
                 )
                 .decoration!
-            as BoxDecoration;
+            as ShapeDecoration;
     expect(deco('×').color, ds.brand.brandBackgroundPrimary);
     // v14 operator tint #EEF8E0.
     expect(deco('+').color, ds.brand.brandBackgroundSecondary);

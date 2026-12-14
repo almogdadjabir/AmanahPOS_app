@@ -322,14 +322,16 @@ class _RoleCard extends StatelessWidget {
             horizontal: ds.space(14),
             vertical: ds.space(12),
           ),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: ds.color.globalBackgroundElevated,
-            borderRadius: BorderRadius.circular(ds.space(20)),
-            border: Border.all(
-              width: 2,
-              color: selected
-                  ? ds.brand.brandBackgroundPrimary
-                  : ds.color.globalBackgroundElevated,
+            shape: DsShape.adaptive(
+              borderRadius: BorderRadius.circular(ds.space(20)),
+              side: BorderSide(
+                width: 2,
+                color: selected
+                    ? ds.brand.brandBackgroundPrimary
+                    : ds.color.globalBackgroundElevated,
+              ),
             ),
           ),
           child: Row(

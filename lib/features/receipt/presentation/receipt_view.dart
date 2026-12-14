@@ -218,7 +218,10 @@ class _ReceiptViewState extends State<ReceiptView> {
               Center(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    border: Border.all(color: ds.color.globalBackgroundMuted),
+                    border: Border.all(
+                      color: ds.color.globalBackgroundMuted,
+                      width: DsLayers.hairline(context),
+                    ),
                     boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
                   ),
                   child: ReceiptPaper(

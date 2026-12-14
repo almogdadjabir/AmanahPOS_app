@@ -69,9 +69,11 @@ Future<void> showAddedSheet(
             horizontal: ds.space(14),
             vertical: ds.space(12),
           ),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: ds.color.globalBackgroundElevated,
-            borderRadius: BorderRadius.circular(ds.space(16)),
+            shape: DsShape.adaptive(
+              borderRadius: BorderRadius.circular(ds.space(16)),
+            ),
           ),
           child: KitText(
             message,

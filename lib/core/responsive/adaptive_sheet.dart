@@ -45,11 +45,13 @@ class _SheetCard extends StatelessWidget {
           ds.space.md + media.viewInsets.bottom,
         ),
         child: DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: ds.color.globalBackgroundElevated,
-            borderRadius: BorderRadius.circular(ds.radius.xl2),
+            shape: DsShape.adaptive(
+              borderRadius: BorderRadius.circular(ds.radius.xl2),
+            ),
           ),
-          child: ClipRRect(
+          child: DsClip(
             borderRadius: BorderRadius.circular(ds.radius.xl2),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -59,9 +61,9 @@ class _SheetCard extends StatelessWidget {
                   key: const ValueKey('sheet-handle'),
                   width: ds.space(_handleWidth),
                   height: ds.space(_handleHeight),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: ds.color.globalForegroundDisabled,
-                    borderRadius: BorderRadius.circular(ds.radius.full),
+                    shape: StadiumBorder(),
                   ),
                 ),
                 Flexible(

@@ -280,9 +280,11 @@ class _MiniSale extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundElevated,
-        borderRadius: BorderRadius.circular(ds.radius.lg),
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.circular(ds.radius.lg),
+        ),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(

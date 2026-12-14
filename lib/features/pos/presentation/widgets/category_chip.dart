@@ -34,12 +34,16 @@ class CategoryChip extends StatelessWidget {
         button: true,
         selected: selected,
         child: DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: selected
                 ? ds.brand.brandBackgroundPrimary
                 : ds.color.globalBackgroundElevated,
-            borderRadius: BorderRadius.circular(ds.radius.full),
-            border: Border.all(color: ds.color.strokeHcOnlyDefault),
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: ds.color.strokeHcOnlyDefault,
+                width: DsLayers.hairline(context),
+              ),
+            ),
           ),
           child: DsPressable(
             onPressed: onTap,

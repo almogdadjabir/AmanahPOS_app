@@ -68,10 +68,12 @@ class _DebtsScreenState extends State<DebtsScreen> {
                 )
               else ...[
                 DecoratedBox(
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: ds.color.globalBackgroundElevated,
-                    borderRadius: BorderRadius.circular(ds.radius.xl),
-                    boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
+                    shadows: DsEffects.shadowDefault(ds.color.shadowDefault),
+                    shape: DsShape.adaptive(
+                      borderRadius: BorderRadius.circular(ds.radius.xl),
+                    ),
                   ),
                   child: Padding(
                     padding: EdgeInsetsDirectional.all(ds.space.md),

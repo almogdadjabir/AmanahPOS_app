@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import '../theme/ds_effects.dart';
 
 enum _Variant { card, art, glyph }
@@ -59,10 +60,10 @@ class DsLogoMark extends StatelessWidget {
     return Container(
       width: edge,
       height: edge,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundElevated,
-        borderRadius: BorderRadius.circular(_radius * k),
-        boxShadow: DsEffects.shadowLogo(k),
+        shadows: DsEffects.shadowLogo(k),
+        shape: DsShape.adaptive(borderRadius: BorderRadius.circular(_radius * k)),
       ),
       child: Center(
         child: SizedBox(

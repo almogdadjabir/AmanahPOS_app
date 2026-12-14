@@ -722,9 +722,11 @@ class _Bar extends StatelessWidget {
             child: SizedBox(
               height: ds.space(3),
               child: DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: ds.brand.brandBackgroundPrimary,
-                  borderRadius: BorderRadius.circular(ds.radius.xs),
+                  shape: DsShape.adaptive(
+                    borderRadius: BorderRadius.circular(ds.radius.xs),
+                  ),
                 ),
               ),
             ),

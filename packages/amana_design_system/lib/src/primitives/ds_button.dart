@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import '../theme/ds_effects.dart';
 import 'ds_gap.dart';
 import 'ds_pressable.dart';
@@ -329,16 +330,18 @@ class DsButton extends StatelessWidget {
           padding: metrics.padding,
           foregroundDecoration: isGhost
               ? null
-              : BoxDecoration(
-                  border: Border.all(color: ds.color.strokeHcOnlyDefault, width: _strokeWidth),
-                  borderRadius: BorderRadius.circular(ds.radius.full),
+              : ShapeDecoration(
+                  shape: StadiumBorder(
+                    side: BorderSide(
+                      color: ds.color.strokeHcOnlyDefault,
+                      width: DsLayers.hairline(context),
+                    ),
+                  ),
                 ),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: palette.background,
-            borderRadius: BorderRadius.circular(ds.radius.full),
-            boxShadow: isElevated && enabled
-                ? DsEffects.shadowDefault(ds.color.shadowDefault)
-                : null,
+            shadows: isElevated && enabled ? DsEffects.shadowDefault(ds.color.shadowDefault) : null,
+            shape: StadiumBorder(),
           ),
           child: Opacity(
             opacity: enabled || isLoading || _greyed ? DsOpacity.o100 : _disabledOpacity,

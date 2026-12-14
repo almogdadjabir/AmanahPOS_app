@@ -55,9 +55,11 @@ class UserSkeleton extends StatelessWidget {
 
     return DsSkeletonScope(
       child: Container(
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ds.color.globalBackgroundElevated,
-          borderRadius: BorderRadius.circular(ds.radius.xl3),
+          shape: DsShape.adaptive(
+            borderRadius: BorderRadius.circular(ds.radius.xl3),
+          ),
         ),
         child: Column(
           children: [

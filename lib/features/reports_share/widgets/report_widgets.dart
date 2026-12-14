@@ -13,10 +13,12 @@ class ReportCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(ds.space.md),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundElevated,
-        borderRadius: BorderRadius.circular(ds.radius.lg),
-        boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
+        shadows: DsEffects.shadowDefault(ds.color.shadowDefault),
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.circular(ds.radius.lg),
+        ),
       ),
       child: child,
     );
@@ -63,9 +65,11 @@ class ReportLegendItem extends StatelessWidget {
         Container(
           width: ds.space.xs,
           height: ds.space.xs,
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(ds.radius.xs / 2),
+            shape: DsShape.adaptive(
+              borderRadius: BorderRadius.circular(ds.radius.xs / 2),
+            ),
           ),
         ),
         Flexible(
@@ -108,10 +112,7 @@ class DeltaPill extends StatelessWidget {
         ds.space.sm,
         ds.space.xs2 / 2,
       ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(ds.radius.full),
-      ),
+      decoration: ShapeDecoration(color: bg, shape: StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: ds.space.xs2,
@@ -169,11 +170,13 @@ class InsightList extends StatelessWidget {
                 width: ds.space(32),
                 height: ds.space(32),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: line.warn
                       ? c.systemWarningBackgroundSecondary
                       : ds.brand.brandBackgroundSecondary,
-                  borderRadius: BorderRadius.circular(ds.radius.sm),
+                  shape: DsShape.adaptive(
+                    borderRadius: BorderRadius.circular(ds.radius.sm),
+                  ),
                 ),
                 child: DsIcon(
                   line.icon,
@@ -225,7 +228,7 @@ class StackedBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: ds.space.xs,
       children: [
-        ClipRRect(
+        DsClip(
           borderRadius: BorderRadius.circular(ds.radius.xs),
           child: SizedBox(
             height: ds.space(14),
@@ -252,9 +255,11 @@ class StackedBar extends StatelessWidget {
                 Container(
                   width: ds.space(10),
                   height: ds.space(10),
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: s.color,
-                    borderRadius: BorderRadius.circular(ds.radius.xs / 2),
+                    shape: DsShape.adaptive(
+                      borderRadius: BorderRadius.circular(ds.radius.xs / 2),
+                    ),
                   ),
                 ),
                 Expanded(
@@ -356,18 +361,22 @@ class HBarRow extends StatelessWidget {
           Container(
             height: ds.space.xs,
             alignment: AlignmentDirectional.centerStart,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: ds.color.globalBackgroundMuted,
-              borderRadius: BorderRadius.circular(ds.radius.xs),
+              shape: DsShape.adaptive(
+                borderRadius: BorderRadius.circular(ds.radius.xs),
+              ),
             ),
             child: FractionallySizedBox(
               widthFactor: f,
               // Without this the childless fill is 0 high.
               heightFactor: 1,
               child: DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: ds.brand.brandBackgroundPrimary,
-                  borderRadius: BorderRadius.circular(ds.radius.xs),
+                  shape: DsShape.adaptive(
+                    borderRadius: BorderRadius.circular(ds.radius.xs),
+                  ),
                 ),
               ),
             ),

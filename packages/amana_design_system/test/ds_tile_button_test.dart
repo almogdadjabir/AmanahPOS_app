@@ -98,7 +98,7 @@ void main() {
       final box = tester.widget<Container>(
         find.descendant(of: find.byType(DsTileButton), matching: find.byType(Container)).first,
       );
-      return (box.decoration! as BoxDecoration).color!;
+      return (box.decoration! as ShapeDecoration).color!;
     }
 
     Color iconColor(WidgetTester tester) => tester.widget<Icon>(find.byIcon(Icons.abc)).color!;

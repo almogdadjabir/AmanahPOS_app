@@ -8,6 +8,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import 'ds_glyph_field.dart';
 import 'ds_glyph_sprite.dart';
 import 'ds_text.dart';
@@ -117,11 +118,11 @@ class _DsSwipeButtonState extends State<DsSwipeButton> with SingleTickerProvider
           return Container(
             height: _height,
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: _enabled
                   ? ds.brand.brandBackgroundSecondary
                   : ds.color.globalForegroundDisabled,
-              borderRadius: BorderRadius.circular(ds.radius.full),
+              shape: StadiumBorder(),
             ),
             child: AnimatedBuilder(
               animation: _progress,
@@ -133,7 +134,7 @@ class _DsSwipeButtonState extends State<DsSwipeButton> with SingleTickerProvider
                       visible: _enabled,
                       child: Opacity(
                         opacity: 1 - _progress.value,
-                        child: ClipRRect(
+                        child: DsClip(
                           borderRadius: BorderRadius.circular(ds.radius.full),
                           child: OverflowBox(
                             maxWidth: pattern,
@@ -187,7 +188,10 @@ class _DsSwipeButtonState extends State<DsSwipeButton> with SingleTickerProvider
                           height: _knob,
                           foregroundDecoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(color: ds.color.strokeHcOnlyDefault),
+                            border: Border.all(
+                              color: ds.color.strokeHcOnlyDefault,
+                              width: DsLayers.hairline(context),
+                            ),
                           ),
                           decoration: BoxDecoration(
                             color: ds.brand.brandBackgroundPrimary,

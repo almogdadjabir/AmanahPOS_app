@@ -3,6 +3,7 @@ import 'ds_plain_icon.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import '../theme/ds_motion.dart';
 import 'ds_pressable.dart';
 import 'ds_rise.dart';
@@ -118,9 +119,9 @@ class DsCalculatorKeypad extends StatelessWidget {
               duration: const Duration(milliseconds: 150),
               height: ds.space(keyHeight),
               alignment: Alignment.center,
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: bg,
-                borderRadius: BorderRadius.circular(ds.radius.lg),
+                shape: DsShape.adaptive(borderRadius: BorderRadius.circular(ds.radius.lg)),
               ),
               child: back
                   ? DsPlainIcon(PhosphorIconsRegular.backspace, size: ds.space(24), color: ink)

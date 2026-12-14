@@ -233,9 +233,11 @@ class _SplitPaymentSheetState extends State<SplitPaymentSheet> {
               ],
             ),
             DecoratedBox(
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: bg,
-                borderRadius: BorderRadius.circular(ds.radius.md),
+                shape: DsShape.adaptive(
+                  borderRadius: BorderRadius.circular(ds.radius.md),
+                ),
               ),
               child: Padding(
                 padding: EdgeInsetsDirectional.symmetric(

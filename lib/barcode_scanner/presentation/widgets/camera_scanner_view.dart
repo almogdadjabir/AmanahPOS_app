@@ -130,7 +130,7 @@ class ScannerMaterial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
+    return DsClip(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: _sigma, sigmaY: _sigma),

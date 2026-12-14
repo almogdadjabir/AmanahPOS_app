@@ -13,9 +13,11 @@ class SalesSkeleton extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.only(top: ds.space(26)),
         child: DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: ds.color.globalBackgroundElevated,
-            borderRadius: BorderRadius.circular(ds.radius.lg),
+            shape: DsShape.adaptive(
+              borderRadius: BorderRadius.circular(ds.radius.lg),
+            ),
           ),
           child: Column(
             children: [

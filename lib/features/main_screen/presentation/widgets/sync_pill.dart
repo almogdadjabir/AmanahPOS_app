@@ -26,9 +26,9 @@ class SyncPill extends StatelessWidget {
         curve: DsMotion.fade,
         height: ds.space(40),
         padding: EdgeInsets.symmetric(horizontal: ds.space.sm),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: vm.background,
-          borderRadius: BorderRadius.circular(ds.radius.full),
+          shape: StadiumBorder(),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

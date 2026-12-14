@@ -53,9 +53,9 @@ class DsSwitch extends StatelessWidget {
             width: ds.space(_trackWidth),
             height: ds.space(_trackHeight),
             padding: EdgeInsets.all(ds.space(_inset)),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: value ? ds.brand.brandBackgroundPrimary : ds.color.globalBackgroundMuted,
-              borderRadius: BorderRadius.circular(ds.radius.full),
+              shape: StadiumBorder(),
             ),
             child: AnimatedAlign(
               duration: _duration(context),
@@ -69,7 +69,7 @@ class DsSwitch extends StatelessWidget {
                   color: ds.color.globalForegroundOnAccent,
                   boxShadow: [
                     BoxShadow(
-                      color: ds.color.shadowDefault,
+                      color: const Color(0x33000000),
                       blurRadius: ds.space.xs2,
                       offset: Offset(0, ds.space(1)),
                     ),
@@ -125,12 +125,17 @@ class DsCheckbox extends StatelessWidget {
                 curve: DsMotion.fade,
                 width: edge,
                 height: edge,
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: value ? ds.brand.brandBackgroundPrimary : null,
-                  borderRadius: BorderRadius.circular(ds.radius.sm),
-                  border: value
-                      ? null
-                      : Border.all(color: ds.color.globalForegroundDisabled, width: ds.space(1.5)),
+                  shape: RoundedSuperellipseBorder(
+                    borderRadius: BorderRadius.circular(ds.radius.sm),
+                    side: value
+                        ? BorderSide.none
+                        : BorderSide(
+                            color: ds.color.globalForegroundDisabled,
+                            width: ds.space(1.5),
+                          ),
+                  ),
                 ),
                 child: value
                     ? DsPlainIcon(

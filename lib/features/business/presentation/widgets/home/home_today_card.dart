@@ -218,15 +218,17 @@ class HourlyBars extends StatelessWidget {
                               ds.space(3),
                               barsHeight,
                             ),
-                      decoration: BoxDecoration(
+                      decoration: ShapeDecoration(
                         color: i == nowIndex
                             ? ds.brand.brandBackgroundPrimary
                             : i == peak
                             ? peakColor
                             : base,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(ds.radius.xs),
-                          bottom: Radius.circular(ds.radius.xs / 2),
+                        shape: DsShape.adaptive(
+                          borderRadius: BorderRadius.vertical(
+                            top: Radius.circular(ds.radius.xs),
+                            bottom: Radius.circular(ds.radius.xs / 2),
+                          ),
                         ),
                       ),
                     ),

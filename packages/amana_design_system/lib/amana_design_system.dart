@@ -84,6 +84,7 @@ export 'src/primitives/ds_tile_button.dart';
 export 'src/theme/ds_brand_scope.dart';
 export 'src/theme/ds_context.dart';
 export 'src/theme/ds_effects.dart';
+export 'src/theme/ds_layers.dart';
 export 'src/theme/ds_material_bridge.dart';
 export 'src/theme/ds_metrics.dart';
 export 'src/theme/ds_motion.dart';

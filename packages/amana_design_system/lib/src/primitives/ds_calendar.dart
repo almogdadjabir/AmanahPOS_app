@@ -5,6 +5,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import 'ds_scope.dart';
 import '../theme/ds_effects.dart';
 import 'ds_gap.dart';
@@ -187,16 +188,18 @@ class DsCalendar extends StatelessWidget {
         padding: flat ? EdgeInsets.zero : EdgeInsets.all(context.ds.space.md),
         foregroundDecoration: flat
             ? null
-            : BoxDecoration(
-                border: Border.all(color: c.strokeHcOnlyDefault),
-                borderRadius: BorderRadius.circular(context.ds.radius.xl3),
+            : ShapeDecoration(
+                shape: DsShape.adaptive(
+                  borderRadius: BorderRadius.circular(context.ds.radius.xl3),
+                  side: BorderSide(color: c.strokeHcOnlyDefault, width: DsLayers.hairline(context)),
+                ),
               ),
         decoration: flat
             ? null
-            : BoxDecoration(
+            : ShapeDecoration(
                 color: c.globalBackgroundElevated,
-                borderRadius: BorderRadius.circular(context.ds.radius.xl3),
-                boxShadow: DsEffects.shadowDefault(c.shadowDefault),
+                shadows: DsEffects.shadowDefault(c.shadowDefault),
+                shape: DsShape.adaptive(borderRadius: BorderRadius.circular(context.ds.radius.xl3)),
               ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -268,14 +271,12 @@ class DsCalendar extends StatelessWidget {
           width: navSize,
           height: navSize,
           alignment: Alignment.center,
-          foregroundDecoration: BoxDecoration(
-            border: Border.all(color: c.strokeHcOnlyDefault),
-            borderRadius: BorderRadius.circular(context.ds.radius.full),
+          foregroundDecoration: ShapeDecoration(
+            shape: StadiumBorder(
+              side: BorderSide(color: c.strokeHcOnlyDefault, width: DsLayers.hairline(context)),
+            ),
           ),
-          decoration: BoxDecoration(
-            color: c.globalBackgroundMuted,
-            borderRadius: BorderRadius.circular(context.ds.radius.full),
-          ),
+          decoration: ShapeDecoration(color: c.globalBackgroundMuted, shape: StadiumBorder()),
           child: DsPlainIcon(
             icon,
             size: context.ds.space(_iconSize),
@@ -424,14 +425,16 @@ class _DsCalendarCell extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: _minHeight),
       padding: EdgeInsets.symmetric(vertical: context.ds.space.xs2),
       foregroundDecoration: hcBorder && !banded
-          ? BoxDecoration(
-              border: Border.all(color: c.strokeHcOnlyDefault),
-              borderRadius: BorderRadius.circular(context.ds.radius.md),
+          ? ShapeDecoration(
+              shape: DsShape.adaptive(
+                borderRadius: BorderRadius.circular(context.ds.radius.md),
+                side: BorderSide(color: c.strokeHcOnlyDefault, width: DsLayers.hairline(context)),
+              ),
             )
           : null,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: fill,
-        borderRadius: BorderRadius.circular(context.ds.radius.md),
+        shape: DsShape.adaptive(borderRadius: BorderRadius.circular(context.ds.radius.md)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,

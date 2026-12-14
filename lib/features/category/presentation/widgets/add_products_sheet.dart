@@ -102,7 +102,7 @@ class _AddProductsSheetState extends State<_AddProductsSheet> {
     final category = p.categoryName?.trim() ?? '';
     final corner = Radius.circular(ds.space(20));
 
-    return ClipRRect(
+    return DsClip(
       key: ValueKey(p.id),
       borderRadius: BorderRadius.vertical(
         top: i == 0 ? corner : Radius.zero,

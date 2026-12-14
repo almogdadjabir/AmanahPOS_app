@@ -121,9 +121,11 @@ class _SyncHeroState extends State<SyncHero> {
 
     return Container(
       padding: EdgeInsets.all(ds.space.md),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: c.globalBackgroundElevated,
-        borderRadius: BorderRadius.circular(ds.radius.xl3),
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.circular(ds.radius.xl3),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

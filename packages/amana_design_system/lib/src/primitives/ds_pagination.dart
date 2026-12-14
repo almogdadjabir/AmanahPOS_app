@@ -53,9 +53,9 @@ class DsPagination extends StatelessWidget {
             duration: duration,
             curve: Curves.easeOut,
             child: DecoratedBox(
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: ds.brand.brandBackgroundPrimary,
-                borderRadius: BorderRadius.circular(ds.radius.full),
+                shape: StadiumBorder(),
               ),
             ),
           ),
@@ -106,11 +106,11 @@ class DsPagination extends StatelessWidget {
                 height: space(6),
                 duration: duration,
                 curve: DsMotion.sheet,
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: i == current
                       ? ds.brand.brandBackgroundPrimary
                       : ds.color.globalForegroundDisabled,
-                  borderRadius: BorderRadius.circular(ds.radius.full),
+                  shape: StadiumBorder(),
                 ),
               ),
           ],

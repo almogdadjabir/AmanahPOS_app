@@ -70,11 +70,13 @@ class _RowShell extends StatelessWidget {
     final radius = Radius.circular(ds.radius.xl);
 
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundElevated,
-        borderRadius: BorderRadius.vertical(
-          top: isFirst ? radius : Radius.zero,
-          bottom: isLast ? radius : Radius.zero,
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.vertical(
+            top: isFirst ? radius : Radius.zero,
+            bottom: isLast ? radius : Radius.zero,
+          ),
         ),
       ),
       child: child,
@@ -233,7 +235,7 @@ class _Thumb extends StatelessWidget {
       ),
     );
 
-    return ClipRRect(
+    return DsClip(
       borderRadius: BorderRadius.circular(ds.radius.md),
       child: SizedBox(
         width: size,
@@ -322,9 +324,9 @@ class _RowControl extends StatelessWidget {
     }
 
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.brand.brandBackgroundSecondary,
-        borderRadius: BorderRadius.circular(ds.radius.full),
+        shape: StadiumBorder(),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

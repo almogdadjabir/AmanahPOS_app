@@ -98,15 +98,15 @@ class KitAmount extends StatelessWidget {
   );
 }
 
-BoxDecoration kitCardDecoration(BuildContext context, {double radius = 20}) {
+ShapeDecoration kitCardDecoration(BuildContext context, {double radius = 20}) {
   final ds = context.ds;
-  return BoxDecoration(
-    color: ds.color.globalBackgroundElevated,
-    borderRadius: BorderRadius.circular(ds.space(radius)),
-    // Soft and low: no hard edge under the card.
-    boxShadow: const [
-      BoxShadow(color: Color(0x0A000000), offset: Offset(0, 4), blurRadius: 16),
-    ],
+  return ShapeDecoration(
+    color: DsSheetScope.of(context)
+        ? ds.layers.elevatedFill
+        : ds.color.globalBackgroundElevated,
+    shape: DsShape.adaptive(
+      borderRadius: BorderRadius.circular(ds.space(radius)),
+    ),
   );
 }
 
@@ -125,7 +125,7 @@ class KitCard extends StatelessWidget {
 
     return DecoratedBox(
       decoration: kitCardDecoration(context),
-      child: ClipRRect(
+      child: DsClip(
         borderRadius: BorderRadius.circular(ds.space(20)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -298,10 +298,7 @@ class KitPill extends StatelessWidget {
         horizontal: ds.space(8),
         vertical: ds.space(2),
       ),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(ds.radius.full),
-      ),
+      decoration: ShapeDecoration(color: fill, shape: StadiumBorder()),
       child: KitText(label, size: 11, color: ink),
     );
   }
@@ -478,11 +475,11 @@ class KitButton extends StatelessWidget {
             horizontal: ds.space(12),
             vertical: ds.space(large ? 16 : 12),
           ),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: quiet
                 ? ds.color.globalBackgroundBase
                 : ds.brand.brandBackgroundPrimary,
-            borderRadius: BorderRadius.circular(ds.radius.full),
+            shape: StadiumBorder(),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -537,11 +534,13 @@ class KitAlert extends StatelessWidget {
           horizontal: ds.space(16),
           vertical: ds.space(14),
         ),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: warning
               ? ds.color.systemWarningBackgroundPrimary
               : ds.color.systemNegativeBackgroundPrimary,
-          borderRadius: BorderRadius.circular(ds.space(20)),
+          shape: DsShape.adaptive(
+            borderRadius: BorderRadius.circular(ds.space(20)),
+          ),
         ),
         child: Row(
           spacing: ds.space(12),
@@ -590,11 +589,13 @@ class KitIconTile extends StatelessWidget {
       width: ds.space(size),
       height: ds.space(size),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: off
             ? ds.color.globalBackgroundMuted
             : ds.brand.brandBackgroundSecondary,
-        borderRadius: BorderRadius.circular(ds.space(radius)),
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.circular(ds.space(radius)),
+        ),
       ),
       child: DsIcon(
         icon,
@@ -789,9 +790,11 @@ class KitSheetFrame extends StatelessWidget {
               ds.space(16),
               safe > ds.space(22) ? safe : ds.space(22),
             ),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: ds.color.globalBackgroundBase,
-              borderRadius: BorderRadius.circular(ds.space(34)),
+              shape: DsShape.adaptive(
+                borderRadius: BorderRadius.circular(ds.space(34)),
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -891,10 +894,7 @@ class KitSheetButton extends StatelessWidget {
           opacity: onPressed == null ? DsOpacity.o50 : 1,
           child: Container(
             padding: EdgeInsets.all(ds.space(14)),
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(ds.radius.full),
-            ),
+            decoration: ShapeDecoration(color: fill, shape: StadiumBorder()),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: ds.space(8),

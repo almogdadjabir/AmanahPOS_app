@@ -11,6 +11,8 @@ class DsTokens {
 
   DsColors get color => _theme.color;
 
+  DsLayers get layers => DsLayers(_theme.mode);
+
   // Frame-scaled spacing: `context.ds.space.md`, or `context.ds.space(12)`.
   DsScaledSpace get space => DsScaledSpace(metrics);
 

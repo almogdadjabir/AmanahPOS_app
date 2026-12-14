@@ -96,10 +96,12 @@ class _FxRateSheetState extends State<FxRateSheet> {
               ds.space(16),
               (safe > ds.space(30) ? safe : ds.space(30)) + keyboard,
             ),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: ds.color.globalBackgroundBase,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(ds.space(34)),
+              shape: DsShape.adaptive(
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(ds.space(34)),
+                ),
               ),
             ),
             child: Column(
@@ -111,9 +113,11 @@ class _FxRateSheetState extends State<FxRateSheet> {
                     width: ds.space(36),
                     height: ds.space(5),
                     margin: EdgeInsets.only(bottom: ds.space(10)),
-                    decoration: BoxDecoration(
+                    decoration: ShapeDecoration(
                       color: ds.color.globalForegroundDisabled,
-                      borderRadius: BorderRadius.circular(ds.space(3)),
+                      shape: DsShape.adaptive(
+                        borderRadius: BorderRadius.circular(ds.space(3)),
+                      ),
                     ),
                   ),
                 ),
@@ -215,11 +219,11 @@ class _SheetButton extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.all(ds.space(14)),
           alignment: Alignment.center,
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: on
                 ? ds.brand.brandBackgroundPrimary
                 : ds.color.globalBackgroundMuted,
-            borderRadius: BorderRadius.circular(ds.radius.full),
+            shape: StadiumBorder(),
           ),
           child: KitText(
             label,
@@ -269,13 +273,19 @@ class _RateBox extends StatelessWidget {
         vertical: ds.space(18),
         horizontal: ds.space(16),
       ),
-      decoration: kitCardDecoration(context, radius: 24).copyWith(
-        border: s.invalid
-            ? Border.all(
-                color: ds.color.systemNegativeBackgroundPrimary,
-                width: 2,
-              )
-            : null,
+      decoration: ShapeDecoration(
+        color: DsSheetScope.of(context)
+            ? ds.layers.elevatedFill
+            : ds.color.globalBackgroundElevated,
+        shape: RoundedSuperellipseBorder(
+          borderRadius: BorderRadius.circular(ds.space(24)),
+          side: s.invalid
+              ? BorderSide(
+                  color: ds.color.systemNegativeBackgroundPrimary,
+                  width: 2,
+                )
+              : BorderSide.none,
+        ),
       ),
       child: Column(
         children: [
@@ -383,10 +393,7 @@ class _ChangeChip extends StatelessWidget {
         horizontal: ds.space(10),
         vertical: ds.space(4),
       ),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(ds.radius.full),
-      ),
+      decoration: ShapeDecoration(color: fill, shape: StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: ds.space(4),
@@ -492,7 +499,7 @@ class _PlainCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: kitCardDecoration(context),
-    child: ClipRRect(
+    child: DsClip(
       borderRadius: BorderRadius.circular(context.ds.space(20)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -28,8 +28,12 @@ class DsStory extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final size = _isCollapsed ? _collapsedSize : _expandedSize;
-    final shape = _isCollapsed ? BoxShape.circle : BoxShape.rectangle;
-    final radius = _isCollapsed ? null : BorderRadius.circular(context.ds.radius.lg);
+    final ShapeBorder Function([BorderSide side]) shapeOf = _isCollapsed
+        ? ([side = BorderSide.none]) => CircleBorder(side: side)
+        : ([side = BorderSide.none]) => RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(context.ds.radius.lg),
+            side: side,
+          );
     final photo = _photo();
 
     return Semantics(
@@ -43,15 +47,9 @@ class DsStory extends StatelessWidget {
           width: size,
           height: size,
           clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: ds.brand.brandBackgroundPrimary,
-            shape: shape,
-            borderRadius: radius,
-          ),
-          foregroundDecoration: BoxDecoration(
-            shape: shape,
-            borderRadius: radius,
-            border: Border.all(color: ds.brand.brandForegroundPrimary, width: _ringWidth),
+          decoration: ShapeDecoration(color: ds.brand.brandBackgroundPrimary, shape: shapeOf()),
+          foregroundDecoration: ShapeDecoration(
+            shape: shapeOf(BorderSide(color: ds.brand.brandForegroundPrimary, width: _ringWidth)),
           ),
           child: _isCollapsed ? photo : _card(ds, photo),
         ),

@@ -105,9 +105,11 @@ class _FxNoticeCardState extends State<FxNoticeCard> {
               horizontal: ds.space(16),
               vertical: ds.space(14),
             ),
-            decoration: BoxDecoration(
+            decoration: ShapeDecoration(
               color: fill,
-              borderRadius: BorderRadius.circular(ds.space(20)),
+              shape: DsShape.adaptive(
+                borderRadius: BorderRadius.circular(ds.space(20)),
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,

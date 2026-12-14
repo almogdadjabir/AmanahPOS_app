@@ -23,9 +23,11 @@ class ProductsSkeleton extends StatelessWidget {
           children: [
             for (var i = 0; i < 4; i++)
               DecoratedBox(
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: ds.color.globalBackgroundElevated,
-                  borderRadius: BorderRadius.circular(ds.radius.lg),
+                  shape: DsShape.adaptive(
+                    borderRadius: BorderRadius.circular(ds.radius.lg),
+                  ),
                 ),
                 child: Padding(
                   padding: EdgeInsets.all(ds.space.xs),

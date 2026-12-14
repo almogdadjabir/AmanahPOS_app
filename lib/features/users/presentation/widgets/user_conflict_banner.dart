@@ -67,9 +67,11 @@ class _UserConflictBannerState extends State<UserConflictBanner> {
       padding: EdgeInsets.only(bottom: ds.space.xl),
       child: Container(
         padding: EdgeInsets.all(ds.space.md),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ds.color.systemNegativeBackgroundSecondary,
-          borderRadius: BorderRadius.circular(ds.radius.lg),
+          shape: DsShape.adaptive(
+            borderRadius: BorderRadius.circular(ds.radius.lg),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

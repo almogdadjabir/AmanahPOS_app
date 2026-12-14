@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../generated/ds_palette.g.dart';
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import 'ds_icon.dart';
 
 /// One colour per tile, so every row of a screen can have its own.
@@ -72,9 +73,9 @@ class DsIconTile extends StatelessWidget {
         width: ds.space(_edge),
         height: ds.space(_edge),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(ds.space(_corner)),
+          shape: DsShape.adaptive(borderRadius: BorderRadius.circular(ds.space(_corner))),
         ),
         child: DsIcon(icon, size: _glyph, color: onFill),
       ),

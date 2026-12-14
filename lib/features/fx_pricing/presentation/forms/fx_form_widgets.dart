@@ -124,9 +124,11 @@ class FxInfoCard extends StatelessWidget {
         horizontal: ds.space(16),
         vertical: ds.space(14),
       ),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.systemInfoBackgroundSecondary,
-        borderRadius: BorderRadius.circular(ds.radius.xl),
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.circular(ds.radius.xl),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,12 +153,14 @@ class FxLockedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundBase,
-        borderRadius: BorderRadius.circular(ds.radius.xl),
-        boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
+        shadows: DsEffects.shadowDefault(ds.color.shadowDefault),
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.circular(ds.radius.xl),
+        ),
       ),
-      child: ClipRRect(
+      child: DsClip(
         borderRadius: BorderRadius.circular(ds.radius.xl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

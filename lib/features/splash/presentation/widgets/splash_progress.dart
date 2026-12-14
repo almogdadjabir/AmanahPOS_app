@@ -63,8 +63,11 @@ class _SplashProgressState extends State<SplashProgress>
         width: ds.space(SplashProgress.trackWidth),
         height: height,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: track, borderRadius: radius),
-          child: ClipRRect(
+          decoration: ShapeDecoration(
+            color: track,
+            shape: DsShape.adaptive(borderRadius: radius),
+          ),
+          child: DsClip(
             borderRadius: radius,
             child: _animating
                 ? AnimatedBuilder(
@@ -97,9 +100,9 @@ class _Segment extends StatelessWidget {
     final ds = context.ds;
     final height = ds.space(SplashProgress.trackHeight);
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(height),
+        shape: DsShape.adaptive(borderRadius: BorderRadius.circular(height)),
       ),
       child: SizedBox(
         width: ds.space(SplashProgress.segmentWidth),

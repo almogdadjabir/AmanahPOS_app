@@ -181,11 +181,11 @@ class CategoryThumb extends StatelessWidget {
     final icon = Container(
       width: side,
       height: side,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: isActive
             ? ds.brand.brandBackgroundSecondary
             : ds.color.globalBackgroundMuted,
-        borderRadius: corner,
+        shape: DsShape.adaptive(borderRadius: corner),
       ),
       child: DsIcon(
         PhosphorIconsRegular.stack,
@@ -196,7 +196,7 @@ class CategoryThumb extends StatelessWidget {
       ),
     );
     if (url == null && (id == null || id.isEmpty)) return icon;
-    return ClipRRect(
+    return DsClip(
       borderRadius: corner,
       child: SizedBox(
         width: side,

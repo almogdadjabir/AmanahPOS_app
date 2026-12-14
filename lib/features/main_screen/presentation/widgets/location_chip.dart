@@ -67,9 +67,9 @@ class LocationChip extends StatelessWidget {
           start: ds.space.xs2,
           end: ds.space.sm,
         ),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ds.color.globalBackgroundElevated,
-          borderRadius: BorderRadius.circular(ds.radius.full),
+          shape: StadiumBorder(),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

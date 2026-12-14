@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../generated/ds_brand.g.dart';
 import '../generated/ds_font.g.dart';
 import '../generated/ds_primitives.g.dart';
+import 'ds_layers.dart';
 import 'ds_theme.dart';
 import 'ds_type_scale.dart';
 
@@ -29,6 +30,7 @@ ThemeData dsThemeData({
     onError: color.globalForegroundOnAccent,
     surface: color.globalBackgroundBase,
     onSurface: color.globalForegroundPrimary,
+    surfaceTint: Colors.transparent,
   );
 
   return ThemeData(
@@ -60,13 +62,17 @@ ThemeData dsThemeData({
       surfaceTintColor: Colors.transparent,
       elevation: 0,
     ),
-    dialogTheme: DialogThemeData(backgroundColor: color.globalBackgroundElevated),
+    dialogTheme: DialogThemeData(
+      backgroundColor: color.globalBackgroundElevated,
+      surfaceTintColor: Colors.transparent,
+      shape: DsShape.rounded(DsRadius.xl),
+    ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: color.globalBackgroundElevated,
+      surfaceTintColor: Colors.transparent,
+      modalBarrierColor: DsLayers(mode).scrim,
       dragHandleColor: color.globalForegroundTertiary,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(DsRadius.xl2)),
-      ),
+      shape: DsShape.top(DsRadius.xl3),
     ),
     dividerTheme: DividerThemeData(color: color.globalBackgroundMuted, space: DsSpace.zero),
     inputDecorationTheme: InputDecorationTheme(
@@ -74,7 +80,7 @@ ThemeData dsThemeData({
       fillColor: color.globalBackgroundMuted,
       hintStyle: text.body.copyWith(color: color.globalForegroundTertiary),
       contentPadding: const EdgeInsets.all(DsSpace.md),
-      border: OutlineInputBorder(
+      border: DsInputBorder(
         borderRadius: BorderRadius.circular(DsRadius.md),
         borderSide: BorderSide.none,
       ),

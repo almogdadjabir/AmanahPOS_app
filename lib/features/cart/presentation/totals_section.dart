@@ -115,7 +115,10 @@ class TotalsSection extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border(
-              top: BorderSide(color: ds.color.globalBackgroundMuted),
+              top: BorderSide(
+                color: ds.color.globalBackgroundMuted,
+                width: DsLayers.hairline(context),
+              ),
             ),
           ),
           child: Padding(

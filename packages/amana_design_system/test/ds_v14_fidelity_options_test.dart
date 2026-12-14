@@ -14,7 +14,7 @@ Color? fillOf(WidgetTester t, Finder f) =>
     ((t.widget<Container>(
               find.descendant(of: f, matching: find.byType(Container)).first,
             )).decoration
-            as BoxDecoration?)
+            as ShapeDecoration?)
         ?.color;
 
 void main() {
@@ -79,7 +79,7 @@ void main() {
     final box = t.widget<DecoratedBox>(
       find.descendant(of: find.byType(DsOverlay), matching: find.byType(DecoratedBox)).first,
     );
-    expect((box.decoration as BoxDecoration).color, const Color(0xFF123456));
+    expect((box.decoration as ShapeDecoration).color, const Color(0xFF123456));
     final overlay = t.getRect(find.byType(DsOverlay));
     expect(overlay.bottom - t.getRect(find.byKey(const ValueKey('body'))).bottom, 28);
   });

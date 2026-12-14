@@ -12,9 +12,11 @@ class BusinessCardSkeleton extends StatelessWidget {
       child: Container(
         height: ds.space(88),
         padding: EdgeInsets.symmetric(horizontal: ds.space.sm),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ds.color.globalBackgroundElevated,
-          borderRadius: BorderRadius.circular(ds.radius.xl),
+          shape: DsShape.adaptive(
+            borderRadius: BorderRadius.circular(ds.radius.xl),
+          ),
         ),
         child: Row(
           spacing: ds.space.sm,

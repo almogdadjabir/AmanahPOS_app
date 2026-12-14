@@ -142,9 +142,11 @@ class _HeaderSkeleton extends StatelessWidget {
     return DsSkeletonScope(
       child: Container(
         padding: EdgeInsets.all(ds.space.md),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ds.color.globalBackgroundElevated,
-          borderRadius: BorderRadius.circular(ds.radius.xl3),
+          shape: DsShape.adaptive(
+            borderRadius: BorderRadius.circular(ds.radius.xl3),
+          ),
         ),
         child: Column(
           spacing: ds.space.sm,

@@ -14,15 +14,13 @@ void main() {
     ),
   );
 
-  BoxDecoration decorationOf(WidgetTester tester) {
+  ShapeDecoration decorationOf(WidgetTester tester) {
     final container = tester
         .widgetList<Container>(
           find.descendant(of: find.byType(DsList), matching: find.byType(Container)),
         )
-        .firstWhere(
-          (c) => c.decoration is BoxDecoration && (c.decoration as BoxDecoration).boxShadow != null,
-        );
-    return container.decoration! as BoxDecoration;
+        .firstWhere((c) => c.decoration is ShapeDecoration);
+    return container.decoration! as ShapeDecoration;
   }
 
   testWidgets('hasBackground draws the Figma card: radius 32 plus the lift', (tester) async {
@@ -37,15 +35,9 @@ void main() {
 
     final d = decorationOf(tester);
 
-    // Figma Body: cornerRadius 32.
-    expect(d.borderRadius, BorderRadius.circular(32));
-
-    // Figma DROP_SHADOW: offset (0,6), blur 16, spread -4, #999999 @ 20%.
-    final shadow = d.boxShadow!.single;
-    expect(shadow.offset, const Offset(0, 6));
-    expect(shadow.blurRadius, 16);
-    expect(shadow.spreadRadius, -4);
-    expect(shadow.color, const Color(0x33999999));
+    // Radius 32, continuous corners, flat (no shadow).
+    expect(d.shape, RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(32)));
+    expect(d.shadows, anyOf(isNull, isEmpty));
   });
 
   testWidgets('without hasBackground there is no card at all', (tester) async {
@@ -56,9 +48,7 @@ void main() {
         .widgetList<Container>(
           find.descendant(of: find.byType(DsList), matching: find.byType(Container)),
         )
-        .where(
-          (c) => c.decoration is BoxDecoration && (c.decoration as BoxDecoration).boxShadow != null,
-        );
+        .where((c) => c.decoration is ShapeDecoration && c.foregroundDecoration != null);
     expect(shadowed, isEmpty);
   });
 

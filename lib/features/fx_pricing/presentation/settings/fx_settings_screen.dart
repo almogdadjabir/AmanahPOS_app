@@ -469,9 +469,11 @@ class _FxAlert extends StatelessWidget {
           horizontal: ds.space(16),
           vertical: ds.space(14),
         ),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ds.color.systemNegativeBackgroundSecondary,
-          borderRadius: BorderRadius.circular(ds.space(20)),
+          shape: DsShape.adaptive(
+            borderRadius: BorderRadius.circular(ds.space(20)),
+          ),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

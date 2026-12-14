@@ -176,9 +176,9 @@ void main() {
     await pump(t, products: 60); // 6 rows need attention
     BorderRadius radiusAround(Finder row) =>
         t
-                .widget<ClipRRect>(
+                .widget<ClipRSuperellipse>(
                   find
-                      .ancestor(of: row, matching: find.byType(ClipRRect))
+                      .ancestor(of: row, matching: find.byType(ClipRSuperellipse))
                       .first,
                 )
                 .borderRadius

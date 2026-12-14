@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:flutter/material.dart';
+import '../theme/ds_layers.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 enum DsNotificationDockView { horizontal, vertical, collapsed }
@@ -101,11 +102,13 @@ class DsNotification extends StatelessWidget {
             context.ds.space.xs,
           ),
           alignment: Alignment.bottomCenter,
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: ds.brand.brandBackgroundPrimary,
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(context.ds.radius.xl3),
-              bottomRight: Radius.circular(context.ds.radius.xl3),
+            shape: DsShape.adaptive(
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(context.ds.radius.xl3),
+                bottomRight: Radius.circular(context.ds.radius.xl3),
+              ),
             ),
           ),
           child: Row(
@@ -146,7 +149,7 @@ class DsNotification extends StatelessWidget {
     return Semantics(
       container: true,
       liveRegion: true,
-      child: ClipRRect(
+      child: DsClip(
         borderRadius: radius,
         child: ColoredBox(
           color: ds.brand.brandBackgroundPrimary,
@@ -212,14 +215,16 @@ class DsNotification extends StatelessWidget {
         child: Container(
           width: double.infinity,
           padding: EdgeInsets.fromLTRB(ds.space.xl, top, ds.space.xl, ds.space.md),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: switch (tone) {
               DsAlertTone.negative => ds.color.systemNegativeBackgroundPrimary,
               DsAlertTone.positive => ds.color.systemPositiveBackgroundPrimary,
               DsAlertTone.warning => ds.color.systemWarningBackgroundPrimary,
               DsAlertTone.info => ds.color.systemInfoBackgroundPrimary,
             },
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(ds.radius.xl3)),
+            shape: DsShape.adaptive(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(ds.radius.xl3)),
+            ),
           ),
           child: DsText.headline(
             message,
@@ -275,11 +280,13 @@ class _DsNotificationDock extends StatelessWidget {
       width: isCollapsed ? 124 : double.infinity,
       padding: isCollapsed ? EdgeInsets.zero : EdgeInsets.all(context.ds.space.md),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: isCollapsed ? Colors.transparent : ds.brand.brandBackgroundSecondary,
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(context.ds.radius.xl3),
-          bottomRight: Radius.circular(context.ds.radius.xl3),
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.only(
+            bottomLeft: Radius.circular(context.ds.radius.xl3),
+            bottomRight: Radius.circular(context.ds.radius.xl3),
+          ),
         ),
       ),
       child: switch (view) {
@@ -356,9 +363,9 @@ class _DsNotificationDock extends StatelessWidget {
         child: Container(
           height: 56,
           width: 124,
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: ds.color.globalForegroundOnAccent,
-            borderRadius: BorderRadius.circular(context.ds.radius.xl3),
+            shape: DsShape.adaptive(borderRadius: BorderRadius.circular(context.ds.radius.xl3)),
           ),
           child: DsPlainIcon(
             PhosphorIconsBold.caretUp,

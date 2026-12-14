@@ -158,11 +158,11 @@ class SalesDayGroup extends StatelessWidget {
           ),
         ),
         DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: ds.color.globalBackgroundElevated,
-            borderRadius: radius,
+            shape: DsShape.adaptive(borderRadius: radius),
           ),
-          child: ClipRRect(
+          child: DsClip(
             borderRadius: radius,
             child: Column(
               children: [

@@ -3,7 +3,7 @@ import 'ds_plain_icon.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme/ds_context.dart';
-import '../theme/ds_effects.dart';
+import '../theme/ds_layers.dart';
 import 'ds_scope.dart';
 import 'ds_text.dart';
 
@@ -36,36 +36,34 @@ class DsFieldFrame extends StatelessWidget {
         : colors.systemNegativeForegroundPrimary;
     final inSheet = DsSheetScope.of(context);
 
+    final hairline = DsLayers.hairline(context);
+    // Focus: a 1.5px accent edge, no glow. Error recolours it. Otherwise the
+    // field separates from its container by fill contrast, not a border.
+    final edge = error != null
+        ? colors.systemNegativeForegroundPrimary
+        : isFocused
+        ? ring
+        : colors.strokeHcOnlyDefault;
+
     return Container(
-      // Focus has no border of its own: the resting hairline stays exactly
-      // as it is, and the soft glow below is the only focus indicator. Error
-      // is the one state that still recolours this line, so a mistake reads
-      // even with the glow off (e.g. no elevation). Painted after the child
-      // so it is never covered by the child's own fill.
-      foregroundDecoration: BoxDecoration(
-        border: Border.all(
-          color: error != null
-              ? colors.systemNegativeForegroundPrimary
-              : inSheet
-              ? DsSheetScope.edge(context).color
-              : colors.strokeHcOnlyDefault,
-          width: _strokeWidth,
+      foregroundDecoration: ShapeDecoration(
+        shape: DsShape.adaptive(
+          borderRadius: radius,
+          side: BorderSide(
+            color: edge,
+            width: error != null || isFocused ? _strokeWidth * 1.5 : hairline,
+          ),
         ),
-        borderRadius: radius,
       ),
-      decoration: BoxDecoration(
-        color: isElevated ? colors.globalBackgroundElevated : colors.globalBackgroundBase,
-        borderRadius: radius,
-        // A soft glow reads as emphasis without a second hard edge.
-        boxShadow: isElevated
-            ? (isFocused
-                  ? DsEffects.shadowFocus(ring)
-                  : inSheet
-                  ? null
-                  : DsEffects.shadowDefault(colors.shadowDefault))
-            : null,
+      decoration: ShapeDecoration(
+        color: inSheet
+            ? ds.layers.elevatedFill
+            : isElevated
+            ? colors.globalBackgroundElevated
+            : colors.globalBackgroundBase,
+        shape: DsShape.adaptive(borderRadius: radius),
       ),
-      child: ClipRRect(
+      child: DsClip(
         borderRadius: radius,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

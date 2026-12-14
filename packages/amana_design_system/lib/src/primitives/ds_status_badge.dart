@@ -3,6 +3,7 @@ import 'ds_plain_icon.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import 'ds_gap.dart';
 
 enum _Status { approved, inProcess, rejected }
@@ -66,9 +67,9 @@ class DsStatusBadge extends StatelessWidget {
         padding: isSubtle
             ? EdgeInsets.symmetric(horizontal: ds.space.sm)
             : EdgeInsets.symmetric(horizontal: ds.space.xs, vertical: ds.space.xs2),
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: background,
-          borderRadius: BorderRadius.circular(ds.radius.xl3),
+          shape: DsShape.adaptive(borderRadius: BorderRadius.circular(ds.radius.xl3)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

@@ -165,10 +165,12 @@ class _Page extends StatelessWidget {
                             Container(
                               width: ds.space.xs,
                               height: ds.space.xs,
-                              decoration: BoxDecoration(
+                              decoration: ShapeDecoration(
                                 color: chart.legendColors![i],
-                                borderRadius: BorderRadius.circular(
-                                  ds.radius.xs / 2,
+                                shape: DsShape.adaptive(
+                                  borderRadius: BorderRadius.circular(
+                                    ds.radius.xs / 2,
+                                  ),
                                 ),
                               ),
                             ),
@@ -259,17 +261,21 @@ class _Row extends StatelessWidget {
             Container(
               height: ds.space(5),
               alignment: AlignmentDirectional.centerStart,
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: ds.color.globalBackgroundMuted,
-                borderRadius: BorderRadius.circular(ds.radius.xs),
+                shape: DsShape.adaptive(
+                  borderRadius: BorderRadius.circular(ds.radius.xs),
+                ),
               ),
               child: FractionallySizedBox(
                 widthFactor: f.isNaN ? 0 : f.clamp(0.0, 1.0),
                 heightFactor: 1,
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
+                  decoration: ShapeDecoration(
                     color: ReportSharePage.brand,
-                    borderRadius: BorderRadius.circular(ds.radius.xs),
+                    shape: DsShape.adaptive(
+                      borderRadius: BorderRadius.circular(ds.radius.xs),
+                    ),
                   ),
                 ),
               ),
@@ -294,7 +300,7 @@ class _Stacked extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: ds.space.xs,
       children: [
-        ClipRRect(
+        DsClip(
           borderRadius: BorderRadius.circular(ds.radius.xs),
           child: SizedBox(
             height: ds.space(12),
@@ -320,9 +326,11 @@ class _Stacked extends StatelessWidget {
               Container(
                 width: ds.space(9),
                 height: ds.space(9),
-                decoration: BoxDecoration(
+                decoration: ShapeDecoration(
                   color: palette[i % palette.length],
-                  borderRadius: BorderRadius.circular(ds.radius.xs / 2),
+                  shape: DsShape.adaptive(
+                    borderRadius: BorderRadius.circular(ds.radius.xs / 2),
+                  ),
                 ),
               ),
               Expanded(child: DsText.subheadline(segments[i].label)),

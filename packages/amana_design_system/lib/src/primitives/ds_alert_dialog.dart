@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 
 enum DsAlertIcon {
   snowflake('snowflake'),
@@ -72,9 +73,9 @@ class DsAlertDialog extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.all(ds.space.md),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundElevated,
-        borderRadius: BorderRadius.circular(ds.radius.xl3),
+        shape: DsShape.rounded(ds.radius.xl),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

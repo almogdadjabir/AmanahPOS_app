@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
 import '../theme/ds_effects.dart';
+import '../theme/ds_layers.dart';
 
 enum DsSurfaceLevel { base, elevated, muted }
 
@@ -35,14 +36,14 @@ class DsSurface extends StatelessWidget {
       if (shadow) ...DsEffects.shadowDefault(c.shadowDefault),
       if (ring != null) BoxShadow(color: ring, spreadRadius: 2),
     ];
-    final decoration = BoxDecoration(
+    final decoration = ShapeDecoration(
+      shape: DsShape.rounded(ds.space(radius)),
+      shadows: shadows.isEmpty ? null : shadows,
       color: switch (level) {
         DsSurfaceLevel.base => c.globalBackgroundBase,
         DsSurfaceLevel.elevated => c.globalBackgroundElevated,
         DsSurfaceLevel.muted => c.globalBackgroundMuted,
       },
-      borderRadius: BorderRadius.circular(ds.space(radius)),
-      boxShadow: shadows.isEmpty ? null : shadows,
     );
     final d = duration;
     if (d == null) return Container(padding: padding, decoration: decoration, child: child);

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'ds_plain_icon.dart';
 
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import '../theme/ds_effects.dart';
 import 'ds_gap.dart';
 import 'ds_pressable.dart';
@@ -65,7 +66,6 @@ class DsTileButton extends StatelessWidget {
   static const double _width = 70;
   static const double _iconSize = 36;
   static const double _topPadding = 6;
-  static const double _strokeWidth = 1;
 
   @override
   Widget build(BuildContext context) {
@@ -109,14 +109,16 @@ class DsTileButton extends StatelessWidget {
             end: ds.space.xs,
             bottom: ds.space.xs,
           ),
-          foregroundDecoration: BoxDecoration(
-            border: Border.all(color: c.strokeHcOnlyDefault, width: _strokeWidth),
-            borderRadius: BorderRadius.circular(ds.radius.md),
+          foregroundDecoration: ShapeDecoration(
+            shape: DsShape.adaptive(
+              borderRadius: BorderRadius.circular(ds.radius.md),
+              side: BorderSide(color: c.strokeHcOnlyDefault, width: DsLayers.hairline(context)),
+            ),
           ),
-          decoration: BoxDecoration(
+          decoration: ShapeDecoration(
             color: background,
-            borderRadius: BorderRadius.circular(ds.radius.md),
-            boxShadow: DsEffects.shadowDefault(c.shadowDefault),
+            shadows: DsEffects.shadowDefault(c.shadowDefault),
+            shape: DsShape.adaptive(borderRadius: BorderRadius.circular(ds.radius.md)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

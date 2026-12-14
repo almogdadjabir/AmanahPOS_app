@@ -172,9 +172,11 @@ class _FirstTimeCard extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.all(ds.space.md),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: colors.globalBackgroundElevated,
-        borderRadius: BorderRadius.circular(ds.radius.xl3),
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.circular(ds.radius.xl3),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

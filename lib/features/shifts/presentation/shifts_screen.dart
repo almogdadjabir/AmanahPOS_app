@@ -145,9 +145,11 @@ class _ShiftsScreenState extends State<ShiftsScreen> {
 
     return [
       DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ds.brand.brandBackgroundSecondary,
-          borderRadius: BorderRadius.circular(ds.radius.xl),
+          shape: DsShape.adaptive(
+            borderRadius: BorderRadius.circular(ds.radius.xl),
+          ),
         ),
         child: Padding(
           padding: EdgeInsetsDirectional.all(ds.space.md),

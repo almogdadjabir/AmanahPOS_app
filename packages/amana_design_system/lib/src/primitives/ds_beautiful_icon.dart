@@ -53,7 +53,7 @@ class DsBeautifulIcon extends StatelessWidget {
                 DsBeautifulIconTone.brown => ds.color.accentBrownForegroundPrimary,
                 DsBeautifulIconTone.teal => ds.color.accentTealForegroundPrimary,
               },
-          shadowColor: ds.color.shadowDefault,
+          shadowColor: const Color(0x1F000000),
           textDirection: Directionality.of(context),
           hasHighlight: size == DsBeautifulIconSize.md,
           strokeWidth: scale,

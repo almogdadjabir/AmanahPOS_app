@@ -238,11 +238,13 @@ class _SplitSummary extends StatelessWidget {
     };
 
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: stale
             ? ds.color.systemWarningBackgroundSecondary
             : ds.color.globalBackgroundMuted,
-        borderRadius: BorderRadius.circular(ds.radius.md),
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.circular(ds.radius.md),
+        ),
       ),
       child: Padding(
         padding: EdgeInsetsDirectional.all(ds.space.sm),

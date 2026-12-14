@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme/ds_context.dart';
-import '../theme/ds_effects.dart';
+import '../theme/ds_layers.dart';
 import 'ds_divider.dart';
 import 'ds_icon.dart';
 import 'ds_pressable.dart';
@@ -24,7 +24,7 @@ class DsFormGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ds = context.ds;
-    final radius = BorderRadius.circular(ds.radius.xl);
+    final shape = DsShape.rounded(ds.radius.xl);
     // A group in a sheet is flat and adds no inset of its own: the sheet
     // pads its content once. See [DsSheetScope].
     final flat = DsSheetScope.of(context);
@@ -55,12 +55,11 @@ class DsFormGroup extends StatelessWidget {
           rows
         else
           DecoratedBox(
-            decoration: BoxDecoration(
-              color: ds.color.globalBackgroundElevated,
-              borderRadius: radius,
-              boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
+            decoration: ShapeDecoration(color: ds.color.globalBackgroundElevated, shape: shape),
+            child: ClipPath(
+              clipper: ShapeBorderClipper(shape: shape),
+              child: rows,
             ),
-            child: ClipRRect(borderRadius: radius, child: rows),
           ),
         if (footer != null)
           Padding(

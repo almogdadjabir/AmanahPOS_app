@@ -85,9 +85,11 @@ class _Thumb extends StatelessWidget {
       width: ds.space(40),
       height: ds.space(40),
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundMuted,
-        borderRadius: BorderRadius.circular(ds.radius.md),
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.circular(ds.radius.md),
+        ),
       ),
       child: url == null || url.trim().isEmpty
           ? fallback

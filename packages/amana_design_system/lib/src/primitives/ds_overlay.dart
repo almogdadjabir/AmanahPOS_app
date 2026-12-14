@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../generated/ds_primitives.g.dart';
 import '../generated/ds_semantic.g.dart';
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import 'ds_text.dart';
 
 class DsOverlay extends StatelessWidget {
@@ -66,9 +67,9 @@ class DsOverlay extends StatelessWidget {
     return Semantics(
       container: true,
       child: DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: background ?? colors.globalBackgroundElevated,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(context.ds.radius.xl3)),
+          shape: DsShape.top(context.ds.radius.xl3),
         ),
         child: Padding(
           padding: EdgeInsets.only(bottom: bottomPad),
@@ -139,9 +140,9 @@ class DsOverlay extends StatelessWidget {
             child: Container(
               width: _handleWidth,
               height: _handleHeight,
-              decoration: BoxDecoration(
+              decoration: ShapeDecoration(
                 color: colors.globalForegroundDisabled,
-                borderRadius: BorderRadius.circular(DsRadius.full),
+                shape: StadiumBorder(),
               ),
             ),
           ),

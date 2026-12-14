@@ -25,11 +25,16 @@ class CartPeek extends StatelessWidget {
         ds.space.xs,
       ),
       child: DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: ds.color.globalBackgroundElevated,
-          borderRadius: BorderRadius.circular(ds.radius.xl),
-          border: Border.all(color: ds.color.globalBackgroundMuted),
-          boxShadow: DsEffects.shadowDefault(ds.color.shadowDefault),
+          shadows: DsEffects.shadowDefault(ds.color.shadowDefault),
+          shape: DsShape.adaptive(
+            borderRadius: BorderRadius.circular(ds.radius.xl),
+            side: BorderSide(
+              color: ds.color.globalBackgroundMuted,
+              width: DsLayers.hairline(context),
+            ),
+          ),
         ),
         child: Padding(
           padding: EdgeInsetsDirectional.all(ds.space.xs),

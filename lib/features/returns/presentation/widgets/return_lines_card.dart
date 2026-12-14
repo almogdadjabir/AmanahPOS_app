@@ -27,11 +27,11 @@ class ReturnLinesCard extends StatelessWidget {
     final radius = BorderRadius.circular(ds.radius.lg);
     final lines = sale.items;
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundElevated,
-        borderRadius: radius,
+        shape: DsShape.adaptive(borderRadius: radius),
       ),
-      child: ClipRRect(
+      child: DsClip(
         borderRadius: radius,
         child: Column(
           children: [
@@ -249,9 +249,9 @@ class _Stepper extends StatelessWidget {
 
     return Container(
       height: ds.space(36),
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: ds.color.globalBackgroundElevated,
-        borderRadius: BorderRadius.circular(ds.radius.full),
+        shape: StadiumBorder(),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

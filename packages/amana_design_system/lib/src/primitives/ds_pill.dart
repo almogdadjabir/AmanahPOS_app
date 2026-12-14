@@ -47,13 +47,7 @@ class DsPill extends StatelessWidget {
       height: ds.space(small ? 32 : 40),
       padding: EdgeInsets.symmetric(horizontal: ds.space.sm),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(ds.radius.full),
-        boxShadow: shadow
-            ? const [BoxShadow(color: Color(0x0F000000), offset: Offset(0, 1), blurRadius: 6)]
-            : null,
-      ),
+      decoration: ShapeDecoration(color: bg, shape: StadiumBorder()),
       child: Stack(
         alignment: Alignment.center,
         children: [

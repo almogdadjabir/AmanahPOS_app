@@ -42,7 +42,7 @@ void main() {
     final brandBox = t.widget<Container>(
       find.ancestor(of: find.text('brand'), matching: find.byType(Container)).first,
     );
-    expect((brandBox.decoration! as BoxDecoration).color, ds.brand.brandBackgroundSecondary);
+    expect((brandBox.decoration! as ShapeDecoration).color, ds.brand.brandBackgroundSecondary);
     expect(t.widget<Text>(find.text('neg')).style?.color, ds.color.systemNegativeForegroundPrimary);
   });
 
@@ -73,7 +73,7 @@ void main() {
     final box = t.widget<Container>(
       find.descendant(of: find.byType(DsSurface), matching: find.byType(Container)),
     );
-    final shadows = (box.decoration! as BoxDecoration).boxShadow!;
+    final shadows = (box.decoration! as ShapeDecoration).shadows!;
     expect(shadows.any((s) => s.color == const Color(0xFFFF0000) && s.spreadRadius == 2), isTrue);
   });
 
@@ -82,7 +82,7 @@ void main() {
     final box = t.widget<Container>(
       find.descendant(of: find.byType(DsSurface), matching: find.byType(Container)),
     );
-    expect((box.decoration! as BoxDecoration).boxShadow, isNull);
+    expect((box.decoration! as ShapeDecoration).shadows, isNull);
   });
 
   testWidgets('amount text renders number and currency on one baseline', (t) async {

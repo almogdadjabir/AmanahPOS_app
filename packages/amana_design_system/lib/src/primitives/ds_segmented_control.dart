@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
-import '../theme/ds_effects.dart';
+import '../theme/ds_layers.dart';
 import 'ds_gap.dart';
 import 'ds_pressable.dart';
 import 'ds_scope.dart';
@@ -46,7 +46,6 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
   static const double _segmentPaddingX = 6;
   static const double _segmentPaddingY = 10;
   static const double _iconSize = 24;
-  static const double _strokeWidth = 1;
   static const double _gap = DsSpace.xs2;
   static const double _collapsedWidth = 56;
   static const double _flingLookahead = 0.15;
@@ -237,11 +236,16 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
       onHorizontalDragCancel: canDrag ? _onDragCancel : null,
       child: Container(
         padding: EdgeInsets.all(ds.space(_trackPadding)),
-        foregroundDecoration: BoxDecoration(
-          border: Border.all(color: c.strokeHcOnlyDefault, width: _strokeWidth),
-          borderRadius: radius,
+        foregroundDecoration: ShapeDecoration(
+          shape: DsShape.adaptive(
+            borderRadius: radius,
+            side: BorderSide(color: c.strokeHcOnlyDefault, width: DsLayers.hairline(context)),
+          ),
         ),
-        decoration: BoxDecoration(color: c.globalBackgroundMuted, borderRadius: radius),
+        decoration: ShapeDecoration(
+          color: c.globalBackgroundMuted,
+          shape: DsShape.adaptive(borderRadius: radius),
+        ),
         child: widget.labelSelectedOnly
             ? _expanding(ds)
             : LayoutBuilder(
@@ -289,14 +293,12 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
     );
   }
 
-  BoxDecoration _thumbDecoration(DsTokens ds, bool inSheet) => BoxDecoration(
+  ShapeDecoration _thumbDecoration(DsTokens ds, bool inSheet) => ShapeDecoration(
     color: ds.color.globalBackgroundElevated,
-    border: Border.all(
-      color: inSheet ? DsSheetScope.edge(context).color : ds.color.strokeHcOnlyDefault,
-      width: _strokeWidth,
+    shape: DsShape.adaptive(
+      borderRadius: BorderRadius.circular(ds.radius.xl),
+      side: BorderSide(color: ds.color.strokeHcOnlyDefault, width: DsLayers.hairline(context)),
     ),
-    borderRadius: BorderRadius.circular(ds.radius.xl),
-    boxShadow: inSheet ? null : DsEffects.shadowDefault(ds.color.shadowDefault),
   );
 
   Widget _expanding(DsTokens ds) {
@@ -320,7 +322,9 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
                 width: index == _index ? expanded : collapsed,
                 decoration: index == _index
                     ? _thumbDecoration(ds, inSheet)
-                    : BoxDecoration(borderRadius: BorderRadius.circular(ds.radius.xl)),
+                    : ShapeDecoration(
+                        shape: DsShape.adaptive(borderRadius: BorderRadius.circular(ds.radius.xl)),
+                      ),
                 child: _segment(context, ds, index, segment, showLabel: index == _index),
               ),
           ],

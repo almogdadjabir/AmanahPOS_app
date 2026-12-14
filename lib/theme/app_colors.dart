@@ -73,7 +73,7 @@ abstract final class AppColors {
   static const Color lightPremium = Color(0xFFA8822F);
   static const Color lightPremiumTint = Color(0xFFFBF3E1);
   static const Color lightChartTrack = Color(0x240F766E);
-  static const Color lightShadow = Color(0x141C1A17);
+  static const Color lightShadow = Color(0x14000000);
   static const List<Color> lightHeroGradient = [
     Color(0xFF0F766E),
     Color(0xFF0B5D56),

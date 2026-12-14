@@ -80,9 +80,11 @@ class HomePlanCard extends StatelessWidget {
                   Container(
                     width: ds.space(40),
                     height: ds.space(40),
-                    decoration: BoxDecoration(
+                    decoration: ShapeDecoration(
                       color: tint,
-                      borderRadius: BorderRadius.circular(ds.radius.md),
+                      shape: DsShape.adaptive(
+                        borderRadius: BorderRadius.circular(ds.radius.md),
+                      ),
                     ),
                     child: Center(
                       child: DsIcon(
@@ -110,7 +112,7 @@ class HomePlanCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         DsGap.v(ds.space.xs),
-                        ClipRRect(
+                        DsClip(
                           borderRadius: BorderRadius.circular(ds.radius.full),
                           child: SizedBox(
                             height: ds.space.xs2,

@@ -187,16 +187,11 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
                     width: ds.space(48),
                     height: ds.space(62),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
+                    decoration: ShapeDecoration(
                       color: colors.globalBackgroundElevated,
-                      borderRadius: BorderRadius.circular(ds.space(14)),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x0F000000),
-                          offset: Offset(0, 4),
-                          blurRadius: 16,
-                        ),
-                      ],
+                      shape: DsShape.adaptive(
+                        borderRadius: BorderRadius.circular(ds.space(14)),
+                      ),
                     ),
                     child: KitText(
                       ch,
@@ -404,7 +399,7 @@ class _CountdownBar extends StatelessWidget {
     final ds = context.ds;
     final height = ds.space(8);
 
-    return ClipRRect(
+    return DsClip(
       borderRadius: BorderRadius.circular(ds.radius.full),
       child: SizedBox(
         height: height,

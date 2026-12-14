@@ -3,6 +3,7 @@ import 'ds_plain_icon.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import '../theme/ds_effects.dart';
 import 'ds_pressable.dart';
 import 'ds_text.dart';
@@ -48,10 +49,10 @@ class DsKeypad extends StatelessWidget {
     return ConstrainedBox(
       constraints: BoxConstraints(maxWidth: ds.space(_maxWidth)),
       child: DecoratedBox(
-        decoration: BoxDecoration(
+        decoration: ShapeDecoration(
           color: colors.globalBackgroundElevated,
-          borderRadius: BorderRadius.circular(ds.radius.xl3),
-          boxShadow: DsEffects.shadowDefault(colors.shadowDefault),
+          shadows: DsEffects.shadowDefault(colors.shadowDefault),
+          shape: DsShape.adaptive(borderRadius: BorderRadius.circular(ds.radius.xl3)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

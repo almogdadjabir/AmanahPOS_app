@@ -83,7 +83,7 @@ class FormPhotoTile extends StatelessWidget {
           width: side,
           height: side,
           child: hasImage || hasId
-              ? ClipRRect(
+              ? DsClip(
                   borderRadius: BorderRadius.circular(ds.radius.xl2),
                   child: picked != null
                       ? Image.file(File(picked!.path), fit: BoxFit.cover)

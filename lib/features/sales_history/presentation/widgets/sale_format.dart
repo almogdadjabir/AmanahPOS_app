@@ -120,10 +120,12 @@ class SalePaymentTile extends StatelessWidget {
       width: ds.space(size),
       height: ds.space(size),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
+      decoration: ShapeDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(
-          isHero ? ds.radius.lg : ds.radius.md,
+        shape: DsShape.adaptive(
+          borderRadius: BorderRadius.circular(
+            isHero ? ds.radius.lg : ds.radius.md,
+          ),
         ),
       ),
       child: DsIcon(icon, size: isHero ? 26 : 22, color: fg),
@@ -215,10 +217,7 @@ class SaleStatusPill extends StatelessWidget {
         horizontal: ds.space.xs,
         vertical: ds.space.xs2 / 2,
       ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(ds.radius.full),
-      ),
+      decoration: ShapeDecoration(color: bg, shape: StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: ds.space.xs2,

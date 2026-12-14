@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../generated/ds_palette.g.dart';
 import '../theme/ds_context.dart';
+import '../theme/ds_layers.dart';
 import 'ds_spinner.dart';
 import 'ds_text.dart';
 
@@ -32,7 +33,7 @@ DsProgressHudHandle showDsProgressHud(BuildContext context, {required String lab
         child: Center(
           child: Material(
             color: ds.color.globalBackgroundElevated,
-            borderRadius: BorderRadius.circular(ds.radius.xl3),
+            shape: DsShape.adaptive(borderRadius: BorderRadius.circular(ds.radius.xl3)),
             child: Semantics(
               liveRegion: true,
               child: Padding(
