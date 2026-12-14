@@ -152,6 +152,11 @@ class PendingSyncState extends Equatable {
   /// ignore taps until the list has been reloaded.
   final bool busy;
 
+  /// "Send now" is running: how many of the signed-in account's rows were
+  /// waiting when it started (0 = no run). The hero shows "sent X of N"
+  /// from this and the rows still waiting.
+  final int sendTotal;
+
   const PendingSyncState({
     this.status = PendingSyncStatus.initial,
     this.rows = const [],
@@ -160,6 +165,7 @@ class PendingSyncState extends Equatable {
     this.failure,
     this.failureSeq = 0,
     this.busy = false,
+    this.sendTotal = 0,
   });
 
   PendingSyncState withFailure(
@@ -175,10 +181,12 @@ class PendingSyncState extends Equatable {
     failure: failure,
     failureSeq: failureSeq + 1,
     busy: false,
+    sendTotal: sendTotal,
   );
 
   bool get isLoading => status == PendingSyncStatus.loading;
   bool get isSyncing => status == PendingSyncStatus.syncing;
+  bool get isSending => sendTotal > 0;
 
   PendingSyncState copyWith({
     PendingSyncStatus? status,
@@ -187,6 +195,7 @@ class PendingSyncState extends Equatable {
     String? errorMessage,
     bool clearError = false,
     bool? busy,
+    int? sendTotal,
   }) {
     return PendingSyncState(
       status: status ?? this.status,
@@ -196,6 +205,7 @@ class PendingSyncState extends Equatable {
       failure: clearError ? null : failure,
       failureSeq: failureSeq,
       busy: busy ?? this.busy,
+      sendTotal: sendTotal ?? this.sendTotal,
     );
   }
 
@@ -208,5 +218,6 @@ class PendingSyncState extends Equatable {
     failure,
     failureSeq,
     busy,
+    sendTotal,
   ];
 }

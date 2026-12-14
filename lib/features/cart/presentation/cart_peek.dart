@@ -76,7 +76,9 @@ class CartPeek extends StatelessWidget {
                 label: context.tr.posCharge,
                 isLoading: isLoading,
                 onPressed: isLoading ? null : onTap,
-                icon: PhosphorIconsRegular.caretRight,
+                icon: Directionality.of(context) == TextDirection.rtl
+                    ? PhosphorIconsRegular.caretLeft
+                    : PhosphorIconsRegular.caretRight,
                 iconPosition: DsIconPosition.trailing,
                 size: DsButtonSize.md,
               ),

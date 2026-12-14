@@ -4094,6 +4094,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String syHeroProgress(int done, int total) {
+    return 'Sent $done of $total';
+  }
+
+  @override
+  String get syOxStateQueued => 'Waiting its turn';
+
+  @override
   String get syNeverSynced => 'Not synced yet';
 
   @override

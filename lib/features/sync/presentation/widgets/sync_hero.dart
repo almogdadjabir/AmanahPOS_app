@@ -19,11 +19,15 @@ class SyncHero extends StatefulWidget {
   final List<PendingUploadRow> failedUploads;
   final bool busy;
 
+  /// Rows that were waiting when "Send now" started (0 = no run).
+  final int sendTotal;
+
   const SyncHero({
     super.key,
     required this.rows,
     required this.failedUploads,
     required this.busy,
+    this.sendTotal = 0,
   });
 
   @override
@@ -77,6 +81,12 @@ class _SyncHeroState extends State<SyncHero> {
     );
     final otherAccount = widget.rows.any((r) => r.otherScope);
 
+    // A "Send now" run: X of N, counted from what is still waiting.
+    final running = widget.sendTotal > 0;
+    final done = running
+        ? (widget.sendTotal - waiting).clamp(0, widget.sendTotal)
+        : 0;
+
     final (
       Color color,
       IconData? icon,
@@ -88,6 +98,13 @@ class _SyncHeroState extends State<SyncHero> {
             PhosphorIconsBold.key,
             tr.syOxNeedsLogin,
             tr.syHeroSignInBody,
+          )
+        : running && waiting > 0
+        ? (
+            ds.brand.brandBackgroundPrimary,
+            null,
+            tr.syHeroProgress(done, widget.sendTotal),
+            tr.syHeroSendingBody,
           )
         : sending && waiting > 0
         ? (
@@ -158,12 +175,15 @@ class _SyncHeroState extends State<SyncHero> {
             align: TextAlign.center,
             color: c.globalForegroundSecondary,
           ),
-          if (canSend) ...[
+          if (running && waiting > 0) ...[
+            SizedBox(height: ds.space.md),
+            _ProgressBar(value: done / widget.sendTotal),
+          ] else if (canSend) ...[
             SizedBox(height: ds.space.md),
             DsButton.primary(
               key: const ValueKey('pending-sync-retry-all'),
               label: tr.syOxSyncAll,
-              isLoading: widget.busy,
+              isLoading: widget.busy || running,
               onPressed: () => context.read<PendingSyncBloc>().add(
                 const OnPendingSyncRetryAll(),
               ),
@@ -179,5 +199,36 @@ class _SyncHeroState extends State<SyncHero> {
     return at != null && getIt.isRegistered<BusinessClock>()
         ? context.tr.syLastSynced(saleWhen(context, at))
         : context.tr.syAllDoneBody;
+  }
+}
+
+/// Thin determinate bar under the "Sent X of N" title.
+class _ProgressBar extends StatelessWidget {
+  final double value;
+  const _ProgressBar({required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final h = ds.space(6);
+    return ExcludeSemantics(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(h),
+        child: Stack(
+          children: [
+            Container(height: h, color: ds.color.globalBackgroundMuted),
+            AnimatedFractionallySizedBox(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOut,
+              widthFactor: value.clamp(0.04, 1.0),
+              child: Container(
+                height: h,
+                color: ds.brand.brandBackgroundPrimary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

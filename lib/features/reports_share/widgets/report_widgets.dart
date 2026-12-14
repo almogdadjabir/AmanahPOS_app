@@ -141,9 +141,13 @@ class InsightLine {
     required this.bold,
     required this.text,
     this.warn = false,
+    this.mirrorIcon = false,
   });
 
   final IconData icon;
+
+  /// Direction-bearing glyph (undo arrow): flipped in RTL.
+  final bool mirrorIcon;
   final String bold;
   final String text;
   final bool warn;
@@ -180,6 +184,7 @@ class InsightList extends StatelessWidget {
                 ),
                 child: DsIcon(
                   line.icon,
+                  mirrorInRtl: line.mirrorIcon,
                   size: 18,
                   color: line.warn
                       ? c.systemWarningForegroundPrimary

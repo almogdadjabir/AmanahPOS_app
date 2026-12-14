@@ -4,6 +4,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../theme/ds_context.dart';
 import 'ds_field_frame.dart';
+import 'ds_pressable.dart';
 import 'ds_text.dart';
 
 class DsDropdown extends StatelessWidget {
@@ -44,9 +45,9 @@ class DsDropdown extends StatelessWidget {
       enabled: onTap != null,
       label: label,
       value: value,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+      child: DsPressable(
+        onPressed: onTap,
+        excludeFromSemantics: true,
         child: DsFieldFrame(
           isElevated: isElevated,
           isFocused: false,

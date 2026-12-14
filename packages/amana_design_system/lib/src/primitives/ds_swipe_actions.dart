@@ -15,7 +15,11 @@ class DsSwipeAction {
     required this.icon,
     required this.onPressed,
     this.tone = DsSwipeTone.brand,
+    this.mirrorInRtl = false,
   });
+
+  /// Direction-bearing glyph (undo / return arrow): flipped in RTL.
+  final bool mirrorInRtl;
 
   final String label;
   final IconData icon;
@@ -205,7 +209,7 @@ class _ActionButton extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            DsIcon(action.icon, size: 22, color: ink),
+            DsIcon(action.icon, size: 22, color: ink, mirrorInRtl: action.mirrorInRtl),
             SizedBox(height: ds.space(2)),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: ds.space.xs2),

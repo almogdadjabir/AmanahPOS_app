@@ -176,23 +176,49 @@ class PendingSyncBloc extends Bloc<PendingSyncEvent, PendingSyncState> {
   Future<void> _onRetryAll(
     OnPendingSyncRetryAll event,
     Emitter<PendingSyncState> emit,
-  ) => _mutate(emit, () async {
-    // Retry every rejected row of the current scope.
+  ) async {
+    await _mutate(emit, () async {
+      // Retry every rejected row of the current scope.
+      final scope = _scope();
+      final d = await db.database;
+      for (final e in await outbox.rejected()) {
+        if (e.scope != scope) continue;
+        // Never sent silently without its product / vendor: that row needs
+        // its own confirmed retry (see PendingSyncRow.missingDependency).
+        if ((await CatalogSupport.goneDependencies(d, e)).isNotEmpty) continue;
+        await outbox.retryRejected(e.mutationId);
+      }
+      // And the waiting ones stop waiting.
+      if (scope != null) await outbox.retryPendingNow(scope);
+      return null;
+    });
+    final send = _syncNow;
+    if (send == null || emit.isDone) return;
+    // Send now, and stay "sending" until the run ends: the hero counts the
+    // rows still waiting, the cards show which one is in line / on the wire.
     final scope = _scope();
-    final d = await db.database;
-    for (final e in await outbox.rejected()) {
-      if (e.scope != scope) continue;
-      // Never sent silently without its product / vendor: that row needs
-      // its own confirmed retry (see PendingSyncRow.missingDependency).
-      if ((await CatalogSupport.goneDependencies(d, e)).isNotEmpty) continue;
-      await outbox.retryRejected(e.mutationId);
+    final total = state.rows
+        .where(
+          (r) =>
+              !r.otherScope &&
+              r.entry.scope == scope &&
+              r.entry.status != OutboxStatus.rejected,
+        )
+        .length;
+    if (total == 0) {
+      send().catchError((Object _) {});
+      return;
     }
-    // And the waiting ones stop waiting.
-    if (scope != null) await outbox.retryPendingNow(scope);
-    // Send them now instead of waiting for the next trigger.
-    _kickSync();
-    return null;
-  });
+    emit(state.copyWith(sendTotal: total));
+    try {
+      await send();
+    } catch (_) {
+      // The engine reports its own failures; the rows show what is left.
+    }
+    if (emit.isDone) return;
+    emit(state.copyWith(sendTotal: 0));
+    add(const OnPendingSyncRefresh());
+  }
 
   Future<void> _onRetryRow(
     OnPendingSyncRetryRow event,

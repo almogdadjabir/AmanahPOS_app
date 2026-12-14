@@ -54,7 +54,9 @@ class RefundResponseDto {
   /// still offline and only carries its client-generated UUID.
   String get safeRefundReference {
     final ref = refundReference ?? '';
-    return _uuid.hasMatch(ref) ? 'RF-${ref.substring(0, 8).toUpperCase()}' : ref;
+    return _uuid.hasMatch(ref)
+        ? 'RF-${ref.substring(0, 8).toUpperCase()}'
+        : ref;
   }
 }
 

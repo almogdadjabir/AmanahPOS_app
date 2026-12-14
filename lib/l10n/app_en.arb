@@ -1917,6 +1917,9 @@
       }
     }
   },
+  "syHeroProgress": "Sent {done} of {total}",
+  "@syHeroProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "syOxStateQueued": "Waiting its turn",
   "syNeverSynced": "Not synced yet",
   "syOffline": "You are offline. Sales are saved on this phone and send when you are back online.",
   "syWaitingHeader": "Waiting",

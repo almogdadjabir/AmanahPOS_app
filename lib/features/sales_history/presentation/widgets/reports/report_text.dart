@@ -182,6 +182,7 @@ List<InsightLine> insightLines(
         out.add(
           InsightLine(
             icon: PhosphorIconsRegular.arrowUUpLeft,
+            mirrorIcon: true,
             bold: lead,
             text: rest,
             warn: i.refundTrend != RefundTrend.down,

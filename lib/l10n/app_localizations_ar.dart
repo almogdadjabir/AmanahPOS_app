@@ -1792,7 +1792,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clearCartDescription =>
-      'سيتم حذف كل العناصر من عملية البيع الحالية.';
+      'سيتم حذف كل المنتجات من عملية البيع الحالية.';
 
   @override
   String get clear => 'مسح';
@@ -1818,8 +1818,8 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count عناصر',
-      two: 'عنصران',
-      one: 'عنصر واحد',
+      two: 'منتجان',
+      one: 'منتج واحد',
       zero: '0 عناصر',
     );
     return '$_temp0';
@@ -1958,7 +1958,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get salePendingSyncDescription =>
-      'عملية البيع بانتظار المزامنة. لا يمكن إرجاع العناصر أو عرض رقم الإيصال النهائي إلا بعد مزامنة العملية مع الخادم.';
+      'عملية البيع بانتظار المزامنة. لا يمكن إرجاع المنتجات أو عرض رقم الإيصال النهائي إلا بعد مزامنة العملية مع الخادم.';
 
   @override
   String get saleAlreadyRefunded => 'تم إرجاع هذه العملية مسبقاً.';
@@ -1992,7 +1992,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get date => 'التاريخ';
 
   @override
-  String get item => 'العنصر';
+  String get item => 'المنتج';
 
   @override
   String get qty => 'الكمية';
@@ -2035,20 +2035,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get originalSale => 'البيع الأصلي';
 
   @override
-  String get tapItemsToSelect => 'اضغط على العناصر للاختيار';
+  String get tapItemsToSelect => 'اضغط على المنتجات للاختيار';
 
   @override
   String get refundTotal => 'مجموع الاسترجاع';
 
   @override
-  String get items => 'عناصر';
+  String get items => 'منتجات';
 
   @override
-  String get selectItemsToReturn => 'اختر العناصر للإرجاع';
+  String get selectItemsToReturn => 'اختر المنتج للإرجاع';
 
   @override
   String itemsSelected(Object selectedCount, Object totalCount) {
-    return 'تم اختيار $selectedCount من أصل $totalCount عنصر';
+    return 'تم اختيار $selectedCount من أصل $totalCount منتج';
   }
 
   @override
@@ -2303,7 +2303,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get posKeypad => 'لوحة الأرقام';
 
   @override
-  String get posItems => 'العناصر';
+  String get posItems => 'المنتجات';
 
   @override
   String get posCustomAmount => 'مبلغ مخصص';
@@ -4042,6 +4042,14 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String syHeroProgress(int done, int total) {
+    return 'تم إرسال $done من $total';
+  }
+
+  @override
+  String get syOxStateQueued => 'بانتظار دوره';
+
+  @override
   String get syNeverSynced => 'لم تتم مزامنة بعد';
 
   @override
@@ -4111,7 +4119,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syOxStateRejected => 'مرفوض';
 
   @override
-  String get syOxStateBlocked => 'ينتظر عنصراً آخر';
+  String get syOxStateBlocked => 'ينتظر منتجًا آخر';
 
   @override
   String get syOxStateInflight => 'يُرسل الآن';
@@ -4502,11 +4510,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get syOxMerge => 'استخدم الموجود';
 
   @override
-  String get syOxMergeTitle => 'استخدام العنصر الموجود؟';
+  String get syOxMergeTitle => 'استخدام المنتج الموجود؟';
 
   @override
   String syOxMergeBody(String name) {
-    return '«$name» موجود بالفعل. ستُحذف تفاصيل هذه النسخة، وكل ما سُجّل لها على هذا الهاتف سينتقل إلى العنصر الموجود.';
+    return '«$name» موجود بالفعل. ستُحذف تفاصيل هذه النسخة، وكل ما سُجّل لها على هذا الهاتف سينتقل إلى المنتج الموجود.';
   }
 
   @override
@@ -4514,32 +4522,32 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'سيُربط $count سجل بالعنصر الموجود.',
-      many: 'سيُربط $count سجلًا بالعنصر الموجود.',
-      few: 'سيُربط $count سجلات بالعنصر الموجود.',
-      two: 'سيُربط سجلان بالعنصر الموجود.',
-      one: 'سيُربط سجل واحد بالعنصر الموجود.',
+      other: 'سيُربط $count سجل بالمنتج الموجود.',
+      many: 'سيُربط $count سجلًا بالمنتج الموجود.',
+      few: 'سيُربط $count سجلات بالمنتج الموجود.',
+      two: 'سيُربط سجلان بالمنتج الموجود.',
+      one: 'سيُربط سجل واحد بالمنتج الموجود.',
       zero: 'لن يتغير شيء آخر.',
     );
     return '$_temp0';
   }
 
   @override
-  String get syOxMergeExistingFallback => 'العنصر الموجود';
+  String get syOxMergeExistingFallback => 'المنتج الموجود';
 
   @override
   String get syOxMergeRefused =>
-      'لم يعد بالإمكان استخدام العنصر الموجود لهذا التغيير. حدّث الصفحة وحاول مرة أخرى.';
+      'لم يعد بالإمكان استخدام المنتج الموجود لهذا التغيير. حدّث الصفحة وحاول مرة أخرى.';
 
   @override
   String get syOxEditNotSaved => 'لم يتغير شيء، لذلك لم يُرسل مرة أخرى.';
 
   @override
-  String get syOxEditGone => 'هذا العنصر لم يعد موجودًا على هذا الهاتف.';
+  String get syOxEditGone => 'هذا المنتج لم يعد موجودًا على هذا الهاتف.';
 
   @override
   String get syOxDiscardCatalogCreateBody =>
-      'سيُحذف هذا العنصر ومخزونه الافتتاحي من هذا الهاتف. لا يوجد شيء آخر ينتظره.';
+      'سيُحذف هذا المنتج ومخزونه الافتتاحي من هذا الهاتف. لا يوجد شيء آخر ينتظره.';
 
   @override
   String syOxDiscardBlockedByDependents(int count) {
@@ -4547,29 +4555,29 @@ class AppLocalizationsAr extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'هناك $count تغيير ينتظر هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
+          'هناك $count تغيير ينتظر هذا المنتج (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
       many:
-          'هناك $count تغييرًا ينتظر هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
+          'هناك $count تغييرًا ينتظر هذا المنتج (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
       few:
-          'هناك $count تغييرات تنتظر هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
+          'هناك $count تغييرات تنتظر هذا المنتج (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
       two:
-          'هناك تغييران ينتظران هذا العنصر (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
+          'هناك تغييران ينتظران هذا المنتج (مبيعات أو مخزون أو منتجات)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
       one:
-          'هناك تغيير واحد ينتظر هذا العنصر (عملية بيع أو مخزون أو منتج)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
+          'هناك تغيير واحد ينتظر هذا المنتج (عملية بيع أو مخزون أو منتج)، لذلك لا يمكن إزالته. استخدم الموجود، أو عدّل وأرسل.',
     );
     return '$_temp0';
   }
 
   @override
   String get syOxDiscardHasDependents =>
-      'لم تتم إزالة هذا العنصر: هناك تغييرات أخرى (مبيعات أو مخزون أو منتجات) تنتظره. استخدم الموجود، أو عدّل وأرسل.';
+      'لم تتم إزالة هذا المنتج: هناك تغييرات أخرى (مبيعات أو مخزون أو منتجات) تنتظره. استخدم الموجود، أو عدّل وأرسل.';
 
   @override
   String get syOxDiscardMayBeOnServerFailure =>
-      'لم تتم إزالة هذا العنصر: قد يكون موجودًا على الخادم بالفعل. اضغط «إرسال الآن» أولًا، وبعد إرساله احذفه من قائمته.';
+      'لم تتم إزالة هذا المنتج: قد يكون موجودًا على الخادم بالفعل. اضغط «إرسال الآن» أولًا، وبعد إرساله احذفه من قائمته.';
 
   @override
-  String get syOxRetryMissingTitle => 'إرسال بدون العنصر المرتبط؟';
+  String get syOxRetryMissingTitle => 'إرسال بدون المنتج المرتبط؟';
 
   @override
   String get syOxRetryMissingBody =>
@@ -4580,7 +4588,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syOxRetryMissingHint =>
-      'يشير إلى عنصر لم يعد موجودًا على هذا الهاتف.';
+      'يشير إلى منتج لم يعد موجودًا على هذا الهاتف.';
 
   @override
   String get syOxStaleHint =>
@@ -4588,18 +4596,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syOxMergeStockAdded =>
-      'يُضاف مخزونه الافتتاحي وتغييرات المخزون الأخرى على هذا الهاتف إلى مخزون العنصر الموجود.';
+      'يُضاف مخزونه الافتتاحي وتغييرات المخزون الأخرى على هذا الهاتف إلى مخزون المنتج الموجود.';
 
   @override
   String get syOxMergeEditsDropped =>
-      'تُحذف تعديلاته المنتظرة وصورته. يحتفظ العنصر الموجود بتفاصيله وصورته.';
+      'تُحذف تعديلاته المنتظرة وصورته. يحتفظ المنتج الموجود بتفاصيله وصورته.';
 
   @override
   String get syOxMergeTargetInactive =>
-      'العنصر الموجود محذوف. المبيعات والمخزون المنقولة إليه ستتبع عنصراً لا تعرضه شاشة البيع.';
+      'المنتج الموجود محذوف. المبيعات والمخزون المنقولة إليه ستتبع منتجًا لا تعرضه شاشة البيع.';
 
   @override
-  String get syOxDiscardCatalogEditBody => 'سيعود العنصر كما هو على الخادم.';
+  String get syOxDiscardCatalogEditBody => 'سيعود المنتج كما هو على الخادم.';
 
   @override
   String get syOxUploadFailed => 'لم تُرسل الصورة';
@@ -5608,7 +5616,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String ibxItemN(String n) {
-    return 'العنصر $n';
+    return 'المنتج $n';
   }
 
   @override
@@ -5669,10 +5677,10 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count عنصرًا',
-      few: '$count عناصر',
-      two: 'عنصران',
-      one: 'عنصر واحد',
+      other: '$count منتجًا',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
     );
     return '$_temp0';
   }
@@ -6537,10 +6545,10 @@ class AppLocalizationsAr extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count عنصرًا يحتاج مساعدتك',
-      few: '$count عناصر تحتاج مساعدتك',
-      two: 'عنصران يحتاجان مساعدتك',
-      one: 'عنصر يحتاج مساعدتك',
+      other: '$count منتجًا يحتاج مساعدتك',
+      few: '$count منتجات تحتاج مساعدتك',
+      two: 'منتجان يحتاجان مساعدتك',
+      one: 'منتج يحتاج مساعدتك',
     );
     return '$_temp0';
   }

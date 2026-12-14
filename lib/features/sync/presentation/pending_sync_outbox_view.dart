@@ -22,6 +22,9 @@ class PendingSyncOutboxView extends StatelessWidget {
   /// An action is running: buttons show a spinner and ignore taps.
   final bool busy;
 
+  /// A "Send now" run is in progress: waiting cards show their place in line.
+  final bool sending;
+
   /// Opens an entity's edit form ("Edit and retry"); tests inject one.
   final CatalogEditorOpener editor;
 
@@ -30,6 +33,7 @@ class PendingSyncOutboxView extends StatelessWidget {
     required this.rows,
     this.failedUploads = const [],
     this.busy = false,
+    this.sending = false,
     this.editor = openCatalogEditor,
   });
 
@@ -51,7 +55,7 @@ class PendingSyncOutboxView extends StatelessWidget {
         if (r.otherScope) r,
     ];
     _OutboxRow row(PendingSyncRow r) =>
-        _OutboxRow(row: r, editor: editor, busy: busy);
+        _OutboxRow(row: r, editor: editor, busy: busy, sending: sending);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -139,7 +143,11 @@ class _ItemRow extends StatelessWidget {
   final String title;
   final List<(String, Color)> notes;
   final List<Widget> actions;
+
+  /// On the wire right now: a spinner replaces the picture.
+  final bool sending;
   const _ItemRow({
+    this.sending = false,
     required this.icon,
     required this.tone,
     required this.title,
@@ -156,7 +164,17 @@ class _ItemRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: ds.space.sm,
         children: [
-          DsIconTile(icon, tone: tone),
+          sending
+              ? SizedBox.square(
+                  dimension: ds.space(40),
+                  child: Center(
+                    child: SizedBox.square(
+                      dimension: ds.space(22),
+                      child: DsSpinner(color: ds.brand.brandBackgroundPrimary),
+                    ),
+                  ),
+                )
+              : DsIconTile(icon, tone: tone),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,10 +205,12 @@ class _OutboxRow extends StatelessWidget {
   final PendingSyncRow row;
   final CatalogEditorOpener editor;
   final bool busy;
+  final bool sending;
   const _OutboxRow({
     required this.row,
     required this.editor,
     this.busy = false,
+    this.sending = false,
   });
 
   String _entity(BuildContext c) {
@@ -222,6 +242,8 @@ class _OutboxRow extends StatelessWidget {
         return row.waitsBehind == null ? c.tr.syOxStateBlocked : null;
       case OutboxStatus.inflight:
         return c.tr.syOxStateInflight;
+      case OutboxStatus.pending when sending && !row.otherScope:
+        return c.tr.syOxStateQueued;
       default:
         return getIt.isRegistered<BusinessClock>()
             ? saleWhen(c, row.entry.occurredAt)
@@ -361,6 +383,7 @@ class _OutboxRow extends StatelessWidget {
     return _ItemRow(
       icon: icon,
       tone: tone,
+      sending: e.status == OutboxStatus.inflight,
       title: '${_entity(context)} · ${_title(context, row)}',
       notes: [
         if (state != null) (state, tertiary),

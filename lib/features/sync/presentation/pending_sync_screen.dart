@@ -122,11 +122,13 @@ class _PendingSyncScreenState extends State<PendingSyncScreen> {
           rows: state.rows,
           failedUploads: state.failedUploads,
           busy: state.busy,
+          sendTotal: state.sendTotal,
         ),
         PendingSyncOutboxView(
           rows: state.rows,
           failedUploads: state.failedUploads,
           busy: state.busy,
+          sending: state.isSending,
         ),
       ],
     );

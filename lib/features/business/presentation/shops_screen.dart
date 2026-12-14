@@ -110,6 +110,7 @@ class _ShopList extends StatelessWidget {
                   ? DsSwipeAction(
                       label: tr.shSwipeReactivate,
                       icon: PhosphorIconsRegular.arrowUUpLeft,
+                      mirrorInRtl: true,
                       tone: DsSwipeTone.brand,
                       onPressed: () => setShopActive(
                         context,

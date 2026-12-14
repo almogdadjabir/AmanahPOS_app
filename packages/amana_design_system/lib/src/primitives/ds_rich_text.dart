@@ -90,7 +90,10 @@ class _DsRichTextState extends State<DsRichText> {
     }
 
     return Text.rich(
-      TextSpan(style: base.copyWith(color: ink), children: children),
+      TextSpan(
+        style: base.copyWith(color: ink),
+        children: children,
+      ),
       textAlign: widget.align,
       maxLines: widget.maxLines,
     );

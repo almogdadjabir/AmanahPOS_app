@@ -7490,6 +7490,18 @@ abstract class AppLocalizations {
   /// **'Last sent {time}'**
   String syLastSynced(String time);
 
+  /// No description provided for @syHeroProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {done} of {total}'**
+  String syHeroProgress(int done, int total);
+
+  /// No description provided for @syOxStateQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting its turn'**
+  String get syOxStateQueued;
+
   /// No description provided for @syNeverSynced.
   ///
   /// In en, this message translates to:

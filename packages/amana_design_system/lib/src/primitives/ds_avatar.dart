@@ -78,10 +78,8 @@ class DsAvatar extends StatelessWidget {
     DsAvatarSize.s => DsText.subheadline(_initials, color: color, maxLines: 1),
     DsAvatarSize.base || DsAvatarSize.m => DsText.body(_initials, color: color, maxLines: 1),
     DsAvatarSize.l || DsAvatarSize.xl => DsText.title3(_initials, color: color, maxLines: 1),
-    DsAvatarSize.xxl || DsAvatarSize.xxxl || DsAvatarSize.hero => DsText.title2(
-      _initials,
-      color: color,
-      maxLines: 1,
-    ),
+    DsAvatarSize.xxl ||
+    DsAvatarSize.xxxl ||
+    DsAvatarSize.hero => DsText.title2(_initials, color: color, maxLines: 1),
   };
 }

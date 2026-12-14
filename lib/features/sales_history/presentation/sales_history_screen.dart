@@ -148,6 +148,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
         DsSwipeAction(
           label: tr.shSwipeReturn,
           icon: PhosphorIconsRegular.arrowUUpLeft,
+          mirrorInRtl: true,
           tone: DsSwipeTone.brand,
           onPressed: () => _startReturn(sale),
         ),

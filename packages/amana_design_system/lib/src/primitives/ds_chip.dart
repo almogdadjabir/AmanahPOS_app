@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'ds_plain_icon.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-import '../generated/ds_primitives.g.dart';
 import '../theme/ds_context.dart';
 import '../theme/ds_layers.dart';
 import '../theme/ds_strings.dart';
@@ -135,19 +134,18 @@ class DsChip extends StatelessWidget {
       container: true,
       button: true,
       selected: selected,
-      child: Material(
-        color: selected && !outlined
-            ? ds.brand.brandBackgroundPrimary
-            : muted
-            ? ds.color.globalBackgroundMuted
-            : DsSheetScope.of(context)
-            ? ds.layers.elevatedFill
-            : ds.color.globalBackgroundElevated,
-        shape: shape,
-        child: InkWell(
-          onTap: onTap,
-          customBorder: shape,
-          overlayColor: WidgetStatePropertyAll(foreground.withValues(alpha: DsOpacity.o10)),
+      child: DsPressable(
+        onPressed: onTap,
+        excludeFromSemantics: true,
+        child: Material(
+          color: selected && !outlined
+              ? ds.brand.brandBackgroundPrimary
+              : muted
+              ? ds.color.globalBackgroundMuted
+              : DsSheetScope.of(context)
+              ? ds.layers.elevatedFill
+              : ds.color.globalBackgroundElevated,
+          shape: shape,
           child: IconTheme(
             data: IconThemeData(size: _iconSize, color: foreground),
             child: Container(
@@ -188,9 +186,9 @@ class DsChip extends StatelessWidget {
           container: true,
           button: true,
           label: removeSemanticsLabel ?? DsStringsScope.of(context).remove,
-          child: InkWell(
-            onTap: onRemove,
-            customBorder: const CircleBorder(),
+          child: DsPressable(
+            onPressed: onRemove,
+            excludeFromSemantics: true,
             child:
                 removeIcon ??
                 DsPlainIcon(PhosphorIconsFill.xCircle, size: compact ? ds.space(18) : null),
