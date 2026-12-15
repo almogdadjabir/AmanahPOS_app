@@ -80,6 +80,10 @@ abstract final class AppTheme {
     chartTrack: AppColors.lightChartTrack,
     heroInk: AppColors.white,
     heroGradient: AppColors.lightHeroGradient,
+    elevatedSurface: AppColors.lightElevatedSurface,
+    elevatedSurfaceSoft: AppColors.lightElevatedSurfaceSoft,
+    elevatedSurfaceRaised: AppColors.lightElevatedSurfaceRaised,
+    elevatedBorder: AppColors.lightElevatedBorder,
   );
 
   static const AppThemeColors _darkColors = AppThemeColors(
@@ -124,6 +128,10 @@ abstract final class AppTheme {
     chartTrack: AppColors.darkChartTrack,
     heroInk: AppColors.darkTextPrimary,
     heroGradient: AppColors.darkHeroGradient,
+    elevatedSurface: AppColors.darkElevatedSurface,
+    elevatedSurfaceSoft: AppColors.darkElevatedSurfaceSoft,
+    elevatedSurfaceRaised: AppColors.darkElevatedSurfaceRaised,
+    elevatedBorder: AppColors.darkElevatedBorder,
   );
 
   static ThemeData _buildTheme({
@@ -148,7 +156,13 @@ abstract final class AppTheme {
       onErrorContainer: colors.textPrimary,
       surface: colors.surface,
       onSurface: colors.textPrimary,
-      outline: colors.border,
+      onSurfaceVariant: colors.textSecondary,
+      surfaceContainerLowest: colors.background,
+      surfaceContainerLow: colors.surface,
+      surfaceContainer: colors.surface,
+      surfaceContainerHigh: colors.elevatedSurface,
+      surfaceContainerHighest: colors.elevatedSurfaceSoft,
+      outline: colors.borderStrong,
       outlineVariant: colors.border,
       shadow: colors.shadow,
       scrim: AppColors.black,
@@ -190,6 +204,16 @@ abstract final class AppTheme {
       snackBarTheme: _snackBarTheme(colors),
       chipTheme: _chipTheme(colors),
       popupMenuTheme: _popupMenuTheme(colors),
+      menuTheme: _menuTheme(colors),
+      dropdownMenuTheme: DropdownMenuThemeData(menuStyle: _menuStyle(colors)),
+      datePickerTheme: _datePickerTheme(colors),
+      timePickerTheme: _timePickerTheme(colors),
+      searchViewTheme: SearchViewThemeData(
+        backgroundColor: colors.elevatedSurface,
+        surfaceTintColor: Colors.transparent,
+        dividerColor: colors.elevatedBorder,
+      ),
+      dividerTheme: DividerThemeData(color: colors.border, thickness: 1),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: colors.primary,
         linearTrackColor: colors.surfaceSoft,
@@ -224,7 +248,11 @@ abstract final class AppTheme {
       shadowColor: colors.shadow,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedSuperellipseBorder(borderRadius: AppDims.borderLg),
+      // Separated from the background by fill contrast: no border, no shadow.
+      shape: RoundedSuperellipseBorder(
+        borderRadius: AppDims.borderLg,
+        side: BorderSide.none,
+      ),
     );
   }
 
@@ -308,7 +336,7 @@ abstract final class AppTheme {
   }
 
   static InputDecorationTheme _inputDecorationTheme(AppThemeColors colors) {
-    DsInputBorder border(Color color, [double width = 0.5]) {
+    DsInputBorder border(Color color, [double width = 1]) {
       return DsInputBorder(
         borderRadius: AppDims.borderMd,
         borderSide: BorderSide(color: color, width: width),
@@ -317,7 +345,7 @@ abstract final class AppTheme {
 
     return InputDecorationTheme(
       filled: true,
-      fillColor: colors.surface,
+      fillColor: colors.surfaceSoft,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: AppDims.s4,
         vertical: AppDims.s4,
@@ -337,8 +365,8 @@ abstract final class AppTheme {
         fontSize: 12,
         fontWeight: AppTextStyles.medium,
       ),
-      border: border(colors.border),
-      enabledBorder: border(colors.border),
+      border: border(colors.borderStrong),
+      enabledBorder: border(colors.borderStrong),
       disabledBorder: border(colors.disabled),
       focusedBorder: border(colors.primary, 1.5),
       errorBorder: border(colors.danger),
@@ -449,11 +477,13 @@ abstract final class AppTheme {
 
   static BottomSheetThemeData _bottomSheetTheme(AppThemeColors colors) {
     return BottomSheetThemeData(
-      backgroundColor: colors.surface,
+      backgroundColor: colors.elevatedSurface,
       surfaceTintColor: Colors.transparent,
-      modalBackgroundColor: colors.surface,
+      modalBackgroundColor: colors.elevatedSurface,
+      elevation: 0,
+      modalElevation: 0,
       modalBarrierColor: AppColors.black.withValues(alpha: 0.35),
-      dragHandleColor: colors.border,
+      dragHandleColor: colors.borderStrong,
       dragHandleSize: const Size(48, 5),
       shape: const RoundedSuperellipseBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppDims.rXl)),
@@ -463,8 +493,9 @@ abstract final class AppTheme {
 
   static DialogThemeData _dialogTheme(AppThemeColors colors) {
     return DialogThemeData(
-      backgroundColor: colors.surface,
+      backgroundColor: colors.elevatedSurface,
       surfaceTintColor: Colors.transparent,
+      elevation: 0,
       shape: RoundedSuperellipseBorder(borderRadius: AppDims.borderXl),
       titleTextStyle: TextStyle(
         fontFamily: AppTextStyles.fontFamily,
@@ -520,7 +551,7 @@ abstract final class AppTheme {
 
   static PopupMenuThemeData _popupMenuTheme(AppThemeColors colors) {
     return PopupMenuThemeData(
-      color: colors.surface,
+      color: colors.elevatedSurface,
       surfaceTintColor: Colors.transparent,
       elevation: 4,
       shadowColor: colors.shadow,
@@ -531,6 +562,49 @@ abstract final class AppTheme {
         fontWeight: AppTextStyles.medium,
         color: colors.textPrimary,
       ),
+    );
+  }
+
+  static MenuStyle _menuStyle(AppThemeColors colors) {
+    return MenuStyle(
+      backgroundColor: WidgetStatePropertyAll(colors.elevatedSurface),
+      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      shadowColor: WidgetStatePropertyAll(colors.shadow),
+      elevation: const WidgetStatePropertyAll(4),
+      shape: WidgetStatePropertyAll(
+        RoundedSuperellipseBorder(borderRadius: AppDims.borderMd),
+      ),
+    );
+  }
+
+  static MenuThemeData _menuTheme(AppThemeColors colors) {
+    return MenuThemeData(style: _menuStyle(colors));
+  }
+
+  static DatePickerThemeData _datePickerTheme(AppThemeColors colors) {
+    return DatePickerThemeData(
+      backgroundColor: colors.elevatedSurface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedSuperellipseBorder(borderRadius: AppDims.borderXl),
+      headerBackgroundColor: colors.elevatedSurface,
+      headerForegroundColor: colors.textPrimary,
+      dividerColor: colors.elevatedBorder,
+      rangePickerBackgroundColor: colors.elevatedSurface,
+      rangePickerSurfaceTintColor: Colors.transparent,
+      rangeSelectionBackgroundColor: colors.primaryContainer,
+    );
+  }
+
+  static TimePickerThemeData _timePickerTheme(AppThemeColors colors) {
+    return TimePickerThemeData(
+      backgroundColor: colors.elevatedSurface,
+      elevation: 0,
+      shape: RoundedSuperellipseBorder(borderRadius: AppDims.borderXl),
+      dialBackgroundColor: colors.elevatedSurfaceSoft,
+      hourMinuteColor: colors.elevatedSurfaceSoft,
+      dayPeriodColor: colors.elevatedSurfaceRaised,
+      dayPeriodBorderSide: BorderSide(color: colors.elevatedBorder),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:amana_pos/common/services/local/local_storage.dart';
+import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/features/login/domain/user_error_text.dart';
 import 'package:amana_pos/features/notification/data/models/notification_item.dart';
 import 'package:amana_pos/features/notification/domain/usecase/notification_usecases.dart';
@@ -225,6 +226,15 @@ class NotificationBloc extends Bloc<NotificationEvent, NotificationState> {
     if (_isLoadingUnreadCount) return;
     _isLoadingUnreadCount = true;
     try {
+      // The endpoint is business-scoped: with no token (signed out) or no
+      // business stored yet (a sign-in still loading it) the server can only
+      // answer "No active business found". The caller asks again once the
+      // business is known.
+      final token = await cacheStorage.getValue(Constants.authToken);
+      final tenant = await cacheStorage.getValue(Constants.xTenantID);
+      if (token == null || token.isEmpty || tenant == null || tenant.isEmpty) {
+        return;
+      }
       if (state.unreadCountStatus == NotificationUnreadCountStatus.loading) {
         return;
       }

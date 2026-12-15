@@ -100,7 +100,7 @@ class _AddProductsSheetState extends State<_AddProductsSheet> {
     final tr = context.tr;
     final p = visible[i];
     final category = p.categoryName?.trim() ?? '';
-    final corner = Radius.circular(ds.space(20));
+    final corner = Radius.circular(ds.radius.xl);
 
     return DsClip(
       key: ValueKey(p.id),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:amana_pos/common/services/local/local_storage.dart';
+import 'package:amana_pos/config/constants.dart';
 import 'package:amana_pos/features/notification/data/models/notification_item.dart';
 import 'package:amana_pos/features/notification/data/models/notifications_unread_vount_response_dto.dart';
 import 'package:amana_pos/features/notification/domain/usecase/notification_usecases.dart';
@@ -28,6 +29,13 @@ void main() {
     cache = _MockCache();
     when(() => cache.save(any(), any())).thenAnswer((_) async => true);
     when(() => cache.getValue(any())).thenAnswer((_) async => null);
+    // Signed in with a business: the badge call is allowed.
+    when(
+      () => cache.getValue(Constants.authToken),
+    ).thenAnswer((_) async => 't');
+    when(
+      () => cache.getValue(Constants.xTenantID),
+    ).thenAnswer((_) async => 'b');
     when(() => useCases.getUnreadCount()).thenAnswer(
       (_) async => Right(NotificationsUnreadCountResponseDto(unreadCount: 1)),
     );
@@ -62,7 +70,11 @@ void main() {
     'after a reset the next account never sees the old cached count',
     () async {
       // The previous account left 14 in the cache. A real cache: reads see saves.
-      final store = <String, String?>{'notification_unread_count': '14'};
+      final store = <String, String?>{
+        'notification_unread_count': '14',
+        Constants.authToken: 't',
+        Constants.xTenantID: 'b',
+      };
       when(() => cache.save(any(), any())).thenAnswer((i) async {
         store[i.positionalArguments[0] as String] =
             i.positionalArguments[1] as String?;
@@ -223,4 +235,17 @@ void main() {
       () => useCases.getNotifications(cursor: true, cursorUrl: next),
     ).called(1);
   });
+
+  test(
+    'no business stored yet (sign-in loading it): no unread-count call',
+    () async {
+      when(
+        () => cache.getValue(Constants.xTenantID),
+      ).thenAnswer((_) async => null);
+      final bloc = build()..add(const OnLoadUnreadCount());
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      verifyNever(() => useCases.getUnreadCount());
+      await bloc.close();
+    },
+  );
 }

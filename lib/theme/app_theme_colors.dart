@@ -42,6 +42,10 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
   final Color premiumTint;
   final Color chartTrack;
   final Color heroInk;
+  final Color elevatedSurface;
+  final Color elevatedSurfaceSoft;
+  final Color elevatedSurfaceRaised;
+  final Color elevatedBorder;
 
   /// Teal hero tile fill. Use once per screen at most.
   final List<Color> heroGradient;
@@ -87,8 +91,21 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     required this.premiumTint,
     required this.chartTrack,
     required this.heroInk,
+    required this.elevatedSurface,
+    required this.elevatedSurfaceSoft,
+    required this.elevatedSurfaceRaised,
+    required this.elevatedBorder,
     required this.heroGradient,
   });
+
+  /// The palette for content inside sheets, dialogs and menus: the elevated
+  /// layer becomes the surface set, so children sit one step lighter again.
+  AppThemeColors elevated() => copyWith(
+    surface: elevatedSurface,
+    surfaceSoft: elevatedSurfaceSoft,
+    surfaceRaised: elevatedSurfaceRaised,
+    border: elevatedBorder,
+  );
 
   @override
   AppThemeColors copyWith({
@@ -132,6 +149,10 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
     Color? premiumTint,
     Color? chartTrack,
     Color? heroInk,
+    Color? elevatedSurface,
+    Color? elevatedSurfaceSoft,
+    Color? elevatedSurfaceRaised,
+    Color? elevatedBorder,
     List<Color>? heroGradient,
   }) {
     return AppThemeColors(
@@ -175,6 +196,10 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
       premiumTint: premiumTint ?? this.premiumTint,
       chartTrack: chartTrack ?? this.chartTrack,
       heroInk: heroInk ?? this.heroInk,
+      elevatedSurface: elevatedSurface ?? this.elevatedSurface,
+      elevatedSurfaceSoft: elevatedSurfaceSoft ?? this.elevatedSurfaceSoft,
+      elevatedSurfaceRaised: elevatedSurfaceRaised ?? this.elevatedSurfaceRaised,
+      elevatedBorder: elevatedBorder ?? this.elevatedBorder,
       heroGradient: heroGradient ?? this.heroGradient,
     );
   }
@@ -240,6 +265,10 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
       premiumTint: Color.lerp(premiumTint, other.premiumTint, t)!,
       chartTrack: Color.lerp(chartTrack, other.chartTrack, t)!,
       heroInk: Color.lerp(heroInk, other.heroInk, t)!,
+      elevatedSurface: Color.lerp(elevatedSurface, other.elevatedSurface, t)!,
+      elevatedSurfaceSoft: Color.lerp(elevatedSurfaceSoft, other.elevatedSurfaceSoft, t)!,
+      elevatedSurfaceRaised: Color.lerp(elevatedSurfaceRaised, other.elevatedSurfaceRaised, t)!,
+      elevatedBorder: Color.lerp(elevatedBorder, other.elevatedBorder, t)!,
       heroGradient: [
         for (var i = 0; i < heroGradient.length; i++)
           Color.lerp(heroGradient[i], other.heroGradient[i], t)!,

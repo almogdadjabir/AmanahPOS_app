@@ -121,8 +121,11 @@ class OnEditShop extends BusinessEvent {
 }
 
 class OnBusinessReset extends BusinessEvent {
-  const OnBusinessReset();
+  /// False on sign-out: clear the state, call no API (there is no session).
+  const OnBusinessReset({this.reload = true});
+
+  final bool reload;
 
   @override
-  List<Object?> get props => throw UnimplementedError();
+  List<Object?> get props => [reload];
 }

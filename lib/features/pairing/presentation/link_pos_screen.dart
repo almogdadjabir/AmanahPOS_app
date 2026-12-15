@@ -190,7 +190,7 @@ class _LinkPosScreenState extends State<LinkPosScreen> {
                     decoration: ShapeDecoration(
                       color: colors.globalBackgroundElevated,
                       shape: DsShape.adaptive(
-                        borderRadius: BorderRadius.circular(ds.space(14)),
+                        borderRadius: BorderRadius.circular(ds.radius.md),
                       ),
                     ),
                     child: KitText(

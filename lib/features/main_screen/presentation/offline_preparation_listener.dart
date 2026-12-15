@@ -27,6 +27,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// Each reset is also isolated, so one missing provider can never skip the rest.
 @visibleForTesting
 void resetSessionBlocs(BuildContext context) {
+  // A sign-out also changes the session id: reset, but call no API (no token).
+  var signedIn = true;
+  try {
+    signedIn = context.read<AuthBloc>().state.isLoggedIn;
+  } catch (_) {
+    // No AuthBloc above (a partial tree): treat as signed in, as before.
+  }
   void guarded(String name, void Function() reset) {
     try {
       reset();
@@ -41,14 +48,13 @@ void resetSessionBlocs(BuildContext context) {
   );
   guarded(
     'business',
-    () => context.read<BusinessBloc>().add(const OnBusinessReset()),
+    () => context.read<BusinessBloc>().add(OnBusinessReset(reload: signedIn)),
   );
-  guarded(
-    'notifications',
-    () => context.read<NotificationBloc>()
-      ..add(const OnNotificationReset())
-      ..add(const OnLoadUnreadCount()),
-  );
+  guarded('notifications', () {
+    final n = context.read<NotificationBloc>()
+      ..add(const OnNotificationReset());
+    if (signedIn) n.add(const OnLoadUnreadCount());
+  });
   guarded('pos', () => context.read<PosBloc>().add(const PosSessionReset()));
   guarded(
     'dashboard',
@@ -157,6 +163,17 @@ class _OfflinePreparationListenerState
               // A push registration that failed offline.
               unawaited(getIt<DeviceRegistrar>().registerIfSignedIn());
             }
+          },
+        ),
+
+        // ── 6a. Business known (its id is stored before this state) → count ──
+        BlocListener<AuthBloc, AuthState>(
+          listenWhen: (prev, curr) =>
+              curr.isLoggedIn &&
+              curr.defaultBusiness != null &&
+              prev.defaultBusiness?.id != curr.defaultBusiness?.id,
+          listener: (context, _) {
+            context.read<NotificationBloc>().add(const OnLoadUnreadCount());
           },
         ),
 

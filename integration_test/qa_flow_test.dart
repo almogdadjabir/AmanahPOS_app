@@ -438,7 +438,7 @@ void main() {
 
       await _sell(t, [
         'Apple AirTag',
-        'Apple 5W charger with Lightning cable',
+        'Apple EarPods',
       ], payment: 'Cash');
       await _sell(t, ['Apple AirTag'], payment: 'Bankak');
       await _goHome(t);

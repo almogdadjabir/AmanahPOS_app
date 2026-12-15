@@ -325,7 +325,7 @@ class _RoleCard extends StatelessWidget {
           decoration: ShapeDecoration(
             color: ds.color.globalBackgroundElevated,
             shape: DsShape.adaptive(
-              borderRadius: BorderRadius.circular(ds.space(20)),
+              borderRadius: BorderRadius.circular(ds.radius.xl),
               side: BorderSide(
                 width: 2,
                 color: selected

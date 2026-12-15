@@ -397,7 +397,7 @@ class BusinessBloc extends Bloc<BusinessEvent, BusinessState> {
     Emitter<BusinessState> emit,
   ) async {
     emit(BusinessState.initial());
-    add(const OnBusinessInitial());
+    if (event.reload) add(const OnBusinessInitial());
   }
 
   Future<void> _editShop(OnEditShop event, Emitter<BusinessState> emit) async {

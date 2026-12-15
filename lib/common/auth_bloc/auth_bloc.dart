@@ -32,6 +32,34 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   bool _loggedOut = false;
   DateTime? _lastBusinessFetchAt;
 
+  /// The business whose rows sit in the offline database, kept on disk. The
+  /// in-memory ids above die with the process: a sign-out that ended without
+  /// the wipe (session revoked, app killed mid-logout) followed by a restart
+  /// would let another business sign in on top of the old catalog.
+  static const String _dataOwnerKey = 'offline_data_owner_business';
+
+  /// Wipes the offline catalog when [incomingBusiness] is not the one that
+  /// owns it, then records [incomingBusiness] as the owner.
+  Future<void> _claimOfflineData(
+    String? incomingBusiness, {
+    required bool wipe,
+  }) async {
+    try {
+      final owner = await useCase.cacheStorage.getValue(_dataOwnerKey);
+      final foreign =
+          owner != null &&
+          owner.isNotEmpty &&
+          incomingBusiness != null &&
+          owner != incomingBusiness;
+      if (wipe || foreign) await offlineLocalCache.clearAllOnLogout();
+      if (incomingBusiness != null && incomingBusiness.isNotEmpty) {
+        await useCase.cacheStorage.save(_dataOwnerKey, incomingBusiness);
+      }
+    } catch (_) {
+      if (wipe) await offlineLocalCache.clearAllOnLogout();
+    }
+  }
+
   /// Strings for messages this bloc builds itself (no BuildContext here).
   final AppLocalizations Function() _tr;
 
@@ -83,9 +111,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
         // Only wipe the offline catalog when the business actually changes.
         // Cashiers of the same business switching via PIN keep the cache.
-        if (isDifferentBusiness) {
-          await offlineLocalCache.clearAllOnLogout();
-        }
+        await _claimOfflineData(incomingBusiness, wipe: isDifferentBusiness);
 
         _currentUserXTenantID = incomingId;
         _currentBusinessId = incomingBusiness;
@@ -138,11 +164,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
                 _currentBusinessId != incomingBusiness);
         _loggedOut = false;
 
-        if (isDifferentBusiness) {
-          // Wipe the DB so the old business's data is gone before the new
-          // session starts. Same-business user switches keep the cache.
-          await offlineLocalCache.clearAllOnLogout();
-        }
+        // Wipe the DB so the old business's data is gone before the new
+        // session starts. Same-business user switches keep the cache.
+        await _claimOfflineData(incomingBusiness, wipe: isDifferentBusiness);
 
         _currentUserXTenantID = incomingId;
         _currentBusinessId = incomingBusiness;
@@ -217,6 +241,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
       await DependenciesProvider.pauseSyncForWipe();
       await offlineLocalCache.clearAllOnLogout();
+      await useCase.cacheStorage.save(_dataOwnerKey, null);
       await useCase.cacheStorage.save(Constants.xTenantID, null);
       await useCase.cacheStorage.save(Constants.authToken, null);
       await useCase.cacheStorage.save(Constants.refreshToken, null);

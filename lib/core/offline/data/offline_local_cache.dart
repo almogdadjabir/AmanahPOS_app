@@ -390,6 +390,12 @@ class OfflineLocalCache {
       await safeDeleteTable(txn, OfflineConstants.productsTable);
       await safeDeleteTable(txn, OfflineConstants.customersTable);
       await safeDeleteTable(txn, OfflineConstants.stockTable);
+      // The other tables keyed by product / shop of the signed-out business:
+      // another account must never read them (the sales-report copy too).
+      await safeDeleteTable(txn, 'stock_counts');
+      await safeDeleteTable(txn, 'expiry_batches');
+      await safeDeleteTable(txn, 'batch_writeoffs');
+      await safeDeleteTable(txn, 'report_cache');
 
       // Files are removed by the next AssetSync orphan sweep.
       await safeDeleteTable(txn, 'synced_assets');

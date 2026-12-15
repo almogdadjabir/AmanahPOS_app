@@ -93,7 +93,14 @@ class _LoginScreenState extends State<LoginScreen> {
         if (profile != null && !alreadyEnrolled) {
           final access = await cache.read(Constants.authToken) ?? '';
           final refresh = await cache.read(Constants.refreshToken) ?? '';
-          final tenantId = await cache.read(Constants.xTenantID) ?? '';
+          // The business is stored by the profile load that just started: a
+          // PIN enrolled before it lands would restore an EMPTY tenant on
+          // unlock ("No active business found" on every call).
+          var tenantId = await cache.read(Constants.xTenantID) ?? '';
+          for (var i = 0; i < 40 && tenantId.isEmpty && mounted; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 250));
+            tenantId = await cache.read(Constants.xTenantID) ?? '';
+          }
           if (!mounted) return;
           navigator.pushNamedAndRemoveUntil(
             RouteStrings.pinSetupScreen,

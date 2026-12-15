@@ -1,3 +1,4 @@
+import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart';
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
 import 'package:amana_pos/features/main_screen/presentation/offline_preparation_listener.dart';
@@ -23,6 +24,8 @@ class _Pos extends MockBloc<PosEvent, PosState> implements PosBloc {}
 
 class _Dash extends MockBloc<DashboardSummaryEvent, DashboardSummaryState>
     implements DashboardSummaryBloc {}
+
+class _Auth extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
 
 void main() {
   setUpAll(() {
@@ -93,5 +96,34 @@ void main() {
 
     expect(() => resetSessionBlocs(inner), returnsNormally);
     verify(() => notif.add(const OnLoadUnreadCount())).called(1);
+  });
+
+  testWidgets('a sign-out resets the blocs but calls no API', (tester) async {
+    final business = _Business();
+    final notif = _Notif();
+    final auth = _Auth();
+    when(() => auth.state).thenReturn(AuthState.initial());
+    late BuildContext inner;
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<AuthBloc>.value(value: auth),
+          BlocProvider<BusinessBloc>.value(value: business),
+          BlocProvider<NotificationBloc>.value(value: notif),
+        ],
+        child: Builder(
+          builder: (c) {
+            inner = c;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    resetSessionBlocs(inner);
+
+    verify(() => business.add(const OnBusinessReset(reload: false))).called(1);
+    verify(() => notif.add(const OnNotificationReset())).called(1);
+    verifyNever(() => notif.add(const OnLoadUnreadCount()));
   });
 }
