@@ -7555,4 +7555,131 @@ class AppLocalizationsEn extends AppLocalizations {
   String fxHistYesterday(String time) {
     return 'Yesterday $time';
   }
+
+  @override
+  String get lsGroup => 'Selling by weight';
+
+  @override
+  String get lsSettingTitle => 'Sell by weight and amount';
+
+  @override
+  String get lsSettingHint =>
+      'Products measured in kg can be sold by weight or for a set amount';
+
+  @override
+  String get lsPackTitle => 'Price from the sack';
+
+  @override
+  String get lsPackSize => 'Sack size';
+
+  @override
+  String get lsPackCost => 'Sack cost';
+
+  @override
+  String get lsPackProfit => 'Profit';
+
+  @override
+  String get lsPackFooter =>
+      'Fill in the sack size, what you paid and your profit. The price and cost per kg are set for you.';
+
+  @override
+  String get lsExamples => 'What it means';
+
+  @override
+  String get lsExKg => '1 kg';
+
+  @override
+  String get lsExHalfKg => 'Half a kg';
+
+  @override
+  String get lsEx15g => '15 g';
+
+  @override
+  String lsExBuys(String amount) {
+    return 'For $amount';
+  }
+
+  @override
+  String get lsExProfit => 'Profit per sack';
+
+  @override
+  String get lsUnitG => 'g';
+
+  @override
+  String get lsUnitKg => 'kg';
+
+  @override
+  String get lsByAmount => 'By amount';
+
+  @override
+  String get lsByWeight => 'By weight';
+
+  @override
+  String get lsPaidLabel => 'Amount the customer pays';
+
+  @override
+  String get lsWeightLabel => 'Weight the customer asks for';
+
+  @override
+  String get lsPutOnScale => 'Put on the scale';
+
+  @override
+  String get lsAskCustomer => 'Ask the customer for';
+
+  @override
+  String lsPricePerKg(String price) {
+    return 'Per kg $price';
+  }
+
+  @override
+  String get lsAddToCart => 'Add to cart';
+
+  @override
+  String lsAddToCartAmt(String amount) {
+    return 'Add to cart · $amount';
+  }
+
+  @override
+  String lsUpdateAmt(String amount) {
+    return 'Update · $amount';
+  }
+
+  @override
+  String get lsNoPrice => 'Set a price per kg for this product first';
+
+  @override
+  String lsOnlyLeft(String kg) {
+    return 'Only $kg left';
+  }
+
+  @override
+  String get lsChipQuarter => 'Quarter kg';
+
+  @override
+  String get lsChipHalf => 'Half kg';
+
+  @override
+  String get lsChipKg => '1 kg';
+
+  @override
+  String get lsChip50 => '50 g';
+
+  @override
+  String get lsChip100 => '100 g';
+
+  @override
+  String get lsEdit => 'Edit';
+
+  @override
+  String get lsTapToEdit => 'Tap to change';
+
+  @override
+  String get lsSoldByWeight => 'Sold by weight';
+
+  @override
+  String get lsSoldByWeightHint =>
+      'Price is per kg. Sell by weight or for a set amount.';
+
+  @override
+  String get lsPriceKgLabel => 'Price per kg';
 }

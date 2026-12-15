@@ -13063,6 +13063,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yesterday {time}'**
   String fxHistYesterday(String time);
+
+  /// No description provided for @lsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling by weight'**
+  String get lsGroup;
+
+  /// No description provided for @lsSettingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell by weight and amount'**
+  String get lsSettingTitle;
+
+  /// No description provided for @lsSettingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Products measured in kg can be sold by weight or for a set amount'**
+  String get lsSettingHint;
+
+  /// No description provided for @lsPackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Price from the sack'**
+  String get lsPackTitle;
+
+  /// No description provided for @lsPackSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Sack size'**
+  String get lsPackSize;
+
+  /// No description provided for @lsPackCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Sack cost'**
+  String get lsPackCost;
+
+  /// No description provided for @lsPackProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get lsPackProfit;
+
+  /// No description provided for @lsPackFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the sack size, what you paid and your profit. The price and cost per kg are set for you.'**
+  String get lsPackFooter;
+
+  /// No description provided for @lsExamples.
+  ///
+  /// In en, this message translates to:
+  /// **'What it means'**
+  String get lsExamples;
+
+  /// No description provided for @lsExKg.
+  ///
+  /// In en, this message translates to:
+  /// **'1 kg'**
+  String get lsExKg;
+
+  /// No description provided for @lsExHalfKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Half a kg'**
+  String get lsExHalfKg;
+
+  /// No description provided for @lsEx15g.
+  ///
+  /// In en, this message translates to:
+  /// **'15 g'**
+  String get lsEx15g;
+
+  /// No description provided for @lsExBuys.
+  ///
+  /// In en, this message translates to:
+  /// **'For {amount}'**
+  String lsExBuys(String amount);
+
+  /// No description provided for @lsExProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit per sack'**
+  String get lsExProfit;
+
+  /// No description provided for @lsUnitG.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get lsUnitG;
+
+  /// No description provided for @lsUnitKg.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get lsUnitKg;
+
+  /// No description provided for @lsByAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'By amount'**
+  String get lsByAmount;
+
+  /// No description provided for @lsByWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'By weight'**
+  String get lsByWeight;
+
+  /// No description provided for @lsPaidLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount the customer pays'**
+  String get lsPaidLabel;
+
+  /// No description provided for @lsWeightLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight the customer asks for'**
+  String get lsWeightLabel;
+
+  /// No description provided for @lsPutOnScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Put on the scale'**
+  String get lsPutOnScale;
+
+  /// No description provided for @lsAskCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the customer for'**
+  String get lsAskCustomer;
+
+  /// No description provided for @lsPricePerKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Per kg {price}'**
+  String lsPricePerKg(String price);
+
+  /// No description provided for @lsAddToCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to cart'**
+  String get lsAddToCart;
+
+  /// No description provided for @lsAddToCartAmt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to cart · {amount}'**
+  String lsAddToCartAmt(String amount);
+
+  /// No description provided for @lsUpdateAmt.
+  ///
+  /// In en, this message translates to:
+  /// **'Update · {amount}'**
+  String lsUpdateAmt(String amount);
+
+  /// No description provided for @lsNoPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a price per kg for this product first'**
+  String get lsNoPrice;
+
+  /// No description provided for @lsOnlyLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {kg} left'**
+  String lsOnlyLeft(String kg);
+
+  /// No description provided for @lsChipQuarter.
+  ///
+  /// In en, this message translates to:
+  /// **'Quarter kg'**
+  String get lsChipQuarter;
+
+  /// No description provided for @lsChipHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'Half kg'**
+  String get lsChipHalf;
+
+  /// No description provided for @lsChipKg.
+  ///
+  /// In en, this message translates to:
+  /// **'1 kg'**
+  String get lsChipKg;
+
+  /// No description provided for @lsChip50.
+  ///
+  /// In en, this message translates to:
+  /// **'50 g'**
+  String get lsChip50;
+
+  /// No description provided for @lsChip100.
+  ///
+  /// In en, this message translates to:
+  /// **'100 g'**
+  String get lsChip100;
+
+  /// No description provided for @lsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get lsEdit;
+
+  /// No description provided for @lsTapToEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to change'**
+  String get lsTapToEdit;
+
+  /// No description provided for @lsSoldByWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold by weight'**
+  String get lsSoldByWeight;
+
+  /// No description provided for @lsSoldByWeightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Price is per kg. Sell by weight or for a set amount.'**
+  String get lsSoldByWeightHint;
+
+  /// No description provided for @lsPriceKgLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per kg'**
+  String get lsPriceKgLabel;
 }
 
 class _AppLocalizationsDelegate

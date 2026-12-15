@@ -16,6 +16,7 @@ class DsKeypad extends StatelessWidget {
     this.onAction,
     this.actionSemanticLabel,
     this.backspaceSemanticLabel,
+    this.rowHeight = _rowHeight,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class DsKeypad extends StatelessWidget {
   final VoidCallback? onAction;
   final String? actionSemanticLabel;
   final String? backspaceSemanticLabel;
+
+  /// Height of one key row. Shrink it when the pad must fit under other content.
+  final double rowHeight;
 
   static const double _maxWidth = 370;
   static const double _rowHeight = 80;
@@ -71,7 +75,7 @@ class DsKeypad extends StatelessWidget {
   }
 
   Widget _buildRow(BuildContext context, List<Widget> keys) => SizedBox(
-    height: context.ds.space(_rowHeight),
+    height: context.ds.space(rowHeight),
     child: Row(children: [for (final key in keys) Expanded(child: key)]),
   );
 

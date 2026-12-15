@@ -76,6 +76,18 @@ final class PosAddProduct extends PosEvent {
   List<Object?> get props => [product, ignoreStockLimit];
 }
 
+/// Dukan: add (or replace) a loose line sold by weight or by amount.
+final class PosAddLoose extends PosEvent {
+  final ProductData product;
+  final LooseSale sale;
+  final bool ignoreStockLimit;
+
+  const PosAddLoose(this.product, this.sale, {this.ignoreStockLimit = false});
+
+  @override
+  List<Object?> get props => [product, sale, ignoreStockLimit];
+}
+
 final class PosAddCustomAmount extends PosEvent {
   final double amount;
   final String note;

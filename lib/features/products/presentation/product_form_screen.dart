@@ -17,6 +17,8 @@ import 'package:amana_pos/features/business/presentation/bloc/business_bloc.dart
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
 import 'package:amana_pos/features/fx_pricing/presentation/forms/fx_form_data.dart';
+import 'package:amana_pos/features/products/presentation/widgets/pack_pricing_section.dart';
+import 'package:amana_pos/features/settings/domain/loose_sales_setting.dart';
 import 'package:amana_pos/features/fx_pricing/presentation/forms/fx_form_widgets.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/update_stock_screen.dart';
@@ -582,6 +584,18 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
               _identityGroup(currencyLabel(context.tr, currency)),
               if (_fx != null)
                 ..._fxSection(currencyLabel(context.tr, currency)),
+              if (_fx == null &&
+                  !_isCashier &&
+                  _unit == 'kg' &&
+                  LooseSalesSetting.enabled.value) ...[
+                DsGap.v(ds.space.md),
+                PackPricingSection(
+                  onApply: (cost, price) {
+                    _costCtrl.text = cost;
+                    _priceCtrl.text = price;
+                  },
+                ),
+              ],
               if (showStockGroup) ...[DsGap.v(ds.space.md), _stockGroup()],
               DsGap.v(ds.space.md),
               _detailsGroup(currencyLabel(context.tr, currency), showAlerts),
@@ -787,10 +801,20 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
             hint: tr.productNameHint,
           ),
         ),
+        // Dukan: one switch makes this a kg product (unit kg) sold by weight.
+        if (LooseSalesSetting.enabled.value && !_isRestaurant && !_isCashier)
+          DsSwitchRow(
+            title: tr.lsSoldByWeight,
+            subtitle: tr.lsSoldByWeightHint,
+            value: _unit == 'kg',
+            onChanged: (on) => setState(() => _unit = on ? 'kg' : _units.first),
+          ),
         // With dollar pricing on, the price moves under the switch.
         if (_fx == null)
           DsFormRow(
-            label: tr.fieldPrice,
+            label: LooseSalesSetting.enabled.value && _unit == 'kg'
+                ? tr.lsPriceKgLabel
+                : tr.fieldPrice,
             child: DsRowTextField(
               controller: _priceCtrl,
               hint: '0',

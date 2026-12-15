@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:amana_pos/features/pos/data/model/pos_cart_item.dart';
 import 'package:amana_pos/common/app_progress/app_progress_cubit.dart';
 import 'package:amana_pos/features/pos/domain/cart_discount.dart';
+import 'package:amana_pos/features/pos/domain/loose_sale_math.dart';
 import 'package:amana_pos/features/pos/domain/sale.dart';
 import 'package:amana_pos/features/pos/domain/split_payment.dart';
 import 'package:amana_pos/features/shifts/domain/cash_expectation.dart';
@@ -36,6 +37,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     Stream<Set<String>>? changes,
   }) : super(PosState.initial()) {
     on<_PosCatalogChanged>(_onCatalogChanged);
+    on<PosAddLoose>(_onAddLoose);
     on<PosSearchChanged>(_onSearchChanged);
     on<PosCategoryChanged>(_onCategoryChanged);
     on<PosPaymentMethodChanged>(_onPaymentMethodChanged);
@@ -219,6 +221,37 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     emit(state.copyWith(items: updated, submitError: null));
   }
 
+  void _onAddLoose(PosAddLoose event, Emitter<PosState> emit) {
+    final productId = event.product.id;
+    if (productId == null) return;
+    final kg = double.tryParse(event.sale.kg) ?? 0;
+    if (kg <= 0) return;
+
+    if (!_canUseQuantity(
+      product: event.product,
+      quantity: kg,
+      ignoreStockLimit: event.ignoreStockLimit,
+    )) {
+      emit(state.copyWith(submitIssue: _stockLimitIssue(event.product)));
+      return;
+    }
+
+    final line = PosCartItem(
+      product: event.product,
+      quantity: 1,
+      looseKg: event.sale.kg,
+      looseUnitPrice: event.sale.unitPrice,
+    );
+    final i = state.items.indexWhere((it) => it.product.id == productId);
+    final updated = [...state.items];
+    if (i == -1) {
+      updated.add(line);
+    } else {
+      updated[i] = line;
+    }
+    emit(state.copyWith(items: updated, submitError: null));
+  }
+
   void _onAddCustomAmount(PosAddCustomAmount event, Emitter<PosState> emit) {
     if (event.amount <= 0) return;
     final item = PosCartItem.custom(
@@ -234,6 +267,10 @@ class PosBloc extends Bloc<PosEvent, PosState> {
     for (final item in state.items) {
       if (item.product.id != event.productId) {
         updated.add(item);
+        continue;
+      }
+      if (item.isLoose) {
+        updated.add(item); // weight is edited in the sheet, never +1
         continue;
       }
       final nextQty = item.quantity + 1;
@@ -257,6 +294,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
         updated.add(item);
         continue;
       }
+      if (item.isLoose) continue; // a loose line has no -1: it is removed
       final nextQty = item.quantity - 1;
       if (nextQty > 0) updated.add(item.copyWith(quantity: nextQty));
     }
@@ -496,7 +534,7 @@ class PosBloc extends Bloc<PosEvent, PosState> {
 
   bool _canUseQuantity({
     required ProductData product,
-    required int quantity,
+    required num quantity,
     required bool ignoreStockLimit,
   }) {
     if (ignoreStockLimit) return true;

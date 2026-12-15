@@ -16,6 +16,7 @@ import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/utilities/startup_step.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:amana_pos/features/settings/domain/loose_sales_setting.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -49,6 +50,7 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   CacheStorage.preloadPrefs(prefs);
+  await LooseSalesSetting.load();
 
   DependenciesProvider.build();
 

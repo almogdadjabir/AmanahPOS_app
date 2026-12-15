@@ -7568,4 +7568,130 @@ class AppLocalizationsAr extends AppLocalizations {
   String fxHistYesterday(String time) {
     return 'أمس $time';
   }
+
+  @override
+  String get lsGroup => 'البيع بالوزن';
+
+  @override
+  String get lsSettingTitle => 'البيع بالوزن وبالمبلغ';
+
+  @override
+  String get lsSettingHint =>
+      'يمكن بيع المنتجات المقدّرة بالكيلو بحسب الوزن أو بمبلغ محدد';
+
+  @override
+  String get lsPackTitle => 'التسعير من الشوال';
+
+  @override
+  String get lsPackSize => 'حجم الشوال';
+
+  @override
+  String get lsPackCost => 'سعر شراء الشوال';
+
+  @override
+  String get lsPackProfit => 'الربح';
+
+  @override
+  String get lsPackFooter =>
+      'أدخل حجم الشوال وما دفعته ونسبة الربح، ويُحسب سعر الكيلو وتكلفته تلقائياً.';
+
+  @override
+  String get lsExamples => 'ماذا يعني ذلك';
+
+  @override
+  String get lsExKg => '1 كجم';
+
+  @override
+  String get lsExHalfKg => 'نصف كيلو';
+
+  @override
+  String get lsEx15g => '15 جم';
+
+  @override
+  String lsExBuys(String amount) {
+    return 'بمبلغ $amount';
+  }
+
+  @override
+  String get lsExProfit => 'الربح من الشوال';
+
+  @override
+  String get lsUnitG => 'جم';
+
+  @override
+  String get lsUnitKg => 'كجم';
+
+  @override
+  String get lsByAmount => 'بالمبلغ';
+
+  @override
+  String get lsByWeight => 'بالوزن';
+
+  @override
+  String get lsPaidLabel => 'المبلغ الذي يدفعه الزبون';
+
+  @override
+  String get lsWeightLabel => 'الوزن الذي يطلبه الزبون';
+
+  @override
+  String get lsPutOnScale => 'ضع على الميزان';
+
+  @override
+  String get lsAskCustomer => 'اطلب من الزبون';
+
+  @override
+  String lsPricePerKg(String price) {
+    return 'الكيلو $price';
+  }
+
+  @override
+  String get lsAddToCart => 'أضف إلى السلة';
+
+  @override
+  String lsAddToCartAmt(String amount) {
+    return 'أضف إلى السلة · $amount';
+  }
+
+  @override
+  String lsUpdateAmt(String amount) {
+    return 'تحديث · $amount';
+  }
+
+  @override
+  String get lsNoPrice => 'حدّد سعر الكيلو لهذا المنتج أولاً';
+
+  @override
+  String lsOnlyLeft(String kg) {
+    return 'المتبقي $kg فقط';
+  }
+
+  @override
+  String get lsChipQuarter => 'ربع كيلو';
+
+  @override
+  String get lsChipHalf => 'نصف كيلو';
+
+  @override
+  String get lsChipKg => 'كيلو';
+
+  @override
+  String get lsChip50 => '50 جم';
+
+  @override
+  String get lsChip100 => '100 جم';
+
+  @override
+  String get lsEdit => 'تعديل';
+
+  @override
+  String get lsTapToEdit => 'اضغط للتغيير';
+
+  @override
+  String get lsSoldByWeight => 'يُباع بالوزن';
+
+  @override
+  String get lsSoldByWeightHint => 'السعر للكيلو، ويُباع بالوزن أو بمبلغ محدد';
+
+  @override
+  String get lsPriceKgLabel => 'سعر الكيلو';
 }

@@ -159,7 +159,7 @@ class OnDeleteProduct extends ProductEvent {
 }
 
 class OnProductsSoldLocally extends ProductEvent {
-  final Map<String, int> soldQuantities;
+  final Map<String, num> soldQuantities;
 
   const OnProductsSoldLocally({required this.soldQuantities});
 

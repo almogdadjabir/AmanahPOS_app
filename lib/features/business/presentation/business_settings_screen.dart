@@ -10,6 +10,7 @@ import 'package:amana_pos/core/fx/fx_currency_words.dart';
 import 'package:amana_pos/features/fx_pricing/presentation/settings/fx_settings_format.dart';
 import 'package:amana_pos/features/business/presentation/widgets/settings/business_helpers.dart';
 import 'package:amana_pos/features/business/presentation/widgets/settings/business_logo_field.dart';
+import 'package:amana_pos/features/settings/domain/loose_sales_setting.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -355,6 +356,21 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
                 ),
               ],
             ],
+          ),
+          // Dukan: applies at once (a switch for this device, not part of Save).
+          ValueListenableBuilder<bool>(
+            valueListenable: LooseSalesSetting.enabled,
+            builder: (_, on, _) => DsFormGroup(
+              header: tr.lsGroup,
+              footer: tr.lsSettingHint,
+              children: [
+                DsSwitchRow(
+                  title: tr.lsSettingTitle,
+                  value: on,
+                  onChanged: LooseSalesSetting.set,
+                ),
+              ],
+            ),
           ),
           if (_fxAvailable)
             DsFormGroup(

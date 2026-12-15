@@ -1,5 +1,9 @@
 import 'package:amana_pos/utilities/currency_label.dart';
 import 'package:amana_design_system/amana_design_system.dart';
+import 'package:amana_pos/features/pos/data/model/pos_cart_item.dart';
+import 'package:amana_pos/features/pos/presentation/widgets/loose_format.dart';
+import 'package:amana_pos/features/pos/presentation/widgets/loose_sale_sheet.dart';
+import 'package:amana_pos/features/settings/domain/loose_sales_setting.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/offline/presentation/widgets/offline_cached_image.dart';
@@ -168,7 +172,9 @@ class _PosProductRow extends StatelessWidget {
                     ),
                     child: DsAmount(
                       value: _formatPrice(product.price),
-                      unit: currencyLabel(context.tr, currency),
+                      unit: LooseSalesSetting.isLoose(product)
+                          ? '${currencyLabel(context.tr, currency)} / ${tr.lsUnitKg}'
+                          : currencyLabel(context.tr, currency),
                       size: DsAmountSize.body,
                       unitColor: ds.color.globalForegroundTertiary,
                     ),
@@ -295,6 +301,17 @@ class _RowControl extends StatelessWidget {
       );
     }
 
+    // Dukan: a kg product opens the amount / weight sheet instead of +1.
+    if (LooseSalesSetting.isLoose(product)) {
+      final line = context.select<PosBloc, PosCartItem?>((bloc) {
+        for (final i in bloc.state.items) {
+          if (i.product.id == productId && i.isLoose) return i;
+        }
+        return null;
+      });
+      return _LooseControl(product: product, line: line);
+    }
+
     if (quantity == 0) {
       return Semantics(
         button: true,
@@ -352,6 +369,89 @@ class _RowControl extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Scale button for a loose product: opens the sheet; once the product is in
+/// the cart it shows the weight and reopens the sheet to change it.
+class _LooseControl extends StatelessWidget {
+  final ProductData product;
+  final PosCartItem? line;
+
+  const _LooseControl({required this.product, required this.line});
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final tr = context.tr;
+    final line = this.line;
+
+    void open() => showLooseSaleEntry(
+      context,
+      product: product,
+      editing: line,
+      fromRect: looseOriginOf(context),
+      currency: currencyLabel(
+        tr,
+        context.read<DashboardSummaryBloc>().state.summary?.currency ?? '',
+      ),
+    );
+
+    if (line == null) {
+      return Semantics(
+        button: true,
+        label: product.name,
+        child: DsPressable(
+          onPressed: open,
+          excludeFromSemantics: true,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: ds.brand.brandBackgroundSecondary,
+              shape: BoxShape.circle,
+            ),
+            child: SizedBox(
+              width: ds.space(40),
+              height: ds.space(40),
+              child: Center(
+                child: DsIcon(
+                  PhosphorIconsRegular.scales,
+                  size: 22,
+                  color: ds.brand.brandForegroundSecondary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return DsPressable(
+      onPressed: open,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: ds.brand.brandBackgroundSecondary,
+          shape: const StadiumBorder(),
+        ),
+        child: Padding(
+          padding: EdgeInsetsDirectional.symmetric(
+            horizontal: ds.space.sm,
+            vertical: ds.space.xs,
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: DsText.subheadline(
+              looseWeightLabel(
+                line.looseKg!,
+                unitG: tr.lsUnitG,
+                unitKg: tr.lsUnitKg,
+              ),
+              color: ds.brand.brandForegroundSecondary,
+              weight: 600,
+            ),
+          ),
+        ),
       ),
     );
   }

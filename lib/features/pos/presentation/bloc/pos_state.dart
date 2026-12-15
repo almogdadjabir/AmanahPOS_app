@@ -51,7 +51,7 @@ class PosState extends Equatable {
   /// discarded) or was deleted. The screen shows a localized notice.
   final List<String> removedUnavailable;
   final bool cartExpanded;
-  final Map<String, int> lastSoldQuantities;
+  final Map<String, num> lastSoldQuantities;
   final String? selectedShopId;
   final String? selectedShopName;
   final TaxConfig taxConfig;
@@ -151,10 +151,10 @@ class PosState extends Equatable {
     return match.isEmpty ? 0 : match.first.quantity;
   }
 
-  Map<String, int> get currentSoldQuantities => {
+  Map<String, num> get currentSoldQuantities => {
     for (final item in items)
       if (item.product.id != null && !item.isCustom)
-        item.product.id!: item.quantity,
+        item.product.id!: item.soldQuantity,
   };
 
   PosState copyWith({
@@ -175,7 +175,7 @@ class PosState extends Equatable {
     PosIssue? submitIssue,
     List<String>? removedUnavailable,
     bool? cartExpanded,
-    Map<String, int>? lastSoldQuantities,
+    Map<String, num>? lastSoldQuantities,
     String? selectedShopId,
     String? selectedShopName,
     bool clearShop = false,

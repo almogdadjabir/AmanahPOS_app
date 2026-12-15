@@ -1,0 +1,181 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Phase 9 mockup: Dukan loose sales (sell by amount / by weight)</title><style>
+:root{--p:#0F766E;--pd:#0B5D56;--pl:#E8F5F2;--sec:#B7791F;--bg:#F6F4EF;--s100:#EEEBE4;--s200:#E5E1D8;--s300:#CFC9BC;--s400:#958E80;--s500:#716B60;--s700:#3A3630;--s900:#1C1A17;--ok:#0E6B4E;--okl:#E5F3EB;--bad:#B3261E;--badl:#FBE9E7;--warn:#9A4508;--warnl:#FCEDE0;--info:#2D5B88;--infol:#E7EEF6;--gold:#FFF4D6}
+*{box-sizing:border-box;margin:0}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#ddd9cf;color:var(--s900);padding:28px}
+h1{font-size:26px;margin-bottom:4px}h2{font-size:18px;margin:36px 0 4px}h2 small{font-weight:400;color:var(--s500);font-size:13px}
+.lead{color:var(--s500);max-width:780px;margin-bottom:6px}
+.row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;margin-top:14px}
+.cap{font-size:12px;color:var(--s500);text-align:center;margin-top:8px;max-width:310px}.cap b{color:var(--s900)}
+.phone{width:310px;height:640px;background:var(--bg);border-radius:34px;border:9px solid #1c1a17;overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 10px 30px #0003;direction:rtl}
+.sb{height:22px;font-size:10px;display:flex;justify-content:space-between;padding:6px 16px 0;color:var(--s700);flex:none;direction:ltr}
+.bar{display:flex;align-items:center;gap:8px;padding:8px 14px;flex:none}.bar .t{font-weight:700;font-size:19px;flex:1}
+.back{width:34px;height:34px;border-radius:11px;background:#fff;border:1px solid var(--s200);display:grid;place-items:center;font-size:16px}
+.body{flex:1;overflow:hidden;padding:0 14px 14px;display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border:1px solid var(--s200);border-radius:16px;padding:14px}
+.card.wash{background:var(--pl);border-color:#c7e5df}
+.lbl{font-size:12px;color:var(--s500)}
+.num{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.btn{display:block;text-align:center;padding:15px;border-radius:16px;font-weight:700;background:var(--p);color:#fff;font-size:17px;border:0;width:100%;font-family:inherit}
+.btn.sec{background:#fff;color:var(--p);border:1px solid var(--s300)}
+.pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;display:inline-block}
+.pill.ok{background:var(--okl);color:var(--ok)}.pill.gold{background:var(--gold);color:#7a5600}.pill.mut{background:var(--s100);color:var(--s500)}
+.nav{height:54px;border-top:1px solid var(--s200);background:#fffc;display:flex;justify-content:space-around;align-items:center;font-size:10px;color:var(--s500);flex:none}.nav b{color:var(--p)}
+.ln{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--s200);font-size:14px}.ln:last-child{border:0}.ln b{font-weight:700}
+.item{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--s100)}.item:last-child{border:0}
+.thumb{width:44px;height:44px;border-radius:13px;background:var(--pl);display:grid;place-items:center;font-size:22px;flex:none}
+.item .n{font-weight:700;font-size:15px}.item .s{font-size:12px;color:var(--s500)}.item .pr{margin-inline-start:auto;text-align:end;font-weight:700}
+.scale{display:inline-flex;gap:5px;align-items:center;background:var(--gold);color:#7a5600;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:700}
+.scrim{position:absolute;inset:0;background:#0006}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fffe;backdrop-filter:blur(22px) saturate(180%);border-radius:26px 26px 0 0;padding:10px 14px 14px;border-top:1px solid #fff9;box-shadow:0 -8px 30px #0003}
+.grab{width:38px;height:4px;border-radius:9px;background:var(--s300);margin:0 auto 10px}
+.seg{display:flex;background:var(--s100);border-radius:15px;padding:4px;gap:4px;margin-bottom:10px}
+.seg div{flex:1;text-align:center;padding:12px 4px;border-radius:12px;font-size:16px;font-weight:700;color:var(--s500);cursor:pointer}
+.seg div.on{background:#fff;color:var(--p);box-shadow:0 1px 4px #0003}
+.entry{background:#fff;border:2px solid var(--p);border-radius:16px;padding:8px 14px;text-align:center;box-shadow:0 0 0 4px #0f766e1f}
+.entry .v{font-size:38px;font-weight:800;direction:ltr;letter-spacing:-.5px;min-height:48px}.entry .v i{font-style:normal;font-size:17px;color:var(--s500);font-weight:600}
+.chips{display:flex;gap:6px;margin:9px 0;flex-wrap:nowrap;overflow:hidden}
+.chip{flex:1;text-align:center;padding:11px 2px;border-radius:13px;background:#fff;border:1px solid var(--s300);font-weight:700;font-size:14px;cursor:pointer;min-width:0}
+.chip:active{background:var(--pl)}
+.answer{border-radius:18px;padding:12px;text-align:center;background:var(--gold);border:2px solid #f0d27a;margin-bottom:9px}
+.answer .big{font-size:40px;font-weight:800;line-height:1.1;direction:ltr}.answer .big small{font-size:20px;font-weight:700}
+.answer .lbl{color:#7a5600;font-size:14px;font-weight:700}
+.answer.money{background:var(--okl);border-color:#bfe0cf}.answer.money .lbl{color:var(--ok)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px;direction:ltr}
+.pad div{background:#fff;border:1px solid var(--s200);border-radius:13px;text-align:center;padding:9px 0;font-size:22px;font-weight:700;cursor:pointer}
+.pad div:active{background:var(--pl)}.pad div.x{color:var(--bad)}
+.step{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.step .no{width:30px;height:30px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.step .q{font-weight:800;font-size:17px}
+.field{border:1px solid var(--s300);border-radius:14px;padding:9px 13px;background:#fff;margin-bottom:8px}.field .v{font-size:22px;font-weight:800;direction:ltr;text-align:start}.field.f{border-color:var(--p);box-shadow:0 0 0 3px #0f766e22}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl td{padding:7px 4px;border-bottom:1px dashed var(--s200)}.tbl td:last-child{text-align:end;font-weight:800}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}.tog .sw{width:50px;height:30px;border-radius:99px;background:var(--p);position:relative;flex:none}.tog .sw:after{content:"";position:absolute;top:3px;inset-inline-end:3px;width:24px;height:24px;border-radius:50%;background:#fff}.tog .sw.off{background:var(--s300)}.tog .sw.off:after{inset-inline-end:auto;inset-inline-start:3px}
+.note{background:#fff;border-left:4px solid var(--p);border-radius:10px;padding:12px 14px;max-width:800px;margin-top:10px;direction:ltr}.q{background:var(--warnl);border-left-color:var(--warn)}
+ul{padding-left:20px}li{margin:3px 0}
+.dtbl{border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:13px;margin-top:10px;direction:ltr}.dtbl th,.dtbl td{padding:8px 12px;border-bottom:1px solid var(--s100);text-align:left}.dtbl th{background:var(--s100)}
+.en{direction:ltr}
+</style></head><body>
+<h1>Dukan mode: sell loose by amount or by weight</h1>
+<p class="lead en">Screens are Arabic / RTL because that is who uses it. Captions are English for you. Worked example everywhere: <b>1 sack of powder milk = 50 kg, you paid 150,000 SDG, profit 20%</b> → 3.6 SDG per gram → 3,600 per kg. All numbers below come from that.</p>
+
+<div class="note en"><b>Answer to your question: yes, 100% offline.</b> It is pure arithmetic on the phone (cost ÷ pack size × profit). No server call is needed to price, weigh or sell. Sync later just sends the sale like any other sale.</div>
+
+<h2 class="en">1. Turning it on, only for a Dukan <small>(phone shops, pharmacies, restaurants never see any of this)</small></h2>
+<div class="row">
+ <div><div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div>
+  <div class="bar"><div class="back">›</div><div class="t">نوع النشاط</div></div>
+  <div class="body">
+   <div class="card"><div class="lbl" style="margin-bottom:8px">اختر نوع محلك</div>
+    <div class="item"><div class="thumb">🏪</div><div><div class="n">دكان / بقالة</div><div class="s">بيع بالوزن وبالمبلغ</div></div><span class="pill ok" style="margin-inline-start:auto">✓ مفعّل</span></div>
+    <div class="item"><div class="thumb">📱</div><div><div class="n">محل عام</div><div class="s">بيع بالقطعة فقط</div></div></div>
+    <div class="item"><div class="thumb">💊</div><div><div class="n">صيدلية</div><div class="s">بيع بالقطعة فقط</div></div></div>
+    <div class="item"><div class="thumb">🍽️</div><div><div class="n">مطعم</div><div class="s">طاولات وطلبات</div></div></div>
+   </div>
+   <div class="card wash"><div class="tog"><div><div class="n" style="font-weight:700">أسمح بالبيع بالمبلغ والوزن</div><div class="lbl">يظهر خيار «يُباع مفرّق» داخل كل صنف</div></div><div class="sw"></div></div></div>
+  </div></div>
+  <div class="cap"><b>Settings → Business type.</b> One choice, made once by the owner. Off = the whole feature is invisible: no toggle in products, no scale badge, no sheet. Other shop types are untouched.</div></div>
+
+ <div><div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div>
+  <div class="bar"><div class="back">›</div><div class="t">حليب بودرة</div></div>
+  <div class="body">
+   <div class="card"><div class="tog"><div><div class="n" style="font-weight:800;font-size:17px">يُباع مفرّق؟</div><div class="lbl">أبيع منه بالجرام أو بالمبلغ</div></div><div class="sw"></div></div></div>
+   <div class="card wash"><div class="lbl">⚖️ الشوال الكبير الذي اشتريته</div><div class="num" style="font-size:20px;font-weight:800">50 كيلو</div> <span class="lbl">= 50,000 جرام</span></div>
+   <div class="card"><div class="lbl">كم ستبيع منه؟</div>
+    <div class="seg" style="margin:8px 0 0"><div class="on">بالمبلغ</div><div>بالوزن</div><div>الاثنين ✓</div></div></div>
+   <div class="card"><div class="lbl">يظهر بعد ذلك في المخزون</div><div class="n" style="font-weight:800;font-size:17px">48.2 كيلو متبقي</div></div>
+  </div></div>
+  <div class="cap"><b>Inside the product edit screen.</b> Existing «Unit» field becomes the loose toggle for Dukan only. The pack size is the only new number. Next screen: pricing.</div></div>
+
+ <div><div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div>
+  <div class="bar"><div class="back">›</div><div class="t">تسعير الشوال</div></div>
+  <div class="body" style="gap:8px">
+   <div class="step"><div class="no">1</div><div class="q">بكم اشتريت الشوال؟</div></div>
+   <div class="field"><div class="v">150,000 <span class="lbl">جنيه</span></div></div>
+   <div class="step"><div class="no">2</div><div class="q">كم تريد أن تربح؟</div></div>
+   <div class="seg" style="margin:0"><div class="on">ربح %</div><div>سعر الكيلو</div></div>
+   <div class="field f"><div class="v">20 <span class="lbl">%</span></div></div>
+   <div class="card wash" style="padding:10px 14px"><div class="lbl" style="font-weight:700;color:var(--p)">النتيجة تلقائياً</div>
+    <table class="tbl"><tr><td>الكيلو</td><td class="num">3,600</td></tr><tr><td>نصف كيلو</td><td class="num">1,800</td></tr><tr><td>15 جرام</td><td class="num">54 → 50</td></tr><tr><td>بـ 20,000 تعطيه</td><td class="num">5.5 كيلو</td></tr><tr><td>ربحك من الشوال</td><td class="num" style="color:var(--ok)">30,000</td></tr></table></div>
+   <button class="btn">حفظ</button>
+  </div></div>
+  <div class="cap"><b>Price by profit or by price per kg</b> (the two ways you asked for). Whichever he types, the other is computed and the table shows real examples so he can sanity-check before saving. The existing profit % default (inherit) is reused.</div></div>
+</div>
+
+<h2 class="en">2. Selling: the part that has to be effortless <small>(live: tap the keypad, chips and tabs)</small></h2>
+<div class="row">
+ <div><div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div>
+  <div class="bar"><div class="t">بيع</div><span class="pill mut">دكان</span></div>
+  <div class="body"><div class="card" style="padding:4px 14px">
+    <div class="item"><div class="thumb">🥛</div><div><div class="n">حليب بودرة</div><div class="s"><span class="scale">⚖️ مفرّق</span></div></div><div class="pr"><span class="num">3,600</span><div class="s">للكيلو</div></div></div>
+    <div class="item"><div class="thumb">🍬</div><div><div class="n">سكر</div><div class="s"><span class="scale">⚖️ مفرّق</span></div></div><div class="pr"><span class="num">1,400</span><div class="s">للكيلو</div></div></div>
+    <div class="item"><div class="thumb">🧴</div><div><div class="n">زيت طبخ 1 لتر</div><div class="s">12 قطعة</div></div><div class="pr"><span class="num">2,500</span></div></div>
+    <div class="item"><div class="thumb">🧼</div><div><div class="n">صابون</div><div class="s">40 قطعة</div></div><div class="pr"><span class="num">300</span></div></div>
+   </div></div>
+   <div class="nav"><span>الرئيسية</span><b>بيع</b><span>المخزون</span><span>المزيد</span></div></div>
+  <div class="cap"><b>Sell list.</b> Loose items carry a gold ⚖️ badge and «per kg» price. Normal items behave exactly as today: one tap = +1. <b>Tapping a loose item opens the sheet instead of adding 1.</b></div></div>
+
+ <div><div class="phone" id="live"><div class="sb"><span>9:41</span><span>●●●</span></div>
+  <div class="bar"><div class="t">بيع</div><span class="pill mut">دكان</span></div>
+  <div class="body"><div class="card" style="opacity:.5;padding:4px 14px"><div class="item"><div class="thumb">🥛</div><div><div class="n">حليب بودرة</div></div></div></div></div>
+  <div class="scrim"></div>
+  <div class="sheet">
+   <div class="grab"></div>
+   <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div class="thumb" style="width:38px;height:38px;font-size:19px">🥛</div><div style="font-weight:800;font-size:18px">حليب بودرة</div><div class="lbl" style="margin-inline-start:auto">الكيلو <span class="num">3,600</span></div></div>
+   <div class="seg"><div id="tabM" class="on">أعطني بمبلغ</div><div id="tabW">أعطني وزن</div></div>
+   <div class="entry"><div class="lbl" id="elbl">المبلغ الذي دفعه الزبون</div><div class="v" id="ev">0 <i id="eu">جنيه</i></div></div>
+   <div class="chips" id="chips"></div>
+   <div class="answer" id="ans"><div class="lbl" id="alb">ضع على الميزان</div><div class="big" id="av">0 <small>جرام</small></div></div>
+   <div class="pad" id="pad"></div>
+   <button class="btn" id="add">أضف للسلة</button>
+  </div></div>
+  <div class="cap"><b>The whole feature in one sheet. Try it.</b> Two big tabs, one question each. The yellow box always shows the one thing he must do next: the grams to put on the scale, or the money to ask for. Default tab = «by amount» because that is how the dukan really sells ("give me 2,000 of milk").</div></div>
+
+ <div><div class="phone"><div class="sb"><span>9:41</span><span>●●●</span></div>
+  <div class="bar"><div class="back">›</div><div class="t">السلة</div></div>
+  <div class="body"><div class="card" style="padding:4px 14px">
+    <div class="item"><div class="thumb">🥛</div><div><div class="n">حليب بودرة</div><div class="s"><span class="num">555</span> جرام · اضغط للتعديل</div></div><div class="pr"><span class="num">2,000</span></div></div>
+    <div class="item"><div class="thumb">🧼</div><div><div class="n">صابون</div><div class="s">× 2</div></div><div class="pr"><span class="num">600</span></div></div>
+   </div>
+   <div class="card"><div class="ln"><span>المجموع</span><b class="num" style="font-size:20px">2,600</b></div></div>
+   <div style="flex:1"></div>
+   <button class="btn">ادفع 2,600</button></div></div>
+  <div class="cap"><b>Cart line.</b> Loose lines show grams instead of ×N; tap = reopens the same sheet to change it. Receipt prints «555 g». Return of a loose item returns grams to stock.</div></div>
+</div>
+
+<h2 class="en">3. Rules that keep it simple</h2>
+<table class="dtbl"><tr><th>Question</th><th>My proposal (your call to change)</th></tr>
+<tr><td>Rounding when he pays 2,000</td><td>555.5 g → shows <b>555 g</b>, rounded <b>down to 5 g</b> so the shop never gives extra. Customer still pays exactly 2,000.</td></tr>
+<tr><td>Rounding when he asks 15 g</td><td>54 SDG → <b>50</b>, to nearest <b>50 SDG</b> (owner picks step: 10 / 50 / 100 in Settings). Small coins do not exist in daily use.</td></tr>
+<tr><td>Weights he types</td><td>Grams only on keypad, plus words on chips: ¼ kg, ½ kg, 1 kg. No decimals typed by a 60+ user.</td></tr>
+<tr><td>Stock</td><td>Stored internally as whole grams (50 kg = 50,000). Shown as «48.2 كيلو». No decimal bugs.</td></tr>
+<tr><td>Not enough left</td><td>Yellow box turns red: «المتبقي 300 جرام فقط». Same rule as today's out-of-stock.</td></tr>
+<tr><td>Mistake</td><td>Tap the cart line → change the number. No confirm dialogs.</td></tr>
+<tr><td>Accessibility</td><td>Arabic first, 38 px numbers, one question per screen, icons + colour (gold = scale, green = money), 48 px+ touch targets, no typing of decimals.</td></tr>
+<tr><td>Other shop types</td><td>Gated by Business type = Dukan <b>and</b> the toggle. Otherwise zero UI changes.</td></tr></table>
+
+<div class="note q en"><b>Two things I must flag before coding (honest risks):</b>
+<ul><li><b>Cart quantity and stock are whole numbers today.</b> I would store loose products as <i>grams</i> (quantity 555 of the product "price per gram 3.6"), so the cart, stock, sync and returns keep working with whole numbers. This needs the backend to accept a decimal price per unit (3.6). <b>I have not checked that yet</b>; if it only accepts whole prices, fallback is price per 10 g.</li>
+<li>Opening a new sack: when the 50 kg sack is empty he adds stock «+1 sack» = +50,000 g through the existing Add stock screen. No new concept.</li></ul></div>
+
+<div class="note en"><b>Approve?</b> If yes I will: (1) write the short spec, (2) check the decimal-price question against the server contract, (3) build in the order: business-type gate → product setup + pricing → sell sheet → cart/receipt/returns → tests. Tell me what to change first (rounding steps, tab names, default tab).</div>
+
+<script>
+const PER_G=3.6,STEP_G=5,STEP_M=50;let mode='M',s='';
+const $=id=>document.getElementById(id),f=n=>Math.round(n).toLocaleString('en');
+const chipsM=[500,1000,2000,5000,10000],chipsW=[[50,'50 جم'],[100,'100 جم'],[250,'ربع كيلو'],[500,'نصف كيلو'],[1000,'كيلو']];
+function render(){
+ const n=+s||0;let g,m;
+ if(mode=='M'){m=n;g=Math.floor(n/PER_G/STEP_G)*STEP_G;}
+ else{g=n;m=Math.round(n*PER_G/STEP_M)*STEP_M;}
+ $('tabM').className=mode=='M'?'on':'';$('tabW').className=mode=='W'?'on':'';
+ $('elbl').textContent=mode=='M'?'المبلغ الذي دفعه الزبون':'الوزن الذي طلبه الزبون';
+ $('ev').innerHTML=f(n)+' <i>'+(mode=='M'?'جنيه':'جرام')+'</i>';
+ const a=$('ans');
+ if(mode=='M'){a.className='answer';$('alb').textContent='ضع على الميزان';$('av').innerHTML=f(g)+' <small>جرام</small>';}
+ else{a.className='answer money';$('alb').textContent='اطلب من الزبون';$('av').innerHTML=f(m)+' <small>جنيه</small>';}
+ $('add').textContent=g>0?'أضف للسلة · '+f(m)+' جنيه':'أضف للسلة';$('add').style.opacity=g>0?1:.45;
+}
+function buildChips(){const c=$('chips');c.innerHTML='';(mode=='M'?chipsM.map(v=>[v,f(v)]):chipsW).forEach(([v,l])=>{const d=document.createElement('div');d.className='chip';d.textContent=l;d.onclick=()=>{s=String(v);render()};c.appendChild(d)})}
+['1','2','3','4','5','6','7','8','9','0','00','⌫'].forEach(k=>{const d=document.createElement('div');d.textContent=k;if(k=='⌫')d.className='x';d.onclick=()=>{if(k=='⌫')s=s.slice(0,-1);else if((s+k).length<=7)s=(s+k).replace(/^0+/,'');render()};$('pad').appendChild(d)});
+$('tabM').onclick=()=>{mode='M';s='';buildChips();render()};$('tabW').onclick=()=>{mode='W';s='';buildChips();render()};
+buildChips();s='2000';render();
+</script></body></html>

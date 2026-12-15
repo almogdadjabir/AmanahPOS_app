@@ -10,7 +10,13 @@ import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.da
 import 'package:amana_pos/features/cart/presentation/discount_sheet.dart';
 import 'package:amana_pos/features/cart/presentation/qty_stepper.dart';
 import 'package:amana_pos/features/pos/data/model/pos_cart_item.dart';
+import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
 import 'package:amana_pos/features/pos/domain/cart_discount.dart';
+import 'package:amana_pos/utilities/currency_label.dart';
+import 'package:amana_pos/features/shifts/domain/cash_expectation.dart';
+import 'package:amana_pos/features/pos/domain/loose_sale_math.dart';
+import 'package:amana_pos/features/pos/presentation/widgets/loose_format.dart';
+import 'package:amana_pos/features/pos/presentation/widgets/loose_sale_sheet.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/pos_screen.dart';
 import 'package:amana_pos/utilities/content_direction.dart';
@@ -38,6 +44,20 @@ class CartLine extends StatelessWidget {
       message: tr.itemRemovedUndo(name),
       actionLabel: tr.undo,
       onUndo: () {
+        if (item.isLoose) {
+          bloc.add(
+            PosAddLoose(
+              product,
+              LooseSale(
+                kg: item.looseKg!,
+                money: Cents.format(item.grossCents),
+                unitPrice: item.looseUnitPrice!,
+              ),
+              ignoreStockLimit: true,
+            ),
+          );
+          return;
+        }
         bloc.add(PosAddProduct(product, ignoreStockLimit: true));
         for (var i = 1; i < quantity; i++) {
           bloc.add(PosIncrementItem(productId, ignoreStockLimit: true));
@@ -67,7 +87,17 @@ class CartLine extends StatelessWidget {
     final r = await showDiscountSheet(
       context,
       title: tr.dcLineTitle,
-      subtitle: tr.dcLineSub(name, '${item.quantity}', money(item.price)),
+      subtitle: item.isLoose
+          ? tr.dcLineSub(
+              name,
+              looseWeightLabel(
+                item.looseKg!,
+                unitG: tr.lsUnitG,
+                unitKg: tr.lsUnitKg,
+              ),
+              money(double.tryParse(item.product.price ?? '') ?? 0),
+            )
+          : tr.dcLineSub(name, '${item.quantity}', money(item.price)),
       baseCents: item.grossCents,
       initial: item.discount,
     );
@@ -137,7 +167,13 @@ class CartLine extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     DsAmount(
-                      value: context.tr.eachPrice(money(item.price)),
+                      value: item.isLoose
+                          ? looseWeightLabel(
+                              item.looseKg!,
+                              unitG: context.tr.lsUnitG,
+                              unitKg: context.tr.lsUnitKg,
+                            )
+                          : context.tr.eachPrice(money(item.price)),
                       size: DsAmountSize.footnote,
                       align: DsAmountAlign.start,
                       color: ds.color.globalForegroundTertiary,
@@ -162,15 +198,36 @@ class CartLine extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   spacing: ds.space.sm,
                   children: [
-                    QtyStepper(
-                      qty: item.quantity,
-                      onMinus: productId == null
-                          ? null
-                          : () => context.read<PosBloc>().add(
-                              PosDecrementItem(productId),
-                            ),
-                      onPlus: onPlus,
-                    ),
+                    if (item.isLoose)
+                      DsButton.secondary(
+                        label: context.tr.lsEdit,
+                        size: DsButtonSize.md,
+                        onPressed: () => showLooseSaleEntry(
+                          context,
+                          product: item.product,
+                          editing: item,
+                          fromRect: looseOriginOf(context),
+                          currency: currencyLabel(
+                            context.tr,
+                            context
+                                    .read<DashboardSummaryBloc>()
+                                    .state
+                                    .summary
+                                    ?.currency ??
+                                '',
+                          ),
+                        ),
+                      )
+                    else
+                      QtyStepper(
+                        qty: item.quantity,
+                        onMinus: productId == null
+                            ? null
+                            : () => context.read<PosBloc>().add(
+                                PosDecrementItem(productId),
+                              ),
+                        onPlus: onPlus,
+                      ),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:amana_pos/features/pos/data/model/pos_cart_item.dart';
 import 'package:amana_pos/features/pos/data/model/pos_submit_result.dart';
 import 'package:amana_pos/features/pos/domain/repositories/pos_repository.dart';
@@ -88,11 +89,17 @@ class PosRepoImpl extends PosRepository {
     }
   }
 
+  @visibleForTesting
+  static SaleDraftLine draftLineForTest(PosCartItem item) => _draftLine(item);
+
   static SaleDraftLine _draftLine(PosCartItem item) {
     final p = item.product;
-    final price = (p.price == null || p.price!.trim().isEmpty)
+    final shelf = (p.price == null || p.price!.trim().isEmpty)
         ? '0'
         : p.price!.trim();
+    // A loose line is charged at its effective price per kg (see LooseSale).
+    final price = item.isLoose ? item.looseUnitPrice! : shelf;
+    final quantity = item.isLoose ? item.looseKg! : '${item.quantity}';
     if (item.isCustom) {
       return SaleDraftLine.custom(
         name: p.name?.trim() ?? '',
@@ -103,7 +110,7 @@ class PosRepoImpl extends PosRepository {
     return SaleDraftLine.product(
       productId: p.id!.trim(),
       productName: p.name ?? '',
-      quantity: '${item.quantity}',
+      quantity: quantity,
       unitPrice: price,
       unitCost: p.costPrice,
       discount: item.discountText,
