@@ -26,12 +26,27 @@ class PinVaultService {
     await _cache.saveObject(_key, vault);
   }
 
-  List<PinUserRecord> _users(Map<String, dynamic> vault) =>
-      ((vault['users'] as List?) ?? const [])
-          .map(
-            (e) => PinUserRecord.fromJson((e as Map).cast<String, dynamic>()),
+  static String _scope(PinUserRecord u) =>
+      u.tenantId.isNotEmpty ? u.tenantId : u.businessId;
+
+  List<PinUserRecord> _users(Map<String, dynamic> vault) {
+    final all = ((vault['users'] as List?) ?? const [])
+        .map((e) => PinUserRecord.fromJson((e as Map).cast<String, dynamic>()))
+        .toList();
+    if (all.length < 2) return all;
+    final scopes = all.map(_scope).where((s) => s.isNotEmpty).toSet();
+    if (scopes.length < 2) return all;
+    final newest = all.reduce(
+      (a, b) =>
+          (DateTime.tryParse(b.enrolledAt) ?? DateTime(0)).isAfter(
+            DateTime.tryParse(a.enrolledAt) ?? DateTime(0),
           )
-          .toList();
+          ? b
+          : a,
+    );
+    final keep = _scope(newest);
+    return all.where((u) => _scope(u) == keep).toList();
+  }
 
   Future<bool> hasAnyEnrolled() async => _users(await _read()).isNotEmpty;
 
@@ -48,7 +63,13 @@ class PinVaultService {
 
   Future<void> enrollUser(PinUserRecord record) async {
     final vault = await _read();
-    final users = _users(vault)..removeWhere((u) => u.userId == record.userId);
+    final scope = _scope(record);
+    final users = _users(vault)
+      ..removeWhere(
+        (u) =>
+            u.userId == record.userId ||
+            (scope.isNotEmpty && _scope(u).isNotEmpty && _scope(u) != scope),
+      );
     users.add(record);
     vault['users'] = users.map((u) => u.toJson()).toList();
     await _write(vault);
