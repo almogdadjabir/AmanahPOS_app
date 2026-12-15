@@ -38,11 +38,17 @@ void main() {
       expect(_total(s), '2000.00');
     });
     test('money below one 5 g step returns null', () {
-      expect(LooseSaleMath.fromMoney(pricePerKg: '3600.00', money: '10'), isNull);
+      expect(
+        LooseSaleMath.fromMoney(pricePerKg: '3600.00', money: '10'),
+        isNull,
+      );
     });
     test('zero price or zero money returns null', () {
       expect(LooseSaleMath.fromMoney(pricePerKg: '0', money: '2000'), isNull);
-      expect(LooseSaleMath.fromMoney(pricePerKg: '3600.00', money: '0'), isNull);
+      expect(
+        LooseSaleMath.fromMoney(pricePerKg: '3600.00', money: '0'),
+        isNull,
+      );
     });
   });
 

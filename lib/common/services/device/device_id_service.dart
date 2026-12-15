@@ -1,6 +1,7 @@
 import 'package:amana_pos/common/services/device/device_info_service.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
 import 'package:amana_pos/config/constants.dart';
+import 'package:amana_pos/core/sync/wire_device_id.dart';
 import 'package:uuid/uuid.dart';
 
 /// Per-install device id, same flow as Baraka's startup bloc: read the cached
@@ -55,7 +56,14 @@ class DeviceIdService {
 
   /// Header value: cached id, else the temp id, else generate (Baraka sends
   /// `deviceId ?? tempDeviceId`).
-  Future<String> forHeader() async {
+  ///
+  /// Always the wire form (lower-case UUID, see [wireDeviceId]): the same id
+  /// login, push registration and sync send, so every request names one
+  /// device. The raw native id (iOS upper-case UUID, Android 16-hex
+  /// ANDROID_ID) stays what is stored.
+  Future<String> forHeader() async => wireDeviceId(await _rawForHeader());
+
+  Future<String> _rawForHeader() async {
     final cached = await _storage.getValue(Constants.deviceId);
     if (cached != null && cached.isNotEmpty) return cached;
     if (Constants.tempDeviceId.isNotEmpty) return Constants.tempDeviceId;

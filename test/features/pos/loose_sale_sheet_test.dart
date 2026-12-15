@@ -104,7 +104,9 @@ void main() {
 
   testWidgets('no price per kg: asks to set one', (tester) async {
     await _pump(tester, _milk(price: '0'));
-    expect(find.text('Set a price per kg for this product first'),
-        findsOneWidget);
+    expect(
+      find.text('Set a price per kg for this product first'),
+      findsOneWidget,
+    );
   });
 }

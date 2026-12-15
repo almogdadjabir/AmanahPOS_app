@@ -53,4 +53,38 @@ void main() {
     expect(composeDeviceName(platform: 'ios', machine: 'iPad13,1'), 'iPad');
     expect(composeDeviceName(platform: 'ios'), 'iPhone');
   });
+
+  test('android: marketing name beats the build code (Xiaomi, Huawei)', () {
+    expect(
+      composeDeviceName(
+        platform: 'android',
+        manufacturer: 'Xiaomi',
+        model: '23021RAAEG',
+        marketName: 'Redmi Note 12',
+      ),
+      'Xiaomi Redmi Note 12',
+    );
+    expect(
+      composeDeviceName(
+        platform: 'android',
+        manufacturer: 'HUAWEI',
+        model: 'ANA-NX9',
+        marketName: 'HUAWEI P40',
+      ),
+      'HUAWEI P40',
+    );
+  });
+  test('ios: 2026 models map to marketing names', () {
+    for (final e in {
+      'iPhone18,5': 'iPhone 17e',
+      'iPhone19,2': 'iPhone 18 Pro',
+      'iPhone19,3': 'iPhone 18 Pro Max',
+      'iPhone19,4': 'iPhone Duo',
+    }.entries) {
+      expect(composeDeviceName(platform: 'ios', machine: e.key), e.value);
+    }
+  });
+  test('ios: unknown future model never leaks the raw identifier', () {
+    expect(composeDeviceName(platform: 'ios', machine: 'iPhone19,7'), 'iPhone');
+  });
 }

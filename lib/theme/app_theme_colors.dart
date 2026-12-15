@@ -198,7 +198,8 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
       heroInk: heroInk ?? this.heroInk,
       elevatedSurface: elevatedSurface ?? this.elevatedSurface,
       elevatedSurfaceSoft: elevatedSurfaceSoft ?? this.elevatedSurfaceSoft,
-      elevatedSurfaceRaised: elevatedSurfaceRaised ?? this.elevatedSurfaceRaised,
+      elevatedSurfaceRaised:
+          elevatedSurfaceRaised ?? this.elevatedSurfaceRaised,
       elevatedBorder: elevatedBorder ?? this.elevatedBorder,
       heroGradient: heroGradient ?? this.heroGradient,
     );
@@ -266,8 +267,16 @@ class AppThemeColors extends ThemeExtension<AppThemeColors> {
       chartTrack: Color.lerp(chartTrack, other.chartTrack, t)!,
       heroInk: Color.lerp(heroInk, other.heroInk, t)!,
       elevatedSurface: Color.lerp(elevatedSurface, other.elevatedSurface, t)!,
-      elevatedSurfaceSoft: Color.lerp(elevatedSurfaceSoft, other.elevatedSurfaceSoft, t)!,
-      elevatedSurfaceRaised: Color.lerp(elevatedSurfaceRaised, other.elevatedSurfaceRaised, t)!,
+      elevatedSurfaceSoft: Color.lerp(
+        elevatedSurfaceSoft,
+        other.elevatedSurfaceSoft,
+        t,
+      )!,
+      elevatedSurfaceRaised: Color.lerp(
+        elevatedSurfaceRaised,
+        other.elevatedSurfaceRaised,
+        t,
+      )!,
       elevatedBorder: Color.lerp(elevatedBorder, other.elevatedBorder, t)!,
       heroGradient: [
         for (var i = 0; i < heroGradient.length; i++)

@@ -1075,6 +1075,8 @@ class DependenciesProvider {
         name: kIsWeb
             ? 'web'
             : '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+        nameProvider: () async =>
+            (await DeviceInfoService.instance.getDeviceInfo()).deviceName,
         fcmToken: () => getIt<FcmTokenService>().getToken(),
         // 401 device_revoked on registration ends the session exactly like
         // one answered by push / pull (message, then the full sign-out).

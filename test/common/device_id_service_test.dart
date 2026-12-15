@@ -1,6 +1,8 @@
 import 'package:amana_pos/common/services/device/device_id_service.dart';
 import 'package:amana_pos/common/services/local/local_storage.dart';
 import 'package:amana_pos/config/constants.dart';
+import 'package:amana_pos/core/sync/wire_device_id.dart';
+import 'package:uuid/uuid.dart';
 import 'package:amana_pos/core/network/contract/api_headers_interceptor.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -63,13 +65,28 @@ void main() {
   test('forHeader: cache, then temp id, then generates', () async {
     final s = DeviceIdService(storage: storage, native: () async => 'n');
     Constants.tempDeviceId = 'temp';
-    expect(await s.forHeader(), 'temp');
+    expect(await s.forHeader(), wireDeviceId('temp'));
     storage.values[Constants.deviceId] = 'cached';
-    expect(await s.forHeader(), 'cached');
+    expect(await s.forHeader(), wireDeviceId('cached'));
     storage.values.clear();
     Constants.tempDeviceId = '';
-    expect(await s.forHeader(), 'n');
+    expect(await s.forHeader(), wireDeviceId('n'));
   });
+
+  test(
+    'forHeader is always a lower-case UUID (iOS upper-case, Android hex)',
+    () async {
+      final s = DeviceIdService(storage: storage, native: () async => 'n');
+      storage.values[Constants.deviceId] =
+          '6F9619FF-8B86-4011-B42D-00C04FC964FF';
+      expect(await s.forHeader(), '6f9619ff-8b86-4011-b42d-00c04fc964ff');
+      storage.values[Constants.deviceId] = '9774d56d682e549c';
+      final h = await s.forHeader();
+      expect(Uuid.isValidUUID(fromString: h), isTrue);
+      expect(h, h.toLowerCase());
+      expect(await s.forHeader(), h); // stable
+    },
+  );
 
   test('platform is android or ios only, never desktop', () {
     expect(ApiHeadersInterceptor.platformName(), anyOf('android', 'ios'));

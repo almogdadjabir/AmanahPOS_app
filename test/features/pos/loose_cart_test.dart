@@ -38,7 +38,8 @@ void main() {
     return b;
   }
 
-  Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
+  Future<void> settle() =>
+      Future<void>.delayed(const Duration(milliseconds: 20));
 
   test('a loose line totals exactly what the customer pays', () async {
     final b = await bloc();
@@ -56,10 +57,12 @@ void main() {
     final b = await bloc();
     b.add(PosAddLoose(_milk(), _s2000));
     await settle();
-    b.add(PosAddLoose(
-      _milk(),
-      LooseSaleMath.fromGrams(pricePerKg: '3600.00', grams: 1000)!,
-    ));
+    b.add(
+      PosAddLoose(
+        _milk(),
+        LooseSaleMath.fromGrams(pricePerKg: '3600.00', grams: 1000)!,
+      ),
+    );
     await settle();
     expect(b.state.items, hasLength(1));
     expect(b.state.items.single.looseKg, '1.000');

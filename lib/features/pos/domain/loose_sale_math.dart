@@ -52,8 +52,7 @@ abstract final class LooseSaleMath {
   }
 
   /// Cents (2 dp units) of a decimal string; zero when unparsable.
-  static BigInt _cents(String raw) =>
-      _tryParse(raw)?.roundTo(2) ?? BigInt.zero;
+  static BigInt _cents(String raw) => _tryParse(raw)?.roundTo(2) ?? BigInt.zero;
 
   /// Sack cost / sack kg, 2 dp. `'0.00'` when the size is not positive.
   static String costPerKg({required String packKg, required String packCost}) {
@@ -121,14 +120,14 @@ abstract final class LooseSaleMath {
     final price = _cents(pricePerKg);
     if (price <= BigInt.zero || grams <= 0) return null;
     final g = BigInt.from(grams);
-    final exact = ExactDecimal.divRoundHalfUp(
-      g * price,
-      BigInt.from(1000),
-    );
+    final exact = ExactDecimal.divRoundHalfUp(g * price, BigInt.from(1000));
     if (exact <= BigInt.zero) return null;
     final step = BigInt.from(moneyStep * 100);
     final stepped = ExactDecimal.divRoundHalfUp(exact, step) * step;
-    return _build(grams: g, moneyCents: stepped > BigInt.zero ? stepped : exact);
+    return _build(
+      grams: g,
+      moneyCents: stepped > BigInt.zero ? stepped : exact,
+    );
   }
 
   /// Whole grams of a kg decimal string.

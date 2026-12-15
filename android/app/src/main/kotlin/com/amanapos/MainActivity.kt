@@ -57,7 +57,8 @@ class MainActivity : FlutterFragmentActivity() {
                             "buildNumber" to getBuildNumber(),
                             "platform" to "android",
                             "manufacturer" to Build.MANUFACTURER,
-                            "model" to Build.MODEL
+                            "model" to Build.MODEL,
+                            "marketName" to getMarketName()
                         )
                     )
                 }
@@ -86,6 +87,34 @@ class MainActivity : FlutterFragmentActivity() {
             } else {
                 serial
             }
+        }
+    }
+
+    /// OEM marketing name ("Redmi Note 12", "HUAWEI P40"); Build.MODEL is a
+    /// build code on Xiaomi / Huawei / Oppo. Empty when the phone has none.
+    private fun getMarketName(): String {
+        val keys = listOf(
+            "ro.product.marketname",
+            "ro.config.marketing_name",
+            "ro.vendor.oplus.market.name",
+            "ro.product.vendor.marketname",
+            "ro.product.odm.marketname",
+            "ro.product.system.marketname"
+        )
+        for (key in keys) {
+            val v = readSystemProp(key)
+            if (v.isNotBlank()) return v
+        }
+        return ""
+    }
+
+    private fun readSystemProp(key: String): String {
+        return try {
+            val cls = Class.forName("android.os.SystemProperties")
+            (cls.getMethod("get", String::class.java, String::class.java)
+                .invoke(null, key, "") as? String ?: "").trim()
+        } catch (e: Throwable) {
+            ""
         }
     }
 

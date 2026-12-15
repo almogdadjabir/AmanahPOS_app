@@ -6,9 +6,16 @@ String composeDeviceName({
   String manufacturer = '',
   String model = '',
   String machine = '',
+  String marketName = '',
 }) {
   if (platform == 'ios') return _iosName(machine.trim());
-  return _androidName(manufacturer.trim(), model.trim());
+  final market = marketName.trim();
+  // The OEM's own marketing name ("Redmi Note 12", "HUAWEI P40") beats the
+  // build code ("23021RAAEG"); the brand is still put in front.
+  return _androidName(
+    manufacturer.trim(),
+    market.isNotEmpty ? market : model.trim(),
+  );
 }
 
 String _androidName(String manufacturer, String model) {
@@ -30,7 +37,8 @@ String _iosName(String machine) {
   if (known != null) return known;
   if (machine.startsWith('iPad')) return 'iPad';
   if (machine.startsWith('iPod')) return 'iPod touch';
-  // Simulator ("arm64"/"x86_64"), unknown future model, or no native answer.
+  // Simulator ("arm64"/"x86_64"), a model newer than this table, or no native
+  // answer: never show the raw identifier.
   return 'iPhone';
 }
 
@@ -84,4 +92,11 @@ const Map<String, String> _iosMarketingNames = {
   'iPhone18,2': 'iPhone 17 Pro Max',
   'iPhone18,3': 'iPhone 17',
   'iPhone18,4': 'iPhone Air',
+  'iPhone18,5': 'iPhone 17e',
+  // 2026 line-up. 19,2 / 19,3 are matched to Pro / Pro Max by model-number
+  // order in appledb + Wikipedia (not stated per model); 19,7 is listed in
+  // the Pro group but unassigned, so it falls back to plain "iPhone".
+  'iPhone19,2': 'iPhone 18 Pro',
+  'iPhone19,3': 'iPhone 18 Pro Max',
+  'iPhone19,4': 'iPhone Duo',
 };

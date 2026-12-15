@@ -28,6 +28,7 @@ class SyncDeviceRegistrar {
     required Future<String> Function() appVersion,
     required String platform,
     required String name,
+    Future<String> Function()? nameProvider,
     Future<String?> Function()? fcmToken,
     this.onDeviceRevoked,
     Duration timeout = const Duration(seconds: 15),
@@ -37,6 +38,7 @@ class SyncDeviceRegistrar {
        _appVersion = appVersion,
        _platform = platform,
        _name = name,
+       _nameProvider = nameProvider,
        _fcmToken = fcmToken,
        _timeout = timeout;
 
@@ -49,6 +51,10 @@ class SyncDeviceRegistrar {
   final Future<String> Function() _appVersion;
   final String _platform;
   final String _name;
+
+  /// The phone's marketing name (same as login / push). [_name] is only the
+  /// fallback when it is missing or fails.
+  final Future<String> Function()? _nameProvider;
   final Future<String?> Function()? _fcmToken;
   final Duration _timeout;
 
@@ -70,6 +76,14 @@ class SyncDeviceRegistrar {
     ).whenComplete(() => _inFlight = null);
   }
 
+  Future<String> _resolveName() async {
+    try {
+      final n = (await _nameProvider?.call())?.trim() ?? '';
+      if (n.isNotEmpty) return n;
+    } catch (_) {}
+    return _name;
+  }
+
   Future<bool> _register(String userKey) async {
     try {
       final caps = await _capabilities();
@@ -78,7 +92,7 @@ class SyncDeviceRegistrar {
       final deviceId = await _state.deviceId();
       final version = await _safe(_appVersion) ?? '';
       final fcm = _fcmToken == null ? null : await _safe(_fcmToken);
-      final name = _clip(_name, 120);
+      final name = _clip(await _resolveName(), 120);
       final platform = _clip(_platform, 20);
       final appVersion = _clip(version, 30);
 

@@ -95,7 +95,11 @@ class _PackPricingSectionState extends State<PackPricingSection> {
             ),
             DsFormRow(
               label: tr.lsPackCost,
-              child: DsRowTextField(controller: _cost, hint: '0', isNumeric: true),
+              child: DsRowTextField(
+                controller: _cost,
+                hint: '0',
+                isNumeric: true,
+              ),
             ),
             DsFormRow(
               label: tr.lsPackProfit,
@@ -110,7 +114,10 @@ class _PackPricingSectionState extends State<PackPricingSection> {
         ),
         if (price != null && cost != null) ...[
           DsGap.v(ds.space.md),
-          DsFormGroup(header: tr.lsExamples, children: _examples(tr, price, cost)),
+          DsFormGroup(
+            header: tr.lsExamples,
+            children: _examples(tr, price, cost),
+          ),
         ],
       ],
     );
@@ -121,7 +128,8 @@ class _PackPricingSectionState extends State<PackPricingSection> {
     final half = LooseSaleMath.fromGrams(pricePerKg: price, grams: 500);
     final small = LooseSaleMath.fromGrams(pricePerKg: price, grams: 15);
     final buys = LooseSaleMath.fromMoney(pricePerKg: price, money: '20000');
-    final perSack = (ExactDecimal.parse(price) - ExactDecimal.parse(cost)) *
+    final perSack =
+        (ExactDecimal.parse(price) - ExactDecimal.parse(cost)) *
         ExactDecimal.parse(_kg.text);
     final grams = buys == null ? 0 : LooseSaleMath.gramsOf(buys.kg);
 

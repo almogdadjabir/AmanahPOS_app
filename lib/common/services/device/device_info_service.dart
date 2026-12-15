@@ -13,6 +13,7 @@ class DeviceInfoData {
   final String manufacturer;
   final String model;
   final String machine;
+  final String marketName;
 
   const DeviceInfoData({
     required this.deviceId,
@@ -22,6 +23,7 @@ class DeviceInfoData {
     this.manufacturer = '',
     this.model = '',
     this.machine = '',
+    this.marketName = '',
   });
 
   /// Marketing label sent as `device_name` (never empty).
@@ -30,6 +32,7 @@ class DeviceInfoData {
     manufacturer: manufacturer,
     model: model,
     machine: machine,
+    marketName: marketName,
   );
 
   factory DeviceInfoData.fromMap(Map<dynamic, dynamic> map) {
@@ -41,6 +44,7 @@ class DeviceInfoData {
       manufacturer: map['manufacturer']?.toString() ?? '',
       model: map['model']?.toString() ?? '',
       machine: map['machine']?.toString() ?? '',
+      marketName: map['marketName']?.toString() ?? '',
     );
   }
 
@@ -53,6 +57,7 @@ class DeviceInfoData {
       'manufacturer': manufacturer,
       'model': model,
       'machine': machine,
+      'marketName': marketName,
     };
   }
 
