@@ -5172,7 +5172,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dtOwesNow => 'Owes now';
 
   @override
-  String get dtFromPhone => 'From this phone\'s records';
+  String get dtFromPhone =>
+      'Based on the records on this phone. Sales and payments from other devices count after they sync.';
 
   @override
   String get dtReceive => 'Receive payment';
@@ -8106,4 +8107,144 @@ class AppLocalizationsEn extends AppLocalizations {
   String scMovedNote(String n) {
     return '$n products had stock move since you counted them. Only your difference is applied, so sales since then are kept.';
   }
+
+  @override
+  String get dtWriteOffTitle => 'Write off debt';
+
+  @override
+  String get dtWriteOffWarn =>
+      'This reduces the customer\'s balance without receiving any money. No cash or Bankak is added.';
+
+  @override
+  String dtWriteOffWhole(String amount) {
+    return 'Whole balance $amount';
+  }
+
+  @override
+  String get dtWriteOffReason => 'Reason';
+
+  @override
+  String get dtWriteOffReasonHint => 'Why is this debt being forgiven?';
+
+  @override
+  String get dtWriteOffReview => 'Review write-off';
+
+  @override
+  String dtWriteOffConfirmTitle(String amount) {
+    return 'Write off $amount?';
+  }
+
+  @override
+  String dtWriteOffConfirmBody(String name, String left, String before) {
+    return '$name will owe $left instead of $before. No money is received. This cannot be undone.';
+  }
+
+  @override
+  String dtWriteOffConfirmBtn(String amount) {
+    return 'Yes, write off $amount';
+  }
+
+  @override
+  String get dtErrNote => 'Write the reason for the write-off.';
+
+  @override
+  String dtSheetOwes(String name, String amount) {
+    return '$name owes $amount';
+  }
+
+  @override
+  String dtRemainsAfter(String amount) {
+    return 'Remaining after this: $amount';
+  }
+
+  @override
+  String get dtMethodLabel => 'Paid with';
+
+  @override
+  String dtDoneReceivedFrom(String amount, String name, String left) {
+    return '$amount received from $name. Remaining: $left.';
+  }
+
+  @override
+  String dtDoneSettledFrom(String amount, String name) {
+    return '$amount received from $name. Fully settled.';
+  }
+
+  @override
+  String dtDoneWrittenOffFor(String amount, String name, String left) {
+    return '$amount written off for $name. Remaining: $left.';
+  }
+
+  @override
+  String dtDoneWrittenOffAll(String amount, String name) {
+    return '$amount written off for $name. Nothing is owed now.';
+  }
+
+  @override
+  String get dtBalanceChecking => 'Checking the balance…';
+
+  @override
+  String get dtBalanceFailed =>
+      'The balance could not be loaded. This does not mean nothing is owed.';
+
+  @override
+  String get dtBalanceStale =>
+      'Showing the last verified balance. It could not be refreshed.';
+
+  @override
+  String get dtBalancePaused =>
+      'Payments and write-offs wait until the balance is verified.';
+
+  @override
+  String get dtSettled => 'Fully settled';
+
+  @override
+  String get dtStatement => 'Account statement';
+
+  @override
+  String get dtStmtSale => 'Credit sale';
+
+  @override
+  String dtStmtPayment(String method) {
+    return 'Payment received · $method';
+  }
+
+  @override
+  String get dtStmtWriteOff => 'Debt written off (no money received)';
+
+  @override
+  String dtStmtBalance(String amount) {
+    return 'Balance after: $amount';
+  }
+
+  @override
+  String get dtStmtScope =>
+      'Built from the records on this phone. Entries from other devices appear after they sync.';
+
+  @override
+  String get dtStmtAdds => 'Added to debt';
+
+  @override
+  String get dtStmtReduces => 'Reduced debt';
+
+  @override
+  String get dtWriteOffAmount => 'Amount to write off';
+
+  @override
+  String get dtAgeAll => 'All';
+
+  @override
+  String get dtAgeUnder7 => 'Under 7 days';
+
+  @override
+  String get dtAge7to30 => '7–30 days';
+
+  @override
+  String get dtAge31to60 => '31–60 days';
+
+  @override
+  String get dtAgeOver60 => 'Over 60 days';
+
+  @override
+  String get dtOldestFirst => 'Oldest first';
 }

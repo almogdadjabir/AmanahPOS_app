@@ -97,9 +97,26 @@ void main() {
         amount: c('300'),
         method: 'cash',
       );
-      await svc.writeOff(customerId: 'c1', amount: c('200'));
+      await svc.writeOff(customerId: 'c1', amount: c('200'), note: 'gone');
       expect(await store.balance(f.db, 'c1'), c('1000'));
     });
+
+    test(
+      'a malformed stored amount throws instead of reading as zero',
+      () async {
+        await f.db.insert('debt_entries', {
+          'id': 'bad',
+          'customer_id': 'c1',
+          'kind': 'payment',
+          'amount': 'abc',
+          'method': 'cash',
+          'note': '',
+          'occurred_at': '2026-11-21T10:00:00.000Z',
+          'sync_state': 'synced',
+        });
+        expect(() => store.balance(f.db, 'c1'), throwsFormatException);
+      },
+    );
 
     test('only the credit part of a split counts', () async {
       await sale(
@@ -297,6 +314,18 @@ void main() {
       expect(p['note'], 'bad debt');
       expect(p.containsKey('method'), isFalse);
     });
+
+    test(
+      'a write-off without a reason is refused and writes nothing',
+      () async {
+        expect(
+          err(await svc.writeOff(customerId: 'c1', amount: c('5'), note: '  ')),
+          DebtError.noteRequired,
+        );
+        expect(await f.db.query('outbox'), isEmpty);
+        expect(await f.db.query('debt_entries'), isEmpty);
+      },
+    );
 
     test('a cashier cannot', () async {
       actor = cashier;

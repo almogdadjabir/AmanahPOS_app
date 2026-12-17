@@ -13,7 +13,11 @@ class DebtStore {
   static const _liveSale =
       "s.status != 'cancelled' AND s.sync_state != 'rejected'";
 
-  static BigInt _c(Object? v) => Cents.parse('$v') ?? BigInt.zero;
+  /// A stored amount. A value that is not money throws: reading it as zero
+  /// would quietly change what a customer owes.
+  static BigInt _c(Object? v) =>
+      Cents.parse('$v') ??
+      (throw FormatException('Malformed debt amount', '$v'));
 
   /// Credit taken in the sale rows of [customerId]: from the payment parts, or
   /// the whole net for an old single-method `credit` sale with no parts.
@@ -56,7 +60,7 @@ class DebtStore {
     return sum;
   }
 
-  /// Newest first.
+  /// Newest first, each row with the balance after it.
   Future<List<DebtLedgerEntry>> ledger(
     DatabaseExecutor db,
     String customerId,
@@ -94,8 +98,7 @@ class DebtStore {
         ),
       );
     }
-    out.sort((a, b) => b.at.compareTo(a.at));
-    return out;
+    return DebtLedgerEntry.withRunningBalance(out);
   }
 
   /// Every customer with a balance above zero, biggest first.
@@ -176,7 +179,9 @@ class DebtStore {
       'AND shop_id = ? AND occurred_at >= ? AND occurred_at < ?',
       [shopId, from, to],
     )) {
-      sum += _c(r['amount']);
+      // The drawer must still close with one unreadable row: it counts as
+      // nothing here, while balances (above) refuse to guess.
+      sum += Cents.parse('${r['amount']}') ?? BigInt.zero;
     }
     return sum;
   }

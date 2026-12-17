@@ -1,4 +1,5 @@
 import 'package:amana_pos/features/customers/data/models/responses/customer_response_dto.dart';
+import 'package:amana_pos/utilities/ascii_digits.dart';
 
 final RegExp _arabic = RegExp(r'[؀-ۿ]');
 final RegExp _latin = RegExp(r'[A-Za-z]');
@@ -44,7 +45,7 @@ String ltrIsolate(String s) => '\u2066$s\u2069';
 /// The number as wa.me wants it: digits with the country code. Local numbers
 /// are Sudan (0…, or 9 digits) or UAE (05…). Also how two numbers compare.
 String whatsappNumber(String phone) {
-  var d = phone.replaceAll(RegExp(r'[^0-9]'), '');
+  var d = asciiDigits(phone).replaceAll(RegExp(r'[^0-9]'), '');
   if (d.isEmpty) return '';
   if (phone.trim().startsWith('+')) return d;
   if (d.startsWith('00')) return d.substring(2);
@@ -70,4 +71,35 @@ List<MapEntry<String, List<CustomerData>>> groupCustomers(
     }
   }
   return groups;
+}
+
+/// A number without its zero prefix or country code (Sudan 249, UAE 971), so
+/// 0912776979, 912776979 and +249912776979 compare equal and a partial number
+/// still matches inside it.
+String _significantDigits(String phone) {
+  var d = asciiDigits(phone).replaceAll(RegExp(r'[^0-9]'), '');
+  if (d.startsWith('00')) d = d.substring(2);
+  d = d.replaceFirst(RegExp(r'^0+'), '');
+  final cc = RegExp(r'^(249|971)(\d{9})$').firstMatch(d);
+  return cc == null ? d : cc.group(2)!;
+}
+
+/// Whether a customer answers a search. Names and email match as typed (with
+/// Arabic-Indic digits read as ASCII); a number-looking query also matches the
+/// phone in any local or international format. Nothing is rewritten.
+bool customerMatches(
+  String query, {
+  String name = '',
+  String phone = '',
+  String email = '',
+}) {
+  final q = asciiDigits(query).trim().toLowerCase();
+  if (q.isEmpty) return true;
+  if (asciiDigits(name).toLowerCase().contains(q) ||
+      email.toLowerCase().contains(q)) {
+    return true;
+  }
+  if (!RegExp(r'^[\d\s+()\-]+$').hasMatch(q)) return false;
+  final wanted = _significantDigits(q);
+  return wanted.isNotEmpty && _significantDigits(phone).contains(wanted);
 }

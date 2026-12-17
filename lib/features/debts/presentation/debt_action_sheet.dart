@@ -15,17 +15,21 @@ String debtErrorText(AppLocalizations tr, DebtError e) => switch (e) {
   DebtError.exceedsBalance => tr.dtErrExceeds,
   DebtError.nothingOwed => tr.dtErrNothing,
   DebtError.amountInvalid || DebtError.methodInvalid => tr.dtErrAmount,
+  DebtError.noteRequired => tr.dtErrNote,
   DebtError.disabled || DebtError.noSession => tr.dtErrSave,
 };
 
 /// Receive a payment against a customer's debt, or write part of it off. The
-/// amount starts as the whole debt and can never go above it.
+/// two are different acts: a payment is money received (amount starts as the
+/// whole debt); a write-off receives nothing, starts empty, needs a reason and
+/// an explicit confirmation. Neither can go above the debt.
 Future<void> showDebtActionSheet(
   BuildContext context, {
   required DebtService service,
   required DebtSheetMode mode,
   required String customerId,
   required BigInt balance,
+  String customerName = '',
 }) => showDsSheet<void>(
   context,
   builder: (_) => DebtActionSheet(
@@ -33,6 +37,7 @@ Future<void> showDebtActionSheet(
     mode: mode,
     customerId: customerId,
     balance: balance,
+    customerName: customerName,
   ),
 );
 
@@ -43,8 +48,10 @@ class DebtActionSheet extends StatefulWidget {
     required this.mode,
     required this.customerId,
     required this.balance,
+    this.customerName = '',
   });
 
+  final String customerName;
   final DebtService service;
   final DebtSheetMode mode;
   final String customerId;
@@ -59,14 +66,22 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
   final _note = TextEditingController();
   String _method = 'cash';
   bool _saving = false;
+  bool _confirming = false;
   String? _error;
 
   bool get _receive => widget.mode == DebtSheetMode.receive;
 
+  String get _who => widget.customerName.trim().isEmpty
+      ? context.tr.dtCustomer
+      : widget.customerName.trim();
+
   @override
   void initState() {
     super.initState();
-    _amount = TextEditingController(text: Cents.format(widget.balance));
+    // A payment starts at the whole debt; a write-off never starts filled.
+    _amount = TextEditingController(
+      text: _receive ? Cents.format(widget.balance) : '',
+    );
   }
 
   @override
@@ -96,10 +111,29 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
     _error = null;
   });
 
+  bool get _reasoned => _receive || _note.text.trim().isNotEmpty;
+
   Future<void> _submit() async {
     final tr = context.tr;
     final v = _typed;
-    if (_saving || v == null || !_valid) return;
+    if (_saving || _confirming || v == null || !_valid || !_reasoned) return;
+    if (!_receive) {
+      _confirming = true;
+      final ok = await showDsConfirmSheet(
+        context,
+        title: tr.dtWriteOffConfirmTitle(shiftMoney(v)),
+        message: tr.dtWriteOffConfirmBody(
+          _who,
+          shiftMoney(widget.balance - v),
+          shiftMoney(widget.balance),
+        ),
+        confirmLabel: tr.dtWriteOffConfirmBtn(shiftMoney(v)),
+        cancelLabel: tr.cancel,
+        isDestructive: true,
+      );
+      _confirming = false;
+      if (!ok || !mounted || _saving) return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -128,12 +162,24 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
     }
     if (!mounted) return;
     switch (r) {
-      case DebtDone():
-        GlobalSnackBar.showSuccess(
-          message: _receive
-              ? tr.dtDoneReceived(shiftMoney(v))
-              : tr.dtDoneWrittenOff(shiftMoney(v)),
-        );
+      case DebtDone(:final balanceAfter):
+        final zero = balanceAfter == BigInt.zero;
+        final left = shiftMoney(balanceAfter);
+        final amount = shiftMoney(v);
+        if (_receive) {
+          GlobalSnackBar.showSuccess(
+            message: zero
+                ? tr.dtDoneSettledFrom(amount, _who)
+                : tr.dtDoneReceivedFrom(amount, _who, left),
+          );
+        } else {
+          // A write-off is not a collection: shown as information, not a win.
+          GlobalSnackBar.show(
+            message: zero
+                ? tr.dtDoneWrittenOffAll(amount, _who)
+                : tr.dtDoneWrittenOffFor(amount, _who, left),
+          );
+        }
         Navigator.of(context).pop();
       case DebtFailed(:final error):
         setState(() {
@@ -165,8 +211,11 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
           : DsInlineAlert.info(message: tr.dtAfterLeft(shiftMoney(left)));
     }
 
+    final canGo = _valid && _reasoned && !_saving;
+    final title = _receive ? tr.dtReceive : tr.dtWriteOffTitle;
+
     return DsOverlay(
-      title: _receive ? tr.dtReceive : tr.dtWriteOff,
+      title: title,
       leading: DsButton.ghost(
         label: tr.cancel,
         onPressed: () {
@@ -175,13 +224,12 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
       ),
       actions: [
         DsButton.primary(
-          label: _valid
-              ? (_receive
-                    ? tr.dtBtnReceive(shiftMoney(typed!))
-                    : tr.dtBtnWriteOff(shiftMoney(typed!)))
-              : (_receive ? tr.dtReceive : tr.dtWriteOff),
+          isDestructive: !_receive,
+          label: _receive
+              ? (_valid ? tr.dtBtnReceive(shiftMoney(typed!)) : tr.dtReceive)
+              : tr.dtWriteOffReview,
           isLoading: _saving,
-          onPressed: _valid && !_saving ? _submit : null,
+          onPressed: canGo ? _submit : null,
         ),
       ],
       child: Padding(
@@ -191,10 +239,16 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: ds.space.sm,
           children: [
+            DsText.headline(_who),
+            DsText.subheadline(
+              tr.dtSheetOwes(_who, shiftMoney(widget.balance)),
+              color: ds.color.globalForegroundSecondary,
+            ),
+            if (!_receive) DsInlineAlert.warning(message: tr.dtWriteOffWarn),
             DsFormGroup(
               children: [
                 DsFormRow(
-                  label: tr.dtAmount,
+                  label: _receive ? tr.dtAmount : tr.dtWriteOffAmount,
                   child: DsRowTextField(
                     controller: _amount,
                     hint: '0.00',
@@ -207,10 +261,11 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
                 ),
                 if (!_receive)
                   DsFormRow(
-                    label: tr.dtNote,
+                    label: tr.dtWriteOffReason,
                     child: DsRowTextField(
                       controller: _note,
-                      hint: tr.dtNoteHint,
+                      hint: tr.dtWriteOffReasonHint,
+                      onChanged: (_) => setState(() => _error = null),
                     ),
                   ),
               ],
@@ -218,26 +273,40 @@ class _DebtActionSheetState extends State<DebtActionSheet> {
             Wrap(
               spacing: ds.space.xs,
               children: [
-                DsChip.common(
-                  tr.dtFull(shiftMoney(widget.balance)),
-                  selected: typed == widget.balance,
-                  onTap: () => _set(widget.balance),
-                ),
-                if (_half != widget.balance)
+                if (_receive) ...[
                   DsChip.common(
-                    tr.dtHalf(shiftMoney(_half)),
-                    selected: typed == _half,
-                    onTap: () => _set(_half),
+                    tr.dtFull(shiftMoney(widget.balance)),
+                    selected: typed == widget.balance,
+                    onTap: () => _set(widget.balance),
+                  ),
+                  if (_half != widget.balance)
+                    DsChip.common(
+                      tr.dtHalf(shiftMoney(_half)),
+                      selected: typed == _half,
+                      onTap: () => _set(_half),
+                    ),
+                ] else
+                  // Forgiving the lot is a choice made here, never a default,
+                  // and there is no half preset: it would look like a payment.
+                  DsChip.common(
+                    tr.dtWriteOffWhole(shiftMoney(widget.balance)),
+                    selected: typed == widget.balance,
+                    onTap: () => _set(widget.balance),
                   ),
               ],
             ),
-            if (_receive)
+            if (_receive) ...[
+              DsText.footnote(
+                tr.dtMethodLabel,
+                color: ds.color.globalForegroundSecondary,
+              ),
               DsSegmentedControl(
                 segments: [DsSegment(tr.cash), DsSegment(tr.bankak)],
                 selectedIndex: _method == 'cash' ? 0 : 1,
                 onChanged: (i) =>
                     setState(() => _method = i == 0 ? 'cash' : 'bankak'),
               ),
+            ],
             ?banner,
           ],
         ),

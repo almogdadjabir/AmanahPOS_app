@@ -171,13 +171,43 @@ void main() {
     expect(find.text('Receive payment'), findsNothing);
   });
 
-  testWidgets('write off: has a note row and no payment method', (t) async {
+  testWidgets('write off: starts empty, no half chip, needs a reason', (
+    t,
+  ) async {
     bigScreen(t);
     await seed(t);
     await openSheet(t, DebtSheetMode.writeOff);
-    expect(find.text('Note'), findsOneWidget);
+    expect(find.text('Reason'), findsOneWidget);
     expect(find.text('Bankak'), findsNothing);
-    expect(find.text('Write off 1,500.00'), findsOneWidget);
+    expect(find.textContaining('Half'), findsNothing);
+    expect(find.textContaining('without receiving any money'), findsOneWidget);
+    // Nothing is pre-filled and the action is off.
+    expect(t.widget<DsButton>(find.byType(DsButton).last).onPressed, isNull);
+    await t.tap(find.textContaining('Whole balance'));
+    await t.pump();
+    // An amount alone is not enough: the reason is missing.
+    expect(t.widget<DsButton>(find.byType(DsButton).last).onPressed, isNull);
+  });
+
+  testWidgets('write off: confirms the consequence, then writes once', (
+    t,
+  ) async {
+    bigScreen(t);
+    await seed(t);
+    await openSheet(t, DebtSheetMode.writeOff);
+    await t.enterText(find.byType(EditableText).first, '100');
+    await t.enterText(find.byType(EditableText).last, 'moved away');
+    await t.pump();
+    await t.tap(find.text('Review write-off'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('No money is received'), findsOneWidget);
+    expect((await t.runAsync(() => f.db.query('debt_entries')))!, isEmpty);
+    await t.tap(find.textContaining('Yes, write off'));
+    await settle(t);
+    final rows = await t.runAsync(() => f.db.query('debt_entries'));
+    expect(rows!.single['kind'], 'writeoff');
+    expect(rows.single['amount'], '100.00');
+    expect(rows.single['method'], '');
   });
 
   testWidgets('debts screen lists debtors with the total', (t) async {

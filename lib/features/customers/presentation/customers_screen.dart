@@ -13,6 +13,7 @@ import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:amana_pos/features/customers/domain/repositories/customer_repository.dart';
 import 'package:amana_pos/features/customers/presentation/bloc/customers_bloc.dart';
 import 'package:amana_pos/features/customers/presentation/customer_form_screen.dart';
+import 'package:amana_pos/features/customers/presentation/widgets/customer_format.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_row.dart';
 import 'package:amana_pos/features/customers/presentation/widgets/customer_states.dart';
 import 'package:amana_pos/common/widgets/page_kit.dart';
@@ -391,11 +392,25 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
 /// The Owes chip: the total, then everyone who owes, biggest first. Includes
 /// deactivated customers, since the money is still owed.
-class _OwesList extends StatelessWidget {
+class _OwesList extends StatefulWidget {
   final List<Debtor> debtors;
   final String query;
 
   const _OwesList({required this.debtors, required this.query});
+
+  @override
+  State<_OwesList> createState() => _OwesListState();
+}
+
+class _OwesListState extends State<_OwesList> {
+  DebtAge? _age;
+  bool _oldestFirst = false;
+
+  List<Debtor> get debtors => widget.debtors;
+  String get query => widget.query;
+
+  int _days(Debtor d) =>
+      d.since == null ? 0 : getIt<BusinessClock>().daysAgo(d.since!);
 
   @override
   Widget build(BuildContext context) {
@@ -409,14 +424,34 @@ class _OwesList extends StatelessWidget {
       );
     }
 
-    final q = query.trim().toLowerCase();
+    final counts = {for (final a in DebtAge.values) a: 0};
+    for (final d in debtors) {
+      if (d.since != null) {
+        final a = DebtAge.ofDays(_days(d));
+        counts[a] = counts[a]! + 1;
+      }
+    }
     final shown = [
       for (final d in debtors)
-        if (q.isEmpty ||
-            d.name.toLowerCase().contains(q) ||
-            d.phone.contains(q))
+        if (customerMatches(query, name: d.name, phone: d.phone) &&
+            (_age == null ||
+                (d.since != null && DebtAge.ofDays(_days(d)) == _age)))
           d,
     ];
+    if (_oldestFirst) {
+      shown.sort((a, b) {
+        if (a.since == null || b.since == null) {
+          return a.since == null ? (b.since == null ? 0 : 1) : -1;
+        }
+        return a.since!.compareTo(b.since!);
+      });
+    }
+    String ageLabel(DebtAge a) => switch (a) {
+      DebtAge.under7 => tr.dtAgeUnder7,
+      DebtAge.from7to30 => tr.dtAge7to30,
+      DebtAge.from31to60 => tr.dtAge31to60,
+      DebtAge.over60 => tr.dtAgeOver60,
+    };
     final total = debtors.fold<BigInt>(BigInt.zero, (a, d) => a + d.balance);
 
     return Column(
@@ -451,6 +486,29 @@ class _OwesList extends StatelessWidget {
               ],
             ),
           ),
+        ),
+        Wrap(
+          spacing: ds.space.xs,
+          runSpacing: ds.space.xs,
+          children: [
+            DsChip.common(
+              tr.dtAgeAll,
+              selected: _age == null,
+              onTap: () => setState(() => _age = null),
+            ),
+            for (final a in DebtAge.values)
+              if (counts[a]! > 0)
+                DsChip.common(
+                  '${ageLabel(a)} (${counts[a]})',
+                  selected: _age == a,
+                  onTap: () => setState(() => _age = _age == a ? null : a),
+                ),
+            DsChip.common(
+              tr.dtOldestFirst,
+              selected: _oldestFirst,
+              onTap: () => setState(() => _oldestFirst = !_oldestFirst),
+            ),
+          ],
         ),
         if (shown.isEmpty)
           DsEmptyView(

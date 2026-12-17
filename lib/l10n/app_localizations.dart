@@ -9287,7 +9287,7 @@ abstract class AppLocalizations {
   /// No description provided for @dtFromPhone.
   ///
   /// In en, this message translates to:
-  /// **'From this phone\'s records'**
+  /// **'Based on the records on this phone. Sales and payments from other devices count after they sync.'**
   String get dtFromPhone;
 
   /// No description provided for @dtReceive.
@@ -13945,6 +13945,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} products had stock move since you counted them. Only your difference is applied, so sales since then are kept.'**
   String scMovedNote(String n);
+
+  /// No description provided for @dtWriteOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write off debt'**
+  String get dtWriteOffTitle;
+
+  /// No description provided for @dtWriteOffWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'This reduces the customer\'s balance without receiving any money. No cash or Bankak is added.'**
+  String get dtWriteOffWarn;
+
+  /// No description provided for @dtWriteOffWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole balance {amount}'**
+  String dtWriteOffWhole(String amount);
+
+  /// No description provided for @dtWriteOffReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get dtWriteOffReason;
+
+  /// No description provided for @dtWriteOffReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Why is this debt being forgiven?'**
+  String get dtWriteOffReasonHint;
+
+  /// No description provided for @dtWriteOffReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review write-off'**
+  String get dtWriteOffReview;
+
+  /// No description provided for @dtWriteOffConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write off {amount}?'**
+  String dtWriteOffConfirmTitle(String amount);
+
+  /// No description provided for @dtWriteOffConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will owe {left} instead of {before}. No money is received. This cannot be undone.'**
+  String dtWriteOffConfirmBody(String name, String left, String before);
+
+  /// No description provided for @dtWriteOffConfirmBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, write off {amount}'**
+  String dtWriteOffConfirmBtn(String amount);
+
+  /// No description provided for @dtErrNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the reason for the write-off.'**
+  String get dtErrNote;
+
+  /// No description provided for @dtSheetOwes.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} owes {amount}'**
+  String dtSheetOwes(String name, String amount);
+
+  /// No description provided for @dtRemainsAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining after this: {amount}'**
+  String dtRemainsAfter(String amount);
+
+  /// No description provided for @dtMethodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid with'**
+  String get dtMethodLabel;
+
+  /// No description provided for @dtDoneReceivedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} received from {name}. Remaining: {left}.'**
+  String dtDoneReceivedFrom(String amount, String name, String left);
+
+  /// No description provided for @dtDoneSettledFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} received from {name}. Fully settled.'**
+  String dtDoneSettledFrom(String amount, String name);
+
+  /// No description provided for @dtDoneWrittenOffFor.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} written off for {name}. Remaining: {left}.'**
+  String dtDoneWrittenOffFor(String amount, String name, String left);
+
+  /// No description provided for @dtDoneWrittenOffAll.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} written off for {name}. Nothing is owed now.'**
+  String dtDoneWrittenOffAll(String amount, String name);
+
+  /// No description provided for @dtBalanceChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the balance…'**
+  String get dtBalanceChecking;
+
+  /// No description provided for @dtBalanceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The balance could not be loaded. This does not mean nothing is owed.'**
+  String get dtBalanceFailed;
+
+  /// No description provided for @dtBalanceStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the last verified balance. It could not be refreshed.'**
+  String get dtBalanceStale;
+
+  /// No description provided for @dtBalancePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments and write-offs wait until the balance is verified.'**
+  String get dtBalancePaused;
+
+  /// No description provided for @dtSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully settled'**
+  String get dtSettled;
+
+  /// No description provided for @dtStatement.
+  ///
+  /// In en, this message translates to:
+  /// **'Account statement'**
+  String get dtStatement;
+
+  /// No description provided for @dtStmtSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Credit sale'**
+  String get dtStmtSale;
+
+  /// No description provided for @dtStmtPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received · {method}'**
+  String dtStmtPayment(String method);
+
+  /// No description provided for @dtStmtWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt written off (no money received)'**
+  String get dtStmtWriteOff;
+
+  /// No description provided for @dtStmtBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance after: {amount}'**
+  String dtStmtBalance(String amount);
+
+  /// No description provided for @dtStmtScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Built from the records on this phone. Entries from other devices appear after they sync.'**
+  String get dtStmtScope;
+
+  /// No description provided for @dtStmtAdds.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to debt'**
+  String get dtStmtAdds;
+
+  /// No description provided for @dtStmtReduces.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduced debt'**
+  String get dtStmtReduces;
+
+  /// No description provided for @dtWriteOffAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to write off'**
+  String get dtWriteOffAmount;
+
+  /// No description provided for @dtAgeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get dtAgeAll;
+
+  /// No description provided for @dtAgeUnder7.
+  ///
+  /// In en, this message translates to:
+  /// **'Under 7 days'**
+  String get dtAgeUnder7;
+
+  /// No description provided for @dtAge7to30.
+  ///
+  /// In en, this message translates to:
+  /// **'7–30 days'**
+  String get dtAge7to30;
+
+  /// No description provided for @dtAge31to60.
+  ///
+  /// In en, this message translates to:
+  /// **'31–60 days'**
+  String get dtAge31to60;
+
+  /// No description provided for @dtAgeOver60.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 60 days'**
+  String get dtAgeOver60;
+
+  /// No description provided for @dtOldestFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get dtOldestFirst;
 }
 
 class _AppLocalizationsDelegate

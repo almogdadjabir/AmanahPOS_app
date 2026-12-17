@@ -51,7 +51,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   // Created once: streams built in build() re-ran their queries every time.
   late final Stream<CustomerData?> _customer = _reader.watchCustomer(_id);
   late final Stream<CustomerPurchases> _purchases = _reader.watchPurchases(_id);
-  late final Stream<BigInt> _balance = _debts.watchBalance(_id);
   late final Stream<List<DebtLedgerEntry>> _ledger = _debts.watchLedger(_id);
   late final Stream<List<Debtor>> _debtors = _debts.watchDebtors();
 
@@ -62,7 +61,12 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   /// the screen can be opened with only a name.
   CustomerData? _full;
   CustomerPurchases? _bought;
-  BigInt _owes = BigInt.zero;
+
+  /// Null until the first read. A failed read never becomes zero: the last
+  /// verified value stays and [_balanceFailed] says it could not be refreshed.
+  BigInt? _owes;
+  bool _balanceFailed = false;
+  StreamSubscription<BigInt>? _balanceSub;
   List<DebtLedgerEntry> _entries = const [];
   DateTime? _since;
   bool _onAccount = true;
@@ -80,7 +84,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
 
     listen(_customer, (v) => _full = v);
     listen(_purchases, (v) => _bought = v);
-    listen(_balance, (v) => _owes = v);
+    _listenBalance();
     listen(_ledger, (v) => _entries = v);
     listen(_debtors, (v) {
       _since = null;
@@ -97,8 +101,28 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     }
   }
 
+  void _listenBalance() {
+    _balanceSub?.cancel();
+    _balanceSub = _debts
+        .watchBalance(_id)
+        .listen(
+          (v) {
+            if (mounted) {
+              setState(() {
+                _owes = v;
+                _balanceFailed = false;
+              });
+            }
+          },
+          onError: (_) {
+            if (mounted) setState(() => _balanceFailed = true);
+          },
+        );
+  }
+
   @override
   void dispose() {
+    _balanceSub?.cancel();
     for (final s in _subs) {
       s.cancel();
     }
@@ -126,7 +150,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     final message = context.tr.cuReminderText(
       _firstName(c),
       shop,
-      saleMoney(context, _owes.toDouble() / 100),
+      saleMoney(context, (_owes ?? BigInt.zero).toDouble() / 100),
     );
     _launch(
       Uri.parse(
@@ -173,7 +197,14 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     final since = DateTime.tryParse(c.createdAt ?? '');
     final locale = Localizations.localeOf(context).toLanguageTag();
     final bought = _bought;
-    final owes = _onAccount && _owes > BigInt.zero;
+    final known = _owes;
+    final owes = _onAccount && known != null && known > BigInt.zero;
+    final settled =
+        _onAccount &&
+        !_balanceFailed &&
+        known != null &&
+        known == BigInt.zero &&
+        _entries.isNotEmpty;
     final wa = whatsappNumber(phone);
 
     return DsPage.pushed(
@@ -266,13 +297,31 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                   actionLabel: tr.cuTryAgain,
                   onAction: () => _reader.retrySync(_id),
                 ),
+              if (_onAccount && _balanceFailed)
+                KitAlert(
+                  message: known == null
+                      ? tr.dtBalanceFailed
+                      : tr.dtBalanceStale,
+                  actionLabel: tr.cuTryAgain,
+                  onAction: _listenBalance,
+                ),
+              if (_onAccount && known == null && !_balanceFailed)
+                DsText.footnote(
+                  tr.dtBalanceChecking,
+                  color: ds.color.globalForegroundSecondary,
+                ),
+              if (settled) DsInlineAlert.positive(message: tr.dtSettled),
               if (owes)
                 CustomerDebtCard(
                   customerId: _id,
-                  balance: _owes,
+                  customerName: c.name?.trim() ?? '',
+                  balance: known,
                   since: _since,
                   canWriteOff: canManage,
-                  onRemind: wa.isEmpty ? null : () => _remind(c),
+                  enabled: !_balanceFailed,
+                  onRemind: wa.isEmpty || _balanceFailed
+                      ? null
+                      : () => _remind(c),
                 ),
               if (bought != null && bought.sales.isNotEmpty) ...[
                 Row(
@@ -345,7 +394,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
                     ),
                   ),
                 ),
-              if (_onAccount) CustomerPaymentsList(ledger: _entries),
+              if (_onAccount) CustomerStatementList(ledger: _entries),
               if (loaded &&
                   (email.isNotEmpty ||
                       address.isNotEmpty ||

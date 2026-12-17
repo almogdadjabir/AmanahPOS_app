@@ -103,8 +103,13 @@ class ReceiptContextLoader {
     // the sale has an on-account part).
     double? customerOwes;
     if (customerId != null && customerId.isNotEmpty) {
-      final owes = await const DebtStore().balance(db, customerId);
-      customerOwes = owes.toDouble() / 100;
+      try {
+        final owes = await const DebtStore().balance(db, customerId);
+        customerOwes = owes.toDouble() / 100;
+      } on FormatException {
+        // An unreadable amount: leave the owed line off rather than print a
+        // wrong figure.
+      }
     }
 
     return ReceiptContext(

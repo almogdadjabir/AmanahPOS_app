@@ -22,10 +22,17 @@ class CustomerDebtCard extends StatelessWidget {
     required this.balance,
     required this.since,
     required this.canWriteOff,
+    this.customerName = '',
+    this.enabled = true,
     this.onRemind,
   });
 
   final String customerId;
+  final String customerName;
+
+  /// False while the balance could not be verified: it is shown as last known
+  /// and no payment or write-off can start from it.
+  final bool enabled;
   final BigInt balance;
 
   /// Oldest sale not yet paid off.
@@ -41,6 +48,7 @@ class CustomerDebtCard extends StatelessWidget {
     mode: mode,
     customerId: customerId,
     balance: balance,
+    customerName: customerName,
   );
 
   @override
@@ -69,26 +77,32 @@ class CustomerDebtCard extends StatelessWidget {
               color: ds.color.systemNegativeBackgroundPrimary,
             ),
             DsGap.v(ds.space.xs),
-            Row(
-              spacing: ds.space.xs,
-              children: [
-                Expanded(
-                  child: KitButton(
-                    label: tr.dtReceive,
-                    onPressed: () => _open(context, DebtSheetMode.receive),
-                  ),
-                ),
-                if (canWriteOff)
+            if (!enabled)
+              DsText.footnote(
+                tr.dtBalancePaused,
+                color: ds.color.globalForegroundSecondary,
+              )
+            else
+              Row(
+                spacing: ds.space.xs,
+                children: [
                   Expanded(
                     child: KitButton(
-                      quiet: true,
-                      label: tr.dtWriteOff,
-                      onPressed: () => _open(context, DebtSheetMode.writeOff),
+                      label: tr.dtReceive,
+                      onPressed: () => _open(context, DebtSheetMode.receive),
                     ),
                   ),
-              ],
-            ),
-            if (onRemind != null)
+                  if (canWriteOff)
+                    Expanded(
+                      child: KitButton(
+                        quiet: true,
+                        label: tr.dtWriteOff,
+                        onPressed: () => _open(context, DebtSheetMode.writeOff),
+                      ),
+                    ),
+                ],
+              ),
+            if (enabled && onRemind != null)
               KitLink(
                 icon: PhosphorIconsRegular.whatsappLogo,
                 label: tr.cuReminder,
@@ -101,9 +115,11 @@ class CustomerDebtCard extends StatelessWidget {
   }
 }
 
-/// Payments and write-offs. The sales on account are in the purchases list.
-class CustomerPaymentsList extends StatelessWidget {
-  const CustomerPaymentsList({super.key, required this.ledger});
+/// The customer's account statement: every sale on account, payment and
+/// write-off on this phone, newest first, each with the balance it left.
+/// Words say what happened; the sign alone never does.
+class CustomerStatementList extends StatelessWidget {
+  const CustomerStatementList({super.key, required this.ledger});
 
   final List<DebtLedgerEntry> ledger;
 
@@ -111,47 +127,74 @@ class CustomerPaymentsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = context.tr;
     final ds = context.ds;
-    final rows = [
-      for (final e in ledger)
-        if (e.kind != DebtLedgerKind.sale) e,
-    ];
-    if (rows.isEmpty) return const SizedBox.shrink();
+    if (ledger.isEmpty) return const SizedBox.shrink();
 
-    String title(DebtLedgerEntry e) => e.kind == DebtLedgerKind.writeoff
-        ? tr.dtLedgerWriteOff
-        : e.method == 'bankak'
-        ? tr.cuPaidBankak
-        : tr.cuPaidCash;
+    String title(DebtLedgerEntry e) => switch (e.kind) {
+      DebtLedgerKind.sale => tr.dtStmtSale,
+      DebtLedgerKind.writeoff => tr.dtStmtWriteOff,
+      DebtLedgerKind.payment => tr.dtStmtPayment(
+        e.method == 'bankak' ? tr.bankak : tr.cash,
+      ),
+    };
 
     String subtitle(DebtLedgerEntry e) {
-      if (e.rejected) return tr.dtRejected;
       final date = customerWhen(context, e.at);
       final by = e.userName?.trim() ?? '';
-      return by.isEmpty ? date : tr.cuByUser(date, by);
+      final base = by.isEmpty ? date : tr.cuByUser(date, by);
+      if (e.rejected) return '$base · ${tr.dtRejected}';
+      final receipt = e.receiptNumber?.trim() ?? '';
+      final extra = [
+        if (receipt.isNotEmpty) '#$receipt',
+        if (e.note.trim().isNotEmpty) e.note.trim(),
+      ].join(' · ');
+      return extra.isEmpty ? base : '$base · $extra';
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        KitSectionHeader(tr.cuPayments),
+        KitSectionHeader(tr.dtStatement),
         KitCard(
           children: [
-            for (final e in rows)
+            for (final e in ledger)
               KitRow(
                 title: title(e),
                 subtitle: subtitle(e),
-                trailing: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: KitText(
-                    debtNumber(e.amount),
-                    size: 16,
-                    color: e.rejected
-                        ? ds.color.globalForegroundTertiary
-                        : ds.color.systemPositiveForegroundPrimary,
-                  ),
+                trailing: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: KitText(
+                        e.rejected
+                            ? debtNumber(e.amount)
+                            : '${e.adds ? '+' : '−'}${debtNumber(e.amount)}',
+                        size: 16,
+                        color: e.rejected
+                            ? ds.color.globalForegroundTertiary
+                            : e.adds
+                            ? ds.color.systemNegativeBackgroundPrimary
+                            : ds.color.systemPositiveForegroundPrimary,
+                      ),
+                    ),
+                    if (e.balanceAfter != null)
+                      KitText(
+                        tr.dtStmtBalance(debtNumber(e.balanceAfter!)),
+                        size: 12,
+                        color: ds.color.globalForegroundSecondary,
+                      ),
+                  ],
                 ),
               ),
           ],
+        ),
+        Padding(
+          padding: EdgeInsets.only(top: ds.space.xs),
+          child: DsText.footnote(
+            tr.dtStmtScope,
+            color: ds.color.globalForegroundTertiary,
+          ),
         ),
       ],
     );

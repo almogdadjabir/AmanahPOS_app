@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:amana_pos/features/customers/presentation/widgets/customer_format.dart';
+
 import 'package:amana_pos/core/sync/catalog_result.dart';
 import 'package:amana_pos/core/sync/catalog_sync_marks.dart';
 import 'package:amana_pos/core/sync/local_writer.dart';
@@ -40,14 +42,20 @@ class CustomerRepoImpl extends CustomerRepository {
         );
         final rows = await db.query(
           'customers',
-          where: q.isEmpty
-              ? null
-              : "name LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\' "
-                    "OR email LIKE ? ESCAPE '\\'",
-          whereArgs: q.isEmpty ? null : List.filled(3, _like(q)),
           orderBy: 'name COLLATE NOCASE ASC, id ASC',
         );
-        return [for (final r in rows) fromRow(r, marks)];
+        // Searched here, not in SQL: a phone matches in any format and
+        // Arabic digits match ASCII ones.
+        return [
+          for (final r in rows)
+            if (customerMatches(
+              q,
+              name: '${r['name'] ?? ''}',
+              phone: '${r['phone'] ?? ''}',
+              email: '${r['email'] ?? ''}',
+            ))
+              fromRow(r, marks),
+        ];
       });
       final filtered = [
         for (final c in all)
@@ -167,9 +175,6 @@ class CustomerRepoImpl extends CustomerRepository {
       return const Left(null);
     }
   }
-
-  static String _like(String q) =>
-      '%${q.replaceAllMapped(RegExp(r'[\\%_]'), (m) => '\\${m[0]}')}%';
 
   /// One `customers` row with its sync mark.
   static CustomerData fromRow(Map<String, Object?> r, CatalogSyncMarks marks) {

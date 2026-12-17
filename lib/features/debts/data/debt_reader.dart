@@ -1,5 +1,6 @@
 import 'package:amana_pos/core/offline/offline_db.dart';
 import 'package:amana_pos/core/sync/db_change_notifier.dart';
+import 'package:amana_pos/features/customers/presentation/widgets/customer_format.dart';
 
 import '../domain/debt.dart';
 import 'debt_store.dart';
@@ -56,22 +57,21 @@ class DebtReader {
   /// Active customers matching [query] (name or phone), by name.
   Future<List<PickCustomer>> customers(String query) async {
     final db = await _db.database;
-    final q = query.trim().replaceAll('%', r'\%').replaceAll('_', r'\_');
     final rows = await db.query(
       'customers',
-      where: q.isEmpty
-          ? null
-          : "name LIKE ? ESCAPE '\\' OR phone LIKE ? ESCAPE '\\'",
-      whereArgs: q.isEmpty ? null : ['%$q%', '%$q%'],
       orderBy: 'name COLLATE NOCASE ASC, id ASC',
-      limit: 200,
     );
     final owing = {
       for (final d in await _store.debtors(db)) d.customerId: d.balance,
     };
     return [
       for (final r in rows)
-        if (!'${r['json']}'.contains('"is_active":false'))
+        if (!'${r['json']}'.contains('"is_active":false') &&
+            customerMatches(
+              query,
+              name: '${r['name'] ?? ''}',
+              phone: '${r['phone'] ?? ''}',
+            ))
           PickCustomer(
             id: r['id'] as String,
             name: (r['name'] as String?) ?? '',

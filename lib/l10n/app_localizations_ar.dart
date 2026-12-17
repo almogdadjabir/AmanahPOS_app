@@ -5130,7 +5130,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dtOwesNow => 'المستحق الآن';
 
   @override
-  String get dtFromPhone => 'من سجلات هذا الهاتف';
+  String get dtFromPhone =>
+      'مبني على السجلات الموجودة في هذا الهاتف. تُحتسب عمليات الأجهزة الأخرى بعد المزامنة.';
 
   @override
   String get dtReceive => 'استلام دفعة';
@@ -8129,4 +8130,143 @@ class AppLocalizationsAr extends AppLocalizations {
   String scMovedNote(String n) {
     return '$n منتجات تغيّر مخزونها منذ جردها. يُطبَّق فرقك فقط، فتبقى المبيعات اللاحقة محفوظة.';
   }
+
+  @override
+  String get dtWriteOffTitle => 'شطب الدين';
+
+  @override
+  String get dtWriteOffWarn =>
+      'سيتم خصم هذا المبلغ من الدين دون استلام أي أموال. لا تُضاف أي نقدية أو بنكك.';
+
+  @override
+  String dtWriteOffWhole(String amount) {
+    return 'كامل الرصيد $amount';
+  }
+
+  @override
+  String get dtWriteOffReason => 'السبب';
+
+  @override
+  String get dtWriteOffReasonHint => 'لماذا يُشطب هذا الدين؟';
+
+  @override
+  String get dtWriteOffReview => 'مراجعة الشطب';
+
+  @override
+  String dtWriteOffConfirmTitle(String amount) {
+    return 'شطب $amount؟';
+  }
+
+  @override
+  String dtWriteOffConfirmBody(String name, String left, String before) {
+    return 'سيصبح المتبقي على $name $left بدلاً من $before. لن يتم استلام أي مبلغ. لا يمكن التراجع عن هذا الإجراء.';
+  }
+
+  @override
+  String dtWriteOffConfirmBtn(String amount) {
+    return 'نعم، شطب $amount';
+  }
+
+  @override
+  String get dtErrNote => 'اكتب سبب الشطب.';
+
+  @override
+  String dtSheetOwes(String name, String amount) {
+    return '$name عليه $amount';
+  }
+
+  @override
+  String dtRemainsAfter(String amount) {
+    return 'المتبقي بعد ذلك: $amount';
+  }
+
+  @override
+  String get dtMethodLabel => 'طريقة الدفع';
+
+  @override
+  String dtDoneReceivedFrom(String amount, String name, String left) {
+    return 'تم استلام $amount من $name. المتبقي $left.';
+  }
+
+  @override
+  String dtDoneSettledFrom(String amount, String name) {
+    return 'تم استلام $amount من $name. تم السداد بالكامل.';
+  }
+
+  @override
+  String dtDoneWrittenOffFor(String amount, String name, String left) {
+    return 'تم شطب $amount عن $name. المتبقي $left.';
+  }
+
+  @override
+  String dtDoneWrittenOffAll(String amount, String name) {
+    return 'تم شطب $amount عن $name. لا يوجد دين متبقٍ.';
+  }
+
+  @override
+  String get dtBalanceChecking => 'جارٍ التحقق من الرصيد…';
+
+  @override
+  String get dtBalanceFailed =>
+      'تعذّر تحميل الرصيد. هذا لا يعني أنه لا يوجد دين.';
+
+  @override
+  String get dtBalanceStale => 'يُعرض آخر رصيد تم التحقق منه. تعذّر التحديث.';
+
+  @override
+  String get dtBalancePaused =>
+      'استلام الدفعات والشطب متوقفان حتى يتم التحقق من الرصيد.';
+
+  @override
+  String get dtSettled => 'تم السداد بالكامل';
+
+  @override
+  String get dtStatement => 'كشف حساب العميل';
+
+  @override
+  String get dtStmtSale => 'شراء آجل';
+
+  @override
+  String dtStmtPayment(String method) {
+    return 'دفعة مستلمة · $method';
+  }
+
+  @override
+  String get dtStmtWriteOff => 'شطب دين (دون استلام مال)';
+
+  @override
+  String dtStmtBalance(String amount) {
+    return 'الرصيد بعد العملية: $amount';
+  }
+
+  @override
+  String get dtStmtScope =>
+      'مبني على السجلات الموجودة في هذا الهاتف. تظهر عمليات الأجهزة الأخرى بعد المزامنة.';
+
+  @override
+  String get dtStmtAdds => 'زاد الدين';
+
+  @override
+  String get dtStmtReduces => 'خفّض الدين';
+
+  @override
+  String get dtWriteOffAmount => 'المبلغ المشطوب';
+
+  @override
+  String get dtAgeAll => 'الكل';
+
+  @override
+  String get dtAgeUnder7 => 'أقل من 7 أيام';
+
+  @override
+  String get dtAge7to30 => '7–30 يومًا';
+
+  @override
+  String get dtAge31to60 => '31–60 يومًا';
+
+  @override
+  String get dtAgeOver60 => 'أكثر من 60 يومًا';
+
+  @override
+  String get dtOldestFirst => 'الأقدم أولًا';
 }

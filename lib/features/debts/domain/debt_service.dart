@@ -28,6 +28,7 @@ enum DebtError {
   exceedsBalance,
   nothingOwed,
   methodInvalid,
+  noteRequired,
 }
 
 sealed class DebtResult {
@@ -124,6 +125,10 @@ class DebtService {
       return const DebtFailed(DebtError.notAllowed);
     }
     if (amount <= BigInt.zero) return const DebtFailed(DebtError.amountInvalid);
+    // Forgiving a debt is always explained: the reason is the audit trail.
+    if (kind == 'writeoff' && note.trim().isEmpty) {
+      return const DebtFailed(DebtError.noteRequired);
+    }
     final at = _now().toUtc();
     final id = _uuid.v4();
     final text = Cents.format(amount);
