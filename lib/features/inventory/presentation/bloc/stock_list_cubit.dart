@@ -197,6 +197,13 @@ class StockListCubit extends Cubit<StockListState> {
               l,
               categoryId: category,
             ),
+            StockFilter.negative => (a, l) => _store.attentionPage(
+              shop,
+              a,
+              l,
+              categoryId: category,
+              negativeOnly: true,
+            ),
             StockFilter.all => (a, l) => _store.allPage(
               shop,
               a,

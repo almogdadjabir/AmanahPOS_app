@@ -124,11 +124,11 @@ class _StockFinderScreenState extends State<StockFinderScreen> {
   }
 
   Widget _tile(StockRow r, {String? sub}) {
-    final sku = (r.product.sku ?? '').trim();
+    final identity = productIdentity(r.product);
     return StockRowTile(
       key: ValueKey('finder-${r.id}'),
       row: r,
-      subtitle: sub ?? (sku.isEmpty ? '' : 'SKU $sku'),
+      subtitle: sub ?? identity ?? '',
       onTap: () => _open(r),
     );
   }

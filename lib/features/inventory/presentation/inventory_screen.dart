@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:amana_design_system/amana_design_system.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
@@ -17,6 +18,7 @@ import 'package:amana_pos/features/inventory/presentation/update_stock_screen.da
 import 'package:amana_pos/features/inventory/presentation/widgets/stock_widgets.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
+import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_row.dart';
 import 'package:amana_pos/features/products/presentation/widgets/products_filter_bar.dart'
     show showProductCategorySheet;
@@ -197,6 +199,9 @@ class _Title extends StatelessWidget {
     final total = context.select<StockListCubit, int?>(
       (c) => c.state.countsLoaded ? c.state.counts.all : null,
     );
+    final attention = context.select<StockListCubit, int>(
+      (c) => c.state.countsLoaded ? c.state.counts.attention : 0,
+    );
     return StreamBuilder<BusinessFeatures>(
       stream: features.changes,
       initialData: features.current,
@@ -204,7 +209,13 @@ class _Title extends StatelessWidget {
         final showCount = snap.data?.stockCount ?? true;
         return DsLargeTitle(
           title: tr.navInventory,
-          subtitle: total == null ? null : tr.p3Products(total),
+          // Only products that track stock are here (the Products screen
+          // also lists the ones that do not): say so, with what needs a look.
+          subtitle: total == null
+              ? null
+              : attention > 0
+              ? '${tr.skTrackedCount(total)} · ${tr.skAttentionCount(attention)}'
+              : tr.skTrackedCount(total),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: ds.space.xs,
@@ -277,6 +288,12 @@ class _Chips extends StatelessWidget {
             selected: selected == StockFilter.attention,
             onTap: () => cubit.setFilter(StockFilter.attention),
           ),
+          if (s.counts.negative > 0 || selected == StockFilter.negative)
+            DsChip.common(
+              label(tr.stNegativeChip, s.counts.negative),
+              selected: selected == StockFilter.negative,
+              onTap: () => cubit.setFilter(StockFilter.negative),
+            ),
           DsChip.common(
             label(tr.skAll, s.counts.all),
             selected: selected == StockFilter.all,
@@ -420,6 +437,10 @@ class _StockListState extends State<_StockList> {
         title: tr.skAllStockedTitle,
         message: tr.skAllStockedBody,
       ),
+      StockFilter.negative => DsEmptyView(
+        icon: PhosphorIconsRegular.checkCircle,
+        title: tr.skNoNegative,
+      ),
       StockFilter.expiring => DsEmptyView(
         icon: PhosphorIconsRegular.checkCircle,
         title: tr.skNothingExpiring,
@@ -447,30 +468,34 @@ class _Row extends StatelessWidget {
     final c = context.ds.color;
     final expiring = filter == StockFilter.expiring && !cubit.state.searching;
 
-    String subtitle = '';
+    // Identity first: two "A4 paper" rows are told apart by SKU / code.
+    final identity = productIdentity(row.product);
+    String subtitle = identity ?? '';
     Color? subColor;
     String? qty;
     String? caption;
     if (expiring && row.expiryDate != null) {
       final d = DateTime.tryParse(row.expiryDate!);
       if (d != null) {
-        final now = DateTime.now();
+        final now = businessWallNow();
         final days = DateTime(
           d.year,
           d.month,
           d.day,
         ).difference(DateTime(now.year, now.month, now.day)).inDays;
-        subtitle = days < 0
+        final when = days < 0
             ? tr.exExpiredAgo(-days)
             : days == 0
             ? tr.skExpiresToday
             : tr.skExpiresIn(days);
+        subtitle = identity == null ? when : '$identity · $when';
         subColor = days <= 0
             ? c.systemNegativeForegroundPrimary
             : c.systemWarningForegroundPrimary;
       }
-      qty = formatBatch(row.batchQty);
-      caption = tr.skUnits(qty);
+      qty = formatQtyUnit(context, row.batchQty ?? 0, row.product.unit);
+      final plain = double.tryParse(qty) != null;
+      caption = plain ? tr.skUnits(qty) : null;
     }
 
     return DsSwipeActions(
@@ -499,15 +524,12 @@ class _Row extends StatelessWidget {
         subtitleColor: subColor,
         qty: expiring ? qty : null,
         caption: expiring ? caption : null,
-        captionColor: expiring ? c.globalForegroundTertiary : null,
+        captionColor: expiring && caption != null
+            ? c.globalForegroundTertiary
+            : null,
         onTap: () => openProductDetail(context, row.product),
       ),
     );
-  }
-
-  static String formatBatch(double? v) {
-    if (v == null) return '0';
-    return v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(2);
   }
 }
 

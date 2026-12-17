@@ -114,11 +114,12 @@ class ExpiryReportCubit extends Cubit<ExpiryReportState> {
 
   ExpiryReportStore get store => _store;
 
-  /// Units or cost of the chart window outside the listed categories.
+  /// Units or cost expiring from today to the end of the range that sit
+  /// outside the listed categories (already-expired stock is not counted:
+  /// it has its own figure).
   double get otherCategories {
-    final c = _chart;
-    if (c == null) return 0;
-    final total = byCost ? c.cost : c.units;
+    if (_chart == null) return 0;
+    final total = ahead;
     final listed = _categories.fold<double>(
       0,
       (a, r) => a + (byCost ? r.cost : r.units),

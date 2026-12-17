@@ -1,3 +1,4 @@
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/utilities/currency_label.dart';
 import 'dart:async';
 
@@ -106,7 +107,7 @@ class _ExpiryBatchesScreenState extends State<ExpiryBatchesScreen> {
         child: _BatchList(
           showCost: widget.showCost,
           currency: widget.currency,
-          clock: widget.clock ?? DateTime.now,
+          clock: widget.clock ?? businessWallNow,
           headerSlivers: [
             SliverPadding(
               padding: EdgeInsets.fromLTRB(
@@ -316,9 +317,27 @@ class _Row extends StatelessWidget {
     ExpiryBatchRow row,
     String shopId,
   ) async {
-    final tr = context.tr;
     final productId = row.product.id;
     if (productId == null) return;
+    // One removal per batch at a time: the approval step below is awaited,
+    // and a second tap there must not take the same quantity off again.
+    if (!_removing.add(row.id)) return;
+    try {
+      await _confirmAndThrowOut(context, row, shopId, productId);
+    } finally {
+      _removing.remove(row.id);
+    }
+  }
+
+  static final Set<String> _removing = {};
+
+  Future<void> _confirmAndThrowOut(
+    BuildContext context,
+    ExpiryBatchRow row,
+    String shopId,
+    String productId,
+  ) async {
+    final tr = context.tr;
     final qty = formatQty(row.qty);
     final ok = await showDsConfirmSheet(
       context,
@@ -334,10 +353,18 @@ class _Row extends StatelessWidget {
       return;
     }
     try {
+      // The batch may have been removed (here, on another phone, by a sale)
+      // while the sheets were open: take off what is really left, once.
+      final left = await getIt<ExpiryReportStore>().batchOnHand(row.id);
+      final take = left < row.qty ? left : row.qty;
+      if (take <= 0) {
+        GlobalSnackBar.showError(message: tr.xrAlreadyGone);
+        return;
+      }
       await getIt<StockService>().remove(
         productId: productId,
         shopId: shopId,
-        delta: row.qty.toStringAsFixed(3),
+        delta: take.toStringAsFixed(3),
       );
       GlobalSnackBar.showSuccess(message: tr.xrRemoved(qty));
     } on StockValidationException catch (e) {

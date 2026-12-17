@@ -196,12 +196,21 @@ class BatchCounts {
 /// An aggregate still reads the batches inside its date window (an index
 /// range), so it grows with those, never with the rest of the table.
 class ExpiryReportStore {
-  ExpiryReportStore({required OfflineDb db, DateTime Function()? clock})
-    : _db = db,
-      _clock = clock ?? DateTime.now;
+  /// [clock] answers "which business day is it": only its y/m/d fields are
+  /// read (pass the business wall time, never the device's local day).
+  /// [instant] is the real current instant, for rolling time windows (the
+  /// sales rate); it defaults to [clock].
+  ExpiryReportStore({
+    required OfflineDb db,
+    DateTime Function()? clock,
+    DateTime Function()? instant,
+  }) : _db = db,
+       _clock = clock ?? DateTime.now,
+       _instant = instant ?? clock ?? DateTime.now;
 
   final OfflineDb _db;
   final DateTime Function() _clock;
+  final DateTime Function() _instant;
 
   /// Search never reaches deeper than this many hits.
   static const int searchCap = 400;
@@ -369,8 +378,10 @@ class ExpiryReportStore {
 
   // ---- categories ----
 
-  /// The [limit] categories holding the most cost (or units) inside the
-  /// chart window: one grouped query.
+  /// The [limit] categories holding the most cost (or units) that expire
+  /// from today (inclusive) to the end of the chart window (exclusive).
+  /// Already-expired batches are NOT here: they are the headline's
+  /// "expired" figure, so the breakdown adds up to [ExpiryReportCubit.ahead].
   Future<List<ExpiryCategoryRow>> categories(
     String shopId,
     ExpiryRange range, {
@@ -383,10 +394,10 @@ class ExpiryReportStore {
       'SELECT t.cid, t.n, t.u, t.c, k.name AS cname FROM ('
       'SELECT e.category_id AS cid, COUNT(*) AS n, SUM(e.on_hand) AS u, '
       'SUM($_cost) AS c '
-      '$_agg$_where AND e.expiry_date < ? '
+      '$_agg$_where AND e.expiry_date >= ? AND e.expiry_date < ? '
       'GROUP BY e.category_id ORDER BY $order DESC LIMIT ?) t '
       'LEFT JOIN categories k ON k.id = t.cid ORDER BY t.$order DESC',
-      [shopId, plus(range.days), limit],
+      [shopId, today, plus(range.days), limit],
     );
     return [
       for (final r in rows)
@@ -446,7 +457,7 @@ class ExpiryReportStore {
     if (ids.isEmpty) return const {};
     try {
       final db = await _db.database;
-      final since = _clock()
+      final since = _instant()
           .subtract(const Duration(days: 30))
           .toUtc()
           .toIso8601String();
@@ -481,6 +492,18 @@ class ExpiryReportStore {
       [shopId, productId],
     );
     return [for (final r in rows) _batch(r)];
+  }
+
+  /// What is left of one batch right now (0 when it is gone), read fresh:
+  /// a removal re-checks it so a stale row can never take stock twice.
+  Future<double> batchOnHand(String batchId) async {
+    final db = await _db.database;
+    final rows = await db.rawQuery(
+      'SELECT e.on_hand AS q FROM expiry_batches e '
+      'WHERE e.id = ? AND e.active = 1',
+      [batchId],
+    );
+    return rows.isEmpty ? 0 : _d(rows.first['q']);
   }
 
   // ---- all batches (keyset paged) ----

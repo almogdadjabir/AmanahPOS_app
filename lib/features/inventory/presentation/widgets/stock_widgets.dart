@@ -26,6 +26,9 @@ double stockRowExtent(BuildContext context) {
 (String, Color) stockCaption(BuildContext context, StockRow row) {
   final c = context.ds.color;
   final tr = context.tr;
+  if (row.isNegative) {
+    return (tr.skNegative, c.systemNegativeForegroundPrimary);
+  }
   return switch (row.needs) {
     2 => (tr.skOut, c.systemNegativeForegroundPrimary),
     1 => (tr.skLowMin(formatQty(row.min)), c.systemWarningForegroundPrimary),
@@ -108,7 +111,7 @@ class StockRowTile extends StatelessWidget {
                 Directionality(
                   textDirection: TextDirection.ltr,
                   child: DsText.title3(
-                    qty ?? formatQty(row.qty),
+                    qty ?? formatQtyUnit(context, row.qty, row.product.unit),
                     color: qtyColor,
                   ),
                 ),

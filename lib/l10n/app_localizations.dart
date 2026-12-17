@@ -13663,6 +13663,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear search'**
   String get p3ClearSearch;
+
+  /// No description provided for @skNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative stock'**
+  String get skNegative;
+
+  /// No description provided for @skBelowZero.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} below zero'**
+  String skBelowZero(String n);
+
+  /// No description provided for @skCheckBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Check stock balance'**
+  String get skCheckBalance;
+
+  /// No description provided for @skNegativeWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales may have gone through before stock was added, a delivery may be missing, or an earlier correction may be wrong. Count the shelf to fix the balance.'**
+  String get skNegativeWhy;
+
+  /// No description provided for @stNegativeChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Negative'**
+  String get stNegativeChip;
+
+  /// No description provided for @unitPcs.
+  ///
+  /// In en, this message translates to:
+  /// **'pcs'**
+  String get unitPcs;
+
+  /// No description provided for @unitKg.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get unitKg;
+
+  /// No description provided for @unitG.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get unitG;
+
+  /// No description provided for @unitL.
+  ///
+  /// In en, this message translates to:
+  /// **'L'**
+  String get unitL;
+
+  /// No description provided for @unitMl.
+  ///
+  /// In en, this message translates to:
+  /// **'ml'**
+  String get unitMl;
+
+  /// No description provided for @unitM.
+  ///
+  /// In en, this message translates to:
+  /// **'m'**
+  String get unitM;
+
+  /// No description provided for @unitBox.
+  ///
+  /// In en, this message translates to:
+  /// **'box'**
+  String get unitBox;
+
+  /// No description provided for @unitPack.
+  ///
+  /// In en, this message translates to:
+  /// **'pack'**
+  String get unitPack;
+
+  /// No description provided for @unitDozen.
+  ///
+  /// In en, this message translates to:
+  /// **'dozen'**
+  String get unitDozen;
+
+  /// No description provided for @usRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded stock'**
+  String get usRecorded;
+
+  /// No description provided for @usCountedQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted quantity'**
+  String get usCountedQty;
+
+  /// No description provided for @usCurrentQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Current quantity'**
+  String get usCurrentQty;
+
+  /// No description provided for @usNewQty.
+  ///
+  /// In en, this message translates to:
+  /// **'New quantity'**
+  String get usNewQty;
+
+  /// No description provided for @usDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get usDifference;
+
+  /// No description provided for @usAdding.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding'**
+  String get usAdding;
+
+  /// No description provided for @usRemoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing'**
+  String get usRemoving;
+
+  /// No description provided for @usMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving'**
+  String get usMoving;
+
+  /// No description provided for @usCountEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the quantity you counted'**
+  String get usCountEnter;
+
+  /// No description provided for @usCountNegativeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The recorded balance is below zero. Count what is on the shelf: your count replaces the recorded balance.'**
+  String get usCountNegativeHint;
+
+  /// No description provided for @usCountConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this correction'**
+  String get usCountConfirmTitle;
+
+  /// No description provided for @usCountConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded: {recorded}. Counted: {counted}. Stock will change by {diff} and become {counted}.'**
+  String usCountConfirmBody(String recorded, String counted, String diff);
+
+  /// No description provided for @usCountConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply correction'**
+  String get usCountConfirmAction;
+
+  /// No description provided for @scResumeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume your count?'**
+  String get scResumeTitle;
+
+  /// No description provided for @scResumeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{You counted 1 product and left.} other{You counted {n} products and left.}} Your numbers are saved on this phone. Stock has not changed.'**
+  String scResumeBody(int n);
+
+  /// No description provided for @scResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume count'**
+  String get scResume;
+
+  /// No description provided for @scStartOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new count'**
+  String get scStartOver;
+
+  /// No description provided for @scResumeSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} products were left out because they are no longer available.'**
+  String scResumeSkipped(String n);
+
+  /// No description provided for @scProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{counted} of {total} counted'**
+  String scProgress(String counted, String total);
+
+  /// No description provided for @scProgressDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} differ'**
+  String scProgressDiff(String n);
+
+  /// No description provided for @scProgressInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} need correcting'**
+  String scProgressInvalid(String n);
+
+  /// No description provided for @scStockMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'now {n}'**
+  String scStockMoved(String n);
+
+  /// No description provided for @scDraftSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Count saved. Open Count again to resume it.'**
+  String get scDraftSaved;
+
+  /// No description provided for @scIncreasing.
+  ///
+  /// In en, this message translates to:
+  /// **'Going up'**
+  String get scIncreasing;
+
+  /// No description provided for @scDecreasing.
+  ///
+  /// In en, this message translates to:
+  /// **'Going down'**
+  String get scDecreasing;
+
+  /// No description provided for @scByUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'By unit'**
+  String get scByUnit;
+
+  /// No description provided for @skTrackedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 product with tracked stock} other{{n} products with tracked stock}}'**
+  String skTrackedCount(int n);
+
+  /// No description provided for @skAttentionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} need attention'**
+  String skAttentionCount(int n);
+
+  /// No description provided for @xrAlreadyGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This batch was already removed. Nothing was taken off.'**
+  String get xrAlreadyGone;
+
+  /// No description provided for @skNoNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'No negative balances'**
+  String get skNoNegative;
+
+  /// No description provided for @scDiscardSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Throw away the saved count?'**
+  String get scDiscardSavedTitle;
+
+  /// No description provided for @scDiscardSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The numbers you counted before will be deleted. Stock is not changed.'**
+  String get scDiscardSavedBody;
+
+  /// No description provided for @scMovedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} products had stock move since you counted them. Only your difference is applied, so sales since then are kept.'**
+  String scMovedNote(String n);
 }
 
 class _AppLocalizationsDelegate

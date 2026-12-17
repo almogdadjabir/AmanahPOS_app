@@ -1,4 +1,5 @@
 import 'package:amana_design_system/amana_design_system.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/approval/presentation/owner_approval_sheet.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/motion/motion_route.dart';
@@ -231,11 +232,14 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
   }
 
   void _resetQuantity() {
-    final state = context.read<InventoryBloc>().state;
-    final value = _mode == UpdateStockMode.count
-        ? _current(state, _shopId)
-        : 1.0;
-    _setQty(value);
+    // A count starts EMPTY: a pre-filled number (worse, 0 on a balance of
+    // -85) would read as something the merchant counted. The quantity must
+    // be typed, or stepped from the recorded balance on purpose.
+    if (_mode == UpdateStockMode.count) {
+      _qtyCtrl.clear();
+      return;
+    }
+    _setQty(1.0);
   }
 
   void _setQty(double v) {
@@ -248,7 +252,10 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
 
   void _step(int delta) {
     HapticFeedback.selectionClick();
-    final current = _qty ?? 0;
+    final start = _mode == UpdateStockMode.count
+        ? _current(context.read<InventoryBloc>().state, _shopId)
+        : 0.0;
+    final current = _qty ?? (start < 0 ? 0.0 : start);
     final next = (current + delta).clamp(0, 1e9).toDouble();
     _setQty(next);
   }
@@ -287,6 +294,9 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
 
   // ---- actions -----------------------------------------------------------
 
+  /// `+85`, `-2`, `0`: the signed change, for a difference line.
+  static String _signed(double v) => v > 0 ? '+${formatQty(v)}' : formatQty(v);
+
   Future<void> _pickShop({required bool target}) async {
     if (_shops.length < 2) return;
     final selected = target ? _toShopId : _shopId;
@@ -313,7 +323,7 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
   }
 
   Future<void> _pickExpiry() async {
-    final now = DateTime.now();
+    final now = businessWallNow();
     final picked = await showDatePicker(
       context: context,
       initialDate: _expiry ?? now,
@@ -344,6 +354,28 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
     final productId = widget.product.id;
     if (!eval.valid || q == null || shopId == null || productId == null) {
       return;
+    }
+
+    if (_mode == UpdateStockMode.count) {
+      final cur = _current(state, _shopId);
+      final diff = q - cur;
+      final big = cur < 0 || (q == 0 && cur > 0) || diff.abs() >= 50;
+      if (big) {
+        final tr = context.tr;
+        final sure = await showDsConfirmSheet(
+          context,
+          title: tr.usCountConfirmTitle,
+          message: tr.usCountConfirmBody(
+            formatQty(cur),
+            formatQty(q),
+            _signed(diff),
+          ),
+          confirmLabel: tr.usCountConfirmAction,
+          cancelLabel: tr.cancel,
+          isDestructive: true,
+        );
+        if (!sure || !mounted) return;
+      }
     }
 
     if (_mode == UpdateStockMode.remove || _mode == UpdateStockMode.count) {
@@ -467,7 +499,8 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
             final label = switch (_mode) {
               UpdateStockMode.add => tr.usSaveAdd(qtyText),
               UpdateStockMode.remove => tr.usSaveRemove(qtyText),
-              UpdateStockMode.count => tr.usSaveCount(qtyText),
+              UpdateStockMode.count =>
+                _qty == null ? tr.usEnterQuantity : tr.usSaveCount(qtyText),
               UpdateStockMode.move => tr.usSaveMove(qtyText),
             };
             final loading =
@@ -495,12 +528,12 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
   // ---- expiry ------------------------------------------------------------
 
   static DateTime _inDays(int days) {
-    final n = DateTime.now();
+    final n = businessWallNow();
     return DateTime(n.year, n.month, n.day + days);
   }
 
   static DateTime _inMonths(int months) {
-    final n = DateTime.now();
+    final n = businessWallNow();
     // The 31st plus a month is the end of the next one, not the one after.
     final last = DateTime(n.year, n.month + months + 1, 0).day;
     return DateTime(n.year, n.month + months, n.day > last ? last : n.day);
@@ -602,7 +635,7 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
       );
     }
 
-    final today = DateTime.now();
+    final today = businessWallNow();
     final expiredFirst = _mode == UpdateStockMode.remove;
     bool gone(ExpiryBatchRow b) => daysUntil(b.expiryDate, today) < 0;
     void batch(ExpiryBatchRow b) =>
@@ -641,8 +674,11 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
     }
     if (batches.isEmpty) return const SizedBox.shrink();
     final q = _qty ?? 0;
-    final taken = _mode == UpdateStockMode.remove ? q : current - q;
-    final today = DateTime.now();
+    // Nothing typed in a count takes nothing off: it is not "count 0".
+    final taken = _mode == UpdateStockMode.remove
+        ? q
+        : (_qty == null ? 0.0 : current - q);
+    final today = businessWallNow();
     final expired = batches
         .where((b) => daysUntil(b.expiryDate, today) < 0)
         .fold<double>(0, (a, b) => a + b.qty);
@@ -678,14 +714,101 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
     );
   }
 
+  /// Before and after, in the words of the chosen operation, so a merchant
+  /// sees whether the number typed is added, taken off or the final balance.
+  Widget _summary(
+    BuildContext context,
+    double cur,
+    ({double after, String? error, bool valid}) eval,
+    String unit,
+  ) {
+    final tr = context.tr;
+    final ds = context.ds;
+    final q = _qty;
+    String u(double v) => '${formatQty(v)} $unit';
+    final DsDeltaTone afterTone = eval.after < 0
+        ? DsDeltaTone.negative
+        : DsDeltaTone.neutral;
+    final rows = switch (_mode) {
+      UpdateStockMode.add => [
+        DsDeltaRow(tr.usCurrentQty, u(cur)),
+        DsDeltaRow(
+          tr.usAdding,
+          q == null ? '—' : '+${u(q)}',
+          tone: DsDeltaTone.positive,
+        ),
+        DsDeltaRow(tr.usNewQty, u(eval.after), tone: afterTone, emphasis: true),
+      ],
+      UpdateStockMode.remove => [
+        DsDeltaRow(tr.usCurrentQty, u(cur)),
+        DsDeltaRow(
+          tr.usRemoving,
+          q == null ? '—' : '-${u(q)}',
+          tone: DsDeltaTone.negative,
+        ),
+        DsDeltaRow(tr.usNewQty, u(eval.after), tone: afterTone, emphasis: true),
+      ],
+      UpdateStockMode.count => [
+        DsDeltaRow(
+          tr.usRecorded,
+          u(cur),
+          tone: cur < 0 ? DsDeltaTone.negative : DsDeltaTone.neutral,
+        ),
+        DsDeltaRow(tr.usCountedQty, q == null ? tr.usCountEnter : u(q)),
+        if (q != null) ...[
+          DsDeltaRow(
+            tr.usDifference,
+            _signed(q - cur),
+            tone: q == cur
+                ? DsDeltaTone.neutral
+                : (q > cur ? DsDeltaTone.positive : DsDeltaTone.negative),
+          ),
+          DsDeltaRow(tr.usNewQty, u(q), emphasis: true),
+        ],
+      ],
+      UpdateStockMode.move => [
+        DsDeltaRow(tr.usCurrentQty, u(cur)),
+        DsDeltaRow(
+          tr.usMoving,
+          q == null ? '—' : '-${u(q)}',
+          tone: DsDeltaTone.negative,
+        ),
+        DsDeltaRow(tr.usNewQty, u(eval.after), tone: afterTone, emphasis: true),
+      ],
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: ds.space.xs,
+      children: [
+        DsDeltaSummary(rows: rows),
+        if (eval.error != null)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: ds.space.xs,
+            children: [
+              DsIcon(
+                PhosphorIconsRegular.warningCircle,
+                size: ds.space(16),
+                color: ds.color.systemNegativeForegroundPrimary,
+              ),
+              Flexible(
+                child: DsText.subheadline(
+                  eval.error!,
+                  color: ds.color.systemNegativeForegroundPrimary,
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
   Widget _content(BuildContext context, InventoryState state) {
     final ds = context.ds;
     final tr = context.tr;
     final eval = _evaluate(state);
     final cur = _current(state, _shopId);
-    final unit = (widget.product.unit?.trim().isNotEmpty ?? false)
-        ? widget.product.unit!.trim()
-        : tr.pcUnitsShort;
+    final unit = unitLabel(context, widget.product.unit) ?? tr.pcUnitsShort;
 
     final modes = <(UpdateStockMode, String)>[
       (UpdateStockMode.add, tr.usAdd),
@@ -697,7 +820,8 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
     final hint = switch (_mode) {
       UpdateStockMode.add => tr.usHintAdd,
       UpdateStockMode.remove => tr.usHintRemove,
-      UpdateStockMode.count => tr.usHintCount,
+      UpdateStockMode.count =>
+        cur < 0 ? tr.usCountNegativeHint : tr.usHintCount,
       UpdateStockMode.move => tr.usHintMove,
     };
 
@@ -754,6 +878,13 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
             ],
           ),
         ),
+        if (cur < 0) ...[
+          DsGap.v(ds.space.md),
+          DsInlineAlert.warning(
+            title: '${tr.skNegative} · ${tr.skBelowZero(formatQty(-cur))}',
+            message: '${tr.skCheckBalance}. ${tr.skNegativeWhy}',
+          ),
+        ],
         DsGap.v(ds.space.md),
         DsSegmentedControl(
           segments: [for (final m in modes) DsSegment(m.$2)],
@@ -779,11 +910,7 @@ class _UpdateStockScreenState extends State<UpdateStockScreen> {
           onMinus: () => _step(-1),
           onPlus: () => _step(1),
         ),
-        _AfterLine(
-          label: tr.usAfter,
-          value: '${formatQty(eval.after)} $unit',
-          error: eval.error,
-        ),
+        _summary(context, cur, eval, unit),
         DsGap.v(ds.space.md),
         if (_followsExpiry && _mode == UpdateStockMode.add) ...[
           _expirySection(context),
@@ -876,9 +1003,9 @@ class _Stepper extends StatelessWidget {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-              ],
+              // Arabic-Indic digits and the Arabic decimal mark become ASCII;
+              // three decimals is what the stock service accepts.
+              inputFormatters: [DsDecimalInputFormatter(maxDecimals: 3)],
               cursorColor: ds.brand.brandBackgroundPrimary,
               backgroundCursorColor: ds.color.globalBackgroundMuted,
               style: ds.text.largeTitle.copyWith(
@@ -894,62 +1021,6 @@ class _Stepper extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _AfterLine extends StatelessWidget {
-  final String label;
-  final String value;
-  final String? error;
-
-  const _AfterLine({
-    required this.label,
-    required this.value,
-    required this.error,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final ds = context.ds;
-
-    if (error != null) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        spacing: ds.space.xs,
-        children: [
-          DsIcon(
-            PhosphorIconsRegular.warningCircle,
-            size: ds.space(16),
-            color: ds.color.systemNegativeForegroundPrimary,
-          ),
-          Flexible(
-            child: DsText.subheadline(
-              error!,
-              color: ds.color.systemNegativeForegroundPrimary,
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: ds.space.xs,
-      children: [
-        Flexible(
-          child: DsText.subheadline(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            color: ds.color.globalForegroundSecondary,
-          ),
-        ),
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: DsText.headline(value),
-        ),
-      ],
     );
   }
 }

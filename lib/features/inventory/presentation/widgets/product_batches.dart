@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:amana_design_system/amana_design_system.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/core/sync/db_change_notifier.dart';
 import 'package:amana_pos/features/inventory/data/local/expiry_report_store.dart';
@@ -192,7 +193,7 @@ class _Status extends StatelessWidget {
   Widget build(BuildContext context) {
     final (text, color) = expiryStatus(
       context,
-      daysUntil(date, DateTime.now()),
+      daysUntil(date, businessWallNow()),
     );
     return DsText.footnote(text, color: color);
   }

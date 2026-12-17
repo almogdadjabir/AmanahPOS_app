@@ -1,3 +1,5 @@
+import 'package:amana_pos/core/time/business_clock.dart';
+
 // lib/features/inventory/data/models/responses/expiry_alert_response_dto.dart
 //
 // Matches the actual API response:
@@ -115,7 +117,7 @@ class ExpiryAlertData {
   int? get calculatedExpiresInDays {
     final date = parsedExpiryDate;
     if (date == null) return null;
-    final today = DateTime.now();
+    final today = businessWallNow();
     final todayDate = DateTime(today.year, today.month, today.day);
     final expiryOnly = DateTime(date.year, date.month, date.day);
     return expiryOnly.difference(todayDate).inDays;

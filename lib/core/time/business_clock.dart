@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:get_it/get_it.dart';
+
 import 'package:amana_pos/core/features/business_features.dart';
 import 'package:amana_pos/core/time/business_day.dart';
 
@@ -57,3 +59,18 @@ class BusinessClock {
   DateTime toBusinessWallTime(DateTime instant) =>
       instant.toUtc().add(BusinessDay.offsetOf(zone));
 }
+
+/// The business wall clock now (see [BusinessClock.toBusinessWallTime]): its
+/// y/m/d fields are the business day, whatever the device timezone. Falls
+/// back to the device clock where no [BusinessClock] is registered (tests).
+/// Read its fields only; never convert it.
+DateTime Function() businessWallNowOf(BusinessClock? clock) =>
+    () =>
+        clock == null ? DateTime.now() : clock.toBusinessWallTime(clock.now());
+
+/// [businessWallNowOf] for the registered [BusinessClock].
+DateTime businessWallNow() => businessWallNowOf(
+  GetIt.instance.isRegistered<BusinessClock>()
+      ? GetIt.instance<BusinessClock>()
+      : null,
+)();

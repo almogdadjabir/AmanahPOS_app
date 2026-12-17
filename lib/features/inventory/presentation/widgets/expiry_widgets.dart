@@ -91,16 +91,28 @@ class ExpiryBatchTile extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  DsText.body(
-                    productDisplayName(context, row.product),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    spacing: ds.space.xs,
+                    children: [
+                      Flexible(
+                        flex: 3,
+                        child: DsText.body(
+                          productDisplayName(context, row.product),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
                   ),
                   DsText.footnote(
                     // With a button beside it there is room for one of the two.
-                    action == null
-                        ? '$status · ${expiryShortDate(context, row.expiryDate)}'
-                        : status,
+                    // Identity first: it tells two lines of one name apart.
+                    [
+                      ?productIdentity(row.product),
+                      status,
+                      if (action == null)
+                        expiryShortDate(context, row.expiryDate),
+                    ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     color: statusColor,
@@ -116,7 +128,9 @@ class ExpiryBatchTile extends StatelessWidget {
                 children: [
                   Directionality(
                     textDirection: TextDirection.ltr,
-                    child: DsText.title3(formatQty(row.qty)),
+                    child: DsText.title3(
+                      formatQtyUnit(context, row.qty, row.product.unit),
+                    ),
                   ),
                   DsText.caption1(
                     caption,

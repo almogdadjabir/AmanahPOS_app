@@ -234,6 +234,51 @@ void main() {
     expect(find.text('Comes out of'), findsNothing);
   });
 
+  testWidgets('count on a negative balance starts empty and shows the impact', (
+    t,
+  ) async {
+    await seed(t);
+    const negative = ProductData(
+      id: 'p1',
+      name: 'A4 paper 5kg',
+      trackInventory: true,
+      stockLevel: -85,
+      unit: 'kg',
+    );
+    await pump(
+      t,
+      const UpdateStockScreen(product: negative, mode: UpdateStockMode.count),
+    );
+    // Not "Set count to 0": nothing was counted yet.
+    expect(find.textContaining('Set count to'), findsNothing);
+    expect(find.text('Enter a quantity'), findsOneWidget);
+    expect(find.textContaining('Negative stock'), findsOneWidget);
+    expect(find.textContaining('85 below zero'), findsOneWidget);
+    expect(
+      t
+          .widget<DsButton>(find.widgetWithText(DsButton, 'Enter a quantity'))
+          .onPressed,
+      isNull,
+    );
+
+    await t.enterText(find.byType(EditableText).first, '0');
+    await t.pump();
+    // Recorded -85, counted 0, difference +85, new 0.
+    expect(find.text('-85 kg'), findsWidgets);
+    expect(find.text('+85'), findsOneWidget);
+    expect(find.text('Set count to 0'), findsOneWidget);
+  });
+
+  testWidgets('Arabic-Indic digits typed in a quantity are understood', (
+    t,
+  ) async {
+    await seed(t);
+    await pump(t, const UpdateStockScreen(product: _product));
+    await t.enterText(find.byType(EditableText).first, '٥');
+    await t.pump();
+    expect(find.text('Add 5'), findsOneWidget);
+  });
+
   testWidgets('all batches: sections by urgency, remove on the expired', (
     t,
   ) async {

@@ -155,7 +155,10 @@ void main() {
 
   testWidgets('the category chip filters the list and its counts', (t) async {
     final (cubit, _) = await pump(t, products: 120);
-    expect(find.text('120 products'), findsOneWidget);
+    expect(
+      find.textContaining('120 products with tracked stock'),
+      findsOneWidget,
+    );
     await t.tap(find.text('Category'));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
@@ -165,7 +168,10 @@ void main() {
     await _real(t);
     await t.pump(const Duration(milliseconds: 100));
     expect(cubit.state.categoryId, 'c1');
-    expect(find.text('30 products'), findsOneWidget);
+    expect(
+      find.textContaining('30 products with tracked stock'),
+      findsOneWidget,
+    );
     expect(find.widgetWithText(DsChip, 'Drinks'), findsOneWidget);
     expect(find.widgetWithText(DsChip, 'Category'), findsNothing);
   });

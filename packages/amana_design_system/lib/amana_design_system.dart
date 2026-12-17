@@ -54,6 +54,7 @@ export 'src/primitives/ds_dot_loader.dart';
 export 'src/primitives/ds_gap.dart';
 export 'src/primitives/ds_glyph_field.dart';
 export 'src/primitives/ds_inline_alert.dart';
+export 'src/primitives/ds_delta_summary.dart';
 export 'src/primitives/ds_backdrop_perf.dart';
 export 'src/primitives/ds_glyph_sprite.dart';
 export 'src/primitives/ds_keypad.dart';

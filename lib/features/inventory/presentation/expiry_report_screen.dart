@@ -1,3 +1,4 @@
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/utilities/currency_label.dart';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
@@ -95,7 +96,7 @@ class _ExpiryReportScreenState extends State<ExpiryReportScreen> {
     super.dispose();
   }
 
-  DateTime _now() => (widget.clock ?? DateTime.now)();
+  DateTime _now() => (widget.clock ?? businessWallNow)();
 
   void _openBatches({String? productId, String? productName}) {
     Navigator.of(context).push(

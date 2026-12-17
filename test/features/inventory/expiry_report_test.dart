@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:amana_pos/core/offline/offline_db.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_pos/features/inventory/data/local/expiry_report_store.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/expiry_batches_cubit.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/expiry_report_cubit.dart';
@@ -38,8 +40,11 @@ void main() {
     'quantity': qty,
   });
 
+  late OfflineDb odb;
+
   setUp(() async {
-    final (odb, d) = await openStockDb(30);
+    final (o, d) = await openStockDb(30);
+    odb = o;
     db = d;
     store = ExpiryReportStore(db: odb, clock: () => _today);
     await batch('b-old', 'p1', -40, 5); // long expired: "Earlier" bar
@@ -124,7 +129,9 @@ void main() {
           byCost: true,
         );
         expect(r.first.name, 'Dairy');
-        expect(r.first.cost, 5 * 10 + 2 * 10 + 3 * 20 + 4 * 20 + 6 * 10);
+        // Upcoming only: the 7 already-expired units (cost 70) are the
+        // headline's figure, not a "next 30 days" category.
+        expect(r.first.cost, 3 * 20 + 4 * 20 + 6 * 10);
         expect(r.last.id, isNull);
         final byUnits = await store.categories(
           'shop1',
@@ -135,6 +142,57 @@ void main() {
         expect(byUnits.length, 1);
       },
     );
+
+    test(
+      'category breakdown reconciles with the chart ahead of today',
+      () async {
+        final chart = await store.chart('shop1', ExpiryRange.month);
+        final ahead = chart.buckets
+            .skip(ExpiryRange.month.todayBucket)
+            .fold<double>(0, (a, b) => a + b.cost);
+        final cats = await store.categories(
+          'shop1',
+          ExpiryRange.month,
+          byCost: true,
+          limit: 50,
+        );
+        expect(cats.fold<double>(0, (a, r) => a + r.cost), ahead);
+        final h = await store.headline('shop1');
+        // Expired + upcoming = the whole chart: nothing counted twice.
+        expect(h.expiredCost + ahead, chart.cost);
+      },
+    );
+
+    test('batchOnHand reads a batch fresh; a gone batch is 0', () async {
+      expect(await store.batchOnHand('b-old'), 5);
+      expect(await store.batchOnHand('nope'), 0);
+    });
+
+    test('day boundaries: yesterday expired, today and +30 edge', () async {
+      expect(store.today, '2026-06-15');
+      expect(store.plus(-1), '2026-06-14');
+      expect(store.plus(30), '2026-07-15'); // exclusive upper edge
+      expect(store.plus(200), '2027-01-01');
+    });
+
+    test('the business day, not the device day, decides "today"', () async {
+      // 23:30 UTC on the 15th is already the 16th in Khartoum (UTC+2).
+      final instant = DateTime.utc(2026, 6, 15, 23, 30);
+      final wall = businessWallNowOf(
+        BusinessClock(timezone: () => 'Africa/Khartoum', now: () => instant),
+      );
+      final s = ExpiryReportStore(db: odb, clock: wall, instant: () => instant);
+      expect(s.today, '2026-06-16');
+      // Same instant for a UTC business is still the 15th.
+      final u = ExpiryReportStore(
+        db: odb,
+        clock: businessWallNowOf(
+          BusinessClock(timezone: () => 'UTC', now: () => instant),
+        ),
+        instant: () => instant,
+      );
+      expect(u.today, '2026-06-15');
+    });
 
     test('forecast reads only the soonest batches and uses sales', () async {
       // 30 units sold in the last 30 days of p2 = 1 a day.

@@ -644,11 +644,18 @@ class DependenciesProvider {
     );
 
     getIt.registerLazySingleton<StockListStore>(
-      () => StockListStore(db: getIt<OfflineDb>()),
+      () => StockListStore(
+        db: getIt<OfflineDb>(),
+        clock: businessWallNowOf(getIt<BusinessClock>()),
+      ),
     );
 
     getIt.registerLazySingleton<ExpiryReportStore>(
-      () => ExpiryReportStore(db: getIt<OfflineDb>()),
+      () => ExpiryReportStore(
+        db: getIt<OfflineDb>(),
+        clock: businessWallNowOf(getIt<BusinessClock>()),
+        instant: DateTime.now,
+      ),
     );
 
     getIt.registerLazySingleton<CustomerProfileReader>(

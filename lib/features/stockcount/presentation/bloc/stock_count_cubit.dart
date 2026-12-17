@@ -4,6 +4,7 @@ import 'package:amana_pos/core/paging/keyset_window.dart';
 import 'package:amana_pos/core/sync/decimal3.dart';
 import 'package:amana_pos/features/inventory/data/local/stock_list_store.dart';
 import 'package:amana_pos/features/inventory/domain/stock_service.dart';
+import 'package:amana_pos/features/stockcount/data/stock_count_draft_store.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
@@ -13,9 +14,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// only the row that watches it rebuilds. Only these live in memory; the
 /// rows on screen come from paged SQL.
 class CountEntry {
-  const CountEntry._(this.row, this.text, this.counted, this.invalid);
+  const CountEntry._(
+    this.row,
+    this.text,
+    this.counted,
+    this.invalid,
+    this.current,
+  );
 
-  factory CountEntry(StockRow row, String text) {
+  factory CountEntry(StockRow row, String text, {BigInt? current}) {
     final t = normalizeAmountInput(text).trim();
     BigInt? counted;
     var invalid = false;
@@ -31,7 +38,7 @@ class CountEntry {
         invalid = true;
       }
     }
-    return CountEntry._(row, text, counted, invalid);
+    return CountEntry._(row, text, counted, invalid, current);
   }
 
   final StockRow row;
@@ -39,8 +46,15 @@ class CountEntry {
   final BigInt? counted;
   final bool invalid;
 
+  /// The recorded quantity now, when it was read again after the count was
+  /// typed (a resumed draft). Null: not re-read.
+  final BigInt? current;
+
   /// The system quantity when the user first touched the product.
   BigInt get system => row.units;
+
+  /// The recorded quantity moved (a sale, a delivery) since this was counted.
+  bool get moved => current != null && current != system;
   BigInt? get diff => counted == null ? null : counted! - system;
   bool get differs => diff != null && diff != BigInt.zero;
 }
@@ -57,6 +71,7 @@ class StockCountState extends Equatable {
     this.invalid = 0,
     this.saving = false,
     this.applying = false,
+    this.total = 0,
     this.message,
   });
 
@@ -70,6 +85,9 @@ class StockCountState extends Equatable {
   final int invalid;
   final bool saving;
   final bool applying;
+
+  /// Products that can be counted in this shop.
+  final int total;
   final String? message;
 
   bool get dirty => counted > 0 || invalid > 0;
@@ -88,6 +106,7 @@ class StockCountState extends Equatable {
     int? invalid,
     bool? saving,
     bool? applying,
+    int? total,
     String? Function()? message,
   }) => StockCountState(
     filter: filter ?? this.filter,
@@ -98,6 +117,7 @@ class StockCountState extends Equatable {
     invalid: invalid ?? this.invalid,
     saving: saving ?? this.saving,
     applying: applying ?? this.applying,
+    total: total ?? this.total,
     message: message != null ? message() : this.message,
   );
 
@@ -111,6 +131,7 @@ class StockCountState extends Equatable {
     invalid,
     saving,
     applying,
+    total,
     message,
   ];
 }
@@ -130,15 +151,95 @@ class StockCountCubit extends Cubit<StockCountState> {
     required StockListStore store,
     required StockService Function() service,
     required this.shopId,
+    StockCountDraftStore? drafts,
+    this.draftScope,
+    this.draftDelay = const Duration(milliseconds: 600),
   }) : _store = store,
        _service = service,
+       _drafts = drafts,
        super(const StockCountState()) {
     _build();
+    unawaited(_loadTotal());
   }
 
   final StockListStore _store;
   final StockService Function() _service;
   final String shopId;
+  final StockCountDraftStore? _drafts;
+
+  /// user + business + shop. Null: no draft is kept.
+  final String? draftScope;
+  final Duration draftDelay;
+  Timer? _draftTimer;
+
+  Future<void> _loadTotal() async {
+    try {
+      final c = await _store.counts(shopId);
+      if (!isClosed) emit(state.copyWith(total: c.all));
+    } catch (_) {
+      // The progress line simply has no total.
+    }
+  }
+
+  // ---- draft ----
+
+  bool get keepsDraft => _keepsDraft;
+
+  bool get _keepsDraft => _drafts != null && draftScope != null;
+
+  /// A saved count for this user and shop, if any.
+  Future<CountDraft?> peekDraft() async =>
+      _keepsDraft ? _drafts!.load(draftScope!) : null;
+
+  /// Puts a saved count back: each product is read again, its typed number
+  /// and baseline restored. Returns how many came back (a product removed or
+  /// no longer tracked since is left out).
+  Future<int> resumeDraft(CountDraft draft) async {
+    var restored = 0;
+    for (final d in draft.entries) {
+      final now = await _store.productRow(
+        shopId,
+        d.productId,
+        onlyTracked: true,
+      );
+      if (isClosed) return restored;
+      if (now == null) continue;
+      // The baseline is what the shelf was compared with when it was counted.
+      final base = StockRow(
+        product: now.product,
+        shopId: now.shopId,
+        qty: d.system.toDouble() / 1000,
+        needs: now.needs,
+      );
+      _put(d.productId, CountEntry(base, d.text, current: now.units));
+      restored++;
+    }
+    _saveDraftNow();
+    return restored;
+  }
+
+  Future<void> discardDraft() async {
+    _draftTimer?.cancel();
+    if (_keepsDraft) await _drafts!.clear(draftScope!);
+  }
+
+  void _scheduleDraft() {
+    if (!_keepsDraft) return;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(draftDelay, _saveDraftNow);
+  }
+
+  void _saveDraftNow() {
+    if (!_keepsDraft) return;
+    _draftTimer?.cancel();
+    // Invalid text is kept too: it is what the person typed.
+    final list = [
+      for (final e in _entries.values)
+        if (e.counted != null || e.invalid)
+          CountDraftEntry(productId: e.row.id, text: e.text, system: e.system),
+    ];
+    unawaited(_drafts!.save(draftScope!, list));
+  }
 
   final _entries = <String, CountEntry>{};
   final _watches = <String, _Watch>{};
@@ -292,6 +393,7 @@ class StockCountCubit extends Cubit<StockCountState> {
       _entries[id] = e;
     }
     _tally(e, 1);
+    _scheduleDraft();
     final w = _watches[id];
     if (w != null) w.notifier.value = e;
     emit(
@@ -309,7 +411,12 @@ class StockCountCubit extends Cubit<StockCountState> {
 
   /// The user typed [text] as the count of [row].
   void typed(StockRow row, String text) {
-    final e = CountEntry(row, text);
+    // The baseline stays what the shelf was compared with the first time.
+    // A resumed entry (it knows the stock moved) is counted again NOW: it
+    // starts from today's recorded stock. Otherwise the baseline is kept.
+    final old = _entries[row.id];
+    final keep = old != null && old.current == null;
+    final e = CountEntry(keep ? old.row : row, text);
     final empty = text.trim().isEmpty && e.counted == null && !e.invalid;
     _put(row.id, empty ? null : e);
   }
@@ -365,6 +472,8 @@ class StockCountCubit extends Cubit<StockCountState> {
               ),
         ],
       );
+      // Applied: the draft has done its job.
+      await discardDraft();
       if (!isClosed) emit(state.copyWith(saving: false));
       return out;
     } catch (_) {
@@ -377,6 +486,9 @@ class StockCountCubit extends Cubit<StockCountState> {
 
   @override
   Future<void> close() {
+    // Leaving keeps the count: write what is pending now.
+    if (_draftTimer?.isActive ?? false) _saveDraftNow();
+    _draftTimer?.cancel();
     _window?.close();
     for (final w in _watches.values) {
       w.notifier.dispose();

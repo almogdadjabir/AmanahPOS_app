@@ -1,3 +1,4 @@
+import 'package:amana_pos/core/time/business_clock.dart';
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/shop_scope.dart';
@@ -157,7 +158,7 @@ class ProductStockPanel extends StatelessWidget {
   Widget _batchesRow(BuildContext context, List<ExpiryBatchRow> batches) {
     final tr = context.tr;
     final ds = context.ds;
-    final today = DateTime.now();
+    final today = businessWallNow();
     final expired = batches
         .where((b) => daysUntil(b.expiryDate, today) < 0)
         .fold<double>(0, (a, b) => a + b.qty);

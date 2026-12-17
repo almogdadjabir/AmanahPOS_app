@@ -6,7 +6,7 @@ import 'package:amana_pos/features/category/data/models/responses/category_respo
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
 import 'package:sqflite/sqflite.dart';
 
-enum StockFilter { attention, all, expiring }
+enum StockFilter { attention, negative, all, expiring }
 
 /// One line of a stock list. [qty] is the quantity the app shows (synced
 /// base plus this phone's waiting changes: `stock.quantity` is rewritten on
@@ -37,6 +37,10 @@ class StockRow {
   String get id => product.id ?? '';
   double get min => product.minStockLevel ?? 0;
 
+  /// Below zero: more went out than was ever recorded in. Not the same as
+  /// out of stock (exactly zero): the balance itself is wrong or late.
+  bool get isNegative => qty < 0;
+
   /// Exact thousandths of [qty].
   BigInt get units => BigInt.from((qty * 1000).round());
 }
@@ -47,13 +51,22 @@ class StockCounts {
     this.low = 0,
     this.out = 0,
     this.expiring = 0,
+    this.negative = 0,
   });
 
   final int all;
   final int low;
+
+  /// Zero or below (it includes [negative]).
   final int out;
   final int expiring;
+
+  /// Below zero only.
+  final int negative;
   int get attention => low + out;
+
+  /// Exactly zero.
+  int get zero => out - negative;
 
   @override
   bool operator ==(Object other) =>
@@ -61,10 +74,11 @@ class StockCounts {
       other.all == all &&
       other.low == low &&
       other.out == out &&
+      other.negative == negative &&
       other.expiring == expiring;
 
   @override
-  int get hashCode => Object.hash(all, low, out, expiring);
+  int get hashCode => Object.hash(all, low, out, expiring, negative);
 }
 
 /// Paged, indexed local reads for the Stock screens. Every query is a keyset
@@ -108,6 +122,12 @@ class StockListStore {
             'WHERE p.category_id = ?',
             [shopId, categoryId],
           );
+    // Index range over the attention rows (quantity < 0), never a table scan.
+    final (negFrom, negArgs) = _scope(shopId, categoryId);
+    final neg = await db.rawQuery(
+      'SELECT COUNT(*) AS n FROM $negFrom AND s.needs > 0 AND s.quantity < 0',
+      negArgs,
+    );
     final e = await db.rawQuery(
       'SELECT COUNT(*) AS n FROM expiry_batches e '
       '${categoryId == null ? '' : 'CROSS JOIN products p ON p.id = e.product_id '}'
@@ -123,6 +143,7 @@ class StockListStore {
       all: all,
       low: needs - out,
       out: out,
+      negative: Sqflite.firstIntValue(neg) ?? 0,
       expiring: Sqflite.firstIntValue(e) ?? 0,
     );
   }
@@ -192,6 +213,7 @@ class StockListStore {
     Object? after,
     int limit, {
     String? categoryId,
+    bool negativeOnly = false,
   }) async {
     final db = await _db.database;
     final a = after as List?;
@@ -199,6 +221,7 @@ class StockListStore {
     final rows = await db.rawQuery(
       'SELECT s.product_id, s.shop_id, s.quantity, s.needs, p.json '
       'FROM $from AND s.needs > 0 '
+      '${negativeOnly ? 'AND s.quantity < 0 ' : ''}'
       '${a == null ? '' : 'AND s.quantity >= ? AND (s.quantity > ? OR s.product_id > ?) '}'
       'ORDER BY s.quantity, s.product_id LIMIT ?',
       [
@@ -437,12 +460,19 @@ class StockListStore {
   }
 
   /// The tracked product [id] with this shop's quantity.
-  Future<StockRow?> productRow(String shopId, String id) async {
+  ///
+  /// With [onlyTracked], a product that is inactive or no longer tracks stock
+  /// is not returned (it cannot be counted any more).
+  Future<StockRow?> productRow(
+    String shopId,
+    String id, {
+    bool onlyTracked = false,
+  }) async {
     final db = await _db.database;
-    final rows = await db.rawQuery('$_prodSelect WHERE p.id = ? LIMIT 1', [
-      shopId,
-      id,
-    ]);
+    final rows = await db.rawQuery(
+      '$_prodSelect WHERE p.id = ? ${onlyTracked ? 'AND $_tracked ' : ''}LIMIT 1',
+      [shopId, id],
+    );
     return rows.isEmpty ? null : _prodRow(rows.first, shopId);
   }
 

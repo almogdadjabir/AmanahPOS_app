@@ -7947,4 +7947,186 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get p3ClearSearch => 'مسح البحث';
+
+  @override
+  String get skNegative => 'رصيد سالب';
+
+  @override
+  String skBelowZero(String n) {
+    return 'أقل من الصفر بـ $n';
+  }
+
+  @override
+  String get skCheckBalance => 'راجع رصيد المخزون';
+
+  @override
+  String get skNegativeWhy =>
+      'قد تكون المبيعات سبقت إضافة المخزون، أو بضاعة واردة لم تُسجَّل، أو تصحيح سابق غير دقيق. اجرد الرف لتصحيح الرصيد.';
+
+  @override
+  String get stNegativeChip => 'سالب';
+
+  @override
+  String get unitPcs => 'قطعة';
+
+  @override
+  String get unitKg => 'كجم';
+
+  @override
+  String get unitG => 'جم';
+
+  @override
+  String get unitL => 'لتر';
+
+  @override
+  String get unitMl => 'مل';
+
+  @override
+  String get unitM => 'متر';
+
+  @override
+  String get unitBox => 'علبة';
+
+  @override
+  String get unitPack => 'عبوة';
+
+  @override
+  String get unitDozen => 'دزينة';
+
+  @override
+  String get usRecorded => 'الرصيد المسجّل';
+
+  @override
+  String get usCountedQty => 'الكمية الفعلية';
+
+  @override
+  String get usCurrentQty => 'الكمية الحالية';
+
+  @override
+  String get usNewQty => 'الكمية بعد التعديل';
+
+  @override
+  String get usDifference => 'الفرق';
+
+  @override
+  String get usAdding => 'إضافة';
+
+  @override
+  String get usRemoving => 'خصم';
+
+  @override
+  String get usMoving => 'نقل';
+
+  @override
+  String get usCountEnter => 'أدخل الكمية التي جردتها';
+
+  @override
+  String get usCountNegativeHint =>
+      'الرصيد المسجّل أقل من الصفر. اجرد ما هو موجود على الرف: ستحل الكمية التي تدخلها محل الرصيد المسجّل.';
+
+  @override
+  String get usCountConfirmTitle => 'تأكيد هذا التصحيح';
+
+  @override
+  String usCountConfirmBody(String recorded, String counted, String diff) {
+    return 'المسجّل: $recorded. الفعلي: $counted. سيتغير المخزون بمقدار $diff ويصبح $counted.';
+  }
+
+  @override
+  String get usCountConfirmAction => 'تطبيق التصحيح';
+
+  @override
+  String get scResumeTitle => 'متابعة الجرد؟';
+
+  @override
+  String scResumeBody(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'جردت $n منتجًا وغادرت الشاشة.',
+      few: 'جردت $n منتجات وغادرت الشاشة.',
+      two: 'جردت منتجين وغادرت الشاشة.',
+      one: 'جردت منتجًا واحدًا وغادرت الشاشة.',
+    );
+    return '$_temp0 أرقامك محفوظة على هذا الهاتف ولم يتغير المخزون.';
+  }
+
+  @override
+  String get scResume => 'متابعة الجرد';
+
+  @override
+  String get scStartOver => 'بدء جرد جديد';
+
+  @override
+  String scResumeSkipped(String n) {
+    return 'استُبعد $n منتجًا لأنه لم يعد متاحًا.';
+  }
+
+  @override
+  String scProgress(String counted, String total) {
+    return '$counted من $total تم جردها';
+  }
+
+  @override
+  String scProgressDiff(String n) {
+    return '$n بفرق';
+  }
+
+  @override
+  String scProgressInvalid(String n) {
+    return '$n تحتاج إلى تصحيح';
+  }
+
+  @override
+  String scStockMoved(String n) {
+    return 'الآن $n';
+  }
+
+  @override
+  String get scDraftSaved => 'تم حفظ الجرد. افتح الجرد مجددًا لمتابعته.';
+
+  @override
+  String get scIncreasing => 'منتجات سترتفع كميتها';
+
+  @override
+  String get scDecreasing => 'منتجات ستنخفض كميتها';
+
+  @override
+  String get scByUnit => 'حسب الوحدة';
+
+  @override
+  String skTrackedCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n منتجًا يتتبع المخزون',
+      few: '$n منتجات تتبع المخزون',
+      two: 'منتجان يتتبعان المخزون',
+      one: 'منتج واحد يتتبع المخزون',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String skAttentionCount(int n) {
+    return '$n تحتاج إلى مراجعة';
+  }
+
+  @override
+  String get xrAlreadyGone => 'هذه الدفعة أُزيلت مسبقًا. لم يُخصم شيء.';
+
+  @override
+  String get skNoNegative => 'لا توجد أرصدة سالبة';
+
+  @override
+  String get scDiscardSavedTitle => 'حذف الجرد المحفوظ؟';
+
+  @override
+  String get scDiscardSavedBody =>
+      'ستُحذف الأرقام التي جردتها سابقًا. لن يتغير المخزون.';
+
+  @override
+  String scMovedNote(String n) {
+    return '$n منتجات تغيّر مخزونها منذ جردها. يُطبَّق فرقك فقط، فتبقى المبيعات اللاحقة محفوظة.';
+  }
 }

@@ -725,7 +725,13 @@
   "cart": "Cart",
   "completeSale": "Complete sale",
   "completeSaleAmount": "Complete sale · {amount}",
-  "@completeSaleAmount": {"placeholders": {"amount": {"type": "String"}}},
+  "@completeSaleAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "ctReceived": "Amount received",
   "ctChange": "Change for customer",
   "ctRemaining": "Amount remaining",
@@ -1123,11 +1129,29 @@
   "homePlanNoExpiry": "No expiry",
   "homePlanExpired": "Expired",
   "homeChartSemantics": "Sales by hour. Busiest hour: {hour}.",
-  "@homeChartSemantics": {"placeholders": {"hour": {"type": "String"}}},
+  "@homeChartSemantics": {
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      }
+    }
+  },
   "homeBusinessTime": "Times in business time ({zone})",
-  "@homeBusinessTime": {"placeholders": {"zone": {"type": "String"}}},
+  "@homeBusinessTime": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
   "homePlanEndsOn": "Ends {date}",
-  "@homePlanEndsOn": {"placeholders": {"date": {"type": "String"}}},
+  "@homePlanEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "homePlanDaysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
   "@homePlanDaysLeft": {
     "placeholders": {
@@ -1769,7 +1793,13 @@
   "prnAutoPrint": "Print receipts automatically",
   "prnPaperWidth": "Paper width",
   "prnPaperAuto": "Auto ({mm} mm)",
-  "@prnPaperAuto": {"placeholders": {"mm": {"type": "int"}}},
+  "@prnPaperAuto": {
+    "placeholders": {
+      "mm": {
+        "type": "int"
+      }
+    }
+  },
   "prnTestReceipt": "Print a test receipt",
   "prnForget": "Forget this printer",
   "prnOther": "Other printers",
@@ -1936,7 +1966,16 @@
     }
   },
   "syHeroProgress": "Sent {done} of {total}",
-  "@syHeroProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "@syHeroProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "syOxStateQueued": "Waiting its turn",
   "syNeverSynced": "Not synced yet",
   "syOffline": "You are offline. Sales are saved on this phone and send when you are back online.",
@@ -2116,7 +2155,13 @@
   "fsNoSessionBody": "There is no active session. Sign out and sign in again to continue setup.",
   "syOxSyncAll": "Send now",
   "syOxServerRefused": "The server did not accept this yet. It is saved on this phone and will be sent again. (Code {code})",
-  "@syOxServerRefused": {"placeholders": {"code": {"type": "String"}}},
+  "@syOxServerRefused": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "syOxDiscardSending": "This change is being sent right now, so it was not removed. Check again in a moment.",
   "syOxDiscardAlreadySynced": "This change already reached the server, so it was not removed.",
   "syOxActionFailed": "Could not update this change. Please try again.",
@@ -3192,25 +3237,79 @@
   "xrFilterMonth": "30 days",
   "xrDoFirst": "Do first",
   "xrShowMore": "Show {n} more",
-  "@xrShowMore": {"placeholders": {"n": {"type": "String"}}},
+  "@xrShowMore": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "xrLeftSelling": "{days, plural, =0{Expires today · you sell {rate} a day} =1{1 day left · you sell {rate} a day} other{{days} days left · you sell {rate} a day}}",
-  "@xrLeftSelling": {"placeholders": {"days": {"type": "int"}, "rate": {"type": "String"}}},
+  "@xrLeftSelling": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
   "xrLeftNoSales": "{days, plural, =0{Expires today · no sales in 30 days} =1{1 day left · no sales in 30 days} other{{days} days left · no sales in 30 days}}",
-  "@xrLeftNoSales": {"placeholders": {"days": {"type": "int"}}},
+  "@xrLeftNoSales": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "xrOfWillExpire": "of {qty} will expire",
-  "@xrOfWillExpire": {"placeholders": {"qty": {"type": "String"}}},
+  "@xrOfWillExpire": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "xrWeekPart": "{value} of it in the next 7 days",
-  "@xrWeekPart": {"placeholders": {"value": {"type": "String"}}},
+  "@xrWeekPart": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "xrExpiringTitle": "Expiring in {n} days",
-  "@xrExpiringTitle": {"placeholders": {"n": {"type": "String"}}},
+  "@xrExpiringTitle": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "xrRemoveWhy": "Before they are sold by mistake",
   "xrCatNext": "next {n} days, {unit}",
-  "@xrCatNext": {"placeholders": {"n": {"type": "String"}, "unit": {"type": "String"}}},
+  "@xrCatNext": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "usExpiryNone": "No date",
   "usNotFollowed": "These units will not be followed",
   "usNotFollowedShort": "Not followed for expiry",
   "usNewBatch": "Makes a new batch of {n}",
-  "@usNewBatch": {"placeholders": {"n": {"type": "String"}}},
+  "@usNewBatch": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "usNone": "None",
   "usWeek": "1 week",
   "usMonth": "1 month",
@@ -3220,25 +3319,64 @@
   "usNoDated": "No dated stock yet",
   "usOldestFirst": "oldest first",
   "usExpiredUnits": "{n, select, 1{1 unit has expired} other{{n} units have expired}}",
-  "@usExpiredUnits": {"placeholders": {"n": {"type": "String"}}},
+  "@usExpiredUnits": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "usFill": "Fill {n}",
-  "@usFill": {"placeholders": {"n": {"type": "String"}}},
+  "@usFill": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "usTakeOff": "Take them off the shelf",
   "usComesOut": "Comes out of",
   "usNoDateStock": "Without a date",
   "pcSoonest": "Soonest {date}",
-  "@pcSoonest": {"placeholders": {"date": {"type": "String"}}},
+  "@pcSoonest": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "pcExpiredUnits": "{n, select, 1{1 unit expired} other{{n} units expired}}",
-  "@pcExpiredUnits": {"placeholders": {"n": {"type": "String"}}},
+  "@pcExpiredUnits": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "pcBatchesTitle": "Batches",
   "xrSecWeek": "This week",
   "xrSecMonth": "This month",
   "xrNoneExpired": "Nothing expired on the shelf",
   "xrWorkedOut": "Worked out from your stock: the oldest is sold first.",
   "xrRemoveAsk": "Remove {n} × {name} from stock?",
-  "@xrRemoveAsk": {"placeholders": {"n": {"type": "String"}, "name": {"type": "String"}}},
+  "@xrRemoveAsk": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "xrRemoved": "Removed {n}",
-  "@xrRemoved": {"placeholders": {"n": {"type": "String"}}},
+  "@xrRemoved": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "xrDetails": "Details",
   "xrUnitsWord": "units",
   "xrBatchOn": "Batch {date}",
@@ -3464,13 +3602,31 @@
   "mrShopRowHint": "Name, logo and tax",
   "mrBankakHint": "Where customers send money",
   "mrOpenWith": "Open with {kind}",
-  "@mrOpenWith": {"placeholders": {"kind": {"type": "String"}}},
+  "@mrOpenWith": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
   "mrOpenWithHint": "No need to type your PIN",
   "syHeroHelp": "{count, plural, =1{1 needs your help} other{{count} need your help}}",
-  "@syHeroHelp": {"placeholders": {"count": {"type": "int"}}},
+  "@syHeroHelp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "syHeroHelpBody": "Read why below, then choose what to do.",
   "syHeroWaiting": "{count} waiting to be sent",
-  "@syHeroWaiting": {"placeholders": {"count": {"type": "int"}}},
+  "@syHeroWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "syHeroSafe": "They are safe on this phone.",
   "syHeroOffline": "No internet. They are safe on this phone.",
   "syHeroSendingBody": "You can keep selling.",
@@ -3500,18 +3656,54 @@
   "rtCashDrawer": "Cash drawer",
   "cuChipAll": "All",
   "cuOwesChip": "Owes · {count}",
-  "@cuOwesChip": {"placeholders": {"count": {"type": "int"}}},
+  "@cuOwesChip": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cuOwesTitle": "Customers owe you",
   "cuOwesCount": "{count, plural, =1{1 customer} other{{count} customers}} · from this phone's records",
-  "@cuOwesCount": {"placeholders": {"count": {"type": "int"}}},
+  "@cuOwesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cuOwesTag": "owes",
   "cuOwesDays": "{count, plural, =0{Owes since today} =1{Owes for 1 day} other{Owes for {count} days}}",
-  "@cuOwesDays": {"placeholders": {"count": {"type": "int"}}},
+  "@cuOwesDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cuOwesNowDays": "{count, plural, =0{Owes now · since today} =1{Owes now · 1 day} other{Owes now · {count} days}}",
-  "@cuOwesNowDays": {"placeholders": {"count": {"type": "int"}}},
+  "@cuOwesNowDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cuReminder": "Send reminder on WhatsApp",
   "cuReminderText": "Hello {name}, your balance at {shop} is {amount}. Thank you.",
-  "@cuReminderText": {"placeholders": {"name": {"type": "String"}, "shop": {"type": "String"}, "amount": {"type": "String"}}},
+  "@cuReminderText": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "shop": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "cuBought": "Bought in total",
   "cuLastVisit": "Last visit",
   "cuPurchases": "Purchases",
@@ -3520,17 +3712,44 @@
   "cuPaidCash": "Paid in cash",
   "cuPaidBankak": "Paid by Bankak",
   "cuByUser": "{date} · by {name}",
-  "@cuByUser": {"placeholders": {"date": {"type": "String"}, "name": {"type": "String"}}},
+  "@cuByUser": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cuDetails": "Details",
   "cuNewSale": "New sale for {name}",
-  "@cuNewSale": {"placeholders": {"name": {"type": "String"}}},
+  "@cuNewSale": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cuNoPurchases": "No purchases yet",
   "cuNoPurchasesBody": "Sales you make for {name} show here.",
-  "@cuNoPurchasesBody": {"placeholders": {"name": {"type": "String"}}},
+  "@cuNoPurchasesBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cuSaveFailed": "Could not save this customer to the server.",
   "cuTryAgain": "Try again",
   "cuDuplicate": "{name} already has this number.",
-  "@cuDuplicate": {"placeholders": {"name": {"type": "String"}}},
+  "@cuDuplicate": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "cuOpen": "Open",
   "cuDiscardTitle": "Discard changes?",
   "cuDiscardBody": "What you typed will be lost.",
@@ -3542,57 +3761,130 @@
   "rpEarlier": "Earlier",
   "rpLater": "Later",
   "rpTodayDate": "Today, {date}",
-  "@rpTodayDate": {"placeholders": {"date": {}}},
+  "@rpTodayDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
   "rpYesterdayDate": "Yesterday, {date}",
-  "@rpYesterdayDate": {"placeholders": {"date": {}}},
+  "@rpYesterdayDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
   "rpVsWeekBefore": "vs the week before",
   "rpVsMonthBefore": "vs the month before",
   "rpVsYesterdayBy": "vs yesterday by {time}",
-  "@rpVsYesterdayBy": {"placeholders": {"time": {}}},
+  "@rpVsYesterdayBy": {
+    "placeholders": {
+      "time": {}
+    }
+  },
   "rpNetSalesCount": "Sales",
   "rpMoney": "The money",
   "rpSalesLine": "Sales",
   "rpReturnsLine": "Returns",
   "rpNetLine": "Net",
   "rpTaxIncluded": "Tax collected: {amount}",
-  "@rpTaxIncluded": {"placeholders": {"amount": {}}},
+  "@rpTaxIncluded": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
   "rpHowPaid": "How customers paid",
   "rpNoSalesYet": "No sales yet today",
   "rpYesterdaySold": "Yesterday you sold {amount} in {count, plural, =1{1 sale} other{{count} sales}}.",
-  "@rpYesterdaySold": {"placeholders": {"amount": {}, "count": {"type": "int"}}},
+  "@rpYesterdaySold": {
+    "placeholders": {
+      "amount": {},
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "rpSeeYesterday": "See yesterday",
   "rpUncategorized": "Uncategorized",
   "rpSoldNothing": "Sold nothing",
   "rpNothingUnsold": "Every product sold something",
   "rpSeeAllCount": "See all {count} products",
-  "@rpSeeAllCount": {"placeholders": {"count": {}}},
+  "@rpSeeAllCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
   "rpReadErrorBody": "Could not read your sales on this phone.",
   "rpLastSynced": "Last synced {time}",
-  "@rpLastSynced": {"placeholders": {"time": {}}},
+  "@rpLastSynced": {
+    "placeholders": {
+      "time": {}
+    }
+  },
   "rpWaitingUpload": "{count, plural, =1{1 change waiting to upload} other{{count} changes waiting to upload}}",
-  "@rpWaitingUpload": {"placeholders": {"count": {"type": "int"}}},
+  "@rpWaitingUpload": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "rpLast7": "Last 7 days",
   "rpLastMonth": "Last month",
   "rpFromOneSale": "From 1 sale · average {avg}",
-  "@rpFromOneSale": {"placeholders": {"avg": {"type": "String"}}},
+  "@rpFromOneSale": {
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      }
+    }
+  },
   "caAddProducts": "Add products",
   "caAddTo": "Add to {name}",
-  "@caAddTo": {"placeholders": {"name": {"type": "String"}}},
+  "@caAddTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "caNewProduct": "New product",
   "caInCategory": "In {category}",
-  "@caInCategory": {"placeholders": {"category": {"type": "String"}}},
+  "@caInCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "caNoCategory": "No category",
   "caMoveHere": "{count, plural, =1{Move 1 product here} other{Move {count} products here}}",
-  "@caMoveHere": {"placeholders": {"count": {"type": "int"}}},
+  "@caMoveHere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "caMoved": "Products moved",
   "caNothingToAdd": "No other products",
   "caEmptyTitle": "No products yet",
   "caEmptyBody": "Move products you already have, or make a new one.",
   "caAbout": "About",
   "caDeleteAsk": "Delete {name}?",
-  "@caDeleteAsk": {"placeholders": {"name": {"type": "String"}}},
+  "@caDeleteAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "caDeleteBody": "{count, plural, =1{It has 1 product. Choose where it goes.} other{It has {count} products. Choose where they go.}}",
-  "@caDeleteBody": {"placeholders": {"count": {"type": "int"}}},
+  "@caDeleteBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "caMoveTo": "Move them to",
   "caMoveDelete": "Move and delete",
   "caDeleteKeep": "Delete, keep them without a category",
@@ -3601,29 +3893,83 @@
   "tmNotSignedInBody": "Send them how to sign in.",
   "tmSendSteps": "Send sign-in steps",
   "tmSignSteps": "Hello {name}, you are on the team at {shop}. Open the Amana app and sign in with {phone}. A code will be sent to this number.",
-  "@tmSignSteps": {"placeholders": {"name": {"type": "String"}, "shop": {"type": "String"}, "phone": {"type": "String"}}},
+  "@tmSignSteps": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "shop": {
+        "type": "String"
+      },
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "tmDeactivateFoot": "They are signed out and cannot sign in. Their sales stay in history.",
   "tmAddFoot": "They sign in with a code sent to this phone. No password to set.",
   "tmAdded": "{name} is added",
-  "@tmAdded": {"placeholders": {"name": {"type": "String"}}},
+  "@tmAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "tmSendWhatsApp": "Send on WhatsApp",
   "tlTitle": "Desktop tills",
   "tlCount": "{count, plural, =1{1 linked} other{{count} linked}}",
-  "@tlCount": {"placeholders": {"count": {"type": "int"}}},
+  "@tlCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tlLink": "Link a till",
   "tlShiftOpen": "Shift open",
   "tlSynced": "Synced {ago}",
-  "@tlSynced": {"placeholders": {"ago": {"type": "String"}}},
+  "@tlSynced": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
   "tlNotSyncedDays": "{count, plural, =1{Not synced for 1 day} other{Not synced for {count} days}}",
-  "@tlNotSyncedDays": {"placeholders": {"count": {"type": "int"}}},
+  "@tlNotSyncedDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tlNeverSynced": "Not synced yet",
   "tlAgoNow": "just now",
   "tlAgoMin": "{n, plural, =1{1 min ago} other{{n} min ago}}",
-  "@tlAgoMin": {"placeholders": {"n": {"type": "int"}}},
+  "@tlAgoMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "tlAgoHour": "{n, plural, =1{1 h ago} other{{n} h ago}}",
-  "@tlAgoHour": {"placeholders": {"n": {"type": "int"}}},
+  "@tlAgoHour": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "tlSales24": "{count, plural, =1{1 sale in 24 h} other{{count} sales in 24 h}}",
-  "@tlSales24": {"placeholders": {"count": {"type": "int"}}},
+  "@tlSales24": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "tlStep1": "Open Amana POS on the computer",
   "tlStep2": "Open “Link to dashboard” there",
   "tlStep3": "Press “Link a till” below and type the code into it",
@@ -3639,11 +3985,29 @@
   "tlRemove": "Remove this till",
   "tlOwnerOnly": "Owner only.",
   "tlRemoveAsk": "Remove {name}?",
-  "@tlRemoveAsk": {"placeholders": {"name": {"type": "String"}}},
+  "@tlRemoveAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "tlRemoveBody": "Its next sync is refused and it is signed out. {last} Sales it has not sent yet may be lost. Sales already sent stay in your reports.",
-  "@tlRemoveBody": {"placeholders": {"last": {"type": "String"}}},
+  "@tlRemoveBody": {
+    "placeholders": {
+      "last": {
+        "type": "String"
+      }
+    }
+  },
   "tlLastSynced": "It last synced {ago}.",
-  "@tlLastSynced": {"placeholders": {"ago": {"type": "String"}}},
+  "@tlLastSynced": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
   "tlRemoveConfirm": "Remove till",
   "tlRemoved": "Till removed",
   "tlRenamed": "Till renamed",
@@ -3655,7 +4019,13 @@
   "tlCodeTyped": "Code typed",
   "tlConnected": "Computer connected",
   "tlNamedConnected": "{name} connected",
-  "@tlNamedConnected": {"placeholders": {"name": {"type": "String"}}},
+  "@tlNamedConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "tlFinish": "Finish the setup on the computer",
   "tlStepLinked": "Linked",
   "tlKeepOpen": "Keep this screen open",
@@ -3663,57 +4033,150 @@
   "tlJustLinked": "Just linked",
   "caSearch": "Search products",
   "nfUnreadCount": "{count} unread",
-  "@nfUnreadCount": {"placeholders": {"count": {"type": "int"}}},
+  "@nfUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "nfOpenProduct": "Open product",
   "nfReviewExpiring": "Review expiring items",
   "nfAllRead": "All read",
   "appName": "AmanaPOS",
   "exitAppTitle": "Close AmanaPOS?",
   "fxPromptTitle": "Today’s {currency} rate",
-  "@fxPromptTitle": {"placeholders": {"currency": {"type": "String"}}},
+  "@fxPromptTitle": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "fxLastYesterday": "Last confirmed yesterday at {rate}",
-  "@fxLastYesterday": {"placeholders": {"rate": {"type": "String"}}},
+  "@fxLastYesterday": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
   "fxLastOn": "Last confirmed {date} at {rate}",
-  "@fxLastOn": {"placeholders": {"date": {"type": "String"}, "rate": {"type": "String"}}},
+  "@fxLastOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
   "fxLastNone": "No rate confirmed yet",
   "fxPer": "1 {currencyLong} =",
-  "@fxPer": {"placeholders": {"currencyLong": {"type": "String"}}},
+  "@fxPer": {
+    "placeholders": {
+      "currencyLong": {
+        "type": "String"
+      }
+    }
+  },
   "fxChangeUpYesterday": "{pct}% higher than yesterday",
-  "@fxChangeUpYesterday": {"placeholders": {"pct": {"type": "String"}}},
+  "@fxChangeUpYesterday": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
   "fxChangeDownYesterday": "{pct}% lower than yesterday",
-  "@fxChangeDownYesterday": {"placeholders": {"pct": {"type": "String"}}},
+  "@fxChangeDownYesterday": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
   "fxChangeUpLast": "{pct}% higher than the last rate",
-  "@fxChangeUpLast": {"placeholders": {"pct": {"type": "String"}}},
+  "@fxChangeUpLast": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
   "fxChangeDownLast": "{pct}% lower than the last rate",
-  "@fxChangeDownLast": {"placeholders": {"pct": {"type": "String"}}},
+  "@fxChangeDownLast": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
   "fxChangeSame": "Same as the last rate",
   "fxRateTooHigh": "That rate looks too high. Please check it.",
   "fxRateBad": "Enter a rate above 0.",
   "fxWhatChanges": "What changes",
   "fxProductsNewPrice": "Products with a new price",
   "fxStockValue": "Stock cost value ({local})",
-  "@fxStockValue": {"placeholders": {"local": {"type": "String"}}},
+  "@fxStockValue": {
+    "placeholders": {
+      "local": {
+        "type": "String"
+      }
+    }
+  },
   "fxLeaveOut": "Leave some out this time",
   "fxNone": "None",
   "fxLeftOut": "{count} left out",
-  "@fxLeftOut": {"placeholders": {"count": {"type": "String"}}},
+  "@fxLeftOut": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "fxApply": "Apply new prices",
   "fxNotNow": "Not now",
   "fxApplied": "Prices updated for {count} products",
-  "@fxApplied": {"placeholders": {"count": {"type": "String"}}},
+  "@fxApplied": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "fxLeaveOutTitle": "Leave out",
   "fxDone": "Done",
   "fxDoneLeft": "Done · {count} left out",
-  "@fxDoneLeft": {"placeholders": {"count": {"type": "String"}}},
+  "@fxDoneLeft": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "fxLeaveOutIntro": "These keep their current price this time only. Tomorrow they follow the rate again.",
   "fxTabCategories": "Categories",
   "fxTabProducts": "Products",
   "fxProductsCount": "{count} products",
-  "@fxProductsCount": {"placeholders": {"count": {"type": "String"}}},
+  "@fxProductsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "fxNeverFollows": "Never follows the rate (set in the category)",
   "fxNewerTitle": "A newer rate was used",
   "fxNewerBody": "Another device confirmed {rate} while this phone was offline. Your prices now follow {rate}.",
-  "@fxNewerBody": {"placeholders": {"rate": {"type": "String"}}},
+  "@fxNewerBody": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
   "fxRejectedTitle": "Rate not saved",
   "fxRejNotEnabled": "Dollar pricing is turned off.",
   "fxRejForbidden": "Only owners and managers can set the rate.",
@@ -3721,53 +4184,179 @@
   "fxRejInvalid": "That rate was not valid. Please check it and try again.",
   "fxDismiss": "OK",
   "fxFollow": "Price follows the {currency}",
-  "@fxFollow": {"placeholders": {"currency": {"type": "String"}}},
+  "@fxFollow": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "fxFollowHelp": "Price moves when you confirm the daily rate",
   "fxCostIn": "Cost in {currencyLongPlural}",
-  "@fxCostIn": {"placeholders": {"currencyLongPlural": {"type": "String"}}},
+  "@fxCostIn": {
+    "placeholders": {
+      "currencyLongPlural": {
+        "type": "String"
+      }
+    }
+  },
   "fxProfit": "Profit",
   "fxProfitSetOn": "Profit {pct}% is set on this product.",
-  "@fxProfitSetOn": {"placeholders": {"pct": {"type": "String"}}},
+  "@fxProfitSetOn": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
   "fxProfitFromCategory": "Using {pct}% from the category “{name}”. Type a number here to use a different one for this product.",
-  "@fxProfitFromCategory": {"placeholders": {"pct": {"type": "String"}, "name": {"type": "String"}}},
+  "@fxProfitFromCategory": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "fxProfitFromShop": "Using {pct}% from the shop setting. Type a number here to use a different one for this product.",
-  "@fxProfitFromShop": {"placeholders": {"pct": {"type": "String"}}},
+  "@fxProfitFromShop": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
   "fxProfitSame": "Same as {name}",
-  "@fxProfitSame": {"placeholders": {"name": {"type": "String"}}},
+  "@fxProfitSame": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "fxProfitSameShop": "Same as shop",
   "fxSelling": "Selling price",
   "fxCostPriceLbl": "Cost price",
   "fxCalc": "Worked out from today’s rate, {rate}. To type a price yourself, turn the switch off.",
-  "@fxCalc": {"placeholders": {"rate": {"type": "String"}}},
+  "@fxCalc": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
   "fxManual": "This price stays until you change it. It does not move with the {currency}.",
-  "@fxManual": {"placeholders": {"currency": {"type": "String"}}},
+  "@fxManual": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "fxNoRate": "No {currency} rate has been confirmed yet. Confirm today’s rate and this price fills in.",
-  "@fxNoRate": {"placeholders": {"currency": {"type": "String"}}},
+  "@fxNoRate": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "fxNoRateNew": "Confirm today’s rate first, then add a product that follows the {currency}.",
-  "@fxNoRateNew": {"placeholders": {"currency": {"type": "String"}}},
+  "@fxNoRateNew": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "fxSectionTitle": "{currencyTitle} pricing",
-  "@fxSectionTitle": {"placeholders": {"currencyTitle": {"type": "String"}, "currency": {"type": "String"}}},
+  "@fxSectionTitle": {
+    "placeholders": {
+      "currencyTitle": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "fxCatShopDefault": "Same as shop ({pct}%)",
-  "@fxCatShopDefault": {"placeholders": {"pct": {"type": "String"}}},
+  "@fxCatShopDefault": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
   "fxCatHelp": "Applies to every product here that follows the {currency}, unless the product has its own profit.",
-  "@fxCatHelp": {"placeholders": {"currency": {"type": "String"}}},
+  "@fxCatHelp": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "fxDontFollow": "Don’t follow the rate",
   "fxDontFollowHelp": "Products here keep the price you typed, whatever the {currency} does",
-  "@fxDontFollowHelp": {"placeholders": {"currency": {"type": "String"}}},
+  "@fxDontFollowHelp": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "fxNotUsed": "Not used",
   "fxSettingsTitle": "Price in {currencies}",
-  "@fxSettingsTitle": {"placeholders": {"currencies": {"type": "String"}}},
+  "@fxSettingsTitle": {
+    "placeholders": {
+      "currencies": {
+        "type": "String"
+      }
+    }
+  },
   "fxOn": "On",
   "fxOff": "Off",
   "fxToday": "Today",
   "fxRateRow": "{currencyTitle} rate",
-  "@fxRateRow": {"placeholders": {"currencyTitle": {"type": "String"}, "currency": {"type": "String"}}},
+  "@fxRateRow": {
+    "placeholders": {
+      "currencyTitle": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "fxConfirmedBy": "Confirmed today {time} by {name}",
-  "@fxConfirmedBy": {"placeholders": {"time": {"type": "String"}, "name": {"type": "String"}}},
+  "@fxConfirmedBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "fxConfirmedToday": "Confirmed today {time}",
-  "@fxConfirmedToday": {"placeholders": {"time": {"type": "String"}}},
+  "@fxConfirmedToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "fxConfirmedOn": "Confirmed {date}",
-  "@fxConfirmedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@fxConfirmedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "fxNotConfirmed": "Not confirmed yet",
   "fxHistory": "Rate history",
   "fxRules": "Rules",
@@ -3779,7 +4368,13 @@
   "fxUp": "Up",
   "fxOffNote": "Prices stay exactly as they are and you can type them again. If you turn this on later, nothing changes until you confirm the next rate.",
   "fxChangeNote": "Changing profit or rounding reprices every product that follows the {currency}.",
-  "@fxChangeNote": {"placeholders": {"currency": {"type": "String"}}},
+  "@fxChangeNote": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
   "fxCouldNotSave": "Could not save",
   "fxPickCurrency": "Choose a currency",
   "fxHistTitle": "Rate history",
@@ -3793,9 +4388,21 @@
   "fxHistFoot": "Not saved: dollar pricing was off, or the person was not allowed to set the rate.",
   "fxHistEmpty": "No rates yet",
   "fxHistToday": "Today {time}",
-  "@fxHistToday": {"placeholders": {"time": {"type": "String"}}},
+  "@fxHistToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "fxHistYesterday": "Yesterday {time}",
-  "@fxHistYesterday": {"placeholders": {"time": {"type": "String"}}},
+  "@fxHistYesterday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "lsGroup": "Selling by weight",
   "lsSettingTitle": "Sell by weight and amount",
   "lsSettingHint": "Products measured in kg can be sold by weight or for a set amount",
@@ -3809,7 +4416,13 @@
   "lsExHalfKg": "Half a kg",
   "lsEx15g": "15 g",
   "lsExBuys": "For {amount}",
-  "@lsExBuys": {"placeholders": {"amount": {"type": "String"}}},
+  "@lsExBuys": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "lsExProfit": "Profit per sack",
   "lsUnitG": "g",
   "lsUnitKg": "kg",
@@ -3820,15 +4433,39 @@
   "lsPutOnScale": "Put on the scale",
   "lsAskCustomer": "Ask the customer for",
   "lsPricePerKg": "Per kg {price}",
-  "@lsPricePerKg": {"placeholders": {"price": {"type": "String"}}},
+  "@lsPricePerKg": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "lsAddToCart": "Add to cart",
   "lsAddToCartAmt": "Add to cart · {amount}",
-  "@lsAddToCartAmt": {"placeholders": {"amount": {"type": "String"}}},
+  "@lsAddToCartAmt": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "lsUpdateAmt": "Update · {amount}",
-  "@lsUpdateAmt": {"placeholders": {"amount": {"type": "String"}}},
+  "@lsUpdateAmt": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "lsNoPrice": "Set a price per kg for this product first",
   "lsOnlyLeft": "Only {kg} left",
-  "@lsOnlyLeft": {"placeholders": {"kg": {"type": "String"}}},
+  "@lsOnlyLeft": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
   "lsChipQuarter": "Quarter kg",
   "lsChipHalf": "Half kg",
   "lsChipKg": "1 kg",
@@ -3841,15 +4478,33 @@
   "lsPriceKgLabel": "Price per kg",
   "p3LookupFailedTitle": "Couldn't check this category",
   "p3LookupFailedBody": "We couldn't read the products in \"{name}\", so nothing was deleted. Try again.",
-  "@p3LookupFailedBody": {"placeholders": {"name": {"type": "String"}}},
+  "@p3LookupFailedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "p3DiscardTitle": "Discard changes?",
   "p3DiscardBody": "What you entered has not been saved.",
   "p3ContinueEditing": "Continue editing",
   "p3DiscardChanges": "Discard changes",
   "p3MatchCount": "{count, plural, =1{1 matching product} other{{count} matching products}}",
-  "@p3MatchCount": {"placeholders": {"count": {"type": "int"}}},
+  "@p3MatchCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "p3InactiveCount": "{count, plural, =1{1 inactive product} other{{count} inactive products}}",
-  "@p3InactiveCount": {"placeholders": {"count": {"type": "int"}}},
+  "@p3InactiveCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "p3NoMatchingProducts": "No matching products",
   "p3ClearFilters": "Clear filters",
   "p3MoveNotice": "A product belongs to one category. Selecting it here moves it out of its current one.",
@@ -3862,15 +4517,33 @@
   "p3BelowCost": "The selling price is below the cost.",
   "p3ProfitNote": "Estimated from today's prices. Real profit changes with discounts and with the cost at the time of sale.",
   "p3FxRoundNearest": "The price is rounded to the nearest {step}.",
-  "@p3FxRoundNearest": {"placeholders": {"step": {"type": "String"}}},
+  "@p3FxRoundNearest": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
   "p3FxRoundUp": "The price is rounded up to the next {step}.",
-  "@p3FxRoundUp": {"placeholders": {"step": {"type": "String"}}},
+  "@p3FxRoundUp": {
+    "placeholders": {
+      "step": {
+        "type": "String"
+      }
+    }
+  },
   "p3Pricing": "Pricing",
   "p3PricingManual": "Typed by hand",
   "p3PricingLinked": "Follows the dollar",
   "p3CostForeign": "Cost in dollars",
   "p3Products": "{count, plural, =0{No products} =1{1 product} other{{count} products}}",
-  "@p3Products": {"placeholders": {"count": {"type": "int"}}},
+  "@p3Products": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "p3Stock": "Stock",
   "p3StockAll": "All stock levels",
   "p3StockLow": "Low stock",
@@ -3887,12 +4560,151 @@
   "p3NoMatchingCategoriesBody": "Try a different name.",
   "p3DeleteProductBody": "It disappears from Sell and your catalog. Past sales and receipts keep their records.",
   "p3DeleteProductStock": "It still has {qty} in stock. That stock count is removed with it.",
-  "@p3DeleteProductStock": {"placeholders": {"qty": {"type": "String"}}},
+  "@p3DeleteProductStock": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
   "p3PackCostPerKg": "Cost per kg",
   "p3PackPricePerKg": "Price per kg",
   "p3PackApplied": "These two values are copied into Cost price and Price below. Edit them there if you want a different figure.",
   "p3PackInvalid": "Enter a sack size and a sack cost above zero to see the price per kg.",
   "p3Categories": "{count, plural, =0{No categories} =1{1 category} other{{count} categories}}",
-  "@p3Categories": {"placeholders": {"count": {"type": "int"}}},
-  "p3ClearSearch": "Clear search"
+  "@p3Categories": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "p3ClearSearch": "Clear search",
+  "skNegative": "Negative stock",
+  "skBelowZero": "{n} below zero",
+  "@skBelowZero": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skCheckBalance": "Check stock balance",
+  "skNegativeWhy": "Sales may have gone through before stock was added, a delivery may be missing, or an earlier correction may be wrong. Count the shelf to fix the balance.",
+  "stNegativeChip": "Negative",
+  "unitPcs": "pcs",
+  "unitKg": "kg",
+  "unitG": "g",
+  "unitL": "L",
+  "unitMl": "ml",
+  "unitM": "m",
+  "unitBox": "box",
+  "unitPack": "pack",
+  "unitDozen": "dozen",
+  "usRecorded": "Recorded stock",
+  "usCountedQty": "Counted quantity",
+  "usCurrentQty": "Current quantity",
+  "usNewQty": "New quantity",
+  "usDifference": "Difference",
+  "usAdding": "Adding",
+  "usRemoving": "Removing",
+  "usMoving": "Moving",
+  "usCountEnter": "Enter the quantity you counted",
+  "usCountNegativeHint": "The recorded balance is below zero. Count what is on the shelf: your count replaces the recorded balance.",
+  "usCountConfirmTitle": "Confirm this correction",
+  "usCountConfirmBody": "Recorded: {recorded}. Counted: {counted}. Stock will change by {diff} and become {counted}.",
+  "@usCountConfirmBody": {
+    "placeholders": {
+      "recorded": {
+        "type": "String"
+      },
+      "counted": {
+        "type": "String"
+      },
+      "diff": {
+        "type": "String"
+      }
+    }
+  },
+  "usCountConfirmAction": "Apply correction",
+  "scResumeTitle": "Resume your count?",
+  "scResumeBody": "{n, plural, =1{You counted 1 product and left.} other{You counted {n} products and left.}} Your numbers are saved on this phone. Stock has not changed.",
+  "@scResumeBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scResume": "Resume count",
+  "scStartOver": "Start a new count",
+  "scResumeSkipped": "{n} products were left out because they are no longer available.",
+  "@scResumeSkipped": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "scProgress": "{counted} of {total} counted",
+  "@scProgress": {
+    "placeholders": {
+      "counted": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "scProgressDiff": "{n} differ",
+  "@scProgressDiff": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "scProgressInvalid": "{n} need correcting",
+  "@scProgressInvalid": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "scStockMoved": "now {n}",
+  "@scStockMoved": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "scDraftSaved": "Count saved. Open Count again to resume it.",
+  "scIncreasing": "Going up",
+  "scDecreasing": "Going down",
+  "scByUnit": "By unit",
+  "skTrackedCount": "{n, plural, =1{1 product with tracked stock} other{{n} products with tracked stock}}",
+  "@skTrackedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "skAttentionCount": "{n} need attention",
+  "@skAttentionCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "xrAlreadyGone": "This batch was already removed. Nothing was taken off.",
+  "skNoNegative": "No negative balances",
+  "scDiscardSavedTitle": "Throw away the saved count?",
+  "scDiscardSavedBody": "The numbers you counted before will be deleted. Stock is not changed.",
+  "scMovedNote": "{n} products had stock move since you counted them. Only your difference is applied, so sales since then are kept.",
+  "@scMovedNote": {"placeholders": {"n": {"type": "String"}}}
 }

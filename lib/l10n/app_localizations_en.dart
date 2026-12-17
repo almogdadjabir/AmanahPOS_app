@@ -7927,4 +7927,183 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get p3ClearSearch => 'Clear search';
+
+  @override
+  String get skNegative => 'Negative stock';
+
+  @override
+  String skBelowZero(String n) {
+    return '$n below zero';
+  }
+
+  @override
+  String get skCheckBalance => 'Check stock balance';
+
+  @override
+  String get skNegativeWhy =>
+      'Sales may have gone through before stock was added, a delivery may be missing, or an earlier correction may be wrong. Count the shelf to fix the balance.';
+
+  @override
+  String get stNegativeChip => 'Negative';
+
+  @override
+  String get unitPcs => 'pcs';
+
+  @override
+  String get unitKg => 'kg';
+
+  @override
+  String get unitG => 'g';
+
+  @override
+  String get unitL => 'L';
+
+  @override
+  String get unitMl => 'ml';
+
+  @override
+  String get unitM => 'm';
+
+  @override
+  String get unitBox => 'box';
+
+  @override
+  String get unitPack => 'pack';
+
+  @override
+  String get unitDozen => 'dozen';
+
+  @override
+  String get usRecorded => 'Recorded stock';
+
+  @override
+  String get usCountedQty => 'Counted quantity';
+
+  @override
+  String get usCurrentQty => 'Current quantity';
+
+  @override
+  String get usNewQty => 'New quantity';
+
+  @override
+  String get usDifference => 'Difference';
+
+  @override
+  String get usAdding => 'Adding';
+
+  @override
+  String get usRemoving => 'Removing';
+
+  @override
+  String get usMoving => 'Moving';
+
+  @override
+  String get usCountEnter => 'Enter the quantity you counted';
+
+  @override
+  String get usCountNegativeHint =>
+      'The recorded balance is below zero. Count what is on the shelf: your count replaces the recorded balance.';
+
+  @override
+  String get usCountConfirmTitle => 'Confirm this correction';
+
+  @override
+  String usCountConfirmBody(String recorded, String counted, String diff) {
+    return 'Recorded: $recorded. Counted: $counted. Stock will change by $diff and become $counted.';
+  }
+
+  @override
+  String get usCountConfirmAction => 'Apply correction';
+
+  @override
+  String get scResumeTitle => 'Resume your count?';
+
+  @override
+  String scResumeBody(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'You counted $n products and left.',
+      one: 'You counted 1 product and left.',
+    );
+    return '$_temp0 Your numbers are saved on this phone. Stock has not changed.';
+  }
+
+  @override
+  String get scResume => 'Resume count';
+
+  @override
+  String get scStartOver => 'Start a new count';
+
+  @override
+  String scResumeSkipped(String n) {
+    return '$n products were left out because they are no longer available.';
+  }
+
+  @override
+  String scProgress(String counted, String total) {
+    return '$counted of $total counted';
+  }
+
+  @override
+  String scProgressDiff(String n) {
+    return '$n differ';
+  }
+
+  @override
+  String scProgressInvalid(String n) {
+    return '$n need correcting';
+  }
+
+  @override
+  String scStockMoved(String n) {
+    return 'now $n';
+  }
+
+  @override
+  String get scDraftSaved => 'Count saved. Open Count again to resume it.';
+
+  @override
+  String get scIncreasing => 'Going up';
+
+  @override
+  String get scDecreasing => 'Going down';
+
+  @override
+  String get scByUnit => 'By unit';
+
+  @override
+  String skTrackedCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n products with tracked stock',
+      one: '1 product with tracked stock',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String skAttentionCount(int n) {
+    return '$n need attention';
+  }
+
+  @override
+  String get xrAlreadyGone =>
+      'This batch was already removed. Nothing was taken off.';
+
+  @override
+  String get skNoNegative => 'No negative balances';
+
+  @override
+  String get scDiscardSavedTitle => 'Throw away the saved count?';
+
+  @override
+  String get scDiscardSavedBody =>
+      'The numbers you counted before will be deleted. Stock is not changed.';
+
+  @override
+  String scMovedNote(String n) {
+    return '$n products had stock move since you counted them. Only your difference is applied, so sales since then are kept.';
+  }
 }

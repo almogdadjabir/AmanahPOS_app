@@ -28,6 +28,40 @@ String formatQty(num value) {
   return value.toStringAsFixed(value * 10 % 1 == 0 ? 1 : 2);
 }
 
+/// The unit a quantity is counted in, in the app language. The stored values
+/// are the backend codes (`kg`, `pcs`...); an unknown or custom unit shows as
+/// typed. Null when the product has none.
+String? unitLabel(BuildContext context, String? unit) {
+  final u = unit?.trim();
+  if (u == null || u.isEmpty) return null;
+  final tr = context.tr;
+  return switch (u.toLowerCase()) {
+    'pcs' || 'piece' || 'pieces' => tr.unitPcs,
+    'kg' => tr.unitKg,
+    'g' => tr.unitG,
+    'l' => tr.unitL,
+    'ml' => tr.unitMl,
+    'm' => tr.unitM,
+    'box' => tr.unitBox,
+    'pack' => tr.unitPack,
+    'dozen' => tr.unitDozen,
+    'other' => null,
+    _ => u,
+  };
+}
+
+/// `0.08 kg`, `12`, `3 packs`: the quantity with the unit it is counted in.
+/// Plain counts (pieces, no unit) stay a bare number, which is what a shop
+/// expects; a fractional piece count still names its unit.
+String formatQtyUnit(BuildContext context, num value, String? unit) {
+  final q = formatQty(value);
+  final u = unitLabel(context, unit);
+  if (u == null) return q;
+  final isCount = unit?.trim().toLowerCase() == 'pcs';
+  if (isCount && value % 1 == 0) return q;
+  return '$q $u';
+}
+
 String formatPrice(String? value) {
   if (value == null) return '0';
   final parsed = double.tryParse(value);
