@@ -1,6 +1,7 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/login/domain/login_country.dart';
+import 'package:amana_pos/features/login/domain/user_error_text.dart';
 import 'package:amana_pos/features/login/presentation/bloc/login_bloc.dart';
 import 'package:amana_pos/features/login/presentation/widgets/country_sheet.dart';
 import 'package:amana_pos/features/login/presentation/widgets/phone_group_formatter.dart';
@@ -109,8 +110,16 @@ class _LoginFormState extends State<LoginForm> {
                       flag: state.country.flag,
                       dialCode: state.country.dialCode,
                       hint: PhoneGroupFormatter.group(state.country.hint),
-                      errorText: hasError ? tr.signInInvalidNumber : null,
-                      inputFormatters: const [PhoneGroupFormatter()],
+                      errorText: hasError
+                          ? (state.mobileError == LoginErrorKey.wrongCountry
+                                ? tr.signInWrongCountry
+                                : tr.signInInvalidNumber)
+                          : null,
+                      inputFormatters: [
+                        PhoneGroupFormatter(
+                          () => context.read<LoginBloc>().state.country,
+                        ),
+                      ],
                       onCountryTap: () => _pickCountry(state.country),
                       onSubmitted: _submit,
                     ),

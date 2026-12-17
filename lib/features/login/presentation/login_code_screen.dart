@@ -1,5 +1,6 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/features/login/domain/phone_normalizer.dart';
 import 'package:amana_pos/features/login/presentation/bloc/login_bloc.dart';
 import 'package:amana_pos/features/login/presentation/login_error_text.dart';
 import 'package:amana_pos/features/login/presentation/widgets/phone_group_formatter.dart';
@@ -40,12 +41,12 @@ class LoginCodeScreen extends StatelessWidget {
               p.country != c.country ||
               p.otp != c.otp,
           builder: (context, state) {
-            final digits = (state.phoneNumber ?? '').replaceAll(
-              RegExp(r'\D'),
-              '',
-            );
+            final national = parsePhone(
+              state.phoneNumber ?? '',
+              state.country,
+            ).national;
             final phone =
-                '${state.country.dialCode} ${PhoneGroupFormatter.group(digits)}';
+                '${state.country.dialCode} ${PhoneGroupFormatter.group(national)}';
             final hasError = state.otpError != null;
             final errorText = hasError
                 ? loginErrorText(tr, state.otpError!)
@@ -105,17 +106,21 @@ class LoginCodeScreen extends StatelessWidget {
                 children: [
                   DsText.largeTitle(tr.codeTitle),
                   DsGap.v(ds.space.xs),
-                  DsRichText(
+                  // The number is isolated so it keeps its left-to-right order
+                  // inside Arabic text.
+                  DsText.body(
+                    tr.codeSentTo('\u2066$phone\u2069'),
                     color: ds.color.globalForegroundSecondary,
-                    spans: [
-                      // The number is isolated so it keeps its left-to-right
-                      // order inside Arabic text.
-                      DsTextSpan('${tr.codeSentTo('\u2066$phone\u2069')} '),
-                      DsTextSpan(
-                        tr.codeWrongNumber,
-                        onTap: () => Navigator.of(context).maybePop(),
-                      ),
-                    ],
+                  ),
+                  // Its own row: inline it wrapped mid-phrase in Arabic.
+                  DsGap.v(ds.space.xs),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: DsButton.ghost(
+                      label: tr.codeWrongNumber,
+                      icon: PhosphorIconsRegular.pencilSimple,
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
                   ),
                   DsGap.v(ds.space.xl),
                   Center(

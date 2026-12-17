@@ -1311,6 +1311,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get posStatusSynced => 'Synced';
 
   @override
+  String get posStatusChecking => 'Checking…';
+
+  @override
   String get clearLocalDataTitle => 'Clear local data?';
 
   @override
@@ -2347,7 +2350,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInSubtitle =>
-      'Enter your mobile number. We\'ll text you a 6-digit code.';
+      'Enter your phone number to receive a verification code.';
+
+  @override
+  String get signInWrongCountry =>
+      'This number belongs to another country. Choose the right country above.';
 
   @override
   String get signInInvalidNumber =>
@@ -2375,7 +2382,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get codeWrongNumber => 'Wrong number?';
+  String get codeWrongNumber => 'Change number';
 
   @override
   String codeResendIn(String time) {
@@ -2389,16 +2396,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get codeVerified => 'Verified';
 
   @override
-  String get pinCreateTitle => 'Create a PIN';
+  String get pinCreateTitle => 'Create a PIN code';
 
   @override
-  String get pinCreateSubtitle => 'You\'ll use it to unlock AmanaPOS.';
+  String get pinCreateSubtitle =>
+      'Choose 4 digits to open the app on this phone. This is not the SMS code.';
 
   @override
   String get pinConfirmTitle => 'Confirm your PIN';
 
   @override
-  String get pinConfirmSubtitle => 'Enter it once more.';
+  String get pinConfirmSubtitle => 'Enter the same 4 digits again.';
 
   @override
   String get pinEnterTitle => 'Enter your PIN';
@@ -2566,7 +2574,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeNoSalesBody =>
-      'Sales you make will show up here, hour by hour.';
+      'Your sales will appear here after your first sale.';
 
   @override
   String get homeStartSelling => 'Start selling';
@@ -2591,6 +2599,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homePlanExpired => 'Expired';
+
+  @override
+  String homeChartSemantics(String hour) {
+    return 'Sales by hour. Busiest hour: $hour.';
+  }
+
+  @override
+  String homeBusinessTime(String zone) {
+    return 'Times in business time ($zone)';
+  }
+
+  @override
+  String homePlanEndsOn(String date) {
+    return 'Ends $date';
+  }
 
   @override
   String homePlanDaysLeft(int count) {
@@ -4382,7 +4405,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fsSubRunning =>
-      'Downloading your business data once so AmanaPOS can work offline.';
+      'We are saving your shop data on this phone once, so the app keeps working without internet.';
 
   @override
   String get fsOfflineTitle => 'You\'re offline';
@@ -4434,7 +4457,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fsResumeNote =>
-      'If the app closes, setup continues where it stopped.';
+      'You can close the app safely. Setup continues from where it stopped.';
 
   @override
   String get fsDoneTitle => 'All set';

@@ -49,19 +49,21 @@ class HomeTodayCard extends StatelessWidget {
                   align: DsAmountAlign.start,
                   singleLine: true,
                   unitColor: ds.color.globalForegroundTertiary,
-                  color: isEmpty
-                      ? ds.color.globalForegroundDisabled
-                      : ds.color.globalForegroundPrimary,
+                  // Zero is real business information: it keeps the primary
+                  // text color (the disabled color measured ~1.5:1).
+                  color: ds.color.globalForegroundPrimary,
                 ),
-                DsGap.v(ds.space.md),
-                HourlyBars(
-                  points: s?.sparkline.points ?? const [],
-                  firstSaleHour: s?.sparkline.firstSaleHour,
-                  isToday:
-                      today != null &&
-                      today.date == getIt<BusinessClock>().today().iso,
-                ),
-                DsGap.v(ds.space.sm),
+                if (isEmpty)
+                  DsGap.v(ds.space.md)
+                else ...[
+                  DsGap.v(ds.space.md),
+                  HourlyBars(
+                    points: s.sparkline.points,
+                    firstSaleHour: s.sparkline.firstSaleHour,
+                    isToday: today.date == getIt<BusinessClock>().today().iso,
+                  ),
+                  DsGap.v(ds.space.sm),
+                ],
               ],
             ),
           ),
@@ -199,55 +201,74 @@ class HourlyBars extends StatelessWidget {
           ]
         : [hours.first, hours.last];
 
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Column(
-        children: [
-          SizedBox(
-            height: barsHeight,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              spacing: ds.space.xs2,
-              children: [
-                for (var i = 0; i < shown.length; i++)
-                  Expanded(
-                    child: Container(
-                      height: maxV <= 0
-                          ? ds.space(3)
-                          : (shown[i].amount / maxV * barsHeight).clamp(
-                              ds.space(3),
-                              barsHeight,
+    final tr = context.tr;
+    return Semantics(
+      container: true,
+      label: peak < 0 ? null : tr.homeChartSemantics(shown[peak].label),
+      child: ExcludeSemantics(
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Column(
+            children: [
+              SizedBox(
+                height: barsHeight,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: ds.space.xs2,
+                  children: [
+                    for (var i = 0; i < shown.length; i++)
+                      Expanded(
+                        child: Container(
+                          height: maxV <= 0
+                              ? ds.space(3)
+                              : (shown[i].amount / maxV * barsHeight).clamp(
+                                  ds.space(3),
+                                  barsHeight,
+                                ),
+                          decoration: ShapeDecoration(
+                            color: i == nowIndex
+                                ? ds.brand.brandBackgroundPrimary
+                                : i == peak
+                                ? peakColor
+                                : base,
+                            shape: DsShape.adaptive(
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(ds.radius.xs),
+                                bottom: Radius.circular(ds.radius.xs / 2),
+                              ),
                             ),
-                      decoration: ShapeDecoration(
-                        color: i == nowIndex
-                            ? ds.brand.brandBackgroundPrimary
-                            : i == peak
-                            ? peakColor
-                            : base,
-                        shape: DsShape.adaptive(
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(ds.radius.xs),
-                            bottom: Radius.circular(ds.radius.xs / 2),
                           ),
                         ),
                       ),
+                  ],
+                ),
+              ),
+              DsGap.v(ds.space.xs),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final h in ticks)
+                    DsText.caption2(
+                      '$h',
+                      color: ds.color.globalForegroundTertiary,
                     ),
-                  ),
-              ],
-            ),
-          ),
-          DsGap.v(ds.space.xs),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final h in ticks)
-                DsText.caption2('$h', color: ds.color.globalForegroundTertiary),
+                ],
+              ),
+              DsGap.v(ds.space.xs2),
+              DsText.caption2(
+                tr.homeBusinessTime(_zoneName(getIt<BusinessClock>().zone)),
+                color: ds.color.globalForegroundTertiary,
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
+
+  /// "Africa/Khartoum" -> "Khartoum".
+  static String _zoneName(String zone) =>
+      zone.split('/').last.replaceAll('_', ' ');
 
   static int _hour(String label) => int.tryParse(label.split(':').first) ?? 0;
 }

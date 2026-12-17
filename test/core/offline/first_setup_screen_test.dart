@@ -65,7 +65,8 @@ void main() {
     // large title, so the string can legitimately match twice.
     expect(find.text('Setting up your business'), findsAtLeastNWidgets(1));
     expect(find.textContaining('Step 4 of 15'), findsOneWidget);
-    expect(find.textContaining('120 records saved'), findsOneWidget);
+    // Task names lead; raw record counts are no longer shown.
+    expect(find.textContaining('records saved'), findsNothing);
     // product belongs to the catalog step.
     final current = find.byKey(const ValueKey('fs-step-current'));
     expect(current, findsOneWidget);

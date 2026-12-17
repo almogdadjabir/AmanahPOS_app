@@ -81,6 +81,7 @@ export 'src/primitives/ds_result_stamp.dart';
 export 'src/primitives/ds_rise.dart';
 export 'src/primitives/ds_skeleton.dart';
 export 'src/primitives/ds_tile_button.dart';
+export 'src/primitives/ds_touch_target.dart';
 export 'src/theme/ds_brand_scope.dart';
 export 'src/theme/ds_context.dart';
 export 'src/theme/ds_effects.dart';

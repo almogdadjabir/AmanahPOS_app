@@ -37,7 +37,7 @@ class HomeHeader extends StatelessWidget {
         locale,
       ),
       trailing: kSyncEngineEnabled
-          ? const SyncBadge()
+          ? const SyncBadge(hideWhenSynced: true)
           : label == null
           ? null
           : Row(

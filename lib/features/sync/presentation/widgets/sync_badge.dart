@@ -10,7 +10,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 /// Unsynced count + engine phase. Renders nothing with the sync engine off.
 /// "Server unreachable" comes from the engine's server ping, not device Wi-Fi.
 class SyncBadge extends StatefulWidget {
-  const SyncBadge({super.key});
+  const SyncBadge({super.key, this.hideWhenSynced = false});
+
+  /// Drop the "all sent" state. Home sits under the app bar's sync pill,
+  /// which already says "Synced"; repeating it was noise.
+  final bool hideWhenSynced;
 
   @override
   State<SyncBadge> createState() => _SyncBadgeState();
@@ -34,8 +38,9 @@ class _SyncBadgeState extends State<SyncBadge> {
         if (bloc == null) return const SizedBox.shrink();
         return BlocBuilder<SyncBadgeCubit, SyncBadgeState>(
           bloc: bloc,
-          builder: (context, s) =>
-              s.loaded ? _Badge(state: s) : const SizedBox.shrink(),
+          builder: (context, s) => s.loaded
+              ? _Badge(state: s, hideWhenSynced: widget.hideWhenSynced)
+              : const SizedBox.shrink(),
         );
       },
     );
@@ -44,12 +49,23 @@ class _SyncBadgeState extends State<SyncBadge> {
 
 class _Badge extends StatelessWidget {
   final SyncBadgeState state;
-  const _Badge({required this.state});
+  final bool hideWhenSynced;
+  const _Badge({required this.state, required this.hideWhenSynced});
+
+  bool get _isAllSynced =>
+      !state.status.needsLogin &&
+      !(!state.status.serverReachable && state.unsynced > 0) &&
+      state.unsynced == 0 &&
+      switch (state.status.phase) {
+        SyncPhase.pinging || SyncPhase.pushing || SyncPhase.pulling => false,
+        _ => true,
+      };
 
   @override
   Widget build(BuildContext context) {
     final ds = context.ds;
     final tr = context.tr;
+    if (hideWhenSynced && _isAllSynced) return const SizedBox.shrink();
     final st = state.status;
     final (label, color) = st.needsLogin
         ? (tr.syOxNeedsLogin, ds.color.systemNegativeForegroundPrimary)

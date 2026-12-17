@@ -20,6 +20,7 @@ String? userErrorText(String? raw) {
 class LoginErrorKey {
   LoginErrorKey._();
   static const invalidPhone = '@login.invalidPhone';
+  static const wrongCountry = '@login.wrongCountry';
   static const enterPassword = '@login.enterPassword';
   static const invalidCredentials = '@login.invalidCredentials';
   static const invalidCode = '@login.invalidCode';

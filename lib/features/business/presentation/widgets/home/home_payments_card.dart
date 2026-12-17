@@ -33,29 +33,31 @@ class HomePaymentsCard extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: DsClip(
-                  borderRadius: BorderRadius.circular(ds.radius.full),
-                  child: SizedBox(
-                    height: ds.space.xs,
-                    child: percents.every((p) => p == 0)
-                        ? ColoredBox(color: ds.color.globalBackgroundMuted)
-                        : Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var i = 0; i < rows.length; i++)
-                                if (percents[i] > 0) ...[
-                                  if (i > 0 &&
-                                      percents.take(i).any((p) => p > 0))
-                                    SizedBox(width: ds.space.xs2),
-                                  Expanded(
-                                    flex: percents[i],
-                                    child: ColoredBox(color: rows[i].color),
-                                  ),
-                                ],
-                            ],
-                          ),
+              ExcludeSemantics(
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: DsClip(
+                    borderRadius: BorderRadius.circular(ds.radius.full),
+                    child: SizedBox(
+                      height: ds.space.xs,
+                      child: percents.every((p) => p == 0)
+                          ? ColoredBox(color: ds.color.globalBackgroundMuted)
+                          : Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (var i = 0; i < rows.length; i++)
+                                  if (percents[i] > 0) ...[
+                                    if (i > 0 &&
+                                        percents.take(i).any((p) => p > 0))
+                                      SizedBox(width: ds.space.xs2),
+                                    Expanded(
+                                      flex: percents[i],
+                                      child: ColoredBox(color: rows[i].color),
+                                    ),
+                                  ],
+                              ],
+                            ),
+                    ),
                   ),
                 ),
               ),
@@ -184,31 +186,53 @@ class _PayRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
 
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: ds.space.sm),
-      child: Row(
-        spacing: ds.space.sm,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            child: SizedBox.square(dimension: ds.space.sm),
-          ),
-          Expanded(child: DsText.body(label)),
-          DsAmount(value: homeMoney(amount), size: DsAmountSize.headline),
-          SizedBox(
-            width: ds.space(48),
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: DsText.footnote(
-                  '$percent%',
-                  color: ds.color.globalForegroundTertiary,
+    return Semantics(
+      container: true,
+      label: '$label, ${homeMoney(amount)}, $percent%',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: ds.space.sm),
+          child: Row(
+            spacing: ds.space.sm,
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                child: SizedBox.square(dimension: ds.space.sm),
+              ),
+              Expanded(child: DsText.body(label)),
+              // Natural size (so the % stays next to it); only a huge amount
+              // at a large text size is scaled down instead of overflowing.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: DsAmount(
+                    value: homeMoney(amount),
+                    size: DsAmountSize.headline,
+                    singleLine: true,
+                  ),
                 ),
               ),
-            ),
+              SizedBox(
+                width: ds.space(48),
+                // Start-aligned: the % sits right beside its amount instead
+                // of floating at the far edge of the card.
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: DsText.footnote(
+                      '$percent%',
+                      color: ds.color.globalForegroundTertiary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

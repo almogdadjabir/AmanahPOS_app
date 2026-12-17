@@ -269,8 +269,7 @@ class FirstSetupView extends StatelessWidget {
                   step: step,
                   state: _stepState(step),
                   detail: _stepState(step) == _StepState.current
-                      ? '${tr.fsStepOf(status.index + 1, status.count)}'
-                            ' · ${tr.fsRowsSaved(status.rowsApplied)}'
+                      ? tr.fsStepOf(status.index + 1, status.count)
                       : null,
                 ),
             ],

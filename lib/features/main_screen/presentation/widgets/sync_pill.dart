@@ -14,43 +14,55 @@ class SyncPill extends StatelessWidget {
     final ds = context.ds;
     final vm = _SyncVM.from(context, state);
 
-    return DsPressable(
-      onPressed: (state.pendingSalesCount > 0 || state.hasFailure)
-          ? () =>
-                Navigator.of(context).pushNamed(RouteStrings.pendingSyncScreen)
-          : null,
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 220),
-        curve: DsMotion.fade,
-        height: ds.space(40),
-        padding: EdgeInsets.symmetric(horizontal: ds.space.sm),
-        decoration: ShapeDecoration(
-          color: vm.background,
-          shape: StadiumBorder(),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: ds.space.xs,
-          children: [
-            if (state.isBusy)
-              SizedBox.square(
-                dimension: ds.space(12),
-                child: DsSpinner(color: vm.color),
-              )
-            else if (state.pendingSalesCount > 0)
-              DsBadge.count(state.pendingSalesCount, type: vm.badgeType)
-            else
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: vm.color,
-                  shape: BoxShape.circle,
+    return DsTouchTarget(
+      child: DsPressable(
+        onPressed: (state.pendingSalesCount > 0 || state.hasFailure)
+            ? () => Navigator.of(
+                context,
+              ).pushNamed(RouteStrings.pendingSyncScreen)
+            : null,
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          curve: DsMotion.fade,
+          constraints: BoxConstraints(minHeight: ds.space(40)),
+          padding: EdgeInsets.symmetric(horizontal: ds.space.sm),
+          decoration: ShapeDecoration(
+            color: vm.background,
+            shape: StadiumBorder(),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: ds.space.xs,
+            children: [
+              if (state.isBusy)
+                SizedBox.square(
+                  dimension: ds.space(12),
+                  child: DsSpinner(color: vm.color),
+                )
+              else if (state.pendingSalesCount > 0)
+                DsBadge.count(state.pendingSalesCount, type: vm.badgeType)
+              else
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: vm.color,
+                    shape: BoxShape.circle,
+                  ),
+                  child: SizedBox.square(dimension: ds.space(8)),
                 ),
-                child: SizedBox.square(dimension: ds.space(8)),
+              // Shrinks only when a parent actually limits the width; in the
+              // app bar (unbounded) it keeps its natural size.
+              Flexible(
+                child: DsText.caption1(
+                  vm.label,
+                  color: vm.color,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            DsText.caption1(vm.label, color: vm.color),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -87,6 +99,17 @@ class _SyncVM {
       badgeType: DsBadgeType.warning,
     );
 
+    // Nothing known yet: never claim "Synced" before the first real answer.
+    if (state.connectionStatus == OfflineConnectionStatus.unknown &&
+        state.bootstrapStatus == OfflineBootstrapStatus.initial &&
+        state.pendingSalesCount == 0) {
+      return _SyncVM(
+        label: tr.posStatusChecking,
+        color: c.globalForegroundSecondary,
+        background: c.globalBackgroundElevated,
+        badgeType: DsBadgeType.neutral,
+      );
+    }
     if (state.isOffline && !state.canUseAppOffline) {
       return danger(tr.posStatusOffline);
     }

@@ -26,6 +26,7 @@ class NotificationButton extends StatelessWidget {
               semanticLabel: context.tr.nfTitle,
               size: DsButtonSize.md,
               isElevated: true,
+              minTouchTarget: true,
             ),
             if (hasUnread)
               PositionedDirectional(

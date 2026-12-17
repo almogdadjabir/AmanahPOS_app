@@ -13,7 +13,9 @@ String homeMoney(double value) {
 /// Quantity without a trailing ".0".
 String homeQty(double value) {
   if (value == value.roundToDouble()) return value.round().toString();
-  return value.toStringAsFixed(1);
+  // Loose sales are fractional (0.25 kg): up to 3 places, trailing zeros cut.
+  final text = value.toStringAsFixed(3);
+  return text.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
 }
 
 String _latin(String s) {

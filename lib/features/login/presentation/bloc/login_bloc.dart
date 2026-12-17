@@ -14,6 +14,7 @@ import 'package:amana_pos/features/login/data/models/otp_verify_request.dart';
 import 'package:amana_pos/features/login/data/models/otp_verify_response.dart';
 import 'package:amana_pos/features/login/domain/usecase/login_usecase.dart';
 import 'package:amana_pos/features/login/domain/login_country.dart';
+import 'package:amana_pos/features/login/domain/phone_normalizer.dart';
 import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -59,16 +60,21 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
   }
 
   void _onMobileChanged(OnMobileChangedEvent event, Emitter<LoginState> emit) {
-    final digits = event.mobile.replaceAll(RegExp(r'\D'), '');
-    final expectedLength = phoneMaxLength(digits);
-    final isValid = digits.length == expectedLength;
+    final parsed = parsePhone(event.mobile, state.country);
+    final isValid = parsed.isValid;
+    final tooLong = parsed.otherCountry == null && parsed.national.length > 9;
 
     emit(
       state.copyWith(
         phoneNumber: event.mobile,
         isMobileValid: isValid,
         isFormValid: isValid,
-        clearMobileError: true,
+        clearMobileError: parsed.otherCountry == null && !tooLong,
+        mobileError: parsed.otherCountry != null
+            ? LoginErrorKey.wrongCountry
+            : tooLong
+            ? LoginErrorKey.invalidPhone
+            : null,
       ),
     );
   }
@@ -77,16 +83,28 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     OnCountryChangedEvent event,
     Emitter<LoginState> emit,
   ) {
-    emit(state.copyWith(country: event.country));
+    final parsed = parsePhone(state.phoneNumber ?? '', event.country);
+    emit(
+      state.copyWith(
+        country: event.country,
+        isMobileValid: parsed.isValid,
+        isFormValid: parsed.isValid,
+        clearMobileError: parsed.otherCountry == null,
+        mobileError: parsed.otherCountry == null
+            ? null
+            : LoginErrorKey.wrongCountry,
+      ),
+    );
   }
 
   Future<void> _onLoginSubmit(
     OnLoginSubmitEvent event,
     Emitter<LoginState> emit,
   ) async {
-    final digits = (state.phoneNumber ?? '').replaceAll(RegExp(r'\D'), '');
+    if (state.isLoading) return; // repeated taps send one request
+    final parsed = parsePhone(state.phoneNumber ?? '', state.country);
 
-    if (digits.length < phoneMaxLength(digits)) {
+    if (!parsed.isValid) {
       emit(
         state.copyWith(
           mobileError: LoginErrorKey.invalidPhone,
@@ -106,7 +124,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
 
     try {
       final response = await useCase.userLogin(
-        LoginRequest(phone: '${state.country.dialCode}$digits'),
+        LoginRequest(phone: parsed.e164(state.country)),
       );
 
       if (emit.isDone) return;
@@ -151,9 +169,9 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     OnPasswordLoginEvent event,
     Emitter<LoginState> emit,
   ) async {
-    final digits = (state.phoneNumber ?? '').replaceAll(RegExp(r'\D'), '');
+    final parsed = parsePhone(state.phoneNumber ?? '', state.country);
 
-    if (digits.length < phoneMaxLength(digits)) {
+    if (!parsed.isValid) {
       emit(
         state.copyWith(
           mobileError: LoginErrorKey.invalidPhone,
@@ -184,7 +202,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     try {
       final response = await useCase.passwordLogin(
         PasswordLoginRequest(
-          phone: '${state.country.dialCode}$digits',
+          phone: parsed.e164(state.country),
           password: event.password,
         ),
       );
@@ -266,13 +284,13 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     );
 
     try {
-      final digits = (state.phoneNumber ?? '').replaceAll(RegExp(r'\D'), '');
+      final parsed = parsePhone(state.phoneNumber ?? '', state.country);
 
       final identity = await getIt<DeviceRegistrar>().identity();
 
       final response = await useCase.otpVerify(
         OtpVerifyRequest(
-          phone: '${state.country.dialCode}$digits',
+          phone: parsed.e164(state.country),
           otp: code,
           fcmToken: await fcmTokenService.getToken(),
           platform: identity.platform,

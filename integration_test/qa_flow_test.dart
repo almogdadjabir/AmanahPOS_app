@@ -172,7 +172,7 @@ Future<void> _signIn(
   await t.enterText(find.byType(EditableText).hitTestable().first, _kOtp);
   await _pumpUntil(
     t,
-    find.text('Create a PIN'),
+    find.text('Create a PIN code'),
     timeout: const Duration(seconds: 150),
     why: 'create-PIN screen',
   );
@@ -436,10 +436,7 @@ void main() {
         reason: 'first account net leaked into the second account',
       );
 
-      await _sell(t, [
-        'Apple AirTag',
-        'Apple EarPods',
-      ], payment: 'Cash');
+      await _sell(t, ['Apple AirTag', 'Apple EarPods'], payment: 'Cash');
       await _sell(t, ['Apple AirTag'], payment: 'Bankak');
       await _goHome(t);
       final uae2 = await _truth();

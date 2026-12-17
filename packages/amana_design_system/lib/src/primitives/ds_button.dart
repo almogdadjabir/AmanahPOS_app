@@ -34,6 +34,7 @@ class DsButton extends StatelessWidget {
     required this.isLoading,
     this.isGreyWhenDisabled = false,
     this.isTight = false,
+    this.minTouchTarget = false,
     super.key,
   }) : _variant = variant,
        assert(
@@ -115,6 +116,7 @@ class DsButton extends StatelessWidget {
     bool isElevated = false,
     bool isLoading = false,
     bool isTight = false,
+    bool minTouchTarget = false,
     Key? key,
   }) : this._(
          onPressed: onPressed,
@@ -129,6 +131,7 @@ class DsButton extends StatelessWidget {
          isElevated: isElevated,
          isLoading: isLoading,
          isTight: isTight,
+         minTouchTarget: minTouchTarget,
          key: key,
        );
 
@@ -169,10 +172,18 @@ class DsButton extends StatelessWidget {
   final bool isGreyWhenDisabled;
   final bool isTight;
 
+  /// Floors an icon-only button at 48x48 (WCAG 2.2 target size). Opt-in so
+  /// fixed-height chrome (the 44 nav bar toolbar) keeps its layout.
+  final bool minTouchTarget;
+
   final _Variant _variant;
 
   static const double _lgHeight = 56;
   static const double _mdHeight = 44;
+
+  /// Smallest tappable edge (WCAG 2.2 target size / Material 48dp). Icon-only
+  /// buttons have no label to widen them, so they are floored at this.
+  static const double _minTouch = 48;
   static const double _strokeWidth = 1;
 
   _Content get _content {
@@ -186,10 +197,16 @@ class DsButton extends StatelessWidget {
 
   _Metrics _metricsFor(DsTokens ds, _Content content) {
     final isGhost = _variant == _Variant.ghost;
-    final height = ds.space(switch (size) {
+    final base = switch (size) {
       DsButtonSize.lg => _lgHeight,
       DsButtonSize.md => _mdHeight,
-    });
+    };
+    // `ds.space` shrinks with the screen frame, so the floor is applied after
+    // scaling: a narrow phone must not push the target under 48.
+    final scaled = ds.space(base);
+    final height = minTouchTarget && content == _Content.icon && scaled < _minTouch
+        ? _minTouch
+        : scaled;
     final (double edge, double labelEdge) = switch (size) {
       DsButtonSize.lg => (ds.space.xl, ds.space.xl2),
       DsButtonSize.md => (ds.space.sm, ds.space.md),

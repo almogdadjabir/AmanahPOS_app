@@ -1297,6 +1297,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get posStatusSynced => 'تمت المزامنة';
 
   @override
+  String get posStatusChecking => 'جارٍ التحقق…';
+
+  @override
   String get clearLocalDataTitle => 'مسح البيانات المحلية؟';
 
   @override
@@ -2327,8 +2330,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInTitle => 'تسجيل الدخول';
 
   @override
-  String get signInSubtitle =>
-      'أدخل رقم هاتفك المحمول. سنرسل لك رمزًا من 6 أرقام.';
+  String get signInSubtitle => 'أدخل رقم هاتفك لاستلام رمز التحقق.';
+
+  @override
+  String get signInWrongCountry =>
+      'هذا الرقم يخص دولة أخرى. اختر الدولة الصحيحة.';
 
   @override
   String get signInInvalidNumber => 'أدخل رقم هاتف صحيحًا، مثال 912 345 678.';
@@ -2355,7 +2361,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get codeWrongNumber => 'رقم خاطئ؟';
+  String get codeWrongNumber => 'تغيير الرقم';
 
   @override
   String codeResendIn(String time) {
@@ -2369,16 +2375,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get codeVerified => 'تم التحقق';
 
   @override
-  String get pinCreateTitle => 'أنشئ رمز PIN';
+  String get pinCreateTitle => 'أنشئ رقمًا سريًا';
 
   @override
-  String get pinCreateSubtitle => 'ستستخدمه لفتح أمانة.';
+  String get pinCreateSubtitle =>
+      'اختر ٤ أرقام لفتح التطبيق على هذا الهاتف. هذا ليس رمز الرسالة.';
 
   @override
-  String get pinConfirmTitle => 'أكّد رمز PIN';
+  String get pinConfirmTitle => 'أكّد الرقم السري';
 
   @override
-  String get pinConfirmSubtitle => 'أدخله مرة أخرى.';
+  String get pinConfirmSubtitle => 'أدخل الأرقام الأربعة نفسها مرة أخرى.';
 
   @override
   String get pinEnterTitle => 'أدخل رمز PIN';
@@ -2547,10 +2554,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get homeNoSalesTitle => 'لا مبيعات اليوم بعد';
+  String get homeNoSalesTitle => 'لا توجد مبيعات اليوم حتى الآن';
 
   @override
-  String get homeNoSalesBody => 'ستظهر مبيعاتك هنا ساعةً بساعة.';
+  String get homeNoSalesBody => 'ستظهر مبيعاتك هنا بعد أول عملية بيع.';
 
   @override
   String get homeStartSelling => 'ابدأ البيع';
@@ -2575,6 +2582,21 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get homePlanExpired => 'منتهية';
+
+  @override
+  String homeChartSemantics(String hour) {
+    return 'المبيعات حسب الساعة. أكثر ساعة نشاطًا: $hour.';
+  }
+
+  @override
+  String homeBusinessTime(String zone) {
+    return 'الأوقات بتوقيت النشاط ($zone)';
+  }
+
+  @override
+  String homePlanEndsOn(String date) {
+    return 'ينتهي في $date';
+  }
 
   @override
   String homePlanDaysLeft(int count) {
@@ -4334,7 +4356,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get fsSubRunning =>
-      'يتم تنزيل بيانات نشاطك مرة واحدة ليعمل AmanaPOS دون اتصال.';
+      'نحفظ بيانات متجرك على هذا الهاتف مرة واحدة، ليعمل التطبيق بدون إنترنت.';
 
   @override
   String get fsOfflineTitle => 'أنت غير متصل';
@@ -4389,7 +4411,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fsStepHistory => 'المبيعات والنشاط الأخير';
 
   @override
-  String get fsResumeNote => 'إذا أُغلق التطبيق، يكمل الإعداد من حيث توقف.';
+  String get fsResumeNote =>
+      'يمكنك إغلاق التطبيق بأمان. يكمل الإعداد من حيث توقف.';
 
   @override
   String get fsDoneTitle => 'كل شيء جاهز';

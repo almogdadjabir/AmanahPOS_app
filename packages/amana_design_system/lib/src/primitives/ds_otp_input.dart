@@ -178,27 +178,32 @@ class _DsOtpInputState extends State<DsOtpInput> {
         child: Stack(
           children: [
             ExcludeSemantics(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: context.ds.space.xs,
-                children: [
-                  for (var index = 0; index < widget.length; index++)
-                    SizedBox(
-                      width: _slotWidth,
-                      child: Text(
-                        index < value.length ? value[index] : _emptySlot,
-                        textAlign: TextAlign.center,
-                        style: ds.text.largeTitle.copyWith(
-                          color: index < value.length
-                              ? filled
-                              : isFocused && index == value.length
-                              ? ds.brand.brandForegroundPrimary
-                              : colors.globalForegroundDisabled,
-                          fontFeatures: _figures,
+              // On a narrow phone (320 dp) the six slots scale down together
+              // instead of running off the field.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: context.ds.space.xs,
+                  children: [
+                    for (var index = 0; index < widget.length; index++)
+                      SizedBox(
+                        width: _slotWidth,
+                        child: Text(
+                          index < value.length ? value[index] : _emptySlot,
+                          textAlign: TextAlign.center,
+                          style: ds.text.largeTitle.copyWith(
+                            color: index < value.length
+                                ? filled
+                                : isFocused && index == value.length
+                                ? ds.brand.brandForegroundPrimary
+                                : colors.globalForegroundDisabled,
+                            fontFeatures: _figures,
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             Positioned.fill(
@@ -228,7 +233,7 @@ class _DsOtpInputState extends State<DsOtpInput> {
                       inputFormatters: [
                         if (widget.isLoading) const _Frozen(),
                         switch (widget._mode) {
-                          _Mode.digits => FilteringTextInputFormatter.digitsOnly,
+                          _Mode.digits => const _LatinDigits(),
                           _Mode.alphanumeric => FilteringTextInputFormatter.allow(_alphanumeric),
                         },
                       ],
@@ -253,6 +258,32 @@ class _DsOtpInputState extends State<DsOtpInput> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Arabic-Indic / Persian digits to ASCII, then digits only. An SMS or a
+/// keyboard in Arabic mode would otherwise be silently emptied by
+/// `digitsOnly`, and a pasted "123 456" keeps just its digits.
+class _LatinDigits extends TextInputFormatter {
+  const _LatinDigits();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final b = StringBuffer();
+    for (final r in newValue.text.runes) {
+      if (r >= 0x0660 && r <= 0x0669) {
+        b.writeCharCode(0x30 + r - 0x0660);
+      } else if (r >= 0x06F0 && r <= 0x06F9) {
+        b.writeCharCode(0x30 + r - 0x06F0);
+      } else if (r >= 0x30 && r <= 0x39) {
+        b.writeCharCode(r);
+      }
+    }
+    final text = b.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
   }
 }

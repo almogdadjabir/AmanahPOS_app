@@ -34,6 +34,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Create a PIN'), findsWidgets);
+    expect(find.text('Create a PIN code'), findsWidgets);
   });
 }

@@ -26,8 +26,7 @@ const double _heroRadius = 13.5;
 const Duration _step = Duration(milliseconds: 800);
 const Duration _midHop = Duration(milliseconds: 200);
 
-final Color _brand =
-    DsBrandColors.table[DsBrand.amana]![DsThemeMode.light]!.brandBackgroundPrimary;
+final Color _brand = DsBrandColors.table[DsBrand.amana]![DsThemeMode.light]!.brandBackgroundPrimary;
 final Color _track = DsColors.light.globalBackgroundMuted;
 const Color _empty = Color(0x00000000);
 

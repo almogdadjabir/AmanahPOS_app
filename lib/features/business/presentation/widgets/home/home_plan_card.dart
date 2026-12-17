@@ -5,6 +5,9 @@ import 'package:amana_pos/features/business/data/models/responses/business_respo
 import 'package:amana_pos/features/business/presentation/widgets/home/home_card.dart';
 import 'package:amana_pos/features/business/presentation/widgets/home/home_format.dart';
 import 'package:amana_pos/l10n/app_localizations.dart';
+import 'package:amana_pos/core/time/business_clock.dart';
+import 'package:amana_pos/features/business/domain/subscription_days.dart';
+import 'package:amana_pos/utilities/dependencies_provider.dart';
 import 'package:flutter/widgets.dart';
 
 /// Slim subscription row: plan name, price, time-left bar and badge.
@@ -21,7 +24,15 @@ class HomePlanCard extends StatelessWidget {
 
     final hasSub = sub != null;
     final isFree = sub?.isFree ?? true;
-    final daysLeft = sub?.daysRemaining ?? 0;
+    final clock = getIt<BusinessClock>();
+    final daysLeft = sub == null
+        ? 0
+        : subscriptionDaysLeft(
+            endDate: sub.endDate,
+            serverDaysRemaining: sub.daysRemaining,
+            today: clock.today(),
+            zone: clock.zone,
+          );
     final isExpired = hasSub && !isFree && daysLeft <= 0;
     final soon = hasSub && !isFree && daysLeft > 0 && daysLeft <= 7;
 
@@ -55,6 +66,17 @@ class HomePlanCard extends StatelessWidget {
         : isExpired
         ? tr.homePlanExpired
         : tr.homePlanDaysLeft(daysLeft);
+    final endDay = isFree ? null : subscriptionEndDay(sub?.endDate, clock.zone);
+    final endsOn = endDay == null
+        ? null
+        : tr.homePlanEndsOn(
+            homeDate(
+              '${endDay.year.toString().padLeft(4, '0')}-'
+              '${endDay.month.toString().padLeft(2, '0')}-'
+              '${endDay.day.toString().padLeft(2, '0')}',
+              Localizations.localeOf(context).toLanguageTag(),
+            ),
+          );
 
     final progress = !hasSub
         ? 0.0
@@ -106,10 +128,17 @@ class HomePlanCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                         DsText.footnote(
-                          subtitle,
+                          endsOn == null ? subtitle : '$subtitle · $endsOn',
                           color: ds.color.globalForegroundTertiary,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
+                        ),
+                        DsGap.v(ds.space.xs),
+                        // In the column, not beside it: a long badge at large text
+                        // sizes has no room in the row.
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: DsBadge.text(badge, type: badgeType),
                         ),
                         DsGap.v(ds.space.xs),
                         DsClip(
@@ -135,7 +164,6 @@ class HomePlanCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  DsBadge.text(badge, type: badgeType),
                 ],
               ),
             ),

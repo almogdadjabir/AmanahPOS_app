@@ -509,6 +509,7 @@
   "posStatusPending": "Pending",
   "posStatusSyncing": "Syncing",
   "posStatusSynced": "Synced",
+  "posStatusChecking": "Checking…",
   "clearLocalDataTitle": "Clear local data?",
   "localDataCleared": "Local data cleared.",
   "salesChipLabel": "SALES",
@@ -966,7 +967,8 @@
   "posAddNote": "Add a note",
   "posNoteHint": "What is it for?",
   "signInTitle": "Sign in",
-  "signInSubtitle": "Enter your mobile number. We'll text you a 6-digit code.",
+  "signInSubtitle": "Enter your phone number to receive a verification code.",
+  "signInWrongCountry": "This number belongs to another country. Choose the right country above.",
   "signInInvalidNumber": "Enter a valid mobile number, for example 912 345 678.",
   "signInNeedAccess": "Need access or want to register? Contact AmanaPOS support.",
   "countryTitle": "Country",
@@ -981,7 +983,7 @@
       }
     }
   },
-  "codeWrongNumber": "Wrong number?",
+  "codeWrongNumber": "Change number",
   "codeResendIn": "Resend code in {time}",
   "@codeResendIn": {
     "placeholders": {
@@ -992,10 +994,10 @@
   },
   "codeVerifying": "Verifying…",
   "codeVerified": "Verified",
-  "pinCreateTitle": "Create a PIN",
-  "pinCreateSubtitle": "You'll use it to unlock AmanaPOS.",
+  "pinCreateTitle": "Create a PIN code",
+  "pinCreateSubtitle": "Choose 4 digits to open the app on this phone. This is not the SMS code.",
   "pinConfirmTitle": "Confirm your PIN",
-  "pinConfirmSubtitle": "Enter it once more.",
+  "pinConfirmSubtitle": "Enter the same 4 digits again.",
   "pinEnterTitle": "Enter your PIN",
   "pinWelcomeBack": "Welcome back, {name}",
   "@pinWelcomeBack": {
@@ -1101,7 +1103,7 @@
     }
   },
   "homeNoSalesTitle": "No sales yet today",
-  "homeNoSalesBody": "Sales you make will show up here, hour by hour.",
+  "homeNoSalesBody": "Your sales will appear here after your first sale.",
   "homeStartSelling": "Start selling",
   "homePlanNone": "No active subscription",
   "homePlanContact": "Contact support to activate your plan",
@@ -1110,6 +1112,12 @@
   "homePlanInactive": "Inactive",
   "homePlanNoExpiry": "No expiry",
   "homePlanExpired": "Expired",
+  "homeChartSemantics": "Sales by hour. Busiest hour: {hour}.",
+  "@homeChartSemantics": {"placeholders": {"hour": {"type": "String"}}},
+  "homeBusinessTime": "Times in business time ({zone})",
+  "@homeBusinessTime": {"placeholders": {"zone": {"type": "String"}}},
+  "homePlanEndsOn": "Ends {date}",
+  "@homePlanEndsOn": {"placeholders": {"date": {"type": "String"}}},
   "homePlanDaysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
   "@homePlanDaysLeft": {
     "placeholders": {
@@ -2044,7 +2052,7 @@
   "usExpiryNeedsConnection": "Expiry tracking needs a connection",
   "fsTitle": "Setting up your business",
   "fsSubRequired": "Getting ready to download your business data.",
-  "fsSubRunning": "Downloading your business data once so AmanaPOS can work offline.",
+  "fsSubRunning": "We are saving your shop data on this phone once, so the app keeps working without internet.",
   "fsOfflineTitle": "You're offline",
   "fsOfflineBody": "Internet is required only for first setup. Connect once and setup continues where it stopped.",
   "fsServerTitle": "Server not ready",
@@ -2074,7 +2082,7 @@
   "fsStepPeople": "Customers, suppliers and team",
   "fsStepStock": "Stock and expiry dates",
   "fsStepHistory": "Recent sales and activity",
-  "fsResumeNote": "If the app closes, setup continues where it stopped.",
+  "fsResumeNote": "You can close the app safely. Setup continues from where it stopped.",
   "fsDoneTitle": "All set",
   "fsImagesDownloading": "Images keep downloading in the background.",
   "fsSignOut": "Sign out / use another account",

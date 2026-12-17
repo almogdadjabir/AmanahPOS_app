@@ -2546,6 +2546,12 @@ abstract class AppLocalizations {
   /// **'Synced'**
   String get posStatusSynced;
 
+  /// No description provided for @posStatusChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get posStatusChecking;
+
   /// No description provided for @clearLocalDataTitle.
   ///
   /// In en, this message translates to:
@@ -4457,8 +4463,14 @@ abstract class AppLocalizations {
   /// No description provided for @signInSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter your mobile number. We\'ll text you a 6-digit code.'**
+  /// **'Enter your phone number to receive a verification code.'**
   String get signInSubtitle;
+
+  /// No description provided for @signInWrongCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'This number belongs to another country. Choose the right country above.'**
+  String get signInWrongCountry;
 
   /// No description provided for @signInInvalidNumber.
   ///
@@ -4505,7 +4517,7 @@ abstract class AppLocalizations {
   /// No description provided for @codeWrongNumber.
   ///
   /// In en, this message translates to:
-  /// **'Wrong number?'**
+  /// **'Change number'**
   String get codeWrongNumber;
 
   /// No description provided for @codeResendIn.
@@ -4529,13 +4541,13 @@ abstract class AppLocalizations {
   /// No description provided for @pinCreateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Create a PIN'**
+  /// **'Create a PIN code'**
   String get pinCreateTitle;
 
   /// No description provided for @pinCreateSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'You\'ll use it to unlock AmanaPOS.'**
+  /// **'Choose 4 digits to open the app on this phone. This is not the SMS code.'**
   String get pinCreateSubtitle;
 
   /// No description provided for @pinConfirmTitle.
@@ -4547,7 +4559,7 @@ abstract class AppLocalizations {
   /// No description provided for @pinConfirmSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter it once more.'**
+  /// **'Enter the same 4 digits again.'**
   String get pinConfirmSubtitle;
 
   /// No description provided for @pinEnterTitle.
@@ -4805,7 +4817,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeNoSalesBody.
   ///
   /// In en, this message translates to:
-  /// **'Sales you make will show up here, hour by hour.'**
+  /// **'Your sales will appear here after your first sale.'**
   String get homeNoSalesBody;
 
   /// No description provided for @homeStartSelling.
@@ -4855,6 +4867,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expired'**
   String get homePlanExpired;
+
+  /// No description provided for @homeChartSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales by hour. Busiest hour: {hour}.'**
+  String homeChartSemantics(String hour);
+
+  /// No description provided for @homeBusinessTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Times in business time ({zone})'**
+  String homeBusinessTime(String zone);
+
+  /// No description provided for @homePlanEndsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String homePlanEndsOn(String date);
 
   /// No description provided for @homePlanDaysLeft.
   ///
@@ -7955,7 +7985,7 @@ abstract class AppLocalizations {
   /// No description provided for @fsSubRunning.
   ///
   /// In en, this message translates to:
-  /// **'Downloading your business data once so AmanaPOS can work offline.'**
+  /// **'We are saving your shop data on this phone once, so the app keeps working without internet.'**
   String get fsSubRunning;
 
   /// No description provided for @fsOfflineTitle.
@@ -8033,7 +8063,7 @@ abstract class AppLocalizations {
   /// No description provided for @fsResumeNote.
   ///
   /// In en, this message translates to:
-  /// **'If the app closes, setup continues where it stopped.'**
+  /// **'You can close the app safely. Setup continues from where it stopped.'**
   String get fsResumeNote;
 
   /// No description provided for @fsDoneTitle.

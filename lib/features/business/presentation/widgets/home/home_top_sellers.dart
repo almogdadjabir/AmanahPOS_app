@@ -46,12 +46,23 @@ class _SellerRow extends StatelessWidget {
       leading: DsListLeading.glyphChild(
         _Thumb(seller: seller, initial: initial),
       ),
-      trailing: Directionality(
-        textDirection: TextDirection.ltr,
-        child: DsListTrailing(
-          variant: DsListTrailingVariant.text1Line,
-          text: homeMoney(seller.grossAmount),
-          isBold: true,
+      // Capped and scaled: a big amount at a large text size would otherwise
+      // be wider than the row can give it.
+      trailing: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerEnd,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: DsListTrailing(
+              variant: DsListTrailingVariant.text1Line,
+              text: homeMoney(seller.grossAmount),
+              isBold: true,
+            ),
+          ),
         ),
       ),
       child: DsListText.twoLine(

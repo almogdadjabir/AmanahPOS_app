@@ -17,6 +17,11 @@ class NavigationBloc extends Bloc<NavigationEvent, NavigationState> {
 
   bool _ownerRedirectDone = false;
 
+  /// The session whose landing tab was already applied. A new session
+  /// (login or account switch, even without a logout in between) lands
+  /// again, so the first tab depends only on the account's role.
+  int? _landedSessionId;
+
   NavigationBloc({required AuthBloc authBloc})
     : _authBloc = authBloc,
       super(NavigationState.initial()) {
@@ -45,6 +50,18 @@ class NavigationBloc extends Bloc<NavigationEvent, NavigationState> {
       return;
     }
 
+    // New session without a logout in between (account switch): forget the
+    // previous account's tab and landing before applying the new one.
+    if (authState.isLoggedIn &&
+        _landedSessionId != null &&
+        authState.sessionId != _landedSessionId) {
+      _landedSessionId = authState.sessionId;
+      add(const NavigationReset());
+      add(NavigationPermissionsChanged(authState.permissions));
+      return;
+    }
+    if (authState.isLoggedIn) _landedSessionId ??= authState.sessionId;
+
     // Permissions changed (login, business loaded, role switch).
     if (authState.permissions != state.permissions) {
       add(NavigationPermissionsChanged(authState.permissions));
@@ -53,6 +70,7 @@ class NavigationBloc extends Bloc<NavigationEvent, NavigationState> {
 
   void _syncFromAuthState(AuthState authState) {
     if (authState.permissions != AppPermissions.none) {
+      if (authState.isLoggedIn) _landedSessionId = authState.sessionId;
       add(NavigationPermissionsChanged(authState.permissions));
     }
   }
@@ -77,7 +95,7 @@ class NavigationBloc extends Bloc<NavigationEvent, NavigationState> {
     AppFeature nextFeature = state.currentFeature;
 
     if (!_ownerRedirectDone && newPermissions.isOwner) {
-      // Owners land on Business screen on first login.
+      // Landing rule: owners start on Home, everyone else on Sell.
       nextFeature = AppFeature.business;
       _ownerRedirectDone = true;
     } else if (!currentStillAllowed) {
@@ -92,6 +110,7 @@ class NavigationBloc extends Bloc<NavigationEvent, NavigationState> {
 
   void _onReset(NavigationReset event, Emitter<NavigationState> emit) {
     _ownerRedirectDone = false;
+    _landedSessionId = null;
     emit(NavigationState.initial());
   }
 

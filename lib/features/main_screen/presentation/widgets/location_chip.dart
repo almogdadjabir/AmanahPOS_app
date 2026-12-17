@@ -47,54 +47,58 @@ class LocationChip extends StatelessWidget {
         ? businessName
         : context.tr.selectBranch;
 
-    return DsPressable(
-      onPressed: hasMultiple
-          ? () => showDsSheet<void>(
-              context,
-              builder: (_) => BlocProvider.value(
-                value: context.read<PosBloc>(),
-                child: LocationSwitcherSheet(
-                  business: business!,
-                  selectedShopId: selectedShopId,
+    return DsTouchTarget(
+      child: DsPressable(
+        onPressed: hasMultiple
+            ? () => showDsSheet<void>(
+                context,
+                builder: (_) => BlocProvider.value(
+                  value: context.read<PosBloc>(),
+                  child: LocationSwitcherSheet(
+                    business: business!,
+                    selectedShopId: selectedShopId,
+                  ),
+                ),
+              )
+            : null,
+        child: Container(
+          constraints: BoxConstraints(
+            minHeight: ds.space(40),
+            maxWidth: ds.space(190),
+          ),
+          padding: EdgeInsetsDirectional.only(
+            start: ds.space.xs2,
+            end: ds.space.sm,
+          ),
+          decoration: ShapeDecoration(
+            color: ds.color.globalBackgroundElevated,
+            shape: StadiumBorder(),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: ds.space.xs,
+            children: [
+              // The business's own mark, as a small circle at the chip's start.
+              BusinessAvatar(
+                name: businessName,
+                logoUrl: business?.logo,
+                size: DsAvatarSize.s,
+              ),
+              Flexible(
+                child: DsText.footnote(
+                  branchName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-            )
-          : null,
-      child: Container(
-        height: ds.space(40),
-        constraints: BoxConstraints(maxWidth: ds.space(190)),
-        padding: EdgeInsetsDirectional.only(
-          start: ds.space.xs2,
-          end: ds.space.sm,
-        ),
-        decoration: ShapeDecoration(
-          color: ds.color.globalBackgroundElevated,
-          shape: StadiumBorder(),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: ds.space.xs,
-          children: [
-            // The business's own mark, as a small circle at the chip's start.
-            BusinessAvatar(
-              name: businessName,
-              logoUrl: business?.logo,
-              size: DsAvatarSize.s,
-            ),
-            Flexible(
-              child: DsText.footnote(
-                branchName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (hasMultiple)
-              DsIcon(
-                PhosphorIconsRegular.caretDown,
-                size: ds.space(12),
-                color: ds.color.globalForegroundTertiary,
-              ),
-          ],
+              if (hasMultiple)
+                DsIcon(
+                  PhosphorIconsRegular.caretDown,
+                  size: ds.space(12),
+                  color: ds.color.globalForegroundTertiary,
+                ),
+            ],
+          ),
         ),
       ),
     );
