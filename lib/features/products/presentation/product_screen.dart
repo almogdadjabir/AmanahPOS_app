@@ -5,9 +5,12 @@ import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/router/route_strings.dart';
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
+import 'package:amana_pos/features/products/domain/product_count.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
+import 'package:amana_pos/features/products/presentation/utils/catalog_view.dart';
 import 'package:amana_pos/features/products/presentation/product_form_screen.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_swipe_actions.dart';
+import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
 import 'package:amana_pos/features/products/presentation/widgets/products_filter_bar.dart';
 import 'package:amana_pos/features/products/presentation/widgets/products_states.dart';
 import 'package:amana_pos/features/products/presentation/widgets/sliver_product_collection.dart';
@@ -35,6 +38,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
   bool _isRequestingMore = false;
 
   bool _inactiveOn = false;
+
+  // View-only choices over the whole local list (no bloc round trip).
+  ProductStockFilter _stock = ProductStockFilter.all;
+  ProductSort _sort = ProductSort.name;
 
   bool get _queryActive => _searchCtrl.text.trim().isNotEmpty || _inactiveOn;
 
@@ -123,6 +130,34 @@ class _ProductsScreenState extends State<ProductsScreen> {
     _dispatchQuery();
   }
 
+  /// Search text, the inactive filter and the category back to "everything".
+  void _clearFilters() {
+    _searchCtrl.clear();
+    _searchDebounce?.cancel();
+    setState(() {
+      _inactiveOn = false;
+      _stock = ProductStockFilter.all;
+      _sort = ProductSort.name;
+    });
+    final bloc = context.read<ProductBloc>();
+    if (bloc.state.selectedCategoryId != null) {
+      bloc.add(const OnProductCategorySelected(categoryId: null));
+    }
+    _dispatchQuery();
+  }
+
+  Future<void> _pickStock() async {
+    final picked = await showProductStockSheet(context, selected: _stock);
+    if (picked == null || !mounted) return;
+    setState(() => _stock = picked);
+  }
+
+  Future<void> _pickSort() async {
+    final picked = await showProductSortSheet(context, selected: _sort);
+    if (picked == null || !mounted) return;
+    setState(() => _sort = picked);
+  }
+
   Future<void> _pickCategory() async {
     final bloc = context.read<ProductBloc>();
     final picked = await showProductCategorySheet(
@@ -169,6 +204,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
     return ProductsFilterState(
       categoryName: categoryName,
       inactiveOn: _inactiveOn,
+      stock: _stock,
+      sort: _sort,
     );
   }
 
@@ -243,7 +280,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
   ) {
     final tr = context.tr;
     final ds = context.ds;
-    final filtersActive = _inactiveOn || state.selectedCategoryId != null;
+    final filtersActive =
+        _inactiveOn ||
+        state.selectedCategoryId != null ||
+        _stock != ProductStockFilter.all;
 
     final queryLoading =
         _queryActive && state.queryStatus == ProductQueryStatus.loading;
@@ -262,7 +302,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
         state.productStatus == ProductStatus.success &&
         !filtersActive;
 
-    final visible = _queryActive ? state.queryResults : state.products;
+    final visible = applyCatalogView(
+      _queryActive ? state.queryResults : state.products,
+      stock: _stock,
+      sort: _sort,
+      isRestaurant: isRestaurant,
+    );
     final loadingMore = state.productStatus == ProductStatus.loadingMore;
 
     // Box states (skeleton / error / empty) or, for the data, a lazy sliver
@@ -291,12 +336,15 @@ class _ProductsScreenState extends State<ProductsScreen> {
         onAction: canEditCatalog ? () => openProductForm(context) : null,
       );
     } else if (visible.isEmpty) {
-      content = const ProductsNoMatches();
+      content = ProductsNoMatches(
+        onClear: _queryActive || filtersActive ? _clearFilters : null,
+      );
     } else {
       sliverContent = SliverProductCollection(
         products: visible,
         isGrid: state.isGrid,
         isRestaurant: isRestaurant,
+        compactGrid: catalogIsMostlyImageless(state.products),
         syncMarks: state.syncMarks,
         swipeActions: (p) => productSwipeActions(
           context,
@@ -311,13 +359,27 @@ class _ProductsScreenState extends State<ProductsScreen> {
     }
 
     final showControls = !catalogEmpty && !failed;
-    final subtitle = (state.products.isEmpty || catalogEmpty)
-        ? null
-        : tr.pcCount(
-            state.hasMorePages
-                ? '${state.products.length}+'
-                : '${state.products.length}',
-          );
+    final count = productCountOf(
+      queryActive: _queryActive,
+      queryLoading: queryLoading,
+      hasSearchText: _searchCtrl.text.trim().isNotEmpty,
+      inactiveOnly: _inactiveOn,
+      categoryFiltered:
+          state.selectedCategoryId != null || _stock != ProductStockFilter.all,
+      catalogCount: visible.length,
+      resultCount: visible.length,
+      hasMore: state.hasMorePages,
+    );
+    final subtitle = switch (count.kind) {
+      ProductCountKind.none => null,
+      ProductCountKind.noMatches => tr.p3NoMatchingProducts,
+      ProductCountKind.inactive => tr.p3InactiveCount(count.count),
+      ProductCountKind.matching => tr.p3MatchCount(count.count),
+      ProductCountKind.total =>
+        count.partial
+            ? tr.pcCount('${count.count}+')
+            : tr.p3Products(count.count),
+    };
 
     return CustomScrollView(
       clipBehavior: Clip.none,
@@ -364,6 +426,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
               filters: _filters(state),
               onCategory: _pickCategory,
               onInactive: _toggleInactive,
+              onStock: isRestaurant ? null : _pickStock,
+              onSort: _pickSort,
             ),
           ),
         ],
@@ -398,6 +462,10 @@ class _PageActions extends StatelessWidget {
 
   const _PageActions({required this.onAdd});
 
+  static bool _roomForLabel(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= 360 &&
+      MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+
   @override
   Widget build(BuildContext context) {
     final ds = context.ds;
@@ -422,10 +490,15 @@ class _PageActions extends StatelessWidget {
         ),
         if (onAdd != null) ...[
           DsGap.h(ds.space.xs),
+          // A bare plus is not obvious to everyone: say "Add" when the bar
+          // has room for it, the icon alone on a narrow or large-text bar.
           DsButton.primary(
             key: const ValueKey('products-add'),
             icon: PhosphorIconsBold.plus,
-            semanticLabel: context.tr.pcAddProduct,
+            label: _roomForLabel(context) ? context.tr.add : null,
+            semanticLabel: _roomForLabel(context)
+                ? null
+                : context.tr.pcAddProduct,
             size: DsButtonSize.md,
             onPressed: onAdd,
           ),

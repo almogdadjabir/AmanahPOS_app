@@ -16,6 +16,9 @@ class SliverProductCollection extends StatelessWidget {
   final CatalogSyncMarks syncMarks;
   final List<DsSwipeAction> Function(ProductData product)? swipeActions;
 
+  /// See [SliverProductGrid.compact].
+  final bool? compactGrid;
+
   const SliverProductCollection({
     super.key,
     required this.products,
@@ -24,6 +27,7 @@ class SliverProductCollection extends StatelessWidget {
     this.showCategory = true,
     this.syncMarks = CatalogSyncMarks.none,
     this.swipeActions,
+    this.compactGrid,
   });
 
   @override
@@ -33,6 +37,7 @@ class SliverProductCollection extends StatelessWidget {
         products: products,
         isRestaurant: isRestaurant,
         syncMarks: syncMarks,
+        compact: compactGrid,
       );
     }
     return SliverProductListGroup(

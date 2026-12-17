@@ -73,11 +73,13 @@ class _ProductName extends StatelessWidget {
   final String name;
   final Color color;
   final bool isHeadline;
+  final int maxLines;
 
   const _ProductName({
     required this.name,
     required this.color,
     this.isHeadline = true,
+    this.maxLines = 1,
   });
 
   @override
@@ -88,13 +90,13 @@ class _ProductName extends StatelessWidget {
           ? DsText.headline(
               name,
               color: color,
-              maxLines: 1,
+              maxLines: maxLines,
               overflow: TextOverflow.ellipsis,
             )
           : DsText.subheadline(
               name,
               color: color,
-              maxLines: 1,
+              maxLines: maxLines,
               overflow: TextOverflow.ellipsis,
             ),
     );
@@ -138,6 +140,7 @@ class ProductRow extends StatelessWidget {
       ?stockText,
     ];
     final subtitle = parts.join(' · ');
+    final identity = productIdentity(product);
     final stockHighlight =
         isActive &&
         (level == ProductStockLevel.low || level == ProductStockLevel.out);
@@ -178,10 +181,6 @@ class ProductRow extends StatelessWidget {
                   size: DsPillSize.sm,
                 ),
               ],
-              if (syncMark != CatalogSyncMark.synced) ...[
-                DsGap.h(ds.space.xs),
-                CatalogSyncPill(mark: syncMark),
-              ],
             ],
           ),
           if (subtitle.isNotEmpty)
@@ -192,6 +191,21 @@ class ProductRow extends StatelessWidget {
               color: stockHighlight
                   ? productStockColor(context, level)
                   : ds.color.globalForegroundTertiary,
+            ),
+          // Its own line: beside the name the pill squeezed long names to "A…".
+          if (syncMark != CatalogSyncMark.synced)
+            Padding(
+              padding: EdgeInsets.only(top: ds.space.xs2),
+              child: CatalogSyncPill(mark: syncMark),
+            ),
+          // Similar names differ by code: its own line, the end of a code
+          // is what tells products apart.
+          if (identity != null)
+            DsText.footnote(
+              identity,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              color: ds.color.globalForegroundTertiary,
             ),
         ],
       ),
@@ -295,11 +309,17 @@ class SliverProductGrid extends StatelessWidget {
   final bool isRestaurant;
   final CatalogSyncMarks syncMarks;
 
+  /// Compact (no big image area) tiles. Null = decided from [products]; a
+  /// screen that filters passes the decision of the WHOLE catalog so the
+  /// layout does not jump while searching.
+  final bool? compact;
+
   const SliverProductGrid({
     super.key,
     required this.products,
     required this.isRestaurant,
     required this.syncMarks,
+    this.compact,
   });
 
   @override
@@ -308,7 +328,12 @@ class SliverProductGrid extends StatelessWidget {
     final gap = ds.space.sm;
     final width = MediaQuery.sizeOf(context).width - ds.space.md * 2;
     final tile = (width - gap) / 2;
-    final extent = (tile - ds.space.lg) / 1.25 + ds.space(116);
+    // A catalog with almost no pictures: no big grey image box per tile.
+    final compact = this.compact ?? catalogIsMostlyImageless(products);
+    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+    final extent = compact
+        ? ds.space(168) * textScale
+        : (tile - ds.space.lg) / 1.25 + ds.space(134);
 
     return SliverGrid.builder(
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -323,6 +348,7 @@ class SliverProductGrid extends StatelessWidget {
         product: products[i],
         isRestaurant: isRestaurant,
         syncMark: syncMarks.markOf(products[i].id),
+        compact: compact,
       ),
     );
   }
@@ -338,11 +364,16 @@ class ProductGridTile extends StatelessWidget {
   /// "Not synced" / "Sync failed" pill over the image.
   final CatalogSyncMark syncMark;
 
+  /// No large image area (the catalog has almost no pictures): a small
+  /// thumbnail, then the name over two lines.
+  final bool compact;
+
   const ProductGridTile({
     super.key,
     required this.product,
     required this.isRestaurant,
     this.syncMark = CatalogSyncMark.synced,
+    this.compact = false,
   });
 
   @override
@@ -359,6 +390,7 @@ class ProductGridTile extends StatelessWidget {
         isActive &&
         (level == ProductStockLevel.low || level == ProductStockLevel.out);
     final name = productDisplayName(context, product);
+    final identity = productIdentity(product);
 
     return DsPressable(
       onPressed: () => openProductDetail(context, product),
@@ -380,37 +412,70 @@ class ProductGridTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AspectRatio(
-                aspectRatio: 1.25,
-                child: Stack(
+              if (compact)
+                Row(
                   children: [
-                    Positioned.fill(
-                      child: Opacity(
-                        opacity: isActive ? 1 : DsOpacity.o50,
-                        child: LayoutBuilder(
-                          builder: (context, c) => ProductThumb(
-                            product: product,
-                            size: c.maxWidth / ds.metrics.scale,
-                            radius: _tileThumbRadius,
-                          ),
-                        ),
+                    Opacity(
+                      opacity: isActive ? 1 : DsOpacity.o50,
+                      child: ProductThumb(
+                        product: product,
+                        size: 36,
+                        radius: _tileThumbRadius,
                       ),
                     ),
                     if (syncMark != CatalogSyncMark.synced)
-                      PositionedDirectional(
-                        top: ds.space.xs2,
-                        start: ds.space.xs2,
-                        child: CatalogSyncPill(mark: syncMark),
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          // Shrinks rather than overflows the narrow tile.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: CatalogSyncPill(mark: syncMark),
+                          ),
+                        ),
                       ),
                   ],
+                )
+              else
+                AspectRatio(
+                  aspectRatio: 1.25,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Opacity(
+                          opacity: isActive ? 1 : DsOpacity.o50,
+                          child: LayoutBuilder(
+                            builder: (context, c) => ProductThumb(
+                              product: product,
+                              size: c.maxWidth / ds.metrics.scale,
+                              radius: _tileThumbRadius,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (syncMark != CatalogSyncMark.synced)
+                        PositionedDirectional(
+                          top: ds.space.xs2,
+                          start: ds.space.xs2,
+                          child: CatalogSyncPill(mark: syncMark),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
               DsGap.v(ds.space.xs),
               _ProductName(
                 name: name,
                 color: ds.color.globalForegroundPrimary,
                 isHeadline: false,
+                maxLines: compact ? 2 : 1,
               ),
+              if (identity != null)
+                DsText.footnote(
+                  identity,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  color: ds.color.globalForegroundTertiary,
+                ),
               if (stockText != null)
                 DsText.footnote(
                   stockText,

@@ -373,6 +373,38 @@ class ProductService {
     await _uploads.deleteFiles(obsolete);
   }
 
+  /// Puts every product of [ids] in [categoryId] in ONE write: all rows and
+  /// their `update` outbox rows commit together or not at all (a missing
+  /// product or destination changes nothing). Products already there are
+  /// skipped; returns how many moved.
+  Future<int> moveToCategory(List<String> ids, String categoryId) async {
+    CatalogSupport.requireWrite(_actor());
+    final target = categoryId.trim();
+    if (target.isEmpty) {
+      throw const CatalogValidationException('Category is required');
+    }
+    final unique = ids.toSet().toList();
+    final now = _now().toUtc();
+    return _writer.write<int>(
+      tables: tables,
+      body: (scope) async {
+        final txn = scope.txn;
+        await _requireCategory(txn, target);
+        var moved = 0;
+        for (final id in unique) {
+          final row = await CatalogSupport.loadRow(txn, 'products', id);
+          if (row == null || row.json['is_active'] == false) {
+            throw const CatalogValidationException('Product not found');
+          }
+          if (row.json['category'] == target) continue;
+          await _applyUpdate(scope, id, row, {'category': target}, now);
+          moved++;
+        }
+        return moved;
+      },
+    );
+  }
+
   /// Records [staged] under the write's sync scope; returns the files of
   /// the replaced upload (deleted after the commit).
   Future<List<String>> _stage(WriteScope scope, StagedImage? staged) async {

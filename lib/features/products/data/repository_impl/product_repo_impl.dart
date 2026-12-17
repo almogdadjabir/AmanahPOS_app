@@ -43,6 +43,12 @@ class ProductRepoImpl extends ProductRepository {
   });
 
   @override
+  Future<Either<String, int>> moveProducts(
+    List<String> productIds,
+    String categoryId,
+  ) => catalogResult(() => _service().moveToCategory(productIds, categoryId));
+
+  @override
   Future<Either<String, Unit>> deleteProduct(String productId) =>
       catalogResult(() async {
         await _service().delete(productId);

@@ -15,6 +15,8 @@ import 'package:amana_pos/features/category/presentation/widgets/category_moves.
 import 'package:amana_pos/features/category/presentation/widgets/category_sheet_widgets.dart';
 import 'package:amana_pos/features/fx_pricing/presentation/forms/fx_form_data.dart';
 import 'package:amana_pos/features/fx_pricing/presentation/forms/fx_form_widgets.dart';
+import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart'
+    show ProductData;
 import 'package:amana_pos/features/products/presentation/widgets/option_picker_sheet.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_form_widgets.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
@@ -34,6 +36,8 @@ Future<void> openCategoryForm(
 }) {
   bloc ??= context.read<CategoryBloc>();
 
+  // The list's search keyboard must not pop back when this closes.
+  FocusManager.instance.primaryFocus?.unfocus();
   return Navigator.of(context).push(
     motionPageRoute(
       BlocProvider.value(
@@ -57,8 +61,10 @@ Future<CategoryState> _nextSubmitResult(CategoryBloc bloc) {
 /// Resolves to true when the category was deleted.
 Future<bool> confirmDeleteCategory(
   BuildContext context,
-  CategoryData category,
-) async {
+  CategoryData category, {
+  Future<List<ProductData>> Function({String? categoryId}) loadProducts =
+      loadMovableProducts,
+}) async {
   final tr = context.tr;
   final bloc = context.read<CategoryBloc>();
   final id = category.id?.trim();
@@ -70,14 +76,29 @@ Future<bool> confirmDeleteCategory(
     return false;
   }
 
-  // With products and somewhere to put them, ask where they go.
-  var productIds = const <String>[];
-  try {
-    productIds = [
-      for (final p in await loadMovableProducts(categoryId: id))
-        if (p.id != null) p.id!,
-    ];
-  } catch (_) {}
+  // With products and somewhere to put them, ask where they go. A failed
+  // lookup is NOT "no products": retry or stop, never fall through to a
+  // plain delete.
+  List<String> productIds;
+  while (true) {
+    try {
+      productIds = [
+        for (final p in await loadProducts(categoryId: id))
+          if (p.id != null) p.id!,
+      ];
+      break;
+    } catch (_) {
+      if (!context.mounted) return false;
+      final retry = await showDsConfirmSheet(
+        context,
+        title: tr.p3LookupFailedTitle,
+        message: tr.p3LookupFailedBody(displayName),
+        confirmLabel: tr.retry,
+        cancelLabel: tr.cancel,
+      );
+      if (!retry) return false;
+    }
+  }
   if (!context.mounted) return false;
   final others = [
     for (final c in bloc.state.categoryList)
@@ -281,6 +302,18 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
     }
   }
 
+  late final String _initialSnapshot = _snapshot();
+
+  String _snapshot() => [
+    _nameCtrl.text.trim(),
+    _descCtrl.text.trim(),
+    _marginCtrl.text.trim(),
+    '$_excluded',
+    '${_image != null}',
+  ].join('\u0001');
+
+  bool get _isDirty => _snapshot() != _initialSnapshot;
+
   bool get _canSave =>
       CategoryFormValidators.name(context, _nameCtrl.text) == null &&
       _marginValid;
@@ -467,68 +500,75 @@ class _CategoryFormScreenState extends State<_CategoryFormScreen> {
     final ds = context.ds;
     final tr = context.tr;
 
-    return DsPage.pushed(
-      title: _isEdit ? tr.pfEditCategory : tr.pfNewCategory,
-      trailing: DsButton.primary(
-        label: tr.save,
-        size: DsButtonSize.md,
-        isLoading: _saving,
-        onPressed: _canSave && !_saving ? _save : null,
-      ),
-      child: SingleChildScrollView(
-        clipBehavior: Clip.none,
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(
-          ds.space.md,
-          DsPage.contentTop(context) + ds.space.md,
-          ds.space.md,
-          ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
+    return DsDiscardGuard(
+      isDirty: _isDirty && !_saving,
+      title: tr.p3DiscardTitle,
+      message: tr.p3DiscardBody,
+      discardLabel: tr.p3DiscardChanges,
+      keepLabel: tr.p3ContinueEditing,
+      child: DsPage.pushed(
+        title: _isEdit ? tr.pfEditCategory : tr.pfNewCategory,
+        trailing: DsButton.primary(
+          label: tr.save,
+          size: DsButtonSize.md,
+          isLoading: _saving,
+          onPressed: _canSave && !_saving ? _save : null,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Staged locally, uploaded in the background.
-            FormPhotoTile(
-              picked: _image,
-              imageUrl: _existingImageUrl,
-              productId: widget.category?.id,
-              entityType: 'category',
-              onTap: () => ImageUploadBox.showPicker(
-                context,
-                (image) => setState(() => _image = image),
-              ),
-            ),
-            DsGap.v(ds.space(14)),
-            KitCard(
-              children: [
-                KitFormRow(
-                  label: tr.pfName,
-                  child: DsRowTextField(
-                    controller: _nameCtrl,
-                    focusNode: _nameFocus,
-                    hint: tr.categoryNameHint,
-                  ),
+        child: SingleChildScrollView(
+          clipBehavior: Clip.none,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(
+            ds.space.md,
+            DsPage.contentTop(context) + ds.space.md,
+            ds.space.md,
+            ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Staged locally, uploaded in the background.
+              FormPhotoTile(
+                picked: _image,
+                imageUrl: _existingImageUrl,
+                productId: widget.category?.id,
+                entityType: 'category',
+                onTap: () => ImageUploadBox.showPicker(
+                  context,
+                  (image) => setState(() => _image = image),
                 ),
-                KitFormRow(
-                  label: tr.caAbout,
-                  child: DsRowTextField(
-                    controller: _descCtrl,
-                    hint: tr.ctDescHint,
-                    textInputAction: TextInputAction.done,
+              ),
+              DsGap.v(ds.space(14)),
+              KitCard(
+                children: [
+                  KitFormRow(
+                    label: tr.pfName,
+                    child: DsRowTextField(
+                      controller: _nameCtrl,
+                      focusNode: _nameFocus,
+                      hint: tr.categoryNameHint,
+                    ),
                   ),
+                  KitFormRow(
+                    label: tr.caAbout,
+                    child: DsRowTextField(
+                      controller: _descCtrl,
+                      hint: tr.ctDescHint,
+                      textInputAction: TextInputAction.done,
+                    ),
+                  ),
+                ],
+              ),
+              if (_fx != null) ..._fxSection(),
+              if (_isEdit) ...[
+                DsGap.v(ds.space(10)),
+                KitActionCard(
+                  icon: PhosphorIconsRegular.trash,
+                  label: tr.ctDelete,
+                  onPressed: _saving ? null : _delete,
                 ),
               ],
-            ),
-            if (_fx != null) ..._fxSection(),
-            if (_isEdit) ...[
-              DsGap.v(ds.space(10)),
-              KitActionCard(
-                icon: PhosphorIconsRegular.trash,
-                label: tr.ctDelete,
-                onPressed: _saving ? null : _delete,
-              ),
             ],
-          ],
+          ),
         ),
       ),
     );

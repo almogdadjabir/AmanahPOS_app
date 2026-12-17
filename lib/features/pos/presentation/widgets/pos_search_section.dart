@@ -68,11 +68,17 @@ class _PosSearchSectionState extends State<PosSearchSection> {
               ? null
               : DsPressable(
                   onPressed: () => _openScanner(context),
-                  child: DsIcon(
-                    PhosphorIconsRegular.scan,
-                    size: 22,
-                    color: ds.color.globalForegroundSecondary,
-                    semanticLabel: context.tr.posSearchHint,
+                  child: SizedBox(
+                    width: ds.space.touch(),
+                    height: ds.space.touch(),
+                    child: Center(
+                      child: DsIcon(
+                        PhosphorIconsRegular.scan,
+                        size: 22,
+                        color: ds.color.globalForegroundSecondary,
+                        semanticLabel: context.tr.posScanBarcode,
+                      ),
+                    ),
                   ),
                 ),
         ),
@@ -91,9 +97,16 @@ class _PosSearchSectionState extends State<PosSearchSection> {
     final cleanBarcode = barcode.trim();
     final productState = context.read<ProductBloc>().state;
 
-    final product = productState.products.where((item) {
-      return item.barcode?.trim() == cleanBarcode;
-    }).firstOrNull;
+    final matches = productState.products
+        .where((item) => item.barcode?.trim() == cleanBarcode)
+        .toList();
+
+    // Two products on one barcode: never pick one silently. Show them both.
+    if (matches.length > 1) {
+      context.read<PosBloc>().add(PosSearchChanged(cleanBarcode));
+      return;
+    }
+    final product = matches.firstOrNull;
 
     if (product == null) {
       GlobalSnackBar.show(

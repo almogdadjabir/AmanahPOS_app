@@ -15,6 +15,7 @@ class DsNumberField extends StatelessWidget {
     required this.semanticLabel,
     this.onChanged,
     this.hasError = false,
+    this.expand = false,
     super.key,
   });
 
@@ -23,6 +24,10 @@ class DsNumberField extends StatelessWidget {
   final String semanticLabel;
   final ValueChanged<String>? onChanged;
   final bool hasError;
+
+  /// Fills the available width instead of the compact 88: for amounts that
+  /// can run to millions.
+  final bool expand;
 
   static const double _width = 88;
   static const double _height = 44;
@@ -39,7 +44,7 @@ class DsNumberField extends StatelessWidget {
     );
 
     return SizedBox(
-      width: ds.space(_width),
+      width: expand ? double.infinity : ds.space(_width),
       height: ds.space(_height),
       child: Semantics(
         label: semanticLabel,

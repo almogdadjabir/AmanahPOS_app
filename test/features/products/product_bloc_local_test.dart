@@ -332,6 +332,83 @@ void main() {
     expect(q.queryResults.map((p) => p.name), ['Cola']);
   });
 
+  test('search follows the category filter', () async {
+    await f.db.insert('categories', {
+      'id': 'c2',
+      'tenant_id': 't1',
+      'name': 'Snacks',
+      'version': 2,
+      'json': jsonEncode({'id': 'c2', 'name': 'Snacks', 'is_active': true}),
+    });
+    await products.create(dto(name: 'Cola'));
+    await products.create(dto(name: 'Cola zero', category: 'c2'));
+    bloc.add(const OnProductInitial());
+    await settle((s) => s.productStatus == ProductStatus.success);
+
+    bloc.add(const OnProductCategorySelected(categoryId: 'c2'));
+    bloc.add(const OnProductQuery(search: 'cola'));
+    final q = await settle(
+      (s) =>
+          s.queryStatus == ProductQueryStatus.success &&
+          s.queryResults.length == 1,
+    );
+    expect(q.queryResults.single.name, 'Cola zero');
+  });
+
+  test(
+    'an open search re-reads after a local edit, so it is never stale',
+    () async {
+      final id = await products.create(dto(name: 'Cola'));
+      bloc.add(const OnProductInitial());
+      await settle((s) => s.productStatus == ProductStatus.success);
+      bloc.add(const OnProductQuery(search: 'cola'));
+      await settle((s) => s.queryResults.length == 1);
+
+      final statuses = <ProductQueryStatus>[];
+      final sub = bloc.stream.listen((s) => statuses.add(s.queryStatus));
+      await products.update(id, const UpdateProductRequestDto(name: 'Fanta'));
+      final q = await settle((s) => s.queryResults.isEmpty);
+      await sub.cancel();
+      expect(q.queryStatus, ProductQueryStatus.success);
+      expect(
+        statuses,
+        isNot(contains(ProductQueryStatus.loading)),
+        reason: 'a refresh keeps the old results on screen',
+      );
+    },
+  );
+
+  test('a reset forgets the open search', () async {
+    await products.create(dto(name: 'Cola'));
+    bloc.add(const OnProductInitial());
+    await settle((s) => s.productStatus == ProductStatus.success);
+    bloc.add(const OnProductQuery(search: 'cola'));
+    await settle((s) => s.queryResults.length == 1);
+
+    bloc.add(const OnProductReset());
+    await settle((s) => s.productStatus == ProductStatus.success);
+    await products.create(dto(name: 'Fanta'));
+    await settle((s) => s.products.length == 3);
+    expect(bloc.state.queryResults, isEmpty);
+    expect(bloc.state.queryStatus, ProductQueryStatus.idle);
+  });
+
+  test('search with Arabic digits finds an ASCII barcode', () async {
+    await products.create(
+      AddProductRequestDto(
+        name: 'Tea',
+        price: '5',
+        category: kCat,
+        unit: 'piece',
+        trackInventory: true,
+        barcode: '6001234',
+      ),
+    );
+    bloc.add(const OnProductQuery(search: '٦٠٠١٢٣٤'));
+    final q = await settle((s) => s.queryStatus == ProductQueryStatus.success);
+    expect(q.queryResults.map((p) => p.barcode), ['6001234']);
+  });
+
   test('M10: an outbox-only change (a push result, a retry) refreshes the '
       'sync markers without re-reading the catalog; a stock change re-reads '
       'it', () async {

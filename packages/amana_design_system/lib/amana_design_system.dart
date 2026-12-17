@@ -7,6 +7,8 @@ export 'src/primitives/ds_amount.dart';
 export 'src/primitives/ds_confirm_sheet.dart';
 export 'src/primitives/ds_dock.dart';
 export 'src/primitives/ds_empty_view.dart';
+export 'src/primitives/ds_decimal_input_formatter.dart';
+export 'src/primitives/ds_discard_guard.dart';
 export 'src/primitives/ds_form.dart';
 export 'src/primitives/ds_icon_tile.dart';
 export 'src/primitives/ds_icon.dart';

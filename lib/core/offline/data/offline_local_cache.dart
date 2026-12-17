@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:amana_pos/core/sync/catalog_stash.dart';
+import 'package:amana_pos/utilities/ascii_digits.dart';
 import 'package:amana_pos/core/sync/sync_scope.dart';
 import 'package:amana_pos/core/offline/data/local_image_resolver.dart';
 import 'package:amana_pos/core/offline/offline_constants.dart';
@@ -89,8 +90,17 @@ class OfflineLocalCache {
 
     final cleanSearch = search?.trim();
     if (cleanSearch != null && cleanSearch.isNotEmpty) {
-      where.add('(name LIKE ? OR sku LIKE ? OR barcode LIKE ?)');
-      args.addAll(['%$cleanSearch%', '%$cleanSearch%', '%$cleanSearch%']);
+      // Arabic-Indic digits (typed on an Arabic keyboard, pasted) also match
+      // the ASCII digits of a SKU / barcode, and the raw text still matches
+      // names that really contain them.
+      final terms = {cleanSearch, asciiDigits(cleanSearch)}
+        ..removeWhere((t) => t.isEmpty);
+      where.add(
+        '(${[for (final _ in terms) '(name LIKE ? OR sku LIKE ? OR barcode LIKE ?)'].join(' OR ')})',
+      );
+      for (final t in terms) {
+        args.addAll(['%$t%', '%$t%', '%$t%']);
+      }
     }
 
     final rows = await db.query(

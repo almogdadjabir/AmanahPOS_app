@@ -16,7 +16,9 @@ import 'package:amana_pos/features/products/data/model/response/category_product
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_error_view.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
+import 'package:amana_pos/utilities/format.dart';
 import 'package:flutter/material.dart' show RefreshIndicator;
+import 'package:amana_pos/features/pos/domain/product_search.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -204,10 +206,14 @@ class _PosScreenState extends State<PosScreen> {
                 OnProductsSoldLocally(soldQuantities: state.lastSoldQuantities),
               );
 
-              final message = issue != null
-                  ? _issueText(context, issue)
-                  : context.tr.posSaleCompleted;
-              GlobalSnackBar.show(message: message, isInfo: true);
+              // The receipt sheet is the confirmation; a banner is only for a
+              // warning the sheet does not carry.
+              if (issue != null) {
+                GlobalSnackBar.show(
+                  message: _issueText(context, issue),
+                  isInfo: true,
+                );
+              }
               context.read<PosBloc>().add(const PosAcknowledgeSubmit());
 
               final shopId =
@@ -392,21 +398,11 @@ class _PosScreenState extends State<PosScreen> {
   List<ProductData> _filterProducts(
     List<ProductData> products,
     PosState state,
-  ) {
-    final query = state.searchQuery.trim().toLowerCase();
-    return products.where((product) {
-      if (!(product.isActive ?? true)) return false;
-      final matchesCategory =
-          state.selectedCategoryId == null ||
-          product.category == state.selectedCategoryId;
-      final matchesSearch =
-          query.isEmpty ||
-          (product.name?.toLowerCase().contains(query) ?? false) ||
-          (product.sku?.toLowerCase().contains(query) ?? false) ||
-          (product.barcode?.toLowerCase().contains(query) ?? false);
-      return matchesCategory && matchesSearch;
-    }).toList();
-  }
+  ) => searchProducts(
+    products,
+    query: state.searchQuery,
+    categoryId: state.selectedCategoryId,
+  );
 }
 
 /// Localized wording for a notice the bloc raised without text.
@@ -423,12 +419,5 @@ String _issueText(BuildContext context, PosIssue issue) {
   };
 }
 
-String money(double value) {
-  final formatted = value % 1 == 0
-      ? value.toStringAsFixed(0)
-      : value.toStringAsFixed(2);
-  return formatted.replaceAllMapped(
-    RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-    (m) => '${m[1]},',
-  );
-}
+/// Cart money: the shared policy of [AppFormat.money].
+String money(double value) => AppFormat.money(value);

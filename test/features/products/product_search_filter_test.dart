@@ -31,4 +31,9 @@ void main() {
     expect(filterProductsBySearch(all, '  bread '), [bread]);
     expect(filterProductsBySearch(all, 'zzz'), isEmpty);
   });
+
+  test('Arabic-Indic digits find an ASCII barcode', () {
+    final hits = filterProductsBySearch(all, '٦٠٠١');
+    expect(hits.map((p) => p.id), ['2']);
+  });
 }

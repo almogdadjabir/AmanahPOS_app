@@ -506,7 +506,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get posCashierNotAssigned => 'لم تُعيَّن لفرع. تواصل مع مديرك.';
 
   @override
-  String get posCharge => 'تحصيل';
+  String get posCharge => 'الدفع';
+
+  @override
+  String get posScanBarcode => 'مسح الباركود';
+
+  @override
+  String get bankakConfirmNote =>
+      'تأكد من وصول التحويل إلى الحساب قبل إكمال البيع.';
 
   @override
   String get undo => 'تراجع';
@@ -1255,6 +1262,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get savedOffline => 'محفوظ بلا إنترنت';
 
   @override
+  String get saleOfflineReceiptNote =>
+      'تم حفظ البيع على الهاتف. سيُعطى رقم الإيصال النهائي عند عودة الإنترنت، ويمكنك مشاركة هذا الرقم المؤقت الآن.';
+
+  @override
   String get tapToCopy => 'اضغط للنسخ';
 
   @override
@@ -1816,6 +1827,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get completeSale => 'إكمال البيع';
 
   @override
+  String completeSaleAmount(String amount) {
+    return 'إكمال البيع · $amount';
+  }
+
+  @override
+  String get ctReceived => 'المبلغ المستلم';
+
+  @override
+  String get ctChange => 'الباقي للزبون';
+
+  @override
+  String get ctRemaining => 'المبلغ المتبقي';
+
+  @override
+  String get ctExact => 'بالضبط';
+
+  @override
+  String get ctPlaceholder => 'المبلغ';
+
+  @override
   String itemCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2303,7 +2334,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get changeDue => 'الباقي للعميل';
 
   @override
-  String get posKeypad => 'لوحة الأرقام';
+  String get posKeypad => 'بيع سريع';
 
   @override
   String get posItems => 'المنتجات';
@@ -5029,10 +5060,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get spTotal => 'الإجمالي';
 
   @override
-  String get spLeft => 'المتبقي';
+  String get spLeft => 'المتبقي للتوزيع';
 
   @override
-  String get spPaid => 'تم الدفع كاملاً';
+  String get spPaid => 'تم توزيع المبلغ بالكامل';
 
   @override
   String get spOver => 'زيادة بمقدار';
@@ -7717,4 +7748,203 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get lsPriceKgLabel => 'سعر الكيلو';
+
+  @override
+  String get p3LookupFailedTitle => 'تعذّر التحقق من التصنيف';
+
+  @override
+  String p3LookupFailedBody(String name) {
+    return 'تعذّرت قراءة منتجات «$name»، ولذلك لم يتم حذف شيء. حاول مرة أخرى.';
+  }
+
+  @override
+  String get p3DiscardTitle => 'تجاهل التغييرات؟';
+
+  @override
+  String get p3DiscardBody => 'ما أدخلته لم يُحفظ بعد.';
+
+  @override
+  String get p3ContinueEditing => 'متابعة التعديل';
+
+  @override
+  String get p3DiscardChanges => 'تجاهل التغييرات';
+
+  @override
+  String p3MatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتجًا مطابقًا',
+      few: '$count منتجات مطابقة',
+      two: 'منتجان مطابقان',
+      one: 'منتج مطابق واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String p3InactiveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتجًا غير نشط',
+      few: '$count منتجات غير نشطة',
+      two: 'منتجان غير نشطين',
+      one: 'منتج غير نشط واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get p3NoMatchingProducts => 'لا توجد منتجات مطابقة';
+
+  @override
+  String get p3ClearFilters => 'مسح التصفية';
+
+  @override
+  String get p3MoveNotice =>
+      'المنتج ينتمي إلى تصنيف واحد. اختياره هنا ينقله من تصنيفه الحالي.';
+
+  @override
+  String get p3MoveFailed => 'لم يتم نقل أي منتج. حاول مرة أخرى.';
+
+  @override
+  String get p3CostAndProfit => 'التكلفة والربح';
+
+  @override
+  String get p3Cost => 'سعر التكلفة';
+
+  @override
+  String get p3ExpectedProfit => 'الربح المتوقع للوحدة';
+
+  @override
+  String get p3Margin => 'هامش الربح';
+
+  @override
+  String get p3Markup => 'نسبة الزيادة على التكلفة';
+
+  @override
+  String get p3BelowCost => 'سعر البيع أقل من سعر التكلفة.';
+
+  @override
+  String get p3ProfitNote =>
+      'تقدير حسب الأسعار الحالية. الربح الفعلي يتغير بالخصومات وبالتكلفة وقت البيع.';
+
+  @override
+  String p3FxRoundNearest(String step) {
+    return 'يُقرَّب السعر إلى أقرب $step.';
+  }
+
+  @override
+  String p3FxRoundUp(String step) {
+    return 'يُقرَّب السعر للأعلى إلى $step التالي.';
+  }
+
+  @override
+  String get p3Pricing => 'طريقة التسعير';
+
+  @override
+  String get p3PricingManual => 'يدوي';
+
+  @override
+  String get p3PricingLinked => 'يتبع الدولار';
+
+  @override
+  String get p3CostForeign => 'التكلفة بالدولار';
+
+  @override
+  String p3Products(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتجًا',
+      few: '$count منتجات',
+      two: 'منتجان',
+      one: 'منتج واحد',
+      zero: 'لا توجد منتجات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get p3Stock => 'المخزون';
+
+  @override
+  String get p3StockAll => 'كل المستويات';
+
+  @override
+  String get p3StockLow => 'الكمية منخفضة';
+
+  @override
+  String get p3StockOut => 'نفدت الكمية';
+
+  @override
+  String get p3StockUntracked => 'غير متتبَّع';
+
+  @override
+  String get p3Sort => 'الترتيب';
+
+  @override
+  String get p3SortName => 'الاسم';
+
+  @override
+  String get p3SortNewest => 'الأحدث أولًا';
+
+  @override
+  String get p3SortPriceLow => 'السعر: من الأقل إلى الأعلى';
+
+  @override
+  String get p3SortPriceHigh => 'السعر: من الأعلى إلى الأقل';
+
+  @override
+  String get p3SortStockLow => 'الأقل كمية أولًا';
+
+  @override
+  String get p3CategorySearchHint => 'ابحث في الفئات';
+
+  @override
+  String get p3NoMatchingCategories => 'لا توجد فئات مطابقة';
+
+  @override
+  String get p3NoMatchingCategoriesBody => 'جرّب اسمًا آخر.';
+
+  @override
+  String get p3DeleteProductBody =>
+      'سيختفي من شاشة البيع ومن الكتالوج. تبقى المبيعات السابقة وإيصالاتها كما هي.';
+
+  @override
+  String p3DeleteProductStock(String qty) {
+    return 'لا تزال لديه كمية $qty في المخزون، وسيُحذف رصيدها معه.';
+  }
+
+  @override
+  String get p3PackCostPerKg => 'التكلفة لكل كيلوغرام';
+
+  @override
+  String get p3PackPricePerKg => 'السعر لكل كيلوغرام';
+
+  @override
+  String get p3PackApplied =>
+      'تُنسخ هاتان القيمتان إلى حقلي سعر التكلفة والسعر أدناه. عدّلهما هناك إن أردت رقمًا مختلفًا.';
+
+  @override
+  String get p3PackInvalid =>
+      'أدخل حجم الكيس وتكلفته بقيمة أكبر من صفر لعرض السعر لكل كيلوغرام.';
+
+  @override
+  String p3Categories(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فئةً',
+      few: '$count فئات',
+      two: 'فئتان',
+      one: 'فئة واحدة',
+      zero: 'لا توجد فئات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get p3ClearSearch => 'مسح البحث';
 }

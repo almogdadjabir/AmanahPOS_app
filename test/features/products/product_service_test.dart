@@ -546,6 +546,66 @@ void main() {
     expect((await productJson('p1'))['category_name'], 'Snacks');
   });
 
+  group('moveToCategory', () {
+    test('moves all products in ONE write with one update row each', () async {
+      await seedSynced('p1');
+      await seedSynced('p2');
+      await seedSynced('p3');
+      final cat = await categories.create(name: 'Snacks');
+      final before = (await outbox()).length;
+
+      final moved = await service.moveToCategory(['p1', 'p2', 'p3'], cat);
+
+      expect(moved, 3);
+      final rows = (await outbox()).skip(before).toList();
+      expect(rows, hasLength(3));
+      for (final r in rows) {
+        expect(payloadOf(r), {'category': cat});
+        expect(depsOf(r), [cat]);
+      }
+      for (final id in ['p1', 'p2', 'p3']) {
+        expect((await product(id))!['category_id'], cat);
+      }
+    });
+
+    test('one missing product rolls the whole move back', () async {
+      await seedSynced('p1');
+      await seedSynced('p2');
+      final cat = await categories.create(name: 'Snacks');
+      final before = (await outbox()).length;
+
+      await expectLater(
+        service.moveToCategory(['p1', 'gone', 'p2'], cat),
+        throwsA(isA<CatalogValidationException>()),
+      );
+
+      expect((await product('p1'))!['category_id'], kCat);
+      expect((await product('p2'))!['category_id'], kCat);
+      expect((await outbox()).length, before);
+    });
+
+    test('unknown destination is refused and nothing moves', () async {
+      await seedSynced('p1');
+      await expectLater(
+        service.moveToCategory(['p1'], 'nope'),
+        throwsA(isA<CatalogValidationException>()),
+      );
+      expect((await product('p1'))!['category_id'], kCat);
+    });
+
+    test(
+      'products already there are skipped; repeating moves nothing',
+      () async {
+        await seedSynced('p1');
+        final cat = await categories.create(name: 'Snacks');
+        expect(await service.moveToCategory(['p1', 'p1'], cat), 1);
+        final n = (await outbox()).length;
+        expect(await service.moveToCategory(['p1'], cat), 0);
+        expect((await outbox()).length, n);
+      },
+    );
+  });
+
   test('stock_level untouched by create/update', () async {
     await seedSynced('p1', stockLevel: 7.5);
     await service.update('p1', const UpdateProductRequestDto(name: 'New'));

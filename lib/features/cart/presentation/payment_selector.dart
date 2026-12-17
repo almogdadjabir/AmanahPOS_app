@@ -118,6 +118,8 @@ class PaymentSelector extends StatelessWidget {
           ),
           DsSegmentedControl(
             labelSelectedOnly: true,
+            // Names for every method whenever they fit the width.
+            showAllLabelsWhenFit: true,
             selectedIndex: methods.indexWhere((m) => m.$1 == selected),
             onChanged: (index) {
               final value = methods[index].$1;
@@ -153,9 +155,14 @@ class PaymentSelector extends StatelessWidget {
               ),
             )
           else if (isBankak)
-            if (bankakAccount != null)
-              _BankakReadyRow(account: bankakAccount)
-            else
+            if (bankakAccount != null) ...[
+              _BankakReadyRow(account: bankakAccount),
+              // The cashier confirms the transfer; nothing verifies it.
+              DsText.footnote(
+                context.tr.bankakConfirmNote,
+                color: ds.color.globalForegroundTertiary,
+              ),
+            ] else
               const _BankakSetupRow(),
         ],
       ),

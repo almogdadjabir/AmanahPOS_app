@@ -245,15 +245,6 @@ class SaleHistoryItem {
       ? receiptNumber!
       : 'TMP-${clientSaleId.substring(0, clientSaleId.length.clamp(0, 8)).toUpperCase()}';
 
-  String get paymentLabel => switch (paymentMethod) {
-    'cash' => 'Cash',
-    'bankak' => 'Bankak',
-    'card' => 'Card',
-    'bank_transfer' => 'Bank Transfer',
-    'mobile_wallet' => 'Mobile Wallet',
-    _ => paymentMethod,
-  };
-
   /// A sale can be returned when it is completed (or partly returned), even
   /// while its own sync is pending: the refund queues behind the sale.
   bool get canBeReturned =>

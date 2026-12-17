@@ -24,7 +24,7 @@ Future<bool> confirmDeleteProduct(
   final confirmed = await showDsConfirmSheet(
     context,
     title: tr.pcDeleteTitle(name),
-    message: tr.pcDeleteBody,
+    message: productDeleteConsequence(tr, product),
     confirmLabel: tr.delete,
     cancelLabel: tr.cancel,
     isDestructive: true,
@@ -54,4 +54,17 @@ Future<bool> confirmDeleteProduct(
     isAutoDismiss: false,
   );
   return false;
+}
+
+/// What deleting means for this product, in plain words.
+String productDeleteConsequence(dynamic tr, ProductData p) {
+  final parts = <String>[tr.p3DeleteProductBody];
+  final stock = p.stockLevel;
+  if (p.trackInventory != false && stock != null && stock > 0) {
+    final qty = stock == stock.roundToDouble()
+        ? stock.toStringAsFixed(0)
+        : stock.toString();
+    parts.add(tr.p3DeleteProductStock(qty));
+  }
+  return parts.join('\n\n');
 }

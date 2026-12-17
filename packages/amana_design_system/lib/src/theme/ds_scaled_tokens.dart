@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../generated/ds_primitives.g.dart';
 import 'ds_metrics.dart';
 
@@ -18,6 +20,12 @@ class DsScaledSpace {
   double get xl4 => _m.dp(DsSpace.xl4);
 
   double call(double value) => _m.dp(value);
+
+  /// Frame-scaled like [call], never under the 48dp minimum touch target
+  /// (WCAG 2.2 / Material), so a narrow phone cannot shrink a control past it.
+  double touch([double base = minTouch]) => math.max(minTouch, _m.dp(base));
+
+  static const double minTouch = 48;
 }
 
 class DsScaledRadius {

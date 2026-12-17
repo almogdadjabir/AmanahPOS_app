@@ -24,6 +24,7 @@ class DsSegmentedControl extends StatefulWidget {
     this.onChanged,
     this.controller,
     this.labelSelectedOnly = false,
+    this.showAllLabelsWhenFit = false,
     super.key,
   });
 
@@ -35,6 +36,12 @@ class DsSegmentedControl extends StatefulWidget {
   /// Only the selected segment shows its label (and takes the spare width);
   /// the others are their icon alone. Every segment needs an icon. Tap only.
   final bool labelSelectedOnly;
+
+  /// With [labelSelectedOnly]: when every label fits the width (measured with
+  /// the real text scale), all of them show, with their icons or, when the
+  /// icons do not fit as well, as text alone; only when even that is too wide
+  /// does it fall back to the selected label alone.
+  final bool showAllLabelsWhenFit;
 
   @override
   State<DsSegmentedControl> createState() => _DsSegmentedControlState();
@@ -308,6 +315,36 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final all = widget.showAllLabelsWhenFit
+            ? _allLabelsPlan(context, ds, constraints.maxWidth)
+            : null;
+        if (all != null) {
+          return Row(
+            spacing: gap,
+            children: [
+              for (final (index, segment) in segments.indexed)
+                Expanded(
+                  flex: all.flex[index],
+                  child: DecoratedBox(
+                    decoration: index == _index
+                        ? _thumbDecoration(ds, inSheet)
+                        : ShapeDecoration(
+                            shape: DsShape.adaptive(
+                              borderRadius: BorderRadius.circular(ds.radius.xl),
+                            ),
+                          ),
+                    child: _segment(
+                      context,
+                      ds,
+                      index,
+                      segment,
+                      showIcon: all.icons,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        }
         final others = segments.length - 1;
         final collapsed = ds.space(_collapsedWidth);
         final expanded = constraints.maxWidth - others * (collapsed + gap);
@@ -333,12 +370,50 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
     );
   }
 
+  /// Each segment's width needs with its label (and icon), or null when the
+  /// labels do not all fit [maxWidth] (the selected-only layout then runs).
+  ({List<int> flex, bool icons})? _allLabelsPlan(
+    BuildContext context,
+    DsTokens ds,
+    double maxWidth,
+  ) {
+    final segments = widget.segments;
+    final gap = ds.space(_gap);
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    final style = ds.text.callout;
+    final pad = ds.space(_segmentPaddingX) * 2;
+    final icon = ds.space(_iconSize) + ds.space.xs;
+
+    final text = <double>[
+      for (final s in segments)
+        (TextPainter(
+          text: TextSpan(text: s.label, style: style),
+          textDirection: dir,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout()).width.ceilToDouble(),
+    ];
+    final avail = maxWidth - (segments.length - 1) * gap;
+
+    for (final icons in [true, false]) {
+      if (icons && segments.any((s) => s.icon == null)) continue;
+      final need = [for (final t in text) t + pad + (icons ? icon : 0)];
+      // A few pixels of margin: the real label may measure a touch wider.
+      if (need.fold<double>(0, (a, b) => a + b) + 6 <= avail) {
+        return (flex: [for (final n in need) n.round()], icons: icons);
+      }
+    }
+    return null;
+  }
+
   Widget _segment(
     BuildContext context,
     DsTokens ds,
     int index,
     DsSegment segment, {
     bool showLabel = true,
+    bool showIcon = true,
   }) {
     final c = ds.color;
     return Semantics(
@@ -358,7 +433,7 @@ class _DsSegmentedControlState extends State<DsSegmentedControl>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (segment.icon != null) ...[
+              if (segment.icon != null && showIcon) ...[
                 DsPlainIcon(
                   segment.icon,
                   size: ds.space(_iconSize),

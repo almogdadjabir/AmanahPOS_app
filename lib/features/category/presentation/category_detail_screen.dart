@@ -230,7 +230,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
             : null);
 
     final subtitleParts = <String>[
-      if (count != null) tr.pcCount('$count'),
+      if (count != null) tr.p3Products(count),
       if (description?.isNotEmpty == true) description!,
     ];
 

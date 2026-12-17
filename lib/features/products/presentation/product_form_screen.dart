@@ -30,6 +30,7 @@ import 'package:amana_pos/features/products/presentation/utils/product_image_url
 import 'package:amana_pos/features/products/presentation/widgets/category_picker_sheet.dart';
 import 'package:amana_pos/features/products/presentation/widgets/option_picker_sheet.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_form_widgets.dart';
+import 'package:amana_pos/features/products/presentation/widgets/product_delete.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_form_validators.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
@@ -45,6 +46,8 @@ Future<void> openProductForm(
   ProductData? product,
   CategoryData? initialCategory,
 }) {
+  // The search keyboard must not come back when the form closes.
+  FocusManager.instance.primaryFocus?.unfocus();
   final productBloc = context.read<ProductBloc>();
 
   // Callers differ: only the detail route carries an InventoryBloc.
@@ -185,7 +188,36 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     _category = widget.product != null
         ? _currentCategoryOf(widget.product!)
         : _resolveInitialCategory();
+    _initialSnapshot = _snapshot();
   }
+
+  /// What the form held when it opened: the unsaved-change check compares
+  /// against it, so only a real edit asks before leaving.
+  String _initialSnapshot = '';
+
+  String _snapshot() => [
+    for (final c in [
+      _nameCtrl,
+      _priceCtrl,
+      _costCtrl,
+      _descCtrl,
+      _skuCtrl,
+      _barcodeCtrl,
+      _minStockCtrl,
+      _expiryCtrl,
+      _startStockCtrl,
+      _fxCostCtrl,
+      _fxMarginCtrl,
+    ])
+      c.text.trim(),
+    _category?.id ?? '',
+    _unit,
+    '$_track',
+    '$_linked',
+    '${_image != null}',
+  ].join('\u0001');
+
+  bool get _isDirty => _snapshot() != _initialSnapshot;
 
   /// The category an existing product is in (resolved against the loaded
   /// list for its latest name; falls back to what the product carries).
@@ -331,23 +363,24 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
       if (cost != null) return cost;
     }
 
-    double? parse(String t) => double.tryParse(t.trim());
-
     final start = _startStockCtrl.text.trim();
-    if (!_isEdit && _tracking && start.isNotEmpty) {
-      final v = parse(start);
-      if (v == null || v < 0) return tr.fbInvalidNumber;
+    if (!_isEdit &&
+        _tracking &&
+        start.isNotEmpty &&
+        ProductFormValidators.parseQuantity(start) == null) {
+      return tr.fbInvalidNumber;
     }
 
     final min = _minStockCtrl.text.trim();
-    if (_tracking && min.isNotEmpty) {
-      final v = parse(min);
-      if (v == null || v < 0) return tr.fbInvalidNumber;
+    if (_tracking &&
+        min.isNotEmpty &&
+        ProductFormValidators.parseQuantity(min) == null) {
+      return tr.fbInvalidNumber;
     }
 
     final days = _expiryCtrl.text.trim();
     if (_tracking && days.isNotEmpty) {
-      final v = int.tryParse(days);
+      final v = int.tryParse(ProductFormValidators.parseWhole(days) ?? '');
       if (v == null || v <= 0) return tr.fbInvalidDays;
     }
     return null;
@@ -372,8 +405,10 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     // computes it again); an unlinked one is what was typed.
     final price = _fxLinked
         ? (fxPriced?.price.toStringAsFixed(2) ?? '')
-        : _priceCtrl.text.trim();
-    final cost = _isCashier || _fxLinked ? '' : _costCtrl.text.trim();
+        : (ProductFormValidators.parseMoney(_priceCtrl.text) ?? '');
+    final cost = _isCashier || _fxLinked
+        ? ''
+        : (ProductFormValidators.parseMoney(_costCtrl.text) ?? '');
     final fxInput = _fx == null
         ? null
         : FxProductInput(
@@ -384,8 +419,9 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     final description = _descCtrl.text.trim();
     final sku = _skuCtrl.text.trim();
     final barcode = _barcodeCtrl.text.trim();
-    final minStock = _minStockCtrl.text.trim();
-    final expiryDays = _expiryCtrl.text.trim();
+    final minStock =
+        ProductFormValidators.parseQuantity(_minStockCtrl.text) ?? '';
+    final expiryDays = ProductFormValidators.parseWhole(_expiryCtrl.text) ?? '';
     final tracking = _tracking;
     final bloc = context.read<ProductBloc>();
 
@@ -441,7 +477,8 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
       imageUpload: _image,
     );
 
-    final startRaw = _startStockCtrl.text.trim();
+    final startRaw =
+        ProductFormValidators.parseQuantity(_startStockCtrl.text) ?? '';
     final hasOpening =
         tracking &&
         startRaw.isNotEmpty &&
@@ -485,7 +522,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     final confirmed = await showDsConfirmSheet(
       context,
       title: tr.pcDeleteTitle(productDisplayName(context, product)),
-      message: tr.pcDeleteBody,
+      message: productDeleteConsequence(tr, product),
       confirmLabel: tr.delete,
       cancelLabel: tr.cancel,
       isDestructive: true,
@@ -551,64 +588,71 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
     return BlocListener<ProductBloc, ProductState>(
       listenWhen: (prev, curr) => prev.submitStatus != curr.submitStatus,
       listener: _onSubmitState,
-      child: DsPage.pushed(
-        title: _isEdit ? tr.pfEditProduct : tr.pfNewProduct,
-        trailing: DsButton.primary(
-          label: tr.save,
-          size: DsButtonSize.md,
-          isLoading: saving,
-          onPressed: _valid && !saving ? _submit : null,
-        ),
-        child: SingleChildScrollView(
-          clipBehavior: Clip.none,
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.fromLTRB(
-            ds.space.md,
-            DsPage.contentTop(context) + ds.space.xs,
-            ds.space.md,
-            ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
+      child: DsDiscardGuard(
+        isDirty: _isDirty && !_deleting,
+        title: tr.p3DiscardTitle,
+        message: tr.p3DiscardBody,
+        discardLabel: tr.p3DiscardChanges,
+        keepLabel: tr.p3ContinueEditing,
+        child: DsPage.pushed(
+          title: _isEdit ? tr.pfEditProduct : tr.pfNewProduct,
+          trailing: DsButton.primary(
+            label: tr.save,
+            size: DsButtonSize.md,
+            isLoading: saving,
+            onPressed: _valid && !saving ? _submit : null,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FormPhotoTile(
-                picked: _image,
-                imageUrl: existing?.detailImageUrl,
-                productId: existing?.id,
-                onTap: () => ImageUploadBox.showPicker(
-                  context,
-                  (image) => setState(() => _image = image),
+          child: SingleChildScrollView(
+            clipBehavior: Clip.none,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              ds.space.md,
+              DsPage.contentTop(context) + ds.space.xs,
+              ds.space.md,
+              ds.space.xl3 + MediaQuery.viewPaddingOf(context).bottom,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FormPhotoTile(
+                  picked: _image,
+                  imageUrl: existing?.detailImageUrl,
+                  productId: existing?.id,
+                  onTap: () => ImageUploadBox.showPicker(
+                    context,
+                    (image) => setState(() => _image = image),
+                  ),
                 ),
-              ),
-              DsGap.v(ds.space.md),
-              _identityGroup(currencyLabel(context.tr, currency)),
-              if (_fx != null)
-                ..._fxSection(currencyLabel(context.tr, currency)),
-              if (_fx == null &&
-                  !_isCashier &&
-                  _unit == 'kg' &&
-                  LooseSalesSetting.enabled.value) ...[
                 DsGap.v(ds.space.md),
-                PackPricingSection(
-                  onApply: (cost, price) {
-                    _costCtrl.text = cost;
-                    _priceCtrl.text = price;
-                  },
-                ),
+                _identityGroup(currencyLabel(context.tr, currency)),
+                if (_fx != null)
+                  ..._fxSection(currencyLabel(context.tr, currency)),
+                if (_fx == null &&
+                    !_isCashier &&
+                    _unit == 'kg' &&
+                    LooseSalesSetting.enabled.value) ...[
+                  DsGap.v(ds.space.md),
+                  PackPricingSection(
+                    onApply: (cost, price) {
+                      _costCtrl.text = cost;
+                      _priceCtrl.text = price;
+                    },
+                  ),
+                ],
+                if (showStockGroup) ...[DsGap.v(ds.space.md), _stockGroup()],
+                DsGap.v(ds.space.md),
+                _detailsGroup(currencyLabel(context.tr, currency), showAlerts),
+                if (_isEdit) ...[
+                  DsGap.v(ds.space.xl),
+                  DsButton.secondary(
+                    icon: PhosphorIconsRegular.trash,
+                    label: tr.pfDeleteProduct,
+                    isDestructive: true,
+                    onPressed: saving ? null : _delete,
+                  ),
+                ],
               ],
-              if (showStockGroup) ...[DsGap.v(ds.space.md), _stockGroup()],
-              DsGap.v(ds.space.md),
-              _detailsGroup(currencyLabel(context.tr, currency), showAlerts),
-              if (_isEdit) ...[
-                DsGap.v(ds.space.xl),
-                DsButton.secondary(
-                  icon: PhosphorIconsRegular.trash,
-                  label: tr.pfDeleteProduct,
-                  isDestructive: true,
-                  onPressed: saving ? null : _delete,
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -669,6 +713,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
               child: DsRowTextField(
                 textAlign: TextAlign.start,
                 controller: _priceCtrl,
+                inputFormatters: [DsDecimalInputFormatter(maxDecimals: 2)],
                 hint: '0',
                 isNumeric: true,
               ),
@@ -680,6 +725,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
                 child: DsRowTextField(
                   textAlign: TextAlign.start,
                   controller: _costCtrl,
+                  inputFormatters: [DsDecimalInputFormatter(maxDecimals: 2)],
                   hint: tr.optional,
                   isNumeric: true,
                 ),
@@ -714,6 +760,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
             child: DsRowTextField(
               textAlign: TextAlign.start,
               controller: _fxCostCtrl,
+              inputFormatters: [DsDecimalInputFormatter(maxDecimals: 3)],
               hint: '0',
               isNumeric: true,
               keyboardType: const TextInputType.numberWithOptions(
@@ -727,6 +774,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
             child: DsRowTextField(
               textAlign: TextAlign.start,
               controller: _fxMarginCtrl,
+              inputFormatters: [DsDecimalInputFormatter(maxDecimals: 3)],
               hint: placeholder,
               isNumeric: true,
               keyboardType: const TextInputType.numberWithOptions(
@@ -781,6 +829,19 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
       out.add(DsGap.v(ds.space(12)));
     } else {
       out.add(KitFooter(tr.fxCalc(fxGrouped(fx.rate!))));
+      // The shop's rounding step moves the price off the plain product of
+      // cost, profit and rate: say so.
+      final step = fx.settings.roundingStep;
+      if (step > Decimal.zero) {
+        final grouped = fxGrouped(step);
+        out.add(
+          KitFooter(
+            fx.settings.roundingMode == 'up'
+                ? tr.p3FxRoundUp(grouped)
+                : tr.p3FxRoundNearest(grouped),
+          ),
+        );
+      }
       out.add(DsGap.v(ds.space(12)));
     }
     return out;
@@ -817,6 +878,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
                 : tr.fieldPrice,
             child: DsRowTextField(
               controller: _priceCtrl,
+              inputFormatters: [DsDecimalInputFormatter(maxDecimals: 2)],
               hint: '0',
               isNumeric: true,
               suffix: currency,
@@ -882,6 +944,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
         label: tr.pfStartingStock,
         child: DsRowTextField(
           controller: _startStockCtrl,
+          inputFormatters: [DsDecimalInputFormatter(maxDecimals: 3)],
           hint: '0',
           isNumeric: true,
         ),
@@ -961,6 +1024,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
             label: tr.pfCostPrice,
             child: DsRowTextField(
               controller: _costCtrl,
+              inputFormatters: [DsDecimalInputFormatter(maxDecimals: 2)],
               hint: tr.optional,
               isNumeric: true,
               suffix: currency,
@@ -983,6 +1047,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
             label: tr.pfLowStockAlert,
             child: DsRowTextField(
               controller: _minStockCtrl,
+              inputFormatters: [DsDecimalInputFormatter(maxDecimals: 3)],
               hint: tr.optional,
               isNumeric: true,
             ),
@@ -992,6 +1057,7 @@ class _ProductFormScreenState extends State<_ProductFormScreen> {
             label: tr.pfExpiryAlert,
             child: DsRowTextField(
               controller: _expiryCtrl,
+              inputFormatters: [DsDecimalInputFormatter.integer()],
               hint: tr.optional,
               isNumeric: true,
               keyboardType: TextInputType.number,

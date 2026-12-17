@@ -138,7 +138,10 @@ class ProductsStateCard extends StatelessWidget {
 /// "No matches" for a search or filter that hides every product. Shared by
 /// every product list.
 class ProductsNoMatches extends StatelessWidget {
-  const ProductsNoMatches({super.key});
+  /// Clears the search and filters that hide the products; null = no action.
+  final VoidCallback? onClear;
+
+  const ProductsNoMatches({super.key, this.onClear});
 
   @override
   Widget build(BuildContext context) {
@@ -147,6 +150,8 @@ class ProductsNoMatches extends StatelessWidget {
       icon: PhosphorIconsRegular.magnifyingGlass,
       title: tr.pcNoMatches,
       message: tr.pcNoMatchesBody,
+      actionLabel: onClear == null ? null : tr.p3ClearFilters,
+      onAction: onClear,
     );
   }
 }

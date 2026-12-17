@@ -5,6 +5,8 @@ import 'package:amana_pos/features/category/presentation/bloc/category_bloc.dart
 import 'package:amana_pos/features/category/presentation/category_form_screen.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_row.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_states.dart';
+import 'package:amana_pos/features/pos/domain/product_search.dart'
+    show foldSearch;
 import 'package:amana_pos/features/main_screen/presentation/widgets/nav_shell.dart';
 import 'package:flutter/cupertino.dart' show CupertinoSliverRefreshControl;
 import 'package:flutter/widgets.dart';
@@ -23,6 +25,10 @@ class CategoriesScreen extends StatefulWidget {
 class _CategoriesScreenState extends State<CategoriesScreen> {
   bool _initialized = false;
   final ScrollController _pushedCtrl = ScrollController();
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  /// Below this many categories the list is short enough to scan by eye.
+  static const int _searchFrom = 8;
 
   @override
   void didChangeDependencies() {
@@ -35,6 +41,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   @override
   void dispose() {
     _pushedCtrl.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -127,6 +134,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   Widget _content(CategoryState state, {required bool canEdit}) {
     final tr = context.tr;
+    final ds = context.ds;
     final loading =
         state.categoryStatus == CategoryStatus.initial ||
         state.categoryStatus == CategoryStatus.loading;
@@ -177,18 +185,46 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       );
     }
 
+    final all = state.categoryList;
+    final term = foldSearch(_searchCtrl.text);
+    final searching = term.isNotEmpty;
+    final shown = searching
+        ? [
+            for (final c in all)
+              if (foldSearch(c.name ?? '').contains(term)) c,
+          ]
+        : all;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DsLargeTitle(
           title: tr.fbCategoriesTitle,
-          subtitle: tr.ctCountTitle('${state.categoryList.length}'),
+          subtitle: tr.p3Categories(shown.length),
         ),
-        CategoryListGroup(
-          categories: state.categoryList,
-          syncMarks: state.syncMarks,
-          canEdit: canEdit,
-        ),
+        if (all.length >= _searchFrom || searching) ...[
+          DsSearchField(
+            controller: _searchCtrl,
+            placeholder: tr.p3CategorySearchHint,
+            onChanged: (_) => setState(() {}),
+          ),
+          DsGap.v(ds.space.sm),
+        ],
+        if (shown.isEmpty)
+          CategoryStateCard(
+            icon: PhosphorIconsRegular.magnifyingGlass,
+            title: tr.p3NoMatchingCategories,
+            body: tr.p3NoMatchingCategoriesBody,
+            actionLabel: tr.p3ClearSearch,
+            secondaryAction: true,
+            onAction: () => setState(_searchCtrl.clear),
+          )
+        else
+          CategoryListGroup(
+            categories: shown,
+            syncMarks: state.syncMarks,
+            canEdit: canEdit,
+          ),
       ],
     );
   }

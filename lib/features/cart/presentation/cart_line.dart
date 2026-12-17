@@ -178,19 +178,6 @@ class CartLine extends StatelessWidget {
                       align: DsAmountAlign.start,
                       color: ds.color.globalForegroundTertiary,
                     ),
-                    if (canDiscount && productId != null)
-                      DsPressable(
-                        onPressed: () => _openDiscount(context, productName),
-                        child: Padding(
-                          padding: EdgeInsetsDirectional.symmetric(
-                            vertical: ds.space.xs2,
-                          ),
-                          child: DsText.footnote(
-                            context.tr.dcDiscount,
-                            color: ds.brand.brandForegroundPrimary,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
                 DsGap.v(ds.space.xs2),
@@ -227,6 +214,23 @@ class CartLine extends StatelessWidget {
                                 PosDecrementItem(productId),
                               ),
                         onPlus: onPlus,
+                      ),
+                    if (canDiscount && productId != null)
+                      DsPressable(
+                        onPressed: () => _openDiscount(context, productName),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minWidth: ds.space.touch(),
+                            minHeight: ds.space.touch(),
+                          ),
+                          child: Align(
+                            widthFactor: 1,
+                            child: DsText.footnote(
+                              context.tr.dcDiscount,
+                              color: ds.brand.brandForegroundPrimary,
+                            ),
+                          ),
+                        ),
                       ),
                     Expanded(
                       child: Column(

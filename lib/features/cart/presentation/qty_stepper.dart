@@ -24,7 +24,7 @@ class QtyStepper extends StatelessWidget {
         shape: StadiumBorder(),
       ),
       child: SizedBox(
-        height: ds.space(32),
+        height: ds.space.touch(),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

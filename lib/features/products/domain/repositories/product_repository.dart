@@ -24,6 +24,13 @@ abstract class ProductRepository {
     FxProductInput? fx,
   });
 
+  /// All of [productIds] into [categoryId] in one local write (all or
+  /// nothing). Right = how many actually moved.
+  Future<Either<String, int>> moveProducts(
+    List<String> productIds,
+    String categoryId,
+  );
+
   /// Soft delete (hidden at once) until the server confirms it.
   Future<Either<String, Unit>> deleteProduct(String productId);
 }

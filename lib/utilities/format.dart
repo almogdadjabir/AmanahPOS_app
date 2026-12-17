@@ -3,11 +3,20 @@ import 'package:intl/intl.dart';
 class AppFormat {
   AppFormat._();
 
-  static final NumberFormat _money = NumberFormat.decimalPattern('en_US')
+  static final NumberFormat _whole = NumberFormat.decimalPattern('en_US')
     ..maximumFractionDigits = 0;
+  static final NumberFormat _fraction = NumberFormat('#,##0.00', 'en_US');
 
-  /// Returns "2,200" — pair with `currencyLabel` in the UI.
-  static String money(num value) => _money.format(value);
+  /// The one money policy: whole amounts show no decimals ("2,200"), amounts
+  /// with cents always show two ("175.31", "1,597.60"). Never rounds cents
+  /// away. Pair with `currencyLabel` in the UI.
+  static String money(num value) {
+    if (!value.isFinite) return '0';
+    final cents = (value * 100).round();
+    return cents % 100 == 0
+        ? _whole.format(cents ~/ 100)
+        : _fraction.format(cents / 100);
+  }
 
   /// Returns "12 Jun 2026 14:30" — used on printed receipts.
   static final DateFormat _receiptDate = DateFormat(

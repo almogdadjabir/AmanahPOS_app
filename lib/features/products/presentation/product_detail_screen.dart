@@ -5,6 +5,7 @@ import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/dashboard/presentation/bloc/dashboard_summary_bloc.dart';
 import 'package:amana_pos/features/inventory/presentation/bloc/inventory_bloc.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
+import 'package:amana_pos/features/products/domain/product_profit.dart';
 import 'package:amana_pos/features/products/presentation/bloc/product_bloc.dart';
 import 'package:amana_pos/features/products/presentation/product_form_screen.dart';
 import 'package:amana_pos/features/products/presentation/widgets/product_details/product_stock_panel.dart';
@@ -25,12 +26,17 @@ class ProductDetailScreen extends StatefulWidget {
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   late final bool _isRestaurant;
+  late final bool _canSeeCost;
 
   @override
   void initState() {
     super.initState();
 
-    _isRestaurant = context.read<AuthBloc>().state.permissions.isRestaurant;
+    final permissions = context.read<AuthBloc>().state.permissions;
+    _isRestaurant = permissions.isRestaurant;
+    // Cost and profit: owner and manager only (never in the tree for a
+    // cashier, not just hidden).
+    _canSeeCost = permissions.canSeeCost;
     if (_isRestaurant) return;
 
     final inventoryBloc = context.read<InventoryBloc>();
@@ -86,6 +92,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 product.trackInventory == false
                     ? const ProductStockNotTracked()
                     : ProductStockPanel(product: product),
+              if (_canSeeCost) _CostAndProfit(product: product),
               _Details(product: product),
             ],
           ),
@@ -209,6 +216,91 @@ class _Details extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(top: ds.space.md),
       child: DsFormGroup(header: tr.pcDetails, children: rows),
+    );
+  }
+}
+
+/// Purchase cost against the selling price: expected profit of one unit,
+/// margin (share of the price) and markup (share of the cost). Shown only
+/// with a known cost; a selling price under the cost is called out.
+class _CostAndProfit extends StatelessWidget {
+  final ProductData product;
+
+  const _CostAndProfit({required this.product});
+
+  static String _pct(double v) => '${v.toStringAsFixed(1)}%';
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final tr = context.tr;
+    final profit = ProductProfit.of(
+      cost: product.costPrice,
+      price: product.price,
+    );
+    if (profit == null) return const SizedBox.shrink();
+
+    final currency = context.select<DashboardSummaryBloc, String>(
+      (b) => b.state.summary?.currency ?? 'SDG',
+    );
+    final unit = currencyLabel(tr, currency);
+    final amount = formatPrice(profit.profit.abs().toStringAsFixed(2));
+    final sign = profit.belowCost ? '-' : '';
+    final negative = ds.color.systemNegativeForegroundPrimary;
+
+    return Padding(
+      padding: EdgeInsets.only(top: ds.space.md),
+      child: DsFormGroup(
+        header: tr.p3CostAndProfit,
+        footer: tr.p3ProfitNote,
+        children: [
+          DsFormRow(
+            label: tr.p3Cost,
+            child: DsRowValue(
+              '${formatPrice(product.costPrice)} $unit',
+              isNumeric: true,
+            ),
+          ),
+          // Manual or linked: the merchant must know why a price moves.
+          DsFormRow(
+            label: tr.p3Pricing,
+            child: DsRowValue(
+              product.fxLinked == true
+                  ? tr.p3PricingLinked
+                  : tr.p3PricingManual,
+            ),
+          ),
+          if (product.fxLinked == true &&
+              (product.costForeign?.trim().isNotEmpty ?? false))
+            DsFormRow(
+              label: tr.p3CostForeign,
+              child: DsRowValue(product.costForeign!.trim(), isNumeric: true),
+            ),
+          DsFormRow(
+            label: tr.p3ExpectedProfit,
+            child: DsRowValue(
+              '$sign$amount $unit',
+              isNumeric: true,
+              color: profit.belowCost ? negative : null,
+            ),
+          ),
+          if (profit.marginPct != null)
+            DsFormRow(
+              label: tr.p3Margin,
+              child: DsRowValue(_pct(profit.marginPct!), isNumeric: true),
+            ),
+          if (profit.markupPct != null)
+            DsFormRow(
+              label: tr.p3Markup,
+              child: DsRowValue(_pct(profit.markupPct!), isNumeric: true),
+            ),
+          if (profit.belowCost)
+            Padding(
+              padding: EdgeInsets.all(ds.space.md),
+              child: DsInlineAlert.warning(message: tr.p3BelowCost),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -41,9 +41,17 @@ class OnProductCategorySelected extends ProductEvent {
 class OnProductQuery extends ProductEvent {
   final String search;
   final bool inactiveOnly;
-  const OnProductQuery({this.search = '', this.inactiveOnly = false});
+
+  /// A re-run because the catalog changed: the results on screen stay until
+  /// the new ones arrive (no loading flash, no lost scroll position).
+  final bool silent;
+  const OnProductQuery({
+    this.search = '',
+    this.inactiveOnly = false,
+    this.silent = false,
+  });
   @override
-  List<Object?> get props => [search, inactiveOnly];
+  List<Object?> get props => [search, inactiveOnly, silent];
 }
 
 /// Creates a category (locally, outbox) from inside the product form. The

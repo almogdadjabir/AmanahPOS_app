@@ -6,6 +6,7 @@ import '../generated/ds_primitives.g.dart';
 import '../generated/ds_semantic.g.dart';
 import '../theme/ds_context.dart';
 import '../theme/ds_layers.dart';
+import 'ds_bottom_nav_backdrop.dart';
 import 'ds_text.dart';
 
 class DsOverlay extends StatelessWidget {
@@ -25,6 +26,7 @@ class DsOverlay extends StatelessWidget {
     this.hideTitle = false,
     this.gap,
     this.fadeTop = false,
+    this.blurActions = false,
     super.key,
   });
 
@@ -49,6 +51,12 @@ class DsOverlay extends StatelessWidget {
   /// header instead of being cut by a hard line.
   final bool fadeTop;
 
+  /// Floats [actions] on the bottom bar's blur with [child] scrolling under
+  /// them, instead of a solid strip below. [child] reads the dock's height as
+  /// `MediaQuery.paddingOf(context).bottom` and must add it after its last
+  /// row (the same contract as [DsDockLayout]).
+  final bool blurActions;
+
   static const double _toolbarHeight = 44;
   static const double _handleWidth = 36;
   static const double _handleHeight = 5;
@@ -63,6 +71,38 @@ class DsOverlay extends StatelessWidget {
     final safe = mq.padding.bottom;
     final bottomPad =
         (padIncludesSafeArea ? math.max(pad, safe) : pad + safe) + mq.viewInsets.bottom;
+
+    if (blurActions && actions.isNotEmpty) {
+      return Semantics(
+        container: true,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: background ?? colors.globalBackgroundElevated,
+            shape: DsShape.top(context.ds.radius.xl3),
+          ),
+          child: _BlurDocked(
+            // The dock carries the keyboard and home-indicator room itself.
+            bottomPad:
+                (padIncludesSafeArea ? math.max(pad, safe) : pad + safe) + mq.viewInsets.bottom,
+            actions: actions,
+            spacing: context.ds.space.xs,
+            body: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: gap ?? context.ds.space.md,
+              children: [
+                _header(context, colors),
+                if (search != null) _inset(search!),
+                Flexible(
+                  child: fadeTop
+                      ? _faded(child, background ?? colors.globalBackgroundElevated)
+                      : child,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Semantics(
       container: true,
@@ -222,4 +262,84 @@ class DsOverlay extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// [body] with [actions] floating over its bottom edge on the bottom bar's
+/// blur. The dock's measured height reaches [body] as bottom padding.
+class _BlurDocked extends StatefulWidget {
+  const _BlurDocked({
+    required this.body,
+    required this.actions,
+    required this.bottomPad,
+    required this.spacing,
+  });
+
+  final Widget body;
+  final List<Widget> actions;
+  final double bottomPad;
+  final double spacing;
+
+  @override
+  State<_BlurDocked> createState() => _BlurDockedState();
+}
+
+class _BlurDockedState extends State<_BlurDocked> {
+  static const double _buttonHeight = 56;
+
+  final _dockKey = GlobalKey();
+  double? _measured;
+
+  double get _guess =>
+      DsSpace.sm +
+      _buttonHeight * widget.actions.length +
+      widget.spacing * (widget.actions.length - 1) +
+      widget.bottomPad;
+
+  void _measure() {
+    final box = _dockKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || !mounted) return;
+    if (_measured == null || (box.size.height - _measured!).abs() > 0.5) {
+      setState(() => _measured = box.size.height);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    final mq = MediaQuery.of(context);
+    final dock = _measured ?? _guess;
+
+    return Stack(
+      children: [
+        MediaQuery(
+          data: mq.copyWith(padding: mq.padding.copyWith(bottom: dock)),
+          child: widget.body,
+        ),
+        PositionedDirectional(
+          start: 0,
+          end: 0,
+          bottom: 0,
+          child: KeyedSubtree(
+            key: _dockKey,
+            child: DsBottomNavBackdrop(
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  DsSpace.md,
+                  DsSpace.sm,
+                  DsSpace.md,
+                  widget.bottomPad,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: widget.spacing,
+                  children: widget.actions,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }

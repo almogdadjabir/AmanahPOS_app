@@ -1,14 +1,9 @@
+import 'package:amana_pos/utilities/format.dart';
 import 'package:intl/intl.dart';
 
-/// Whole-number amount with thousands separators, always Latin digits
-/// (matches the rest of the app, including in Arabic).
-String homeMoney(double value) {
-  final whole = value.round().toString();
-  return whole.replaceAllMapped(
-    RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-    (m) => '${m[1]},',
-  );
-}
+/// Home amounts follow the shared money policy (cents kept when present) so
+/// they agree with Reports, Sales history and the receipt.
+String homeMoney(double value) => AppFormat.money(value);
 
 /// Quantity without a trailing ".0".
 String homeQty(double value) {

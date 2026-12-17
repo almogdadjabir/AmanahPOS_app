@@ -460,6 +460,10 @@ class PosBloc extends Bloc<PosEvent, PosState> {
               clearSaleDiscount: true,
               lastSoldQuantities: soldQuantities,
               cartExpanded: false,
+              // The next customer starts on the full catalog, not the last
+              // search.
+              searchQuery: '',
+              clearSelectedCategory: true,
               submitStatus: PosSubmitStatus.success,
               clearShop: true,
               // Receipt snapshot

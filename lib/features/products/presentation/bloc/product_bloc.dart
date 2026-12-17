@@ -53,6 +53,13 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
   int _loadToken = 0;
   int _queryToken = 0;
 
+  /// The search / inactive filter currently shown, re-run when the catalog
+  /// or the category filter changes so results are never stale.
+  String _search = '';
+  bool _inactiveOnly = false;
+
+  bool get _queryOpen => _search.isNotEmpty || _inactiveOnly;
+
   ProductBloc({
     required this.useCase,
     required this.categoryUseCase,
@@ -182,6 +189,15 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       return;
     }
     await _safeReload(emit);
+    if (_queryOpen && !isClosed) {
+      add(
+        OnProductQuery(
+          search: _search,
+          inactiveOnly: _inactiveOnly,
+          silent: true,
+        ),
+      );
+    }
   }
 
   Future<void> _onCategorySelected(
@@ -195,6 +211,15 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       ),
     );
     await _safeReload(emit);
+    if (_queryOpen && !isClosed) {
+      add(
+        OnProductQuery(
+          search: _search,
+          inactiveOnly: _inactiveOnly,
+          silent: true,
+        ),
+      );
+    }
   }
 
   /// SQLite holds the whole catalog: there is never a next page.
@@ -206,6 +231,8 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
   Future<void> _query(OnProductQuery event, Emitter<ProductState> emit) async {
     final token = ++_queryToken;
     final search = event.search.trim();
+    _search = search;
+    _inactiveOnly = event.inactiveOnly;
 
     if (search.isEmpty && !event.inactiveOnly) {
       emit(
@@ -217,9 +244,12 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       return;
     }
 
-    emit(state.copyWith(queryStatus: ProductQueryStatus.loading));
+    if (!event.silent) {
+      emit(state.copyWith(queryStatus: ProductQueryStatus.loading));
+    }
     try {
       final results = await offlineLocalCache.getProducts(
+        categoryId: state.selectedCategoryId,
         search: search.isEmpty ? null : search,
         isActive: !event.inactiveOnly,
       );
@@ -390,6 +420,9 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
     // Emit initial state first so the UI shows the loading skeleton
     // rather than the previous user's data for even a single frame.
     _loadToken++;
+    _queryToken++;
+    _search = '';
+    _inactiveOnly = false;
     emit(ProductState.initial());
     add(const OnProductInitial());
   }

@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 void openCategoryDetail(BuildContext context, CategoryData category) {
+  FocusManager.instance.primaryFocus?.unfocus();
   final categoryBloc = context.read<CategoryBloc>();
 
   Navigator.of(context).push(
@@ -105,7 +106,7 @@ class CategoryRow extends StatelessWidget {
     final count = category.productCount;
     final description = category.description?.trim();
     final subtitle = count != null
-        ? tr.pcCount('$count')
+        ? tr.p3Products(count)
         : (description?.isNotEmpty == true ? description! : null);
 
     return DsListItem(

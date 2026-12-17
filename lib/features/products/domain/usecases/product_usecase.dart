@@ -29,6 +29,11 @@ class ProductUseCase {
     FxProductInput? fx,
   }) => repository.editProduct(productId, request, fx: fx);
 
+  Future<Either<String, int>> moveProducts(
+    List<String> productIds,
+    String categoryId,
+  ) => repository.moveProducts(productIds, categoryId);
+
   Future<Either<String, Unit>> deleteProduct(String productId) =>
       repository.deleteProduct(productId);
 }

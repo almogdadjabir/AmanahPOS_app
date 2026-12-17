@@ -510,7 +510,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'You are not assigned to a shop. Contact your manager.';
 
   @override
-  String get posCharge => 'Charge';
+  String get posCharge => 'Pay';
+
+  @override
+  String get posScanBarcode => 'Scan barcode';
+
+  @override
+  String get bankakConfirmNote =>
+      'Confirm the transfer reached the account before completing the sale.';
 
   @override
   String get undo => 'Undo';
@@ -1269,6 +1276,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savedOffline => 'Saved offline';
 
   @override
+  String get saleOfflineReceiptNote =>
+      'Saved on this phone. A final receipt number is assigned once it syncs; you can share this temporary reference now.';
+
+  @override
   String get tapToCopy => 'Tap to copy';
 
   @override
@@ -1834,6 +1845,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get completeSale => 'Complete sale';
 
   @override
+  String completeSaleAmount(String amount) {
+    return 'Complete sale · $amount';
+  }
+
+  @override
+  String get ctReceived => 'Amount received';
+
+  @override
+  String get ctChange => 'Change for customer';
+
+  @override
+  String get ctRemaining => 'Amount remaining';
+
+  @override
+  String get ctExact => 'Exact';
+
+  @override
+  String get ctPlaceholder => 'Amount';
+
+  @override
   String itemCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2322,10 +2353,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeDue => 'Change due';
 
   @override
-  String get posKeypad => 'Keypad';
+  String get posKeypad => 'Quick sale';
 
   @override
-  String get posItems => 'Items';
+  String get posItems => 'Products';
 
   @override
   String get posCustomAmount => 'Custom amount';
@@ -5071,10 +5102,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spTotal => 'Total';
 
   @override
-  String get spLeft => 'Left';
+  String get spLeft => 'Remaining to allocate';
 
   @override
-  String get spPaid => 'Paid in full';
+  String get spPaid => 'Full amount allocated';
 
   @override
   String get spOver => 'Over by';
@@ -7705,4 +7736,195 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lsPriceKgLabel => 'Price per kg';
+
+  @override
+  String get p3LookupFailedTitle => 'Couldn\'t check this category';
+
+  @override
+  String p3LookupFailedBody(String name) {
+    return 'We couldn\'t read the products in \"$name\", so nothing was deleted. Try again.';
+  }
+
+  @override
+  String get p3DiscardTitle => 'Discard changes?';
+
+  @override
+  String get p3DiscardBody => 'What you entered has not been saved.';
+
+  @override
+  String get p3ContinueEditing => 'Continue editing';
+
+  @override
+  String get p3DiscardChanges => 'Discard changes';
+
+  @override
+  String p3MatchCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matching products',
+      one: '1 matching product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String p3InactiveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count inactive products',
+      one: '1 inactive product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get p3NoMatchingProducts => 'No matching products';
+
+  @override
+  String get p3ClearFilters => 'Clear filters';
+
+  @override
+  String get p3MoveNotice =>
+      'A product belongs to one category. Selecting it here moves it out of its current one.';
+
+  @override
+  String get p3MoveFailed => 'No product was moved. Try again.';
+
+  @override
+  String get p3CostAndProfit => 'Cost and profit';
+
+  @override
+  String get p3Cost => 'Purchase cost';
+
+  @override
+  String get p3ExpectedProfit => 'Expected profit per unit';
+
+  @override
+  String get p3Margin => 'Profit margin';
+
+  @override
+  String get p3Markup => 'Markup on cost';
+
+  @override
+  String get p3BelowCost => 'The selling price is below the cost.';
+
+  @override
+  String get p3ProfitNote =>
+      'Estimated from today\'s prices. Real profit changes with discounts and with the cost at the time of sale.';
+
+  @override
+  String p3FxRoundNearest(String step) {
+    return 'The price is rounded to the nearest $step.';
+  }
+
+  @override
+  String p3FxRoundUp(String step) {
+    return 'The price is rounded up to the next $step.';
+  }
+
+  @override
+  String get p3Pricing => 'Pricing';
+
+  @override
+  String get p3PricingManual => 'Typed by hand';
+
+  @override
+  String get p3PricingLinked => 'Follows the dollar';
+
+  @override
+  String get p3CostForeign => 'Cost in dollars';
+
+  @override
+  String p3Products(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products',
+      one: '1 product',
+      zero: 'No products',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get p3Stock => 'Stock';
+
+  @override
+  String get p3StockAll => 'All stock levels';
+
+  @override
+  String get p3StockLow => 'Low stock';
+
+  @override
+  String get p3StockOut => 'Out of stock';
+
+  @override
+  String get p3StockUntracked => 'Not tracked';
+
+  @override
+  String get p3Sort => 'Sort';
+
+  @override
+  String get p3SortName => 'Name';
+
+  @override
+  String get p3SortNewest => 'Newest first';
+
+  @override
+  String get p3SortPriceLow => 'Price: low to high';
+
+  @override
+  String get p3SortPriceHigh => 'Price: high to low';
+
+  @override
+  String get p3SortStockLow => 'Lowest stock first';
+
+  @override
+  String get p3CategorySearchHint => 'Search categories';
+
+  @override
+  String get p3NoMatchingCategories => 'No matching categories';
+
+  @override
+  String get p3NoMatchingCategoriesBody => 'Try a different name.';
+
+  @override
+  String get p3DeleteProductBody =>
+      'It disappears from Sell and your catalog. Past sales and receipts keep their records.';
+
+  @override
+  String p3DeleteProductStock(String qty) {
+    return 'It still has $qty in stock. That stock count is removed with it.';
+  }
+
+  @override
+  String get p3PackCostPerKg => 'Cost per kg';
+
+  @override
+  String get p3PackPricePerKg => 'Price per kg';
+
+  @override
+  String get p3PackApplied =>
+      'These two values are copied into Cost price and Price below. Edit them there if you want a different figure.';
+
+  @override
+  String get p3PackInvalid =>
+      'Enter a sack size and a sack cost above zero to see the price per kg.';
+
+  @override
+  String p3Categories(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories',
+      one: '1 category',
+      zero: 'No categories',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get p3ClearSearch => 'Clear search';
 }

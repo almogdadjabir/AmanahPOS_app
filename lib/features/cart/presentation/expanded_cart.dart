@@ -2,17 +2,19 @@ import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/cart/presentation/cart_line.dart';
+import 'package:amana_pos/features/cart/presentation/cash_tender.dart';
 import 'package:amana_pos/features/cart/presentation/payment_selector.dart';
 import 'package:amana_pos/features/cart/presentation/totals_section.dart';
 import 'package:amana_pos/features/pos/domain/tax_config.dart';
 import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/pos/presentation/widgets/sale_receipt_sheet.dart';
 import 'package:amana_pos/features/shifts/domain/cash_expectation.dart';
+import 'package:amana_pos/utilities/format.dart';
 import 'package:amana_pos/features/shifts/presentation/shift_format.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class ExpandedCart extends StatelessWidget {
+class ExpandedCart extends StatefulWidget {
   const ExpandedCart({
     super.key,
     required this.onCollapse,
@@ -21,6 +23,17 @@ class ExpandedCart extends StatelessWidget {
 
   final VoidCallback onCollapse;
   final VoidCallback onCheckout;
+
+  @override
+  State<ExpandedCart> createState() => _ExpandedCartState();
+}
+
+class _ExpandedCartState extends State<ExpandedCart> {
+  /// What the cashier typed as received; display-only, never sent.
+  CashTender? _tender;
+
+  VoidCallback get onCollapse => widget.onCollapse;
+  VoidCallback get onCheckout => widget.onCheckout;
 
   Future<void> _confirmClearCart(BuildContext context) async {
     final bloc = context.read<PosBloc>();
@@ -57,6 +70,8 @@ class ExpandedCart extends StatelessWidget {
       total: state.lastTotal,
       paymentMethod: state.lastPaymentMethod,
       isOffline: state.lastSaleWasOffline,
+      cashReceivedCents: _tender?.receivedCents,
+      splitParts: state.lastSplitParts,
       businessName: businessName,
       subtotal: state.lastSubtotal,
       taxAmount: state.lastTaxAmount,
@@ -64,6 +79,8 @@ class ExpandedCart extends StatelessWidget {
       taxRateLabel: formatTaxRate(state.lastTaxRate),
       taxInclusive: state.lastTaxInclusive,
     );
+    // The next sale starts without the previous customer's cash.
+    _tender = null;
   }
 
   @override
@@ -93,10 +110,21 @@ class ExpandedCart extends StatelessWidget {
             prev.taxConfig != curr.taxConfig,
         builder: (context, state) {
           final isLoading = state.submitStatus == PosSubmitStatus.loading;
+          final dueCents =
+              Cents.parse(state.total.toStringAsFixed(2)) ?? BigInt.zero;
+          // An amount received below the total cannot finish a cash sale.
+          // Only a tender typed against this very total counts; the section
+          // is gone when the method is not cash, so the amount goes with it.
+          final blockedByTender =
+              state.paymentMethod == 'cash' &&
+              _tender != null &&
+              _tender!.dueCents == dueCents &&
+              !_tender!.enough;
 
           final ds = context.ds;
 
           return DsOverlay(
+            blurActions: true,
             title: context.tr.cart,
             subtitle: context.tr.itemCount(state.itemCount),
             leading: isLoading
@@ -119,41 +147,60 @@ class ExpandedCart extends StatelessWidget {
                               BigInt.zero,
                         ),
                       )
-                    : context.tr.completeSale,
+                    : context.tr.completeSaleAmount(
+                        '${AppFormat.money(state.total)} ${context.tr.shUnit}',
+                      ),
                 isLoading: isLoading,
-                onPressed: isLoading ? null : onCheckout,
+                onPressed: isLoading || blockedByTender ? null : onCheckout,
               ),
             ],
-            child: SingleChildScrollView(
-              padding: EdgeInsetsDirectional.symmetric(horizontal: ds.space.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 250),
-                    curve: DsMotion.fade,
-                    alignment: AlignmentDirectional.topStart,
-                    child: Column(
-                      children: [
-                        for (var i = 0; i < state.items.length; i++) ...[
-                          if (i > 0) const _LineDivider(),
-                          CartLine(
-                            key: ValueKey(state.items[i].product.id ?? i),
-                            item: state.items[i],
-                          ),
+            child: Builder(
+              builder: (context) => SingleChildScrollView(
+                // Rows scroll under the blurred checkout dock; its height
+                // arrives as the bottom padding.
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  ds.space.md,
+                  0,
+                  ds.space.md,
+                  MediaQuery.paddingOf(context).bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 250),
+                      curve: DsMotion.fade,
+                      alignment: AlignmentDirectional.topStart,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < state.items.length; i++) ...[
+                            if (i > 0) const _LineDivider(),
+                            CartLine(
+                              key: ValueKey(state.items[i].product.id ?? i),
+                              item: state.items[i],
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  PaymentSelector(
-                    paymentMethod: state.paymentMethod,
-                    padding: EdgeInsetsDirectional.only(top: ds.space.md),
-                  ),
-                  TotalsSection(
-                    state: state,
-                    padding: EdgeInsetsDirectional.only(top: ds.space.md),
-                  ),
-                ],
+                    PaymentSelector(
+                      paymentMethod: state.paymentMethod,
+                      padding: EdgeInsetsDirectional.only(top: ds.space.md),
+                    ),
+                    TotalsSection(
+                      state: state,
+                      padding: EdgeInsetsDirectional.only(top: ds.space.md),
+                    ),
+                    if (state.paymentMethod == 'cash' && dueCents > BigInt.zero)
+                      CashTenderSection(
+                        dueCents: dueCents,
+                        padding: EdgeInsetsDirectional.only(top: ds.space.md),
+                        onChanged: (t) {
+                          if (mounted) setState(() => _tender = t);
+                        },
+                      ),
+                  ],
+                ),
               ),
             ),
           );

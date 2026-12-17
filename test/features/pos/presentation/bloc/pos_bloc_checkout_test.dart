@@ -147,4 +147,28 @@ void main() {
       expect(bloc.state.submitError, isNull);
     },
   );
+
+  test(
+    'a finished sale clears the search and category for the next one',
+    () async {
+      submit().thenAnswer(
+        (_) async =>
+            Right(PosSubmitResult.synced(clientSaleId: 'c1', saleId: 's1')),
+      );
+      final bloc = await cart();
+      bloc
+        ..add(const PosSearchChanged('economy'))
+        ..add(const PosCategoryChanged('cat1'));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(bloc.state.searchQuery, 'economy');
+      expect(bloc.state.selectedCategoryId, 'cat1');
+
+      bloc.add(const PosCheckoutSubmitted(shopId: 'shop1'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(bloc.state.submitStatus, PosSubmitStatus.success);
+      expect(bloc.state.searchQuery, isEmpty);
+      expect(bloc.state.selectedCategoryId, isNull);
+    },
+  );
 }

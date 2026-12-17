@@ -1067,8 +1067,20 @@ abstract class AppLocalizations {
   /// No description provided for @posCharge.
   ///
   /// In en, this message translates to:
-  /// **'Charge'**
+  /// **'Pay'**
   String get posCharge;
+
+  /// No description provided for @posScanBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan barcode'**
+  String get posScanBarcode;
+
+  /// No description provided for @bankakConfirmNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the transfer reached the account before completing the sale.'**
+  String get bankakConfirmNote;
 
   /// No description provided for @undo.
   ///
@@ -2462,6 +2474,12 @@ abstract class AppLocalizations {
   /// **'Saved offline'**
   String get savedOffline;
 
+  /// No description provided for @saleOfflineReceiptNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone. A final receipt number is assigned once it syncs; you can share this temporary reference now.'**
+  String get saleOfflineReceiptNote;
+
   /// No description provided for @tapToCopy.
   ///
   /// In en, this message translates to:
@@ -3524,6 +3542,42 @@ abstract class AppLocalizations {
   /// **'Complete sale'**
   String get completeSale;
 
+  /// No description provided for @completeSaleAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete sale · {amount}'**
+  String completeSaleAmount(String amount);
+
+  /// No description provided for @ctReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount received'**
+  String get ctReceived;
+
+  /// No description provided for @ctChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change for customer'**
+  String get ctChange;
+
+  /// No description provided for @ctRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount remaining'**
+  String get ctRemaining;
+
+  /// No description provided for @ctExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact'**
+  String get ctExact;
+
+  /// No description provided for @ctPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get ctPlaceholder;
+
   /// No description provided for @itemCount.
   ///
   /// In en, this message translates to:
@@ -4409,13 +4463,13 @@ abstract class AppLocalizations {
   /// No description provided for @posKeypad.
   ///
   /// In en, this message translates to:
-  /// **'Keypad'**
+  /// **'Quick sale'**
   String get posKeypad;
 
   /// No description provided for @posItems.
   ///
   /// In en, this message translates to:
-  /// **'Items'**
+  /// **'Products'**
   String get posItems;
 
   /// No description provided for @posCustomAmount.
@@ -9101,13 +9155,13 @@ abstract class AppLocalizations {
   /// No description provided for @spLeft.
   ///
   /// In en, this message translates to:
-  /// **'Left'**
+  /// **'Remaining to allocate'**
   String get spLeft;
 
   /// No description provided for @spPaid.
   ///
   /// In en, this message translates to:
-  /// **'Paid in full'**
+  /// **'Full amount allocated'**
   String get spPaid;
 
   /// No description provided for @spOver.
@@ -13321,6 +13375,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Price per kg'**
   String get lsPriceKgLabel;
+
+  /// No description provided for @p3LookupFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check this category'**
+  String get p3LookupFailedTitle;
+
+  /// No description provided for @p3LookupFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t read the products in \"{name}\", so nothing was deleted. Try again.'**
+  String p3LookupFailedBody(String name);
+
+  /// No description provided for @p3DiscardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes?'**
+  String get p3DiscardTitle;
+
+  /// No description provided for @p3DiscardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you entered has not been saved.'**
+  String get p3DiscardBody;
+
+  /// No description provided for @p3ContinueEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue editing'**
+  String get p3ContinueEditing;
+
+  /// No description provided for @p3DiscardChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get p3DiscardChanges;
+
+  /// No description provided for @p3MatchCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 matching product} other{{count} matching products}}'**
+  String p3MatchCount(int count);
+
+  /// No description provided for @p3InactiveCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 inactive product} other{{count} inactive products}}'**
+  String p3InactiveCount(int count);
+
+  /// No description provided for @p3NoMatchingProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching products'**
+  String get p3NoMatchingProducts;
+
+  /// No description provided for @p3ClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get p3ClearFilters;
+
+  /// No description provided for @p3MoveNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'A product belongs to one category. Selecting it here moves it out of its current one.'**
+  String get p3MoveNotice;
+
+  /// No description provided for @p3MoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'No product was moved. Try again.'**
+  String get p3MoveFailed;
+
+  /// No description provided for @p3CostAndProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost and profit'**
+  String get p3CostAndProfit;
+
+  /// No description provided for @p3Cost.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase cost'**
+  String get p3Cost;
+
+  /// No description provided for @p3ExpectedProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected profit per unit'**
+  String get p3ExpectedProfit;
+
+  /// No description provided for @p3Margin.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit margin'**
+  String get p3Margin;
+
+  /// No description provided for @p3Markup.
+  ///
+  /// In en, this message translates to:
+  /// **'Markup on cost'**
+  String get p3Markup;
+
+  /// No description provided for @p3BelowCost.
+  ///
+  /// In en, this message translates to:
+  /// **'The selling price is below the cost.'**
+  String get p3BelowCost;
+
+  /// No description provided for @p3ProfitNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated from today\'s prices. Real profit changes with discounts and with the cost at the time of sale.'**
+  String get p3ProfitNote;
+
+  /// No description provided for @p3FxRoundNearest.
+  ///
+  /// In en, this message translates to:
+  /// **'The price is rounded to the nearest {step}.'**
+  String p3FxRoundNearest(String step);
+
+  /// No description provided for @p3FxRoundUp.
+  ///
+  /// In en, this message translates to:
+  /// **'The price is rounded up to the next {step}.'**
+  String p3FxRoundUp(String step);
+
+  /// No description provided for @p3Pricing.
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing'**
+  String get p3Pricing;
+
+  /// No description provided for @p3PricingManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed by hand'**
+  String get p3PricingManual;
+
+  /// No description provided for @p3PricingLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the dollar'**
+  String get p3PricingLinked;
+
+  /// No description provided for @p3CostForeign.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost in dollars'**
+  String get p3CostForeign;
+
+  /// No description provided for @p3Products.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No products} =1{1 product} other{{count} products}}'**
+  String p3Products(int count);
+
+  /// No description provided for @p3Stock.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock'**
+  String get p3Stock;
+
+  /// No description provided for @p3StockAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All stock levels'**
+  String get p3StockAll;
+
+  /// No description provided for @p3StockLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low stock'**
+  String get p3StockLow;
+
+  /// No description provided for @p3StockOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get p3StockOut;
+
+  /// No description provided for @p3StockUntracked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not tracked'**
+  String get p3StockUntracked;
+
+  /// No description provided for @p3Sort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get p3Sort;
+
+  /// No description provided for @p3SortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get p3SortName;
+
+  /// No description provided for @p3SortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get p3SortNewest;
+
+  /// No description provided for @p3SortPriceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Price: low to high'**
+  String get p3SortPriceLow;
+
+  /// No description provided for @p3SortPriceHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Price: high to low'**
+  String get p3SortPriceHigh;
+
+  /// No description provided for @p3SortStockLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowest stock first'**
+  String get p3SortStockLow;
+
+  /// No description provided for @p3CategorySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search categories'**
+  String get p3CategorySearchHint;
+
+  /// No description provided for @p3NoMatchingCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching categories'**
+  String get p3NoMatchingCategories;
+
+  /// No description provided for @p3NoMatchingCategoriesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different name.'**
+  String get p3NoMatchingCategoriesBody;
+
+  /// No description provided for @p3DeleteProductBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It disappears from Sell and your catalog. Past sales and receipts keep their records.'**
+  String get p3DeleteProductBody;
+
+  /// No description provided for @p3DeleteProductStock.
+  ///
+  /// In en, this message translates to:
+  /// **'It still has {qty} in stock. That stock count is removed with it.'**
+  String p3DeleteProductStock(String qty);
+
+  /// No description provided for @p3PackCostPerKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost per kg'**
+  String get p3PackCostPerKg;
+
+  /// No description provided for @p3PackPricePerKg.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per kg'**
+  String get p3PackPricePerKg;
+
+  /// No description provided for @p3PackApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'These two values are copied into Cost price and Price below. Edit them there if you want a different figure.'**
+  String get p3PackApplied;
+
+  /// No description provided for @p3PackInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a sack size and a sack cost above zero to see the price per kg.'**
+  String get p3PackInvalid;
+
+  /// No description provided for @p3Categories.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No categories} =1{1 category} other{{count} categories}}'**
+  String p3Categories(int count);
+
+  /// No description provided for @p3ClearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get p3ClearSearch;
 }
 
 class _AppLocalizationsDelegate

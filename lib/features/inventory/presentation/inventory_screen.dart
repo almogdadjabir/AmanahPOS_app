@@ -204,7 +204,7 @@ class _Title extends StatelessWidget {
         final showCount = snap.data?.stockCount ?? true;
         return DsLargeTitle(
           title: tr.navInventory,
-          subtitle: total == null ? null : tr.pcCount('$total'),
+          subtitle: total == null ? null : tr.p3Products(total),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: ds.space.xs,

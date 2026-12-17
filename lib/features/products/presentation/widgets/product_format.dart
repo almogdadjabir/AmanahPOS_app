@@ -1,6 +1,7 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
+import 'package:amana_pos/features/products/presentation/utils/product_image_url.dart';
 import 'package:flutter/widgets.dart';
 
 enum ProductStockLevel { untracked, ok, low, out }
@@ -71,4 +72,26 @@ Color productStockColor(BuildContext context, ProductStockLevel level) {
     ProductStockLevel.low => colors.systemWarningForegroundPrimary,
     _ => colors.globalForegroundTertiary,
   };
+}
+
+/// The short code that tells similar products apart (A4 paper at two prices):
+/// the SKU, else the END of the barcode (its last digits differ, its first
+/// are the maker's). Null when the product has neither. Never the name.
+String? productIdentity(ProductData product) {
+  final sku = product.sku?.trim();
+  if (sku != null && sku.isNotEmpty) return sku;
+  final code = product.barcode?.trim();
+  if (code == null || code.isEmpty) return null;
+  return code.length <= 6 ? code : '…${code.substring(code.length - 6)}';
+}
+
+/// True when so few products have a picture that tiles should not reserve a
+/// large image area for them (a grocery catalog of letters on grey boxes).
+bool catalogIsMostlyImageless(List<ProductData> products) {
+  if (products.isEmpty) return false;
+  var withImage = 0;
+  for (final p in products) {
+    if (p.listImageUrl != null) withImage++;
+  }
+  return withImage * 10 < products.length;
 }

@@ -90,6 +90,7 @@ class _PackPricingSectionState extends State<PackPricingSection> {
                 controller: _kg,
                 hint: '0',
                 isNumeric: true,
+                inputFormatters: [DsDecimalInputFormatter(maxDecimals: 3)],
                 suffix: tr.lsUnitKg,
               ),
             ),
@@ -99,6 +100,7 @@ class _PackPricingSectionState extends State<PackPricingSection> {
                 controller: _cost,
                 hint: '0',
                 isNumeric: true,
+                inputFormatters: [DsDecimalInputFormatter(maxDecimals: 2)],
               ),
             ),
             DsFormRow(
@@ -107,18 +109,39 @@ class _PackPricingSectionState extends State<PackPricingSection> {
                 controller: _profit,
                 hint: '0',
                 isNumeric: true,
+                inputFormatters: [DsDecimalInputFormatter(maxDecimals: 2)],
                 suffix: '%',
               ),
             ),
           ],
         ),
+        DsGap.v(ds.space.md),
         if (price != null && cost != null) ...[
+          DsFormGroup(
+            footer: tr.p3PackApplied,
+            children: [
+              DsFormRow(
+                label: tr.p3PackCostPerKg,
+                child: DsRowValue(formatPrice(cost)),
+              ),
+              DsFormRow(
+                label: tr.p3PackPricePerKg,
+                child: DsRowValue(formatPrice(price)),
+              ),
+            ],
+          ),
           DsGap.v(ds.space.md),
           DsFormGroup(
             header: tr.lsExamples,
             children: _examples(tr, price, cost),
           ),
-        ],
+        ] else if (_kg.text.trim().isNotEmpty || _cost.text.trim().isNotEmpty)
+          DsFormGroup(
+            children: [
+              DsFormRow(label: tr.p3PackPricePerKg, child: DsRowValue('—')),
+            ],
+            footer: tr.p3PackInvalid,
+          ),
       ],
     );
   }

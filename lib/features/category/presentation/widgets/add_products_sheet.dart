@@ -3,7 +3,9 @@ import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/common/widgets/page_kit.dart';
 import 'package:amana_pos/features/category/data/models/responses/category_response_dto.dart';
 import 'package:amana_pos/features/category/presentation/widgets/category_moves.dart';
+import 'package:amana_pos/features/pos/domain/product_search.dart';
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
+import 'package:amana_pos/features/products/presentation/widgets/product_format.dart';
 import 'package:amana_pos/utilities/global_snackbar.dart';
 import 'package:flutter/widgets.dart';
 
@@ -63,18 +65,9 @@ class _AddProductsSheetState extends State<_AddProductsSheet> {
   }
 
   List<ProductData> get _visible {
-    final q = _query.trim().toLowerCase();
-    final all = _products ?? const <ProductData>[];
-    if (q.isEmpty) return all;
-    return [
-      for (final p in all)
-        if ([
-          p.name,
-          p.sku,
-          p.barcode,
-        ].any((v) => v?.toLowerCase().contains(q) ?? false))
-          p,
-    ];
+    // The same search the Sell screen uses (exact code first, Arabic
+    // digits folded).
+    return searchProducts(_products ?? const <ProductData>[], query: _query);
   }
 
   Future<void> _move() async {
@@ -123,9 +116,13 @@ class _AddProductsSheetState extends State<_AddProductsSheet> {
             selected: _picked.contains(p.id),
             child: KitRow(
               title: p.name?.trim() ?? '',
-              subtitle: category.isEmpty
-                  ? tr.caNoCategory
-                  : tr.caInCategory(category),
+              // Similar names differ by code and price; the current category
+              // says what moving the product changes.
+              subtitle: [
+                ?productIdentity(p),
+                formatPrice(p.price),
+                category.isEmpty ? tr.caNoCategory : tr.caInCategory(category),
+              ].join(' · '),
               leading: KitCheck(_picked.contains(p.id)),
               onTap: _moving
                   ? null
@@ -158,7 +155,14 @@ class _AddProductsSheetState extends State<_AddProductsSheet> {
               fillColor: ds.color.globalBackgroundElevated,
               onChanged: (q) => setState(() => _query = q),
             ),
-            SizedBox(height: ds.space(10)),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: ds.space(8)),
+              child: KitText(
+                tr.p3MoveNotice,
+                size: 13,
+                color: ds.color.globalForegroundSecondary,
+              ),
+            ),
             Expanded(
               child: CustomScrollView(
                 keyboardDismissBehavior:

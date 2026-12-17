@@ -121,6 +121,10 @@ class _PosProductRow extends StatelessWidget {
         ? tr.posRowLowStock(_formatStock(stock))
         : tr.posRowInStock(_formatStock(stock));
 
+    // Similar names (A4 paper Economy / Premium) differ by code: show it.
+    final sku = product.sku?.trim();
+    final identity = sku == null || sku.isEmpty ? null : sku;
+
     return Opacity(
       opacity: isOut ? DsOpacity.o50 : DsOpacity.o100,
       child: Stack(
@@ -149,7 +153,7 @@ class _PosProductRow extends StatelessWidget {
                       children: [
                         DsText.callout(
                           _productName(context, product),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                         if (stockLabel != null)
@@ -161,16 +165,20 @@ class _PosProductRow extends StatelessWidget {
                                 ? ds.color.systemWarningForegroundPrimary
                                 : ds.color.globalForegroundTertiary,
                           ),
+                        // Own line: the digits that tell similar products
+                        // apart sit at the end of the code.
+                        if (identity != null)
+                          DsText.footnote(
+                            identity,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            color: ds.color.globalForegroundTertiary,
+                          ),
                       ],
                     ),
                   ),
-                  // Capped so a huge price shrinks/wraps instead of
-                  // squeezing the name away.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.sizeOf(context).width * 0.4,
-                    ),
-                    child: DsAmount(
+                  _PriceAndControl(
+                    price: DsAmount(
                       value: _formatPrice(product.price),
                       unit: LooseSalesSetting.isLoose(product)
                           ? '${currencyLabel(context.tr, currency)} / ${tr.lsUnitKg}'
@@ -178,11 +186,12 @@ class _PosProductRow extends StatelessWidget {
                       size: DsAmountSize.body,
                       unitColor: ds.color.globalForegroundTertiary,
                     ),
-                  ),
-                  _RowControl(
-                    product: product,
-                    isRestaurant: isRestaurant,
-                    isOut: isOut,
+                    productId: product.id,
+                    control: _RowControl(
+                      product: product,
+                      isRestaurant: isRestaurant,
+                      isOut: isOut,
+                    ),
                   ),
                 ],
               ),
@@ -319,19 +328,21 @@ class _RowControl extends StatelessWidget {
         child: DsPressable(
           onPressed: add,
           excludeFromSemantics: true,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: ds.brand.brandBackgroundSecondary,
-              shape: BoxShape.circle,
-            ),
-            child: SizedBox(
-              width: ds.space(32),
-              height: ds.space(32),
-              child: Center(
-                child: DsIcon(
-                  PhosphorIconsRegular.plus,
-                  size: 20,
-                  color: ds.brand.brandForegroundSecondary,
+          child: _Hit(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: ds.brand.brandBackgroundSecondary,
+                shape: BoxShape.circle,
+              ),
+              child: SizedBox(
+                width: ds.space(32),
+                height: ds.space(32),
+                child: Center(
+                  child: DsIcon(
+                    PhosphorIconsRegular.plus,
+                    size: 20,
+                    color: ds.brand.brandForegroundSecondary,
+                  ),
                 ),
               ),
             ),
@@ -406,19 +417,21 @@ class _LooseControl extends StatelessWidget {
         child: DsPressable(
           onPressed: open,
           excludeFromSemantics: true,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: ds.brand.brandBackgroundSecondary,
-              shape: BoxShape.circle,
-            ),
-            child: SizedBox(
-              width: ds.space(40),
-              height: ds.space(40),
-              child: Center(
-                child: DsIcon(
-                  PhosphorIconsRegular.scales,
-                  size: 22,
-                  color: ds.brand.brandForegroundSecondary,
+          child: _Hit(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: ds.brand.brandBackgroundSecondary,
+                shape: BoxShape.circle,
+              ),
+              child: SizedBox(
+                width: ds.space(40),
+                height: ds.space(40),
+                child: Center(
+                  child: DsIcon(
+                    PhosphorIconsRegular.scales,
+                    size: 22,
+                    color: ds.brand.brandForegroundSecondary,
+                  ),
                 ),
               ),
             ),
@@ -429,26 +442,34 @@ class _LooseControl extends StatelessWidget {
 
     return DsPressable(
       onPressed: open,
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          color: ds.brand.brandBackgroundSecondary,
-          shape: const StadiumBorder(),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: ds.space.touch(),
+          minWidth: ds.space.touch(),
         ),
-        child: Padding(
-          padding: EdgeInsetsDirectional.symmetric(
-            horizontal: ds.space.sm,
-            vertical: ds.space.xs,
-          ),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: DsText.subheadline(
-              looseWeightLabel(
-                line.looseKg!,
-                unitG: tr.lsUnitG,
-                unitKg: tr.lsUnitKg,
+        child: Center(
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              color: ds.brand.brandBackgroundSecondary,
+              shape: const StadiumBorder(),
+            ),
+            child: Padding(
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: ds.space.sm,
+                vertical: ds.space.xs,
               ),
-              color: ds.brand.brandForegroundSecondary,
-              weight: 600,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: DsText.subheadline(
+                  looseWeightLabel(
+                    line.looseKg!,
+                    unitG: tr.lsUnitG,
+                    unitKg: tr.lsUnitKg,
+                  ),
+                  color: ds.brand.brandForegroundSecondary,
+                  weight: 600,
+                ),
+              ),
             ),
           ),
         ),
@@ -470,8 +491,8 @@ class _StepButton extends StatelessWidget {
     return DsPressable(
       onPressed: onTap,
       child: SizedBox(
-        width: ds.space(32),
-        height: ds.space(32),
+        width: ds.space.touch(),
+        height: ds.space.touch(),
         child: Center(
           child: DsIcon(
             icon,
@@ -480,6 +501,67 @@ class _StepButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Pads a small visual to the 48dp minimum touch target.
+class _Hit extends StatelessWidget {
+  const _Hit({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: context.ds.space.touch(),
+    height: context.ds.space.touch(),
+    child: Center(child: child),
+  );
+}
+
+/// Price beside the control; once the product is in the cart the stepper is
+/// wide, so the price moves above it and the name keeps its width.
+class _PriceAndControl extends StatelessWidget {
+  const _PriceAndControl({
+    required this.price,
+    required this.control,
+    required this.productId,
+  });
+
+  final Widget price;
+  final Widget control;
+  final String? productId;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final inCart = context.select<PosBloc, bool>(
+      (bloc) => bloc.state.quantityOf(productId) > 0,
+    );
+    // Capped so a huge price wraps instead of squeezing the name away.
+    final cap = MediaQuery.sizeOf(context).width * 0.4;
+    if (!inCart) {
+      return Row(
+        spacing: ds.space.sm,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: cap),
+            child: price,
+          ),
+          control,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: cap),
+          child: price,
+        ),
+        control,
+      ],
     );
   }
 }

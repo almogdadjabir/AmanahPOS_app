@@ -232,6 +232,7 @@ class DsRowValue extends StatelessWidget {
     this.isPlaceholder = false,
     this.isNumeric = false,
     this.leading,
+    this.color,
     super.key,
   });
 
@@ -240,11 +241,14 @@ class DsRowValue extends StatelessWidget {
   final bool isNumeric;
   final Widget? leading;
 
+  /// Overrides the secondary value colour (e.g. a negative amount).
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
     final ds = context.ds;
     final style = ds.text.body.copyWith(
-      color: isPlaceholder ? ds.color.globalForegroundTertiary : ds.color.globalForegroundSecondary,
+      color: color ?? (isPlaceholder ? ds.color.globalForegroundTertiary : ds.color.globalForegroundSecondary),
       fontFeatures: isNumeric ? const [FontFeature.tabularFigures()] : null,
     );
 

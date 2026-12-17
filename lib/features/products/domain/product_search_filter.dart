@@ -1,4 +1,5 @@
 import 'package:amana_pos/features/products/data/model/response/category_products_response_dto.dart';
+import 'package:amana_pos/utilities/ascii_digits.dart';
 
 /// In-memory product search with the same semantics as the SQLite query
 /// (`OfflineLocalCache.getProducts(search:)`): a case-insensitive "contains"
@@ -13,7 +14,13 @@ List<ProductData> filterProductsBySearch(
   final needle = query.trim().toLowerCase();
   if (needle.isEmpty) return products;
 
-  bool hit(String? field) => field?.toLowerCase().contains(needle) ?? false;
+  // Same rule as the SQLite query: Arabic digits also match ASCII codes.
+  final ascii = asciiDigits(needle);
+  bool hit(String? field) {
+    final f = field?.toLowerCase();
+    if (f == null) return false;
+    return f.contains(needle) || (ascii != needle && f.contains(ascii));
+  }
 
   return products
       .where((p) => hit(p.name) || hit(p.sku) || hit(p.barcode))

@@ -57,7 +57,7 @@ void main() {
   ) async {
     await open(t);
     expect(confirm(t).onPressed, isNull);
-    expect(find.text('Left'), findsOneWidget);
+    expect(find.text('Remaining to allocate'), findsOneWidget);
 
     await t.enterText(find.byType(EditableText).first, '3000');
     await t.pump();
@@ -66,7 +66,7 @@ void main() {
 
     await t.tap(find.text('Fill rest').last);
     await t.pump();
-    expect(find.text('Paid in full'), findsOneWidget);
+    expect(find.text('Full amount allocated'), findsOneWidget);
     expect(confirm(t).onPressed, isNotNull);
 
     await t.tap(find.byType(DsButton).last);

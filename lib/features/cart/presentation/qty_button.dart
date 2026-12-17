@@ -16,8 +16,8 @@ class QtyButton extends StatelessWidget {
       child: Opacity(
         opacity: onTap != null ? 1 : DsOpacity.o40,
         child: SizedBox(
-          width: ds.space(34),
-          height: ds.space(32),
+          width: ds.space.touch(),
+          height: ds.space.touch(),
           child: Center(
             child: DsIcon(
               icon,
