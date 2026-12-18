@@ -24,6 +24,7 @@ class ReturnsRepoImpl extends ReturnsRepository {
         },
         method: request.method,
         reason: request.notes,
+        disposition: request.disposition,
       );
       final r = await _refunds.receiptFor(reference);
       return Right(

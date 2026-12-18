@@ -6071,7 +6071,7 @@ abstract class AppLocalizations {
   /// No description provided for @rtFooter.
   ///
   /// In en, this message translates to:
-  /// **'Stock goes back on the shelf and the refund is counted in your reports.'**
+  /// **'The refund is counted in your reports. The server restores stock once this syncs.'**
   String get rtFooter;
 
   /// No description provided for @rtRefundButton.
@@ -6095,13 +6095,13 @@ abstract class AppLocalizations {
   /// No description provided for @rtConfirmBodyCash.
   ///
   /// In en, this message translates to:
-  /// **'Stock is restored. Give the customer {amount} in cash.'**
+  /// **'Give the customer {amount} in cash. Stock is restored once this syncs.'**
   String rtConfirmBodyCash(String amount);
 
   /// No description provided for @rtConfirmBodyOther.
   ///
   /// In en, this message translates to:
-  /// **'Stock is restored. Send the customer {amount} by {method}.'**
+  /// **'This only records the refund. Return {amount} to the customer by {method} yourself. Stock is restored once this syncs.'**
   String rtConfirmBodyOther(String amount, String method);
 
   /// No description provided for @rtConfirmGo.
@@ -6119,7 +6119,7 @@ abstract class AppLocalizations {
   /// No description provided for @rtDoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Stock is back on the shelf.'**
+  /// **'Return saved on this phone. Stock is restored once it syncs.'**
   String get rtDoneBody;
 
   /// No description provided for @rtReference.
@@ -10049,7 +10049,7 @@ abstract class AppLocalizations {
   /// No description provided for @cnBody.
   ///
   /// In en, this message translates to:
-  /// **'The sale will not count in your totals and its items go back to stock. This cannot be undone.'**
+  /// **'Items go back to stock. No money moves: give back what the customer paid yourself. This cannot be undone.'**
   String get cnBody;
 
   /// No description provided for @cnReason.
@@ -14167,6 +14167,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Oldest first'**
   String get dtOldestFirst;
+
+  /// No description provided for @rtBlockedOnAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This sale was sold on account. Returns for it are not available yet, because the customer\'s debt cannot be adjusted safely. Nothing was changed.'**
+  String get rtBlockedOnAccount;
+
+  /// No description provided for @rtBlockedMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'This sale\'s payment method cannot be refunded from the phone.'**
+  String get rtBlockedMethod;
+
+  /// No description provided for @rtBlockedParts.
+  ///
+  /// In en, this message translates to:
+  /// **'This split sale has no saved payment breakdown, so where the money should go cannot be confirmed.'**
+  String get rtBlockedParts;
+
+  /// No description provided for @rtPickMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay back through'**
+  String get rtPickMethod;
+
+  /// No description provided for @rtPickMethodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer paid with more than one method. Choose which one gets the money back.'**
+  String get rtPickMethodHint;
+
+  /// No description provided for @rtMethodLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{method} · up to {amount}'**
+  String rtMethodLeft(String method, String amount);
+
+  /// No description provided for @rtMethodOver.
+  ///
+  /// In en, this message translates to:
+  /// **'This is more than {method} received. Choose another method or return fewer items.'**
+  String rtMethodOver(String method);
+
+  /// No description provided for @rtDamagedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Damaged items are refunded but not put back into stock, so they are never sold again.'**
+  String get rtDamagedNote;
+
+  /// No description provided for @rtOneUnitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an item to return one unit. Change the number to return more.'**
+  String get rtOneUnitHint;
+
+  /// No description provided for @shPaymentBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment breakdown'**
+  String get shPaymentBreakdown;
+
+  /// No description provided for @shBreakdownMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment breakdown was not saved for this sale.'**
+  String get shBreakdownMissing;
+
+  /// No description provided for @shCustomerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer details not available yet'**
+  String get shCustomerUnavailable;
+
+  /// No description provided for @shReceivedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get shReceivedLabel;
+
+  /// No description provided for @shOnAccountPart.
+  ///
+  /// In en, this message translates to:
+  /// **'On account (not paid)'**
+  String get shOnAccountPart;
+
+  /// No description provided for @shRefundVia.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded via {method}'**
+  String shRefundVia(String method);
+
+  /// No description provided for @cnDebtPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer has already paid money on account that this sale\'s credit covers. Cancelling it would leave their balance wrong, so it cannot be cancelled.'**
+  String get cnDebtPaid;
 }
 
 class _AppLocalizationsDelegate

@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/offline/offline_db.dart';
 import '../../../../core/time/business_day.dart';
+import '../../../../utilities/ascii_digits.dart';
 import '../../../pos/data/local/sale_local_store.dart';
 import '../models/sale_history_item.dart';
 
@@ -81,18 +82,34 @@ class LocalSalesHistory {
       where.add('occurred_at < ?');
       args.add(BusinessDay.fromDate(dateTo).utcTextRange(timezone).end);
     }
-    final q = search?.trim() ?? '';
+    final q = asciiDigits(search?.trim() ?? '');
     if (q.isNotEmpty) {
-      // Same reference the list shows: server receipt, else the local one.
-      where.add(
-        "(COALESCE(receipt_number, '') LIKE ? ESCAPE '\\' "
-        "OR COALESCE(local_receipt_number, '') LIKE ? ESCAPE '\\')",
-      );
-      final like =
-          '%${q.replaceAllMapped(RegExp(r'[\\%_]'), (m) => '\\${m[0]}')}%';
+      // One box finds a sale by its receipt (server or local), by the
+      // customer's name, or by the customer's phone (any formatting).
+      String esc(String v) =>
+          '%${v.replaceAllMapped(RegExp(r'[\\%_]'), (m) => '\\${m[0]}')}%';
+      final like = esc(q);
+      final clauses = <String>[
+        "COALESCE(receipt_number, '') LIKE ? ESCAPE '\\'",
+        "COALESCE(local_receipt_number, '') LIKE ? ESCAPE '\\'",
+        "customer_id IN (SELECT id FROM customers "
+            "WHERE COALESCE(name, '') LIKE ? ESCAPE '\\'",
+      ];
       args
         ..add(like)
+        ..add(like)
         ..add(like);
+      final tail = phoneTail(q);
+      if (tail != null) {
+        // Stored phones may carry +, spaces, dashes or a country code.
+        clauses[2] +=
+            " OR REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), "
+            "' ', ''), '-', ''), '+', ''), '(', ''), ')', '') "
+            "LIKE ? ESCAPE '\\'";
+        args.add(esc(tail));
+      }
+      clauses[2] += ')';
+      where.add('(${clauses.join(' OR ')})');
     }
 
     final filterSql = where.join(' AND ');
@@ -134,10 +151,17 @@ class LocalSalesHistory {
     final ids = [for (final r in pageRows) r['id'] as String];
     final lines = await _lines(db, ids);
     final refunds = await _refunds(db, ids);
+    final names = await _customerNames(db, pageRows);
     return SalesHistoryPage(
       items: [
         for (final r in pageRows)
-          _item(r, lines[r['id']] ?? const [], refunds[r['id']] ?? const []),
+          _item(
+            r,
+            lines[r['id']] ?? const [],
+            refunds[r['id']] ?? const [],
+            const [],
+            names[r['customer_id']],
+          ),
       ],
       hasMore: hasMore,
       totalCount: total,
@@ -202,9 +226,16 @@ class LocalSalesHistory {
       lines.addAll(await _lines(db, chunk));
       refunds.addAll(await _refunds(db, chunk));
     }
+    final names = await _customerNames(db, rows);
     return [
       for (final r in rows)
-        _item(r, lines[r['id']] ?? const [], refunds[r['id']] ?? const []),
+        _item(
+          r,
+          lines[r['id']] ?? const [],
+          refunds[r['id']] ?? const [],
+          const [],
+          names[r['customer_id']],
+        ),
     ];
   }
 
@@ -227,7 +258,46 @@ class LocalSalesHistory {
       lines[id] ?? const [],
       refunds[id] ?? const [],
       payments,
+      (await _customerNames(db, rows))[rows.single['customer_id']],
     );
+  }
+
+  /// Current customer names for the sales' customer ids: one query for the
+  /// whole page, never one per row. A customer not (yet) in the local table
+  /// is simply absent: the sale then shows "Customer", not "Walk-in".
+  Future<Map<String, String>> _customerNames(
+    Database db,
+    List<Map<String, Object?>> sales,
+  ) async {
+    final ids = {
+      for (final r in sales)
+        if (r['customer_id'] case final String c when c.isNotEmpty) c,
+    };
+    if (ids.isEmpty) return const {};
+    final rows = await db.query(
+      'customers',
+      columns: ['id', 'name'],
+      where: 'id IN (${List.filled(ids.length, '?').join(',')})',
+      whereArgs: ids.toList(),
+    );
+    return {
+      for (final r in rows)
+        if ('${r['name'] ?? ''}'.trim().isNotEmpty)
+          r['id'] as String: '${r['name']}'.trim(),
+    };
+  }
+
+  /// The part of a typed phone worth matching: its last up-to-9 digits
+  /// without leading zeros, so `0912776979`, `912776979` and `+249912776979`
+  /// all find the same customer. Null when the text is not phone-like (fewer
+  /// than 4 digits, or it holds letters).
+  static String? phoneTail(String raw) {
+    if (RegExp(r'[^\d\s+\-()]').hasMatch(raw)) return null;
+    final digits = raw
+        .replaceAll(RegExp(r'\D'), '')
+        .replaceFirst(RegExp(r'^0+'), '');
+    if (digits.length < 4) return null;
+    return digits.length > 9 ? digits.substring(digits.length - 9) : digits;
   }
 
   /// Refund rows per sale id, newest first. A `rejected` row is kept (the
@@ -280,6 +350,7 @@ class LocalSalesHistory {
     List<Map<String, Object?>> lines,
     List<Map<String, Object?>> refunds, [
     List<Map<String, Object?>> payments = const [],
+    String? customerName,
   ]) {
     final returned = _returned(refunds);
     final syncState = r['sync_state'] as String? ?? 'pending';
@@ -293,7 +364,7 @@ class LocalSalesHistory {
       shopId: r['shop_id'] as String?,
       shopName: null,
       customerId: r['customer_id'] as String?,
-      customerName: null,
+      customerName: customerName,
       paymentMethod: (r['payment_method'] as String?) ?? '',
       total: _d(r['net_amount']),
       taxAmount: _d(r['tax_amount']),

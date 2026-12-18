@@ -8,6 +8,7 @@ import '../../../core/sync/sync_schema.dart';
 import '../../pos/data/local/sale_local_store.dart';
 import '../../pos/domain/sale_math.dart';
 import 'refund_math.dart';
+import 'refund_policy.dart';
 
 class RefundValidationException implements Exception {
   const RefundValidationException(this.message);
@@ -18,7 +19,8 @@ class RefundValidationException implements Exception {
 
 /// The only writer of local refunds. One [LocalWriter.write]: the pending
 /// `sale_refunds` row, the sale status and the `sale.refund` outbox row
-/// commit together. Money is exact decimal strings. The BE restocks; stock
+/// commit together. Money is exact decimal strings. The BE restocks (unless the
+/// refund says `disposition: damaged`); stock
 /// is re-based from `stock_after` by `SaleApplier`, never changed here.
 ///
 /// The local total is provisional: `SaleApplier.onPushResult` adopts the
@@ -54,6 +56,7 @@ class RefundService {
     required Map<String, String> quantitiesByLineId,
     required String method,
     String? reason,
+    String disposition = 'restock',
   }) async {
     if (method.trim().isEmpty) {
       throw const RefundValidationException('Refund method is required');
@@ -79,6 +82,44 @@ class RefundService {
           throw const RefundValidationException('This sale cannot be refunded');
         }
         final shopId = s['shop_id'] as String;
+        // Destination rules: on-account sales are refused, a split sale must
+        // name one of its real payment methods (never a silent cash).
+        final parts = <String, BigInt>{};
+        for (final p in await txn.query(
+          SaleLocalStore.payments,
+          where: 'sale_id = ?',
+          whereArgs: [saleId],
+        )) {
+          final m = '${p['method']}';
+          parts[m] =
+              (parts[m] ?? BigInt.zero) +
+              ExactDecimal.parse('${p['amount']}').roundTo(2);
+        }
+        final byMethod = <String, BigInt>{};
+        for (final r in await txn.query(
+          'sale_refunds',
+          where: "sale_id = ? AND sync_state != 'rejected'",
+          whereArgs: [saleId],
+        )) {
+          final m = '${r['method']}';
+          byMethod[m] =
+              (byMethod[m] ?? BigInt.zero) +
+              ExactDecimal.parse('${r['total']}').roundTo(2);
+        }
+        final plan = RefundPolicy.plan(
+          paymentMethod: '${s['payment_method'] ?? ''}',
+          parts: parts,
+          refundedCents: byMethod,
+        );
+        if (plan.isBlocked) {
+          throw RefundValidationException('refund_blocked_${plan.block!.name}');
+        }
+        final option = plan.optionFor(method);
+        if (option == null) {
+          throw const RefundValidationException(
+            'refund_method_not_allowed_for_sale',
+          );
+        }
         final lines = {
           for (final l in await txn.query(
             SaleLocalStore.items,
@@ -137,6 +178,10 @@ class RefundService {
         if (items.isEmpty) {
           throw const RefundValidationException('Nothing selected');
         }
+        final cap = option.remainingCents;
+        if (cap != null && cents > cap) {
+          throw const RefundValidationException('refund_exceeds_method_part');
+        }
         final total = ExactDecimal.formatUnits(cents, 2);
         final trimmed = reason?.trim();
         await txn.insert('sale_refunds', {
@@ -156,6 +201,7 @@ class RefundService {
             'reference': reference,
             'total': total,
             'method': method,
+            'disposition': disposition,
             'notes': trimmed ?? '',
             'items': items,
           }),
@@ -172,6 +218,7 @@ class RefundService {
             'reference': reference,
             'items': payloadItems,
             'method': method,
+            if (disposition != 'restock') 'disposition': disposition,
             if (trimmed != null && trimmed.isNotEmpty) 'reason': trimmed,
             'occurred_at': now.toIso8601String(),
           },

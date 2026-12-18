@@ -275,11 +275,20 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
                   SaleKvRow(label: tr.shCashier, value: cashier),
                 if (shop.isNotEmpty) SaleKvRow(label: tr.shShop, value: shop),
                 if (customer.isNotEmpty)
-                  SaleKvRow(label: tr.shCustomer, value: customer),
+                  SaleKvRow(label: tr.shCustomer, value: customer)
+                else if (sale.hasUnresolvedCustomer)
+                  SaleKvRow(
+                    label: tr.shCustomer,
+                    value: tr.shCustomerUnavailable,
+                  ),
                 SaleKvRow(label: tr.shPayment, value: _paymentValue(context)),
                 if (note.isNotEmpty) SaleKvRow(label: tr.shNote, value: note),
               ],
             ),
+            if (sale.paymentMethod == 'split' || sale.payments.length > 1) ...[
+              SaleSectionLabel(tr.shPaymentBreakdown),
+              SalePaymentBreakdownCard(sale: sale),
+            ],
             SaleSectionLabel(tr.shItemsHeader(sale.items.length)),
             SaleItemsCard(sale: sale),
             DsGap.v(ds.space.sm),

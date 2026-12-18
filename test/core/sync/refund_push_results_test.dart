@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'package:amana_pos/core/time/business_clock.dart';
 
@@ -141,6 +142,31 @@ void main() {
     },
   );
 
+  test(
+    'damaged disposition reaches the outbox; a normal return omits it',
+    () async {
+      await svc.refund(
+        saleId: _sale,
+        quantitiesByLineId: {_item: '1'},
+        method: 'cash',
+        reason: 'Damaged',
+        disposition: 'damaged',
+      );
+      Future<Map> lastPayload() async {
+      final rows = await f.db.query('outbox', where: "op = 'refund'");
+      return OutboxEntry.fromRow(rows.last).payload;
+    }
+
+    expect((await lastPayload())['disposition'], 'damaged');
+      await svc.refund(
+        saleId: _sale,
+        quantitiesByLineId: {_item: '1'},
+        method: 'cash',
+      );
+      expect((await lastPayload()).containsKey('disposition'), isFalse);
+    },
+  );
+
   test('pull arriving before the push result still counts once', () async {
     final ref = await svc.refund(
       saleId: _sale,
@@ -216,6 +242,8 @@ void main() {
   });
 
   test('refund cash/bankak split follows the refund method', () async {
+    // The refund goes back the way the sale was paid.
+    await f.db.update('sales', {'payment_method': 'bankak'});
     await svc.refund(
       saleId: _sale,
       quantitiesByLineId: {_item: '1'},

@@ -2,6 +2,7 @@ import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
 import 'package:amana_pos/config/providers/feature_bloc_providers.dart';
+import 'package:amana_pos/features/returns/domain/refund_policy.dart';
 import 'package:amana_pos/features/returns/presentation/bloc/returns_bloc.dart';
 import 'package:amana_pos/features/returns/presentation/widgets/return_done_sheet.dart';
 import 'package:amana_pos/features/returns/presentation/widgets/return_lines_card.dart';
@@ -80,26 +81,28 @@ class _ReturnBodyState extends State<_ReturnBody> {
     super.dispose();
   }
 
-  bool get _isCash => widget.sale.paymentMethod == 'cash';
-
   Future<void> _refund(ReturnsState state) async {
     final tr = context.tr;
     final amount = saleMoney(context, state.refundTotal);
+    final method = state.effectiveMethod;
+    if (method == null || state.exceedsMethodPart) return;
     FocusScope.of(context).unfocus();
     final ok = await showDsConfirmSheet(
       context,
       title: tr.rtConfirmTitle(amount),
       cancelLabel: tr.cancel,
-      message: _isCash
+      message: method == 'cash'
           ? tr.rtConfirmBodyCash(amount)
-          : tr.rtConfirmBodyOther(
-              amount,
-              salePaymentName(context, widget.sale.paymentMethod),
-            ),
+          : tr.rtConfirmBodyOther(amount, salePaymentName(context, method)),
       confirmLabel: tr.rtConfirmGo,
     );
     if (!ok || !mounted) return;
-    context.read<ReturnsBloc>().add(ReturnsSubmitted(notes: _notes));
+    context.read<ReturnsBloc>().add(
+      ReturnsSubmitted(
+        notes: _notes,
+        disposition: _reasonIndex == 0 ? 'damaged' : 'restock',
+      ),
+    );
   }
 
   Future<void> _onSubmit(BuildContext ctx, ReturnsState state) async {
@@ -151,6 +154,11 @@ class _ReturnBodyState extends State<_ReturnBody> {
         final loading = state.submitStatus == ReturnsSubmitStatus.loading;
         final hasSel = state.hasSelection;
         final customer = sale.customerName?.trim() ?? '';
+        final plan = state.plan;
+        final blocked = plan?.block;
+        final method = state.effectiveMethod;
+        final over = state.exceedsMethodPart;
+        final canRefund = hasSel && !loading && method != null && !over;
 
         return DsPage.pushed(
           title: tr.rtTitle,
@@ -161,7 +169,7 @@ class _ReturnBodyState extends State<_ReturnBody> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: ds.space.xs,
               children: [
-                if (hasSel)
+                if (hasSel && blocked == null)
                   DsText.footnote(
                     tr.rtFooter,
                     align: TextAlign.center,
@@ -172,7 +180,7 @@ class _ReturnBodyState extends State<_ReturnBody> {
                       ? tr.rtRefundButton(saleMoney(context, state.refundTotal))
                       : tr.rtPickItems,
                   isLoading: loading,
-                  onPressed: hasSel && !loading ? () => _refund(state) : null,
+                  onPressed: canRefund ? () => _refund(state) : null,
                 ),
               ],
             ),
@@ -197,6 +205,16 @@ class _ReturnBodyState extends State<_ReturnBody> {
                       ? saleWhen(context, sale.createdAt)
                       : '${saleWhen(context, sale.createdAt)} · $customer',
                 ),
+                if (blocked != null) ...[
+                  DsGap.v(ds.space.sm),
+                  DsInlineAlert.warning(
+                    message: switch (blocked) {
+                      RefundBlock.onAccount => tr.rtBlockedOnAccount,
+                      RefundBlock.unsupportedMethod => tr.rtBlockedMethod,
+                      RefundBlock.allocationsUnavailable => tr.rtBlockedParts,
+                    },
+                  ),
+                ],
                 _SectionRow(
                   title: tr.rtItemsToReturn,
                   action: hasSel ? tr.rtClear : tr.rtSelectAll,
@@ -233,6 +251,10 @@ class _ReturnBodyState extends State<_ReturnBody> {
                       ),
                   ],
                 ),
+                if (_reasonIndex == 0) ...[
+                  DsGap.v(ds.space.sm),
+                  DsInlineAlert.info(message: tr.rtDamagedNote),
+                ],
                 if (_reasonIndex == _otherReason) ...[
                   DsGap.v(ds.space.sm),
                   DsFormGroup(
@@ -250,16 +272,52 @@ class _ReturnBodyState extends State<_ReturnBody> {
                   ),
                 ],
                 DsGap.v(ds.space.md),
-                DsFormGroup(
-                  children: [
-                    SaleKvRow(
-                      label: tr.rtMoneyBack,
-                      value: _isCash
-                          ? tr.rtCashDrawer
-                          : salePaymentName(context, sale.paymentMethod),
+                if (plan != null && plan.needsChoice) ...[
+                  SaleSectionLabel(tr.rtPickMethod),
+                  DsText.footnote(
+                    tr.rtPickMethodHint,
+                    color: ds.color.globalForegroundSecondary,
+                  ),
+                  DsGap.v(ds.space.xs),
+                  Wrap(
+                    spacing: ds.space.xs,
+                    runSpacing: ds.space.xs,
+                    children: [
+                      for (final o in plan.options)
+                        DsChip.common(
+                          tr.rtMethodLeft(
+                            salePaymentName(context, o.method),
+                            saleMoney(
+                              context,
+                              (o.remainingCents ?? BigInt.zero).toInt() / 100,
+                            ),
+                          ),
+                          selected: state.method == o.method,
+                          onTap: () => bloc.add(ReturnsMethodChosen(o.method)),
+                        ),
+                    ],
+                  ),
+                  if (over && method != null) ...[
+                    DsGap.v(ds.space.sm),
+                    DsInlineAlert.negative(
+                      message: tr.rtMethodOver(
+                        salePaymentName(context, method),
+                      ),
                     ),
                   ],
-                ),
+                  DsGap.v(ds.space.md),
+                ],
+                if (blocked == null && method != null)
+                  DsFormGroup(
+                    children: [
+                      SaleKvRow(
+                        label: tr.rtMoneyBack,
+                        value: method == 'cash'
+                            ? tr.rtCashDrawer
+                            : salePaymentName(context, method),
+                      ),
+                    ],
+                  ),
                 DsGap.v(ds.space.md),
               ],
             ),

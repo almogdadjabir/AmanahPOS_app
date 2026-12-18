@@ -2,6 +2,7 @@ import 'package:amana_pos/features/returns/data/models/requests/refund_request_d
 import 'package:amana_pos/features/returns/data/models/responses/refund_response_dto.dart';
 import 'package:amana_pos/features/returns/domain/usecases/returns_usecase.dart';
 import 'package:amana_pos/features/sales_history/data/models/sale_history_item.dart';
+import 'package:amana_pos/features/returns/domain/refund_policy.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -18,6 +19,7 @@ class ReturnsBloc extends Bloc<ReturnsEvent, ReturnsState> {
     on<ReturnsLineToggled>(_onLineToggled);
     on<ReturnsQuantityChanged>(_onQuantityChanged);
     on<ReturnsAllToggled>(_onAllToggled);
+    on<ReturnsMethodChosen>(_onMethodChosen);
     on<ReturnsSubmitted>(_onSubmitted);
     on<ReturnsReset>(_onReset);
   }
@@ -33,9 +35,20 @@ class ReturnsBloc extends Bloc<ReturnsEvent, ReturnsState> {
     if (next.containsKey(event.lineId)) {
       next.remove(event.lineId);
     } else {
-      next[event.lineId] = line.returnableQuantity;
+      // One unit, not everything: a cashier returning a single item must not
+      // refund the whole line by accident. Measured lines (kg, m) start at
+      // what is left because "one" has no meaning there. The quantity is
+      // always shown and adjustable.
+      next[event.lineId] = line.isMeasured
+          ? line.returnableQuantity
+          : (line.returnableQuantity < 1 ? line.returnableQuantity : 1);
     }
     emit(state.copyWith(selected: next));
+  }
+
+  void _onMethodChosen(ReturnsMethodChosen event, Emitter<ReturnsState> emit) {
+    if (state.plan?.optionFor(event.method) == null) return;
+    emit(state.copyWith(method: event.method));
   }
 
   void _onQuantityChanged(
@@ -76,6 +89,9 @@ class ReturnsBloc extends Bloc<ReturnsEvent, ReturnsState> {
   ) async {
     final sale = state.sale;
     if (sale == null || sale.id == null || !state.hasSelection) return;
+    // Unsupported or undecided destinations never reach the writer.
+    final method = state.effectiveMethod;
+    if (method == null || state.exceedsMethodPart) return;
     if (state.submitStatus == ReturnsSubmitStatus.loading) return;
 
     emit(state.copyWith(submitStatus: ReturnsSubmitStatus.loading));
@@ -90,7 +106,8 @@ class ReturnsBloc extends Bloc<ReturnsEvent, ReturnsState> {
       request: RefundRequestDto(
         items: items,
         notes: event.notes,
-        method: _methodFor(sale.paymentMethod),
+        method: method,
+        disposition: event.disposition,
       ),
     );
 
@@ -109,18 +126,6 @@ class ReturnsBloc extends Bloc<ReturnsEvent, ReturnsState> {
       ),
     );
   }
-
-  /// The sale's own method when it was a single one, else cash.
-  static String _methodFor(String paymentMethod) =>
-      const {
-        'cash',
-        'bankak',
-        'card',
-        'bank_transfer',
-        'mobile_wallet',
-      }.contains(paymentMethod)
-      ? paymentMethod
-      : 'cash';
 
   void _onReset(ReturnsReset event, Emitter<ReturnsState> emit) {
     emit(ReturnsState.initial());

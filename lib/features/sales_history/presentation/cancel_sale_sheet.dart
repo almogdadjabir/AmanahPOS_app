@@ -82,6 +82,12 @@ class _CancelSaleSheetState extends State<CancelSaleSheet> {
             _busy = false;
             _error = tr.cnHasRefund;
           });
+        case CancelOutcome.debtAlreadyPaid:
+          widget.dismissible?.value = true;
+          setState(() {
+            _busy = false;
+            _error = tr.cnDebtPaid;
+          });
         case CancelOutcome.notAllowed || CancelOutcome.notFound:
           widget.dismissible?.value = true;
           setState(() {

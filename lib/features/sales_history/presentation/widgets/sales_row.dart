@@ -29,7 +29,7 @@ class SaleRow extends StatelessWidget {
     final dim = pickMode && !saleIsReturnable(sale);
     final customer = (sale.customerName?.trim().isNotEmpty ?? false)
         ? sale.customerName!.trim()
-        : tr.shWalkIn;
+        : (sale.hasUnresolvedCustomer ? tr.shCustomer : tr.shWalkIn);
     final time = saleTime(sale.createdAt);
 
     final String subtitle;
@@ -72,7 +72,7 @@ class SaleRow extends StatelessWidget {
                       Directionality(
                         textDirection: TextDirection.ltr,
                         child: DsText.body(
-                          sale.displayRef,
+                          sale.shortRef,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),

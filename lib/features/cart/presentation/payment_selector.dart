@@ -118,8 +118,6 @@ class PaymentSelector extends StatelessWidget {
           ),
           DsSegmentedControl(
             labelSelectedOnly: true,
-            // Names for every method whenever they fit the width.
-            showAllLabelsWhenFit: true,
             selectedIndex: methods.indexWhere((m) => m.$1 == selected),
             onChanged: (index) {
               final value = methods[index].$1;

@@ -245,6 +245,20 @@ class SaleHistoryItem {
       ? receiptNumber!
       : 'TMP-${clientSaleId.substring(0, clientSaleId.length.clamp(0, 8)).toUpperCase()}';
 
+  /// The recognisable end of the reference for a crowded list: receipts of
+  /// one shop share a long prefix, the tail is what tells them apart. The
+  /// full [displayRef] stays in the detail screen and is copyable.
+  String get shortRef {
+    final r = displayRef;
+    return r.length <= 12 ? r : '…${r.substring(r.length - 10)}';
+  }
+
+  /// True when the sale names a customer the phone could not resolve yet.
+  /// Never the same thing as a confirmed anonymous (walk-in) sale.
+  bool get hasUnresolvedCustomer =>
+      (customerId?.isNotEmpty ?? false) &&
+      (customerName?.trim().isEmpty ?? true);
+
   /// A sale can be returned when it is completed (or partly returned), even
   /// while its own sync is pending: the refund queues behind the sale.
   bool get canBeReturned =>

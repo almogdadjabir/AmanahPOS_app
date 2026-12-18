@@ -3296,7 +3296,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rtFooter =>
-      'Stock goes back on the shelf and the refund is counted in your reports.';
+      'The refund is counted in your reports. The server restores stock once this syncs.';
 
   @override
   String rtRefundButton(String amount) {
@@ -3313,12 +3313,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rtConfirmBodyCash(String amount) {
-    return 'Stock is restored. Give the customer $amount in cash.';
+    return 'Give the customer $amount in cash. Stock is restored once this syncs.';
   }
 
   @override
   String rtConfirmBodyOther(String amount, String method) {
-    return 'Stock is restored. Send the customer $amount by $method.';
+    return 'This only records the refund. Return $amount to the customer by $method yourself. Stock is restored once this syncs.';
   }
 
   @override
@@ -3328,7 +3328,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rtDoneTitle => 'Return recorded';
 
   @override
-  String get rtDoneBody => 'Stock is back on the shelf.';
+  String get rtDoneBody =>
+      'Return saved on this phone. Stock is restored once it syncs.';
 
   @override
   String get rtReference => 'Reference';
@@ -5615,7 +5616,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cnBody =>
-      'The sale will not count in your totals and its items go back to stock. This cannot be undone.';
+      'Items go back to stock. No money moves: give back what the customer paid yourself. This cannot be undone.';
 
   @override
   String get cnReason => 'Reason (optional)';
@@ -8247,4 +8248,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dtOldestFirst => 'Oldest first';
+
+  @override
+  String get rtBlockedOnAccount =>
+      'This sale was sold on account. Returns for it are not available yet, because the customer\'s debt cannot be adjusted safely. Nothing was changed.';
+
+  @override
+  String get rtBlockedMethod =>
+      'This sale\'s payment method cannot be refunded from the phone.';
+
+  @override
+  String get rtBlockedParts =>
+      'This split sale has no saved payment breakdown, so where the money should go cannot be confirmed.';
+
+  @override
+  String get rtPickMethod => 'Pay back through';
+
+  @override
+  String get rtPickMethodHint =>
+      'The customer paid with more than one method. Choose which one gets the money back.';
+
+  @override
+  String rtMethodLeft(String method, String amount) {
+    return '$method · up to $amount';
+  }
+
+  @override
+  String rtMethodOver(String method) {
+    return 'This is more than $method received. Choose another method or return fewer items.';
+  }
+
+  @override
+  String get rtDamagedNote =>
+      'Damaged items are refunded but not put back into stock, so they are never sold again.';
+
+  @override
+  String get rtOneUnitHint =>
+      'Tap an item to return one unit. Change the number to return more.';
+
+  @override
+  String get shPaymentBreakdown => 'Payment breakdown';
+
+  @override
+  String get shBreakdownMissing =>
+      'The payment breakdown was not saved for this sale.';
+
+  @override
+  String get shCustomerUnavailable => 'Customer details not available yet';
+
+  @override
+  String get shReceivedLabel => 'Received';
+
+  @override
+  String get shOnAccountPart => 'On account (not paid)';
+
+  @override
+  String shRefundVia(String method) {
+    return 'Refunded via $method';
+  }
+
+  @override
+  String get cnDebtPaid =>
+      'The customer has already paid money on account that this sale\'s credit covers. Cancelling it would leave their balance wrong, so it cannot be cancelled.';
 }

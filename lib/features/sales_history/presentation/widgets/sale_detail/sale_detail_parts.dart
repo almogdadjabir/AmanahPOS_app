@@ -262,6 +262,49 @@ class SaleTotalsCard extends StatelessWidget {
 String formatTaxLabelRate(double rate) =>
     rate % 1 == 0 ? rate.toInt().toString() : rate.toStringAsFixed(2);
 
+/// What each payment method received, from the saved allocations only.
+/// Credit is listed apart: it is owed, not collected. Nothing is guessed when
+/// the allocations were not stored.
+class SalePaymentBreakdownCard extends StatelessWidget {
+  final SaleHistoryItem sale;
+
+  const SalePaymentBreakdownCard({super.key, required this.sale});
+
+  @override
+  Widget build(BuildContext context) {
+    final tr = context.tr;
+    final ds = context.ds;
+    if (sale.payments.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: ds.space.md),
+        child: DsText.footnote(
+          tr.shBreakdownMissing,
+          color: ds.color.globalForegroundSecondary,
+        ),
+      );
+    }
+    final collected = sale.payments
+        .where((p) => p.method != 'credit')
+        .fold<double>(0, (a, p) => a + p.amount);
+    return DsFormGroup(
+      children: [
+        for (final p in sale.payments)
+          SaleKvRow(
+            label: p.method == 'credit'
+                ? tr.shOnAccountPart
+                : salePaymentName(context, p.method),
+            value: saleMoney(context, p.amount),
+          ),
+        SaleKvRow(
+          label: tr.shReceivedLabel,
+          value: saleMoney(context, collected),
+          bold: true,
+        ),
+      ],
+    );
+  }
+}
+
 /// Returns made on this sale: reference, −amount, time.
 class SaleRefundsCard extends StatelessWidget {
   final SaleHistoryItem sale;
@@ -306,7 +349,10 @@ class SaleRefundsCard extends StatelessWidget {
                     ],
                   ),
                   DsText.footnote(
-                    saleTime(r.createdAt),
+                    r.method.isEmpty
+                        ? saleTime(r.createdAt)
+                        : '${saleTime(r.createdAt)} · '
+                              '${tr.shRefundVia(salePaymentName(context, r.method))}',
                     color: ds.color.globalForegroundTertiary,
                   ),
                   if (r.isPending || r.isRejected)

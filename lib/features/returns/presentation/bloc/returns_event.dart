@@ -14,7 +14,7 @@ class ReturnsStarted extends ReturnsEvent {
   List<Object?> get props => [sale.id];
 }
 
-/// Tap on a line: selects it at the full returnable quantity, or clears it.
+/// Tap on a line: selects one unit (the whole remainder for measured lines), or clears it.
 class ReturnsLineToggled extends ReturnsEvent {
   final String lineId;
   const ReturnsLineToggled(this.lineId);
@@ -37,11 +37,23 @@ class ReturnsAllToggled extends ReturnsEvent {
   const ReturnsAllToggled();
 }
 
+/// Which of a split sale's payment methods the refund goes back through.
+class ReturnsMethodChosen extends ReturnsEvent {
+  final String method;
+  const ReturnsMethodChosen(this.method);
+  @override
+  List<Object?> get props => [method];
+}
+
 class ReturnsSubmitted extends ReturnsEvent {
   final String? notes;
-  const ReturnsSubmitted({this.notes});
+
+  /// `restock` (default) or `damaged`: damaged goods are refunded but the
+  /// server does not put them back into stock.
+  final String disposition;
+  const ReturnsSubmitted({this.notes, this.disposition = 'restock'});
   @override
-  List<Object?> get props => [notes];
+  List<Object?> get props => [notes, disposition];
 }
 
 class ReturnsReset extends ReturnsEvent {

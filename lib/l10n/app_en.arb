@@ -1554,7 +1554,7 @@
   "rtReason": "Reason",
   "rtOptional": "Optional",
   "rtPayBack": "Pay back via",
-  "rtFooter": "Stock goes back on the shelf and the refund is counted in your reports.",
+  "rtFooter": "The refund is counted in your reports. The server restores stock once this syncs.",
   "rtRefundButton": "Refund {amount}",
   "@rtRefundButton": {
     "placeholders": {
@@ -1572,7 +1572,7 @@
       }
     }
   },
-  "rtConfirmBodyCash": "Stock is restored. Give the customer {amount} in cash.",
+  "rtConfirmBodyCash": "Give the customer {amount} in cash. Stock is restored once this syncs.",
   "@rtConfirmBodyCash": {
     "placeholders": {
       "amount": {
@@ -1580,7 +1580,7 @@
       }
     }
   },
-  "rtConfirmBodyOther": "Stock is restored. Send the customer {amount} by {method}.",
+  "rtConfirmBodyOther": "This only records the refund. Return {amount} to the customer by {method} yourself. Stock is restored once this syncs.",
   "@rtConfirmBodyOther": {
     "placeholders": {
       "amount": {
@@ -1593,7 +1593,7 @@
   },
   "rtConfirmGo": "Refund",
   "rtDoneTitle": "Return recorded",
-  "rtDoneBody": "Stock is back on the shelf.",
+  "rtDoneBody": "Return saved on this phone. Stock is restored once it syncs.",
   "rtReference": "Reference",
   "rtShareWhatsApp": "Share on WhatsApp",
   "rtFailed": "Could not record the return. Try again.",
@@ -2826,7 +2826,7 @@
   "cnTitle": "Cancel this sale?",
   "cnReceipt": "Receipt",
   "cnAmount": "Amount",
-  "cnBody": "The sale will not count in your totals and its items go back to stock. This cannot be undone.",
+  "cnBody": "Items go back to stock. No money moves: give back what the customer paid yourself. This cannot be undone.",
   "cnReason": "Reason (optional)",
   "cnReasonHint": "Customer changed their mind",
   "cnKeep": "Keep sale",
@@ -4706,34 +4706,127 @@
   "scDiscardSavedTitle": "Throw away the saved count?",
   "scDiscardSavedBody": "The numbers you counted before will be deleted. Stock is not changed.",
   "scMovedNote": "{n} products had stock move since you counted them. Only your difference is applied, so sales since then are kept.",
-  "@scMovedNote": {"placeholders": {"n": {"type": "String"}}},
+  "@scMovedNote": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "dtWriteOffTitle": "Write off debt",
   "dtWriteOffWarn": "This reduces the customer's balance without receiving any money. No cash or Bankak is added.",
   "dtWriteOffWhole": "Whole balance {amount}",
-  "@dtWriteOffWhole": {"placeholders": {"amount": {"type": "String"}}},
+  "@dtWriteOffWhole": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "dtWriteOffReason": "Reason",
   "dtWriteOffReasonHint": "Why is this debt being forgiven?",
   "dtWriteOffReview": "Review write-off",
   "dtWriteOffConfirmTitle": "Write off {amount}?",
-  "@dtWriteOffConfirmTitle": {"placeholders": {"amount": {"type": "String"}}},
+  "@dtWriteOffConfirmTitle": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "dtWriteOffConfirmBody": "{name} will owe {left} instead of {before}. No money is received. This cannot be undone.",
-  "@dtWriteOffConfirmBody": {"placeholders": {"name": {"type": "String"}, "left": {"type": "String"}, "before": {"type": "String"}}},
+  "@dtWriteOffConfirmBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      }
+    }
+  },
   "dtWriteOffConfirmBtn": "Yes, write off {amount}",
-  "@dtWriteOffConfirmBtn": {"placeholders": {"amount": {"type": "String"}}},
+  "@dtWriteOffConfirmBtn": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "dtErrNote": "Write the reason for the write-off.",
   "dtSheetOwes": "{name} owes {amount}",
-  "@dtSheetOwes": {"placeholders": {"name": {"type": "String"}, "amount": {"type": "String"}}},
+  "@dtSheetOwes": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "dtRemainsAfter": "Remaining after this: {amount}",
-  "@dtRemainsAfter": {"placeholders": {"amount": {"type": "String"}}},
+  "@dtRemainsAfter": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "dtMethodLabel": "Paid with",
   "dtDoneReceivedFrom": "{amount} received from {name}. Remaining: {left}.",
-  "@dtDoneReceivedFrom": {"placeholders": {"amount": {"type": "String"}, "name": {"type": "String"}, "left": {"type": "String"}}},
+  "@dtDoneReceivedFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
   "dtDoneSettledFrom": "{amount} received from {name}. Fully settled.",
-  "@dtDoneSettledFrom": {"placeholders": {"amount": {"type": "String"}, "name": {"type": "String"}}},
+  "@dtDoneSettledFrom": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "dtDoneWrittenOffFor": "{amount} written off for {name}. Remaining: {left}.",
-  "@dtDoneWrittenOffFor": {"placeholders": {"amount": {"type": "String"}, "name": {"type": "String"}, "left": {"type": "String"}}},
+  "@dtDoneWrittenOffFor": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
   "dtDoneWrittenOffAll": "{amount} written off for {name}. Nothing is owed now.",
-  "@dtDoneWrittenOffAll": {"placeholders": {"amount": {"type": "String"}, "name": {"type": "String"}}},
+  "@dtDoneWrittenOffAll": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "dtBalanceChecking": "Checking the balance…",
   "dtBalanceFailed": "The balance could not be loaded. This does not mean nothing is owed.",
   "dtBalanceStale": "Showing the last verified balance. It could not be refreshed.",
@@ -4742,10 +4835,22 @@
   "dtStatement": "Account statement",
   "dtStmtSale": "Credit sale",
   "dtStmtPayment": "Payment received · {method}",
-  "@dtStmtPayment": {"placeholders": {"method": {"type": "String"}}},
+  "@dtStmtPayment": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
   "dtStmtWriteOff": "Debt written off (no money received)",
   "dtStmtBalance": "Balance after: {amount}",
-  "@dtStmtBalance": {"placeholders": {"amount": {"type": "String"}}},
+  "@dtStmtBalance": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "dtStmtScope": "Built from the records on this phone. Entries from other devices appear after they sync.",
   "dtStmtAdds": "Added to debt",
   "dtStmtReduces": "Reduced debt",
@@ -4755,5 +4860,45 @@
   "dtAge7to30": "7–30 days",
   "dtAge31to60": "31–60 days",
   "dtAgeOver60": "Over 60 days",
-  "dtOldestFirst": "Oldest first"
+  "dtOldestFirst": "Oldest first",
+  "rtBlockedOnAccount": "This sale was sold on account. Returns for it are not available yet, because the customer's debt cannot be adjusted safely. Nothing was changed.",
+  "rtBlockedMethod": "This sale's payment method cannot be refunded from the phone.",
+  "rtBlockedParts": "This split sale has no saved payment breakdown, so where the money should go cannot be confirmed.",
+  "rtPickMethod": "Pay back through",
+  "rtPickMethodHint": "The customer paid with more than one method. Choose which one gets the money back.",
+  "rtMethodLeft": "{method} · up to {amount}",
+  "@rtMethodLeft": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "rtMethodOver": "This is more than {method} received. Choose another method or return fewer items.",
+  "@rtMethodOver": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "rtDamagedNote": "Damaged items are refunded but not put back into stock, so they are never sold again.",
+  "rtOneUnitHint": "Tap an item to return one unit. Change the number to return more.",
+  "shPaymentBreakdown": "Payment breakdown",
+  "shBreakdownMissing": "The payment breakdown was not saved for this sale.",
+  "shCustomerUnavailable": "Customer details not available yet",
+  "shReceivedLabel": "Received",
+  "shOnAccountPart": "On account (not paid)",
+  "shRefundVia": "Refunded via {method}",
+  "@shRefundVia": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "cnDebtPaid": "The customer has already paid money on account that this sale's credit covers. Cancelling it would leave their balance wrong, so it cannot be cancelled."
 }

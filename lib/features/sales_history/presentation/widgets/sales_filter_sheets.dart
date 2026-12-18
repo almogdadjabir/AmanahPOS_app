@@ -113,6 +113,8 @@ Future<SalesHistoryFilters?> pickSalesPayment(
       ('cash', tr.shPayCash),
       ('bankak', tr.shPayBankak),
       ('card', tr.shPayCard),
+      ('split', tr.spOption),
+      ('credit', tr.dtOnAccount),
     ],
   );
   if (picked == null || picked.value == filters.payment) return null;

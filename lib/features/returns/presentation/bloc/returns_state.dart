@@ -11,12 +11,16 @@ class ReturnsState extends Equatable {
   final RefundResponseDto? refundResult;
   final String? errorMessage;
 
+  /// The refund method the merchant picked (split sales only).
+  final String? method;
+
   const ReturnsState({
     required this.sale,
     required this.selected,
     required this.submitStatus,
     required this.refundResult,
     required this.errorMessage,
+    this.method,
   });
 
   factory ReturnsState.initial() => const ReturnsState(
@@ -43,6 +47,42 @@ class ReturnsState extends Equatable {
     return total;
   }
 
+  static BigInt _cents(double v) => BigInt.from((v * 100).round());
+
+  /// Where this sale's money may go back; null before a sale is loaded.
+  RefundPlan? get plan {
+    final s = sale;
+    if (s == null) return null;
+    final parts = <String, BigInt>{};
+    for (final p in s.payments) {
+      parts[p.method] = (parts[p.method] ?? BigInt.zero) + _cents(p.amount);
+    }
+    final done = <String, BigInt>{};
+    for (final r in s.refunds) {
+      if (r.isRejected) continue;
+      done[r.method] = (done[r.method] ?? BigInt.zero) + _cents(r.total);
+    }
+    return RefundPolicy.plan(
+      paymentMethod: s.paymentMethod,
+      parts: parts,
+      refundedCents: done,
+    );
+  }
+
+  /// The single method, the chosen one, or null while undecided / blocked.
+  String? get effectiveMethod {
+    final p = plan;
+    if (p == null || p.isBlocked) return null;
+    if (!p.needsChoice) return p.options.first.method;
+    return p.optionFor(method ?? '') == null ? null : method;
+  }
+
+  /// Split sale: the selection is worth more than the chosen method's part.
+  bool get exceedsMethodPart {
+    final cap = plan?.optionFor(effectiveMethod ?? '')?.remainingCents;
+    return cap != null && _cents(refundTotal) > cap;
+  }
+
   bool get hasSelection => selected.isNotEmpty;
 
   int get selectedLineCount => selected.length;
@@ -63,6 +103,7 @@ class ReturnsState extends Equatable {
     ReturnsSubmitStatus? submitStatus,
     RefundResponseDto? refundResult,
     String? errorMessage,
+    String? method,
   }) {
     return ReturnsState(
       sale: sale ?? this.sale,
@@ -70,6 +111,7 @@ class ReturnsState extends Equatable {
       submitStatus: submitStatus ?? this.submitStatus,
       refundResult: refundResult ?? this.refundResult,
       errorMessage: errorMessage,
+      method: method ?? this.method,
     );
   }
 
@@ -80,5 +122,6 @@ class ReturnsState extends Equatable {
     submitStatus,
     refundResult,
     errorMessage,
+    method,
   ];
 }

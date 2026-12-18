@@ -1,8 +1,20 @@
 import 'package:amana_pos/core/sync/local_writer.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:amana_pos/core/sync/sync_schema.dart';
+import 'package:amana_pos/features/debts/data/debt_store.dart';
 import 'package:amana_pos/features/pos/data/local/sale_local_store.dart';
+import 'package:amana_pos/features/shifts/domain/cash_expectation.dart';
 
-enum CancelOutcome { done, hasRefunds, notAllowed, notFound }
+enum CancelOutcome {
+  done,
+  hasRefunds,
+  notAllowed,
+  notFound,
+
+  /// The customer already paid money on account that only this sale's credit
+  /// explains; cancelling would leave a negative (unexplained) balance.
+  debtAlreadyPaid,
+}
 
 /// The only writer of local sale cancels. One [LocalWriter.write]: the sale
 /// status and the `sale.cancel` outbox row commit together. Stock is
@@ -56,6 +68,7 @@ class CancelSaleService {
           limit: 1,
         );
         if (refunds.isNotEmpty) return CancelOutcome.hasRefunds;
+        if (await _wouldOverpay(txn, s)) return CancelOutcome.debtAlreadyPaid;
         await txn.update(
           SaleLocalStore.sales,
           {'status': 'cancelled'},
@@ -77,5 +90,30 @@ class CancelSaleService {
         return CancelOutcome.done;
       },
     );
+  }
+
+  /// True when [sale] put credit on a customer whose balance would go below
+  /// zero without it (payments or write-offs already count against it).
+  Future<bool> _wouldOverpay(
+    DatabaseExecutor txn,
+    Map<String, Object?> sale,
+  ) async {
+    final customer = sale['customer_id'] as String?;
+    if (customer == null || customer.isEmpty) return false;
+    final parts = await txn.query(
+      SaleLocalStore.payments,
+      where: "sale_id = ? AND method = 'credit'",
+      whereArgs: [sale['id']],
+    );
+    var credit = BigInt.zero;
+    for (final p in parts) {
+      credit += Cents.parse('${p['amount']}') ?? BigInt.zero;
+    }
+    if (parts.isEmpty && sale['payment_method'] == 'credit') {
+      credit = Cents.parse('${sale['net_amount']}') ?? BigInt.zero;
+    }
+    if (credit <= BigInt.zero) return false;
+    final balance = await const DebtStore().balance(txn, customer);
+    return balance - credit < BigInt.zero;
   }
 }

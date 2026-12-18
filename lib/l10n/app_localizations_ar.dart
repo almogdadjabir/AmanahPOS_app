@@ -3271,7 +3271,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get rtFooter =>
-      'يعود المخزون إلى الرف ويُحتسب المبلغ المسترد في تقاريرك.';
+      'يُحتسب المبلغ المسترد في تقاريرك، ويعيد الخادم المخزون بعد المزامنة.';
 
   @override
   String rtRefundButton(String amount) {
@@ -3288,12 +3288,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String rtConfirmBodyCash(String amount) {
-    return 'سيعود المخزون. أعطِ العميل $amount نقدًا.';
+    return 'أعطِ العميل $amount نقدًا. يعود المخزون بعد المزامنة.';
   }
 
   @override
   String rtConfirmBodyOther(String amount, String method) {
-    return 'سيعود المخزون. أرسل للعميل $amount عبر $method.';
+    return 'هذا يسجّل الإرجاع فقط. أعِد للعميل $amount عبر $method بنفسك. يعود المخزون بعد المزامنة.';
   }
 
   @override
@@ -3303,7 +3303,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get rtDoneTitle => 'تم تسجيل الإرجاع';
 
   @override
-  String get rtDoneBody => 'عاد المخزون إلى الرف.';
+  String get rtDoneBody =>
+      'تم حفظ الإرجاع على هذا الهاتف. يعود المخزون بعد المزامنة.';
 
   @override
   String get rtReference => 'المرجع';
@@ -5572,7 +5573,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cnBody =>
-      'لن يُحسب البيع في إجمالياتك وتعود أصنافه إلى المخزون. لا يمكن التراجع عن هذا.';
+      'تعود الأصناف إلى المخزون. لا ينتقل أي مبلغ: أعِد للعميل ما دفعه بنفسك. لا يمكن التراجع.';
 
   @override
   String get cnReason => 'السبب (اختياري)';
@@ -8269,4 +8270,64 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get dtOldestFirst => 'الأقدم أولًا';
+
+  @override
+  String get rtBlockedOnAccount =>
+      'هذا البيع تم على الحساب (آجل). إرجاعه غير متاح بعد، لأن دين العميل لا يمكن تعديله بأمان. لم يتغير أي شيء.';
+
+  @override
+  String get rtBlockedMethod => 'لا يمكن إرجاع مبلغ طريقة الدفع هذه من الهاتف.';
+
+  @override
+  String get rtBlockedParts =>
+      'لا توجد تفاصيل محفوظة لدفعات هذا البيع المقسّم، لذا لا يمكن تأكيد وجهة المبلغ المسترد.';
+
+  @override
+  String get rtPickMethod => 'إعادة المبلغ عبر';
+
+  @override
+  String get rtPickMethodHint =>
+      'دفع العميل بأكثر من طريقة. اختر الطريقة التي سيعود إليها المبلغ.';
+
+  @override
+  String rtMethodLeft(String method, String amount) {
+    return '$method · حتى $amount';
+  }
+
+  @override
+  String rtMethodOver(String method) {
+    return 'المبلغ أكبر مما استلمته طريقة $method. اختر طريقة أخرى أو أرجع عددًا أقل.';
+  }
+
+  @override
+  String get rtDamagedNote =>
+      'تُسترد قيمة الأصناف التالفة ولا تُعاد إلى المخزون، فلا تُباع مرة أخرى.';
+
+  @override
+  String get rtOneUnitHint =>
+      'اضغط على منتج لإرجاع وحدة واحدة. غيّر العدد لإرجاع أكثر.';
+
+  @override
+  String get shPaymentBreakdown => 'تفاصيل الدفع';
+
+  @override
+  String get shBreakdownMissing => 'لم يُحفظ تفصيل الدفع لهذا البيع.';
+
+  @override
+  String get shCustomerUnavailable => 'بيانات العميل غير متاحة بعد';
+
+  @override
+  String get shReceivedLabel => 'المستلم';
+
+  @override
+  String get shOnAccountPart => 'على الحساب (غير مدفوع)';
+
+  @override
+  String shRefundVia(String method) {
+    return 'أُعيد عبر $method';
+  }
+
+  @override
+  String get cnDebtPaid =>
+      'سدّد العميل مبلغًا على الحساب يغطيه آجل هذا البيع. إلغاؤه سيجعل رصيده غير صحيح، لذلك لا يمكن إلغاؤه.';
 }

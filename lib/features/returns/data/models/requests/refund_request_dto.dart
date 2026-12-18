@@ -5,15 +5,20 @@ class RefundRequestDto {
   /// How the money goes back: `cash`, `bankak`, ... (BE refund method).
   final String method;
 
+  /// What happens to the goods: `restock` (default) or `damaged`.
+  final String disposition;
+
   const RefundRequestDto({
     required this.items,
     this.notes,
     this.method = 'cash',
+    this.disposition = 'restock',
   });
 
   Map<String, dynamic> toJson() => {
     'items': items.map((i) => i.toJson()).toList(),
     if (notes != null && notes!.isNotEmpty) 'notes': notes,
+    if (disposition != 'restock') 'disposition': disposition,
   };
 }
 
