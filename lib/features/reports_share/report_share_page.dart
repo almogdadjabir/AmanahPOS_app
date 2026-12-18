@@ -136,6 +136,7 @@ class _Page extends StatelessWidget {
                       chart.values.fold<double>(0, (a, b) => b > a ? b : a),
                     )
                   : chart.maxLabel,
+              minLabel: chart.minLabel,
               height: ds.space(130),
               rtl: d.isRtl,
               textScaler: TextScaler.noScaling,
@@ -146,6 +147,7 @@ class _Page extends StatelessWidget {
                 grid: ReportSharePage.rule,
                 axis: ds.color.globalForegroundDisabled,
                 labelStyle: ds.text.caption2,
+                negative: ds.color.systemNegativeBackgroundPrimary,
               ),
             ),
             if (chart.legend.isNotEmpty)
@@ -247,15 +249,22 @@ class _Row extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: ds.space.xs2 / 2,
         children: [
-          Row(
-            spacing: ds.space.xs,
-            children: [
-              Expanded(child: DsText.subheadline(row.label)),
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: DsText.subheadline(row.value),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, box) => Row(
+              spacing: ds.space.xs,
+              children: [
+                Expanded(child: DsText.subheadline(row.label)),
+                // A long value (amount with its refunded part) wraps inside
+                // 62% of the row instead of running off the page.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * 0.62),
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: DsText.subheadline(row.value, align: TextAlign.end),
+                  ),
+                ),
+              ],
+            ),
           ),
           if (f != null)
             Container(

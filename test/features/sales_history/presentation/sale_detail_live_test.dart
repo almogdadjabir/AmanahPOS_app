@@ -82,11 +82,13 @@ void main() {
     );
     await t.pump();
     expect(find.text('Could not sync this sale.'), findsNothing);
+    // A list row has no payment parts, so opening it reads the sale once.
+    expect(reads, 1);
 
     // Unrelated tables are ignored.
     changes.add({'products'});
     await t.pump(const Duration(milliseconds: 400));
-    expect(reads, 0);
+    expect(reads, 1);
 
     // The engine rejects the sale: the banner appears by itself.
     answer = _sale(
@@ -97,11 +99,83 @@ void main() {
     changes.add({'sales', 'outbox'});
     await t.pump(const Duration(milliseconds: 400));
     await t.pump();
-    expect(reads, 1);
+    expect(reads, 2);
     expect(
       find.text('Could not sync this sale: Your plan limit reached'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('opening a split sale from a list row loads its payment parts', (
+    t,
+  ) async {
+    final split = SaleHistoryItem(
+      id: 's1',
+      clientSaleId: 'c1',
+      receiptNumber: 'AM-1',
+      shopId: null,
+      shopName: null,
+      customerId: null,
+      customerName: null,
+      paymentMethod: 'split',
+      total: 175.31,
+      itemCount: 1,
+      status: SaleHistoryStatus.completed,
+      createdAt: DateTime(2026, 11, 15),
+      isOfflinePending: false,
+      offlineErrorMessage: null,
+      items: const [],
+      payments: const [
+        SaleHistoryPayment(method: 'cash', amount: 100),
+        SaleHistoryPayment(method: 'bankak', amount: 75.31),
+      ],
+    );
+    var reads = 0;
+    final list = SaleHistoryItem(
+      id: 's1',
+      clientSaleId: 'c1',
+      receiptNumber: 'AM-1',
+      shopId: null,
+      shopName: null,
+      customerId: null,
+      customerName: null,
+      paymentMethod: 'split',
+      total: 175.31,
+      itemCount: 1,
+      status: SaleHistoryStatus.completed,
+      createdAt: DateTime(2026, 11, 15),
+      isOfflinePending: false,
+      offlineErrorMessage: null,
+      items: const [],
+    );
+    t.view.physicalSize = const Size(800, 2200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      _withAuth(
+        MaterialApp(
+          theme: AppTheme.light,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: const Locale('en'),
+          home: SaleDetailScreen(
+            item: list,
+            reload: (id) async {
+              reads++;
+              return split;
+            },
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    expect(reads, 1);
+    expect(find.textContaining('75.31'), findsWidgets);
   });
 
   testWidgets('the date shows once, and cancel is not a dock button', (

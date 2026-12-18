@@ -229,6 +229,8 @@ class StackedBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final live = segments.where((s) => s.fraction > 0).toList();
+    // From 130% text the name, share and amount no longer fit on one line.
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: ds.space.xs,
@@ -254,52 +256,54 @@ class StackedBar extends StatelessWidget {
         for (final s in segments)
           _tappable(
             s.onTap,
-            Row(
-              spacing: ds.space.xs,
-              children: [
-                Container(
-                  width: ds.space(10),
-                  height: ds.space(10),
-                  decoration: ShapeDecoration(
-                    color: s.color,
-                    shape: DsShape.adaptive(
-                      borderRadius: BorderRadius.circular(ds.radius.xs / 2),
-                    ),
+            large
+                ? _LargeLegendRow(segment: s)
+                : Row(
+                    spacing: ds.space.xs,
+                    children: [
+                      Container(
+                        width: ds.space(10),
+                        height: ds.space(10),
+                        decoration: ShapeDecoration(
+                          color: s.color,
+                          shape: DsShape.adaptive(
+                            borderRadius: BorderRadius.circular(
+                              ds.radius.xs / 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: DsText.callout(
+                          s.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: DsText.callout(s.percentText),
+                      ),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(minWidth: ds.space(72)),
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: DsText.footnote(
+                            s.valueText,
+                            align: TextAlign.end,
+                            color: ds.color.globalForegroundSecondary,
+                          ),
+                        ),
+                      ),
+                      if (s.onTap != null)
+                        DsIcon(
+                          PhosphorIconsRegular.caretRight,
+                          size: 14,
+                          color: ds.color.globalForegroundDisabled,
+                          mirrorInRtl: true,
+                        ),
+                    ],
                   ),
-                ),
-                Expanded(
-                  child: DsText.callout(
-                    s.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: DsText.callout(s.percentText),
-                ),
-                SizedBox(
-                  width: ds.space(72),
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: DsText.footnote(
-                      s.valueText,
-                      align: TextAlign.end,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      color: ds.color.globalForegroundSecondary,
-                    ),
-                  ),
-                ),
-                if (s.onTap != null)
-                  DsIcon(
-                    PhosphorIconsRegular.caretRight,
-                    size: 14,
-                    color: ds.color.globalForegroundDisabled,
-                    mirrorInRtl: true,
-                  ),
-              ],
-            ),
           ),
       ],
     );
@@ -339,28 +343,56 @@ class HBarRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final ds = context.ds;
     final f = fraction.isNaN ? 0.0 : fraction.clamp(0.0, 1.0);
+    // The chevron that says "this row opens something".
+    final caret = DsIcon(
+      PhosphorIconsRegular.caretRight,
+      size: 14,
+      color: ds.color.globalForegroundDisabled,
+      mirrorInRtl: true,
+    );
     final row = Padding(
       padding: EdgeInsets.only(top: ds.space.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: ds.space.xs2,
         children: [
-          Row(
-            spacing: ds.space.xs,
-            children: [
-              Expanded(
-                child: DsText.callout(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          if (MediaQuery.textScalerOf(context).scale(10) > 13) ...[
+            // Large text: the name over the whole amount, nothing cut.
+            Row(
+              spacing: ds.space.xs,
+              children: [
+                Expanded(
+                  child: DsText.callout(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: DsText.callout(valueText),
-              ),
-            ],
-          ),
+                if (onTap != null) caret,
+              ],
+            ),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: DsText.callout(valueText),
+            ),
+          ] else
+            Row(
+              spacing: ds.space.xs,
+              children: [
+                Expanded(
+                  child: DsText.callout(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: DsText.callout(valueText),
+                ),
+                if (onTap != null) caret,
+              ],
+            ),
           if (sub != null)
             DsText.footnote(sub!, color: ds.color.globalForegroundTertiary),
           Container(
@@ -412,6 +444,64 @@ class ReportShareButton extends StatelessWidget {
             ? ds.color.globalForegroundDisabled
             : ds.brand.brandForegroundPrimary,
       ),
+    );
+  }
+}
+
+/// A legend row for large text: name and share on top, the whole amount under
+/// it (never cut), so nothing overflows on a narrow phone.
+class _LargeLegendRow extends StatelessWidget {
+  const _LargeLegendRow({required this.segment});
+
+  final StackSegment segment;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final s = segment;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          spacing: ds.space.xs,
+          children: [
+            Container(
+              width: ds.space(10),
+              height: ds.space(10),
+              decoration: ShapeDecoration(
+                color: s.color,
+                shape: DsShape.adaptive(
+                  borderRadius: BorderRadius.circular(ds.radius.xs / 2),
+                ),
+              ),
+            ),
+            Expanded(child: DsText.callout(s.label, maxLines: 2)),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: DsText.callout(s.percentText),
+            ),
+            if (s.onTap != null)
+              DsIcon(
+                PhosphorIconsRegular.caretRight,
+                size: 14,
+                color: ds.color.globalForegroundDisabled,
+                mirrorInRtl: true,
+              ),
+          ],
+        ),
+        Padding(
+          padding: EdgeInsetsDirectional.only(
+            start: ds.space(10) + ds.space.xs,
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: DsText.footnote(
+              s.valueText,
+              color: ds.color.globalForegroundSecondary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

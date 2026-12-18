@@ -200,6 +200,8 @@ class _AllProductsScreenState extends State<AllProductsScreen> {
                           previous: prevById[p.productId],
                           money:
                               widget.money && sort != ProductSort.soldNothing,
+                          unsold: sort == ProductSort.soldNothing,
+                          showCost: widget.money,
                         ),
                       );
                     },
@@ -219,12 +221,35 @@ class _ProductRow extends StatelessWidget {
     required this.product,
     required this.previous,
     required this.money,
+    this.unsold = false,
+    this.showCost = false,
   });
 
+  /// Products that sold nothing: the line under the name says why it matters
+  /// (stock, last sale) instead of "0 sold".
+  final bool unsold;
+  final bool showCost;
   final int rank;
   final SalesTopProduct product;
   final SalesTopProduct? previous;
   final bool money;
+
+  String _unsoldLine(BuildContext context) {
+    final tr = context.tr;
+    final days = product.daysSinceSold;
+    final qty = product.stockQuantity;
+    return [
+      days == null ? tr.rpUnsoldNever : tr.rpUnsoldDays(days),
+      if (qty == null)
+        tr.rpUnsoldNoTrack
+      else if (qty <= 0)
+        tr.rpUnsoldOut
+      else
+        tr.rpUnsoldStock(saleQty(qty)),
+      if (showCost && product.stockCostValue != null)
+        tr.rpUnsoldValue(saleNumber(product.stockCostValue!)),
+    ].join(' · ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +295,9 @@ class _ProductRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 DsText.footnote(
-                  tr.rpSold(saleQty(product.quantitySold)),
+                  unsold
+                      ? _unsoldLine(context)
+                      : tr.rpSold(saleQty(product.quantitySold)),
                   color: ds.color.globalForegroundTertiary,
                 ),
               ],
@@ -295,6 +322,12 @@ class _ProductRow extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+          DsIcon(
+            PhosphorIconsRegular.caretRight,
+            size: 14,
+            color: ds.color.globalForegroundDisabled,
+            mirrorInRtl: true,
           ),
         ],
       ),

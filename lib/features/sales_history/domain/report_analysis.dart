@@ -5,11 +5,25 @@ import 'package:amana_pos/features/sales_history/data/models/sales_report_dto.da
 /// "What stood out" lines. No widgets, no translations: the screen turns the
 /// results into words. [money] false is the cashier view: counts only.
 
-/// Percent change from [previous] to [current], or null when there is nothing
-/// to compare with (no previous period, or it was zero).
+/// A change beyond this reads as noise ("28,018% more"): show the difference
+/// in money instead.
+const double kMaxSensiblePercent = 999;
+
+/// Percent change from [previous] to [current], or null when a percentage
+/// would mislead: no previous period, a previous of zero or below, a current
+/// below zero (returns beat sales) or a change too large to mean anything.
+/// The caller then falls back to [absoluteChange].
 double? deltaPercent(double current, double? previous) {
-  if (previous == null || previous <= 0) return null;
-  return (current - previous) / previous * 100;
+  if (previous == null || previous <= 0 || current < 0) return null;
+  final pct = (current - previous) / previous * 100;
+  return pct.abs() > kMaxSensiblePercent ? null : pct;
+}
+
+/// current minus previous, or null with nothing to compare with or no change.
+double? absoluteChange(double current, double? previous) {
+  if (previous == null) return null;
+  final d = current - previous;
+  return d.abs() < 0.005 ? null : d;
 }
 
 /// The headline number of a report: net sales, or the number of sales for a
@@ -24,11 +38,16 @@ class TrendSeries {
     required this.values,
     required this.counts,
     required this.days,
+    this.gross = const [],
   });
 
   final bool hourly;
   final List<double> values;
   final List<int> counts;
+
+  /// Sales before returns, per bar (money view only); net minus this is the
+  /// returns of that bar.
+  final List<double> gross;
 
   /// The day of each bar (daily trends); null entries when unparsable and for
   /// hourly trends.
@@ -50,15 +69,18 @@ TrendSeries trendSeries(SalesTrend t, {required bool money}) {
   if (t.interval == 'hour') {
     final values = List<double>.filled(24, 0);
     final counts = List<int>.filled(24, 0);
+    final gross = List<double>.filled(24, 0);
     for (var i = 0; i < t.points.length; i++) {
       final h = trendHourOf(t.points[i].label, i);
       values[h] += v(t.points[i]);
       counts[h] += t.points[i].salesCount;
+      gross[h] += t.points[i].grossAmount;
     }
     return TrendSeries(
       hourly: true,
       values: values,
       counts: counts,
+      gross: gross,
       days: List<DateTime?>.filled(24, null),
     );
   }
@@ -66,6 +88,7 @@ TrendSeries trendSeries(SalesTrend t, {required bool money}) {
     hourly: false,
     values: [for (final p in t.points) v(p)],
     counts: [for (final p in t.points) p.salesCount],
+    gross: [for (final p in t.points) p.grossAmount],
     days: [for (final p in t.points) DateTime.tryParse(p.label)],
   );
 }
@@ -149,6 +172,9 @@ List<Insight> computeInsights(
 }) {
   final out = <Insight>[];
 
+  // A negative result is explained under the headline and in the money card,
+  // so it is not repeated here.
+
   // Best day: needs the best day and at least two other days with sales.
   final series = trendSeries(r.trend, money: money);
   if (!series.hourly) {
@@ -168,7 +194,11 @@ List<Insight> computeInsights(
       final usual = _median(others);
       if (usual > 0) {
         final pct = ((series.values[best] / usual - 1) * 100).round();
-        if (pct >= 15) out.add(Insight.bestDay(day: day, pct: pct));
+        // Beyond [kMaxSensiblePercent] one odd sale made the day, not the
+        // shop: say nothing rather than "28,018% above a usual day".
+        final enough = series.counts[best] >= 2;
+        if (pct >= 15 && pct <= kMaxSensiblePercent && enough)
+          out.add(Insight.bestDay(day: day, pct: pct));
       }
     }
   }
@@ -179,6 +209,8 @@ List<Insight> computeInsights(
     final prev = money
         ? previous.summary.refundAmount
         : previous.summary.refundCount * 1.0;
+    // Few returns before: a jump in percent says nothing.
+    final fewBefore = previous.summary.refundCount < 3;
     if (cur > 0 && prev <= 0) {
       out.add(
         Insight.refunds(
@@ -188,9 +220,10 @@ List<Insight> computeInsights(
           amount: r.summary.refundAmount,
         ),
       );
-    } else if (prev > 0) {
+    } else if (prev > 0 && !fewBefore) {
       final ratio = cur / prev;
-      if (ratio >= 1.25 || ratio <= 0.75) {
+      if ((ratio >= 1.25 || ratio <= 0.75) &&
+          (ratio - 1).abs() * 100 <= kMaxSensiblePercent) {
         out.add(
           Insight.refunds(
             trend: ratio >= 1 ? RefundTrend.up : RefundTrend.down,
@@ -222,7 +255,11 @@ List<Insight> computeInsights(
       }
     }
     final share = bestSum / total;
-    if (share >= 0.3) {
+    // One big sale is not a busy hour: the window needs two sales or more.
+    final inWindow = r.peakHours
+        .where((h) => h.hour == bestHour || h.hour == bestHour + 1)
+        .fold<int>(0, (a, h) => a + h.salesCount);
+    if (share >= 0.3 && inWindow >= 2 && !(share >= 0.95 && inWindow < 4)) {
       out.add(Insight.peakWindow(hour: bestHour, pct: (share * 100).round()));
     }
   }

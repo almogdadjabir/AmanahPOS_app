@@ -1,6 +1,8 @@
 import 'package:amana_design_system/amana_design_system.dart';
 import 'package:amana_pos/common/auth_bloc/auth_bloc.dart';
 import 'package:amana_pos/common/localization/app_localizations_extension.dart';
+import 'package:amana_pos/config/router/route_strings.dart';
+import 'package:amana_pos/features/pos/presentation/bloc/pos_bloc.dart';
 import 'package:amana_pos/features/reports_share/report_share_sheet.dart';
 import 'package:amana_pos/features/reports_share/widgets/report_widgets.dart';
 import 'package:amana_pos/features/sales_history/data/models/sales_report_dto.dart';
@@ -11,8 +13,10 @@ import 'package:amana_pos/features/sales_history/presentation/bloc/sales_report_
 import 'package:amana_pos/features/sales_history/presentation/bloc/sales_report_state.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_footer.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_links.dart';
+import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_payment_sheet.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_period_bar.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_range_sheet.dart';
+import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_returns_sheet.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/report_states.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/sales_overview.dart';
 import 'package:amana_pos/features/sales_history/presentation/widgets/reports/sales_sections.dart';
@@ -342,13 +346,48 @@ class _Content extends StatelessWidget {
         SalesPaymentsCard(
           report: report,
           money: money,
-          onMethod: (method) {
+          onReturns: () {
             final from = state.from ?? DateTime.tryParse(report.rangeFrom);
             final to = state.to ?? DateTime.tryParse(report.rangeTo);
             if (from == null || to == null) return;
-            openReportSales(context, method: method, from: from, to: to);
+            showReportReturnsSheet(
+              context,
+              from: from,
+              to: to,
+              currency: report.currency,
+              shopId: context.read<PosBloc>().state.selectedShopId,
+              tenantId: context.read<AuthBloc>().state.defaultBusiness?.id,
+            );
+          },
+          onMethod: (method) async {
+            final from = state.from ?? DateTime.tryParse(report.rangeFrom);
+            final to = state.to ?? DateTime.tryParse(report.rangeTo);
+            if (from == null || to == null) return;
+            // Explain the figure first: the list below only holds the sales.
+            final open = money
+                ? await showReportPaymentSheet(
+                    context,
+                    method: method,
+                    currency: report.currency,
+                  )
+                : true;
+            if (open != true || !context.mounted) return;
+            openReportSales(
+              context,
+              method: method.method == 'unknown' ? '' : method.method,
+              from: from,
+              to: to,
+            );
           },
         ),
+        SalesCollectionsCard(
+          report: report,
+          money: money,
+          onDebts: () =>
+              Navigator.of(context).pushNamed(RouteStrings.debtsScreen),
+        ),
+        SalesProfitCard(report: report, money: money),
+        SalesStockWatchCard(report: report),
         SalesBestSellersCard(
           report: report,
           money: money,
@@ -366,6 +405,11 @@ class _Content extends StatelessWidget {
           ),
         ),
         SalesCategoriesCard(report: report, money: money),
+        SalesReturnedCard(
+          report: report,
+          money: money,
+          onProduct: (id) => openReportProduct(context, id),
+        ),
         if (days > 1 && hasHours)
           SalesPeakHoursCard(report: report, money: money),
         if (days >= 7 && hasDays)

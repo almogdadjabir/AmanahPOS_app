@@ -90,8 +90,10 @@ String versusLabel(
   ReportPreset.today => tr.rpVsYesterday,
   ReportPreset.yesterday => tr.rpVsDayBefore,
   ReportPreset.thisWeek when offset > 0 => tr.rpVsWeekBefore,
+  ReportPreset.thisWeek when byTime != null => tr.rpVsLastWeekSoFar,
   ReportPreset.thisWeek => tr.rpVsLastWeek,
   ReportPreset.thisMonth when offset > 0 => tr.rpVsMonthBefore,
+  ReportPreset.thisMonth when byTime != null => tr.rpVsLastMonthSoFar,
   ReportPreset.thisMonth => tr.rpVsLastMonth,
   ReportPreset.custom => tr.rpVsPrevious,
 };

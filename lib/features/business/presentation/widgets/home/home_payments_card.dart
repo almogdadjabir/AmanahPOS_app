@@ -68,7 +68,8 @@ class HomePaymentsCard extends StatelessWidget {
                   color: rows[i].color,
                   label: rows[i].label,
                   amount: rows[i].amount,
-                  percent: percents[i],
+                  // More came back than went in: no share, never "0%".
+                  percent: rows[i].amount < 0 ? null : percents[i],
                 ),
               ],
             ],
@@ -173,7 +174,7 @@ class _PayRow extends StatelessWidget {
   final Color color;
   final String label;
   final double amount;
-  final int percent;
+  final int? percent;
 
   const _PayRow({
     required this.color,
@@ -188,7 +189,9 @@ class _PayRow extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: '$label, ${homeMoney(amount)}, $percent%',
+      label: percent == null
+          ? '$label, ${homeMoney(amount)}, ${context.tr.rpRefundedLine}'
+          : '$label, ${homeMoney(amount)}, $percent%',
       child: ExcludeSemantics(
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: ds.space.sm),
@@ -224,7 +227,7 @@ class _PayRow extends StatelessWidget {
                   child: Directionality(
                     textDirection: TextDirection.ltr,
                     child: DsText.footnote(
-                      '$percent%',
+                      percent == null ? '\u2014' : '$percent%',
                       color: ds.color.globalForegroundTertiary,
                     ),
                   ),

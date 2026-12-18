@@ -34,27 +34,34 @@ ReportShareDoc buildSalesShareDoc({
   final cur = headlineValue(r, money: money);
   final soFar = state.previousSoFar;
   final compared = soFar ?? prev;
-  final delta = deltaPercent(
-    cur,
-    compared == null ? null : headlineValue(compared, money: money),
-  );
+  final comparedTotal = compared == null
+      ? null
+      : headlineValue(compared, money: money);
+  final delta = deltaPercent(cur, comparedTotal);
+  final diff = delta == null ? absoluteChange(cur, comparedTotal) : null;
   String? deltaText;
   bool? up;
+  final versus = versusLabel(
+    tr,
+    state.preset,
+    offset: state.offset,
+    byTime: soFar == null
+        ? null
+        : DateFormat.j(locale).format(state.updatedAt ?? now ?? DateTime.now()),
+  );
   if (delta != null) {
     final p = deltaPill(delta);
     up = p.up;
     final sign = p.up == null ? '' : (p.up! ? '+' : '−');
-    final versus = versusLabel(
-      tr,
-      state.preset,
-      offset: state.offset,
-      byTime: soFar == null
-          ? null
-          : DateFormat.j(
-              locale,
-            ).format(state.updatedAt ?? now ?? DateTime.now()),
-    );
     deltaText = '$sign${p.text} $versus';
+  } else if (diff != null) {
+    // No sensible percentage: the same wording as the screen, in money.
+    final amount = money
+        ? '${saleNumber(diff.abs())} $unit'
+        : '${diff.abs().round()}';
+    up = diff > 0;
+    deltaText =
+        '${diff > 0 ? tr.rpMoreThan(amount) : tr.rpLessThan(amount)} $versus';
   }
   final insights = insightLines(
     tr,
@@ -64,17 +71,14 @@ ReportShareDoc buildSalesShareDoc({
     currency: unit,
   );
 
-  // Payments as one stacked bar.
-  final pays = [...r.paymentMethods]
-    ..sort(
-      (a, b) => (money ? b.amount : b.count.toDouble()).compareTo(
-        money ? a.amount : a.count.toDouble(),
-      ),
-    );
-  final payTotal = pays.fold<double>(
-    0,
-    (a, p) => a + (money ? p.amount : p.count.toDouble()),
-  );
+  // Payments as one stacked bar of what sales put on each method, before
+  // refunds (so every part is positive); refunds follow as their own rows.
+  double pay(PaymentMethodBreakdown p) =>
+      money ? p.received : p.count.toDouble();
+  final pays = [...r.paymentMethods]..sort((a, b) => pay(b).compareTo(pay(a)));
+  final payTotal = pays.fold<double>(0, (a, p) => pay(p) > 0 ? a + pay(p) : a);
+  final refundedRows = money ? pays.where((p) => p.refunded > 0).toList() : [];
+  String money2(double v) => '${v < 0 ? '−' : ''}${saleNumber(v.abs())}';
   // Product bars: value for the owner, quantity for a cashier.
   final prods = sortProducts(
     r.topProducts,
@@ -102,12 +106,15 @@ ReportShareDoc buildSalesShareDoc({
     deltaText: deltaText,
     deltaUp: up,
     subLine: money
-        ? (r.summary.salesCount == 1
-              ? tr.rpFromOneSale(saleNumber(r.summary.averageSaleAmount))
-              : tr.rpFromSales(
-                  saleNumber(r.summary.salesCount),
-                  saleNumber(r.summary.averageSaleAmount),
-                ))
+        ? (r.summary.netSalesAmount < 0
+                  ? '${tr.rpNegativeExplain('${saleNumber(-r.summary.netSalesAmount)} $unit')}  '
+                  : '') +
+              (r.summary.salesCount == 1
+                  ? tr.rpFromOneSale(saleNumber(r.summary.averageSaleAmount))
+                  : tr.rpFromSales(
+                      saleNumber(r.summary.salesCount),
+                      saleNumber(r.summary.averageSaleAmount),
+                    ))
         : null,
     chart: series.values.isEmpty
         ? null
@@ -122,6 +129,14 @@ ReportShareDoc buildSalesShareDoc({
                 ...?marks,
               ].fold<double>(0, (a, b) => b > a ? b : a),
             ),
+            minLabel:
+                [
+                      ...series.values,
+                      ...?marks,
+                    ].fold<double>(0, (a, b) => b < a ? b : a) <
+                    0
+                ? '−${axisValue(-[...series.values, ...?marks].fold<double>(0, (a, b) => b < a ? b : a))}'
+                : '',
             legend: [tr.rpLegendThis, if (marks != null) tr.rpLegendLast],
             legendColors: [
               ReportSharePage.brand,
@@ -137,12 +152,24 @@ ReportShareDoc buildSalesShareDoc({
               for (final p in pays)
                 ShareSegment(
                   label: salePaymentLabel(tr, p.method),
-                  valueText: money ? saleNumber(p.amount) : '${p.count}',
-                  fraction: (money ? p.amount : p.count.toDouble()) / payTotal,
+                  valueText: money ? money2(p.received) : '${p.count}',
+                  fraction: pay(p) <= 0 ? 0 : pay(p) / payTotal,
                 ),
             ],
           ),
     sections: [
+      if (refundedRows.isNotEmpty)
+        ShareSection(
+          title: tr.rpRefundedLine,
+          rows: [
+            for (final p in refundedRows)
+              ShareRow(
+                label: salePaymentLabel(tr, p.method),
+                value:
+                    '${money2(p.amount)} · ${tr.rpRefundedLine} ${money2(-p.refunded)}',
+              ),
+          ],
+        ),
       if (prods.isNotEmpty)
         ShareSection(
           title: tr.rpBestSellers,

@@ -168,6 +168,11 @@ void main() {
       expect(s.today.refundAmount, 500);
       expect(s.today.refundCashAmount, 500);
       expect(s.today.netSalesAmount, -500);
+      // The hourly bars follow the net headline: the refund hour (08:00 UTC
+      // is 10:00 in Khartoum) hangs below zero and the bars add to the net.
+      final bars = s.sparkline.points;
+      expect(bars.any((p) => p.amount < 0), isTrue);
+      expect(bars.fold<double>(0, (a, p) => a + p.amount), -500);
       // The sale's own day carries no refund.
       final before = await day('2026-11-15');
       expect(before.today.refundAmount, 0);

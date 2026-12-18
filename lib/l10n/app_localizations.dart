@@ -12062,6 +12062,246 @@ abstract class AppLocalizations {
   /// **'Tax collected: {amount}'**
   String rpTaxIncluded(Object amount);
 
+  /// No description provided for @rpPayNotRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Method not recorded'**
+  String get rpPayNotRecorded;
+
+  /// No description provided for @rpMoreThan.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} more'**
+  String rpMoreThan(Object amount);
+
+  /// No description provided for @rpLessThan.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} less'**
+  String rpLessThan(Object amount);
+
+  /// No description provided for @rpNegativeExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns exceeded sales by {amount} during this period.'**
+  String rpNegativeExplain(Object amount);
+
+  /// No description provided for @rpReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received from sales'**
+  String get rpReceived;
+
+  /// No description provided for @rpRefundedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get rpRefundedLine;
+
+  /// No description provided for @rpNetMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Net'**
+  String get rpNetMovement;
+
+  /// No description provided for @rpPayShareNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Share of what customers paid for sales, before refunds'**
+  String get rpPayShareNote;
+
+  /// No description provided for @rpAvgNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Average per sale before returns'**
+  String get rpAvgNote;
+
+  /// No description provided for @rpOnAccountNote.
+  ///
+  /// In en, this message translates to:
+  /// **'On account is credit given, not money collected'**
+  String get rpOnAccountNote;
+
+  /// No description provided for @rpPayDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How this figure adds up'**
+  String get rpPayDetailTitle;
+
+  /// No description provided for @rpSeeTheSales.
+  ///
+  /// In en, this message translates to:
+  /// **'See the sales'**
+  String get rpSeeTheSales;
+
+  /// No description provided for @rpSeeTheReturns.
+  ///
+  /// In en, this message translates to:
+  /// **'See the returns'**
+  String get rpSeeTheReturns;
+
+  /// No description provided for @rpProfitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross profit'**
+  String get rpProfitTitle;
+
+  /// No description provided for @rpProfitSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales minus what the goods cost you. Not the shop\'s net profit.'**
+  String get rpProfitSub;
+
+  /// No description provided for @rpProfitSalesLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales with a known cost'**
+  String get rpProfitSalesLine;
+
+  /// No description provided for @rpCostOfGoods.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost of goods sold'**
+  String get rpCostOfGoods;
+
+  /// No description provided for @rpMarginLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit margin'**
+  String get rpMarginLine;
+
+  /// No description provided for @rpProfitCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost is known for {pct}% of sales. The rest is not counted, not assumed free.'**
+  String rpProfitCoverage(Object pct);
+
+  /// No description provided for @rpCollectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Money collected'**
+  String get rpCollectTitle;
+
+  /// No description provided for @rpCollectSub.
+  ///
+  /// In en, this message translates to:
+  /// **'What actually came in, apart from credit'**
+  String get rpCollectSub;
+
+  /// No description provided for @rpCollectSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid for sales, after returns'**
+  String get rpCollectSales;
+
+  /// No description provided for @rpCollectRepay.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt repayments'**
+  String get rpCollectRepay;
+
+  /// No description provided for @rpCollectTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total collected'**
+  String get rpCollectTotal;
+
+  /// No description provided for @rpCollectCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold on credit'**
+  String get rpCollectCredit;
+
+  /// No description provided for @rpCollectWriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Debt written off'**
+  String get rpCollectWriteOff;
+
+  /// No description provided for @rpCollectOwed.
+  ///
+  /// In en, this message translates to:
+  /// **'Owed to you now'**
+  String get rpCollectOwed;
+
+  /// No description provided for @rpCollectOwedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s balance, not the balance at the end of this period.'**
+  String get rpCollectOwedNote;
+
+  /// No description provided for @rpCollectRepayCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 repayment} other{{count} repayments}}'**
+  String rpCollectRepayCount(int count);
+
+  /// No description provided for @rpUnsoldNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never sold'**
+  String get rpUnsoldNever;
+
+  /// No description provided for @rpUnsoldDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Last sold {days, plural, =1{1 day} other{{days} days}} ago'**
+  String rpUnsoldDays(int days);
+
+  /// No description provided for @rpUnsoldNoTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock not tracked'**
+  String get rpUnsoldNoTrack;
+
+  /// No description provided for @rpUnsoldOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of stock'**
+  String get rpUnsoldOut;
+
+  /// No description provided for @rpUnsoldStock.
+  ///
+  /// In en, this message translates to:
+  /// **'In stock: {qty}'**
+  String rpUnsoldStock(Object qty);
+
+  /// No description provided for @rpUnsoldValue.
+  ///
+  /// In en, this message translates to:
+  /// **'worth {amount} at cost'**
+  String rpUnsoldValue(Object amount);
+
+  /// No description provided for @rpStockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stock to watch'**
+  String get rpStockTitle;
+
+  /// No description provided for @rpStockNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Right now, not for the days above'**
+  String get rpStockNow;
+
+  /// No description provided for @rpStockNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 product is low or out} other{{count} products are low or out}}'**
+  String rpStockNeeds(int count);
+
+  /// No description provided for @rpStockOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} out of stock'**
+  String rpStockOut(int count);
+
+  /// No description provided for @rpStockNegative.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 product has a count below zero} other{{count} products have a count below zero}}'**
+  String rpStockNegative(int count);
+
   /// No description provided for @rpHowPaid.
   ///
   /// In en, this message translates to:
@@ -14263,6 +14503,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The customer has already paid money on account that this sale\'s credit covers. Cancelling it would leave their balance wrong, so it cannot be cancelled.'**
   String get cnDebtPaid;
+
+  /// No description provided for @rpVsLastWeekSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'vs the same point last week'**
+  String get rpVsLastWeekSoFar;
+
+  /// No description provided for @rpVsLastMonthSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'vs the same point last month'**
+  String get rpVsLastMonthSoFar;
+
+  /// No description provided for @rpCategoryProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit {amount} (cost known for {pct}% of its sales)'**
+  String rpCategoryProfit(Object amount, Object pct);
+
+  /// No description provided for @rpCategoryPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales are grouped by each product\'s current category. If you moved a product, its older sales follow it.'**
+  String get rpCategoryPolicy;
+
+  /// No description provided for @rpReturnedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Most returned'**
+  String get rpReturnedTitle;
+
+  /// No description provided for @rpReturnedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Products given back in this period, by quantity'**
+  String get rpReturnedSub;
+
+  /// No description provided for @rpReturnedValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} refunded'**
+  String rpReturnedValue(Object amount);
+
+  /// No description provided for @rpReturnedUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Product no longer in the catalog'**
+  String get rpReturnedUnknown;
+
+  /// No description provided for @rpReturnsListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Returns in this period'**
+  String get rpReturnsListTitle;
+
+  /// No description provided for @rpReturnsListSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Listed by the day the return was given, not the day of the sale.'**
+  String get rpReturnsListSub;
+
+  /// No description provided for @rpReturnsListFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The returns could not be read on this phone.'**
+  String get rpReturnsListFailed;
+
+  /// No description provided for @rpReturnOfSale.
+  ///
+  /// In en, this message translates to:
+  /// **'Return on sale {no}'**
+  String rpReturnOfSale(Object no);
+
+  /// No description provided for @rpReturnOfSaleNoNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get rpReturnOfSaleNoNumber;
 }
 
 class _AppLocalizationsDelegate

@@ -20,6 +20,7 @@ BarChartColors reportBarColors(BuildContext context) {
     grid: ds.color.globalBackgroundMuted,
     axis: ds.color.globalForegroundDisabled,
     labelStyle: ds.text.caption2,
+    negative: ds.color.systemNegativeBackgroundPrimary,
   );
 }
 
@@ -79,17 +80,19 @@ class _SalesOverviewState extends State<SalesOverview> {
         peak = i;
       }
     }
-    final maxV = [
-      ...series.values,
-      ...?marks,
-    ].fold<double>(0, (a, b) => b > a ? b : a);
+    final all = [...series.values, ...?marks];
+    final maxV = all.fold<double>(0, (a, b) => b > a ? b : a);
+    final minV = all.fold<double>(0, (a, b) => b < a ? b : a);
     final total = headlineValue(r, money: money);
     final soFar = widget.previousSoFar;
     final compared = soFar ?? widget.previous;
-    final delta = deltaPercent(
-      total,
-      compared == null ? null : headlineValue(compared, money: money),
-    );
+    final comparedTotal = compared == null
+        ? null
+        : headlineValue(compared, money: money);
+    final delta = deltaPercent(total, comparedTotal);
+    // No sensible percentage (zero or negative base, huge jump): say it in
+    // money, or in sales for the count view.
+    final diff = delta == null ? absoluteChange(total, comparedTotal) : null;
     final byTime = soFar == null
         ? null
         : DateFormat.j(locale).format(widget.updatedAt ?? DateTime.now());
@@ -108,7 +111,14 @@ class _SalesOverviewState extends State<SalesOverview> {
         // A cashier's headline already is the number of sales.
         final String? sub;
         if (scrubbing) {
-          sub = tr.rpSalesOnly(series.counts[sel]);
+          final back = money && sel < series.gross.length
+              ? series.gross[sel] - series.values[sel]
+              : 0.0;
+          sub = back > 0.005
+              ? '${tr.rpSalesOnly(series.counts[sel])} · '
+                    '${tr.rpSalesLine} ${saleNumber(series.gross[sel])} · '
+                    '${tr.rpReturnsLine} \u2212${saleNumber(back)}'
+              : tr.rpSalesOnly(series.counts[sel]);
         } else if (!money) {
           sub = null;
         } else if (r.summary.salesCount == 1) {
@@ -119,7 +129,19 @@ class _SalesOverviewState extends State<SalesOverview> {
             saleNumber(r.summary.averageSaleAmount),
           );
         }
-        final pill = (!scrubbing && delta != null) ? deltaPill(delta) : null;
+        ({String text, bool? up})? pill;
+        if (!scrubbing && delta != null) {
+          pill = deltaPill(delta);
+        } else if (!scrubbing && diff != null) {
+          final amount = money
+              ? '${saleNumber(diff.abs())} $unit'
+              : '${diff.abs().round()}';
+          pill = (
+            text: diff > 0 ? tr.rpMoreThan(amount) : tr.rpLessThan(amount),
+            up: diff > 0,
+          );
+        }
+        final negative = money && !scrubbing && r.summary.netSalesAmount < 0;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -131,6 +153,13 @@ class _SalesOverviewState extends State<SalesOverview> {
               align: DsAmountAlign.start,
               unitColor: ds.color.globalForegroundTertiary,
             ),
+            if (negative)
+              DsText.footnote(
+                tr.rpNegativeExplain(
+                  '${saleNumber(-r.summary.netSalesAmount)} $unit',
+                ),
+                color: ds.color.systemNegativeForegroundPrimary,
+              ),
             DsGap.v(ds.space.xs),
             Wrap(
               spacing: ds.space.xs,
@@ -156,6 +185,11 @@ class _SalesOverviewState extends State<SalesOverview> {
                   ),
               ],
             ),
+            if (!scrubbing && money && r.summary.refundAmount > 0)
+              DsText.footnote(
+                tr.rpAvgNote,
+                color: ds.color.globalForegroundTertiary,
+              ),
             DsGap.v(ds.space.sm),
             if (series.values.isNotEmpty)
               ReportCard(
@@ -171,9 +205,10 @@ class _SalesOverviewState extends State<SalesOverview> {
                       onScrub: (i) => _scrub.value = i,
                       axisLabels: axis,
                       maxLabel: axisValue(maxV),
+                      minLabel: minV < 0 ? '\u2212${axisValue(-minV)}' : '',
                       colors: colorsBar,
                       semanticsLabel: tr.rpChartSemantics(
-                        '${valueText(value, money: money)} $unit, $label',
+                        '${value < 0 ? '\u2212' : ''}${valueText(value.abs(), money: money)} $unit, $label',
                       ),
                     ),
                     Wrap(

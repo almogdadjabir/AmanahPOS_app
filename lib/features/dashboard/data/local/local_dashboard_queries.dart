@@ -267,6 +267,23 @@ class LocalDashboardQueries {
       final old = byHour[h] ?? (0, 0);
       byHour[h] = (old.$1 + _int(r['amount']), old.$2 + _int(r['n']));
     }
+    // Refunds leave the hour they were given in, so the bars add up to the
+    // net headline and a refund hour hangs below zero.
+    final refundRows = await refundsListedBetween(
+      db,
+      range.start,
+      range.end,
+      shopId,
+      tenant,
+    );
+    for (final r in refundRows) {
+      final at = DateTime.tryParse(r.at);
+      if (at == null) continue;
+      final hr = at.toUtc().add(BusinessDay.offsetOf(timezone)).hour;
+      final h = hr > maxHour ? maxHour : hr;
+      final old = byHour[h] ?? (0, 0);
+      byHour[h] = (old.$1 - r.cents, old.$2);
+    }
     final points = [
       for (var h = 0; h <= maxHour; h++)
         SparklinePoint(
@@ -622,6 +639,51 @@ class LocalDashboardQueries {
       w.args,
     );
     return [for (final r in rows) (at: '${r['at']}', cents: _int(r['cents']))];
+  }
+
+  /// The window's refunds as a list, newest first: id, sale, instant (UTC
+  /// text), method, cents and the sale's receipt number. For the report's
+  /// returns drill-down.
+  static Future<
+    List<
+      ({
+        String id,
+        String saleId,
+        String at,
+        String method,
+        int cents,
+        String? receipt,
+      })
+    >
+  >
+  refundRowsBetween(
+    Database db,
+    String start,
+    String end,
+    String? shopId,
+    String? tenant,
+  ) async {
+    if (!await _refundsTableExists(db)) return const [];
+    final w = _refundWhere(start, end, shopId, tenant);
+    final rows = await db.rawQuery(
+      'SELECT r.id AS id, r.sale_id AS sid, r.occurred_at AS at, '
+      'COALESCE(r.method, s.payment_method) AS m, ${_cents('r.total')} AS c, '
+      's.receipt_number AS receipt '
+      'FROM $refundsTable r LEFT JOIN sales s ON s.id = r.sale_id '
+      'WHERE ${w.sql} ORDER BY r.occurred_at DESC',
+      w.args,
+    );
+    return [
+      for (final r in rows)
+        (
+          id: '${r['id']}',
+          saleId: '${r['sid']}',
+          at: '${r['at']}',
+          method: '${r['m'] ?? ''}',
+          cents: _int(r['c']),
+          receipt: r['receipt'] as String?,
+        ),
+    ];
   }
 
   /// What the window's refunds took back, per product: quantity in

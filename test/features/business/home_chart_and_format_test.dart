@@ -42,6 +42,31 @@ void main() {
       ),
   ];
 
+  testWidgets('a refund hour hangs below the zero line without overflow', (
+    t,
+  ) async {
+    final negative = [
+      for (var h = 8; h < 18; h++)
+        SparklinePoint(
+          label: '${h.toString().padLeft(2, '0')}:00',
+          amount: h == 10 ? 1200 : (h == 14 ? -5280 : 0),
+          salesCount: h == 10 ? 3 : 0,
+        ),
+    ];
+    await t.pumpWidget(
+      _app(
+        SizedBox(
+          width: 360,
+          child: HourlyBars(points: negative, isToday: false),
+        ),
+        locale: 'ar',
+      ),
+    );
+    await t.pump();
+    expect(t.takeException(), isNull);
+    expect(find.byType(HourlyBars), findsOneWidget);
+  });
+
   for (final locale in ['en', 'ar']) {
     testWidgets(
       'chart speaks one summary and hides its tick numbers ($locale)',

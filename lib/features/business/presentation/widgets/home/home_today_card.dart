@@ -187,6 +187,9 @@ class HourlyBars extends StatelessWidget {
     final shown = points.sublist(start);
 
     final maxV = shown.map((p) => p.amount).reduce((a, b) => a > b ? a : b);
+    final minV = shown.map((p) => p.amount).reduce((a, b) => a < b ? a : b);
+    // A refund hour can be below zero: those bars hang under a zero line.
+    final signed = minV < 0;
     final peak = maxV > 0 ? shown.indexWhere((p) => p.amount == maxV) : -1;
     final nowIndex = isToday ? shown.length - 1 : -1;
 
@@ -210,39 +213,49 @@ class HourlyBars extends StatelessWidget {
           textDirection: TextDirection.ltr,
           child: Column(
             children: [
-              SizedBox(
-                height: barsHeight,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  spacing: ds.space.xs2,
-                  children: [
-                    for (var i = 0; i < shown.length; i++)
-                      Expanded(
-                        child: Container(
-                          height: maxV <= 0
-                              ? ds.space(3)
-                              : (shown[i].amount / maxV * barsHeight).clamp(
-                                  ds.space(3),
-                                  barsHeight,
+              if (signed)
+                _SignedHourBars(
+                  values: [for (final p in shown) p.amount],
+                  height: barsHeight,
+                  peak: peak,
+                  nowIndex: nowIndex,
+                  base: base,
+                  peakColor: peakColor,
+                )
+              else
+                SizedBox(
+                  height: barsHeight,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    spacing: ds.space.xs2,
+                    children: [
+                      for (var i = 0; i < shown.length; i++)
+                        Expanded(
+                          child: Container(
+                            height: maxV <= 0
+                                ? ds.space(3)
+                                : (shown[i].amount / maxV * barsHeight).clamp(
+                                    ds.space(3),
+                                    barsHeight,
+                                  ),
+                            decoration: ShapeDecoration(
+                              color: i == nowIndex
+                                  ? ds.brand.brandBackgroundPrimary
+                                  : i == peak
+                                  ? peakColor
+                                  : base,
+                              shape: DsShape.adaptive(
+                                borderRadius: BorderRadius.vertical(
+                                  top: Radius.circular(ds.radius.xs),
+                                  bottom: Radius.circular(ds.radius.xs / 2),
                                 ),
-                          decoration: ShapeDecoration(
-                            color: i == nowIndex
-                                ? ds.brand.brandBackgroundPrimary
-                                : i == peak
-                                ? peakColor
-                                : base,
-                            shape: DsShape.adaptive(
-                              borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(ds.radius.xs),
-                                bottom: Radius.circular(ds.radius.xs / 2),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               DsGap.v(ds.space.xs),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -271,4 +284,86 @@ class HourlyBars extends StatelessWidget {
       zone.split('/').last.replaceAll('_', ' ');
 
   static int _hour(String label) => int.tryParse(label.split(':').first) ?? 0;
+}
+
+/// Hourly bars when some hour is below zero: positive bars stand on a zero
+/// line, negative bars hang under it in the negative color.
+class _SignedHourBars extends StatelessWidget {
+  const _SignedHourBars({
+    required this.values,
+    required this.height,
+    required this.peak,
+    required this.nowIndex,
+    required this.base,
+    required this.peakColor,
+  });
+
+  final List<double> values;
+  final double height;
+  final int peak;
+  final int nowIndex;
+  final Color base;
+  final Color peakColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final ds = context.ds;
+    final maxV = values
+        .reduce((a, b) => a > b ? a : b)
+        .clamp(0.0, double.infinity);
+    final minV = values.reduce((a, b) => a < b ? a : b);
+    final span = maxV - minV;
+    final unit = span <= 0 ? 0.0 : height / span;
+    final zeroY = maxV * unit;
+    final stub = ds.space(3);
+    return SizedBox(
+      height: height,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            top: zeroY,
+            bottom: height - zeroY - 1,
+            child: ColoredBox(color: ds.color.globalBackgroundMuted),
+          ),
+          Row(
+            spacing: ds.space.xs2,
+            children: [
+              for (var i = 0; i < values.length; i++)
+                Expanded(
+                  child: Stack(
+                    children: [
+                      if (values[i] != 0)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: values[i] > 0
+                              ? zeroY - (values[i] * unit).clamp(stub, height)
+                              : zeroY,
+                          height: (values[i].abs() * unit).clamp(stub, height),
+                          child: DecoratedBox(
+                            decoration: ShapeDecoration(
+                              color: values[i] < 0
+                                  ? ds.color.systemNegativeBackgroundPrimary
+                                  : i == nowIndex
+                                  ? ds.brand.brandBackgroundPrimary
+                                  : i == peak
+                                  ? peakColor
+                                  : base,
+                              shape: DsShape.adaptive(
+                                borderRadius: BorderRadius.circular(
+                                  ds.radius.xs,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

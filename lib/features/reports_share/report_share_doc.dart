@@ -62,6 +62,7 @@ class ShareChart {
     this.highlight,
     this.axisLabels = const {},
     this.maxLabel = '',
+    this.minLabel = '',
     this.legend = const [],
     this.barColors,
     this.legendColors,
@@ -74,6 +75,7 @@ class ShareChart {
   /// Bar index to its label under the axis.
   final Map<int, String> axisLabels;
   final String maxLabel;
+  final String minLabel;
   final List<String> legend;
 
   /// One colour per bar, and one per [legend] entry, when the bars are not

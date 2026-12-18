@@ -13,6 +13,18 @@ void main() {
       expect(deltaPercent(94, 100), closeTo(-6, 1e-9));
       expect(deltaPercent(100, 100), 0);
     });
+    test(
+      'a percentage that would mislead is withheld; the money change stays',
+      () {
+        // Negative result, negative or zero base, absurd jump: no percent.
+        expect(deltaPercent(-2900.82, 100), isNull);
+        expect(deltaPercent(100, -500), isNull);
+        expect(deltaPercent(28018, 100), isNull);
+        expect(absoluteChange(-2900.82, 100), closeTo(-3000.82, 1e-9));
+        expect(absoluteChange(100, 100), isNull);
+        expect(absoluteChange(5, null), isNull);
+      },
+    );
     test('no previous or a zero previous gives nothing to compare', () {
       expect(deltaPercent(50, null), isNull);
       expect(deltaPercent(50, 0), isNull);

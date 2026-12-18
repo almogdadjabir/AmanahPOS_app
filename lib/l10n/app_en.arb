@@ -3791,6 +3791,101 @@
       "amount": {}
     }
   },
+  "rpPayNotRecorded": "Method not recorded",
+  "rpMoreThan": "{amount} more",
+  "@rpMoreThan": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "rpLessThan": "{amount} less",
+  "@rpLessThan": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "rpNegativeExplain": "Returns exceeded sales by {amount} during this period.",
+  "@rpNegativeExplain": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "rpReceived": "Received from sales",
+  "rpRefundedLine": "Refunded",
+  "rpNetMovement": "Net",
+  "rpPayShareNote": "Share of what customers paid for sales, before refunds",
+  "rpAvgNote": "Average per sale before returns",
+  "rpOnAccountNote": "On account is credit given, not money collected",
+  "rpPayDetailTitle": "How this figure adds up",
+  "rpSeeTheSales": "See the sales",
+  "rpSeeTheReturns": "See the returns",
+  "rpProfitTitle": "Gross profit",
+  "rpProfitSub": "Sales minus what the goods cost you. Not the shop's net profit.",
+  "rpProfitSalesLine": "Sales with a known cost",
+  "rpCostOfGoods": "Cost of goods sold",
+  "rpMarginLine": "Profit margin",
+  "rpProfitCoverage": "Cost is known for {pct}% of sales. The rest is not counted, not assumed free.",
+  "@rpProfitCoverage": {
+    "placeholders": {
+      "pct": {}
+    }
+  },
+  "rpCollectTitle": "Money collected",
+  "rpCollectSub": "What actually came in, apart from credit",
+  "rpCollectSales": "Paid for sales, after returns",
+  "rpCollectRepay": "Debt repayments",
+  "rpCollectTotal": "Total collected",
+  "rpCollectCredit": "Sold on credit",
+  "rpCollectWriteOff": "Debt written off",
+  "rpCollectOwed": "Owed to you now",
+  "rpCollectOwedNote": "Today's balance, not the balance at the end of this period.",
+  "rpCollectRepayCount": "{count, plural, =1{1 repayment} other{{count} repayments}}",
+  "@rpCollectRepayCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "rpUnsoldNever": "Never sold",
+  "rpUnsoldDays": "Last sold {days, plural, =1{1 day} other{{days} days}} ago",
+  "@rpUnsoldDays": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "rpUnsoldNoTrack": "Stock not tracked",
+  "rpUnsoldOut": "Out of stock",
+  "rpUnsoldStock": "In stock: {qty}",
+  "@rpUnsoldStock": {
+    "placeholders": {
+      "qty": {}
+    }
+  },
+  "rpUnsoldValue": "worth {amount} at cost",
+  "@rpUnsoldValue": {
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "rpStockTitle": "Stock to watch",
+  "rpStockNow": "Right now, not for the days above",
+  "rpStockNeeds": "{count, plural, =1{1 product is low or out} other{{count} products are low or out}}",
+  "@rpStockNeeds": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "rpStockOut": "{count} out of stock",
+  "@rpStockOut": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "rpStockNegative": "{count, plural, =1{1 product has a count below zero} other{{count} products have a count below zero}}",
+  "@rpStockNegative": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
   "rpHowPaid": "How customers paid",
   "rpNoSalesYet": "No sales yet today",
   "rpYesterdaySold": "Yesterday you sold {amount} in {count, plural, =1{1 sale} other{{count} sales}}.",
@@ -4900,5 +4995,21 @@
       }
     }
   },
-  "cnDebtPaid": "The customer has already paid money on account that this sale's credit covers. Cancelling it would leave their balance wrong, so it cannot be cancelled."
+  "cnDebtPaid": "The customer has already paid money on account that this sale's credit covers. Cancelling it would leave their balance wrong, so it cannot be cancelled.",
+  "rpVsLastWeekSoFar": "vs the same point last week",
+  "rpVsLastMonthSoFar": "vs the same point last month",
+  "rpCategoryProfit": "Profit {amount} (cost known for {pct}% of its sales)",
+  "@rpCategoryProfit": {"placeholders": {"amount": {}, "pct": {}}},
+  "rpCategoryPolicy": "Sales are grouped by each product's current category. If you moved a product, its older sales follow it.",
+  "rpReturnedTitle": "Most returned",
+  "rpReturnedSub": "Products given back in this period, by quantity",
+  "rpReturnedValue": "{amount} refunded",
+  "@rpReturnedValue": {"placeholders": {"amount": {}}},
+  "rpReturnedUnknown": "Product no longer in the catalog",
+  "rpReturnsListTitle": "Returns in this period",
+  "rpReturnsListSub": "Listed by the day the return was given, not the day of the sale.",
+  "rpReturnsListFailed": "The returns could not be read on this phone.",
+  "rpReturnOfSale": "Return on sale {no}",
+  "@rpReturnOfSale": {"placeholders": {"no": {}}},
+  "rpReturnOfSaleNoNumber": "Return"
 }

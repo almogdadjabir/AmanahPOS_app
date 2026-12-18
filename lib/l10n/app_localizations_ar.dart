@@ -6886,6 +6886,183 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get rpPayNotRecorded => 'طريقة غير مسجّلة';
+
+  @override
+  String rpMoreThan(Object amount) {
+    return 'أكثر بمقدار $amount';
+  }
+
+  @override
+  String rpLessThan(Object amount) {
+    return 'أقل بمقدار $amount';
+  }
+
+  @override
+  String rpNegativeExplain(Object amount) {
+    return 'تجاوزت المرتجعات المبيعات بمبلغ $amount خلال هذه الفترة.';
+  }
+
+  @override
+  String get rpReceived => 'المحصّل من المبيعات';
+
+  @override
+  String get rpRefundedLine => 'المبالغ المستردة';
+
+  @override
+  String get rpNetMovement => 'الصافي';
+
+  @override
+  String get rpPayShareNote => 'نسبة كل طريقة من مبالغ المبيعات، قبل المرتجعات';
+
+  @override
+  String get rpAvgNote => 'متوسط كل عملية بيع قبل خصم المرتجعات';
+
+  @override
+  String get rpOnAccountNote => '«على الحساب» مبيعات آجلة وليست مبالغ محصّلة';
+
+  @override
+  String get rpPayDetailTitle => 'كيف تتكوّن هذه القيمة';
+
+  @override
+  String get rpSeeTheSales => 'عرض المبيعات';
+
+  @override
+  String get rpSeeTheReturns => 'عرض المرتجعات';
+
+  @override
+  String get rpProfitTitle => 'إجمالي الربح';
+
+  @override
+  String get rpProfitSub =>
+      'المبيعات ناقص تكلفة البضاعة. وليس صافي ربح المتجر.';
+
+  @override
+  String get rpProfitSalesLine => 'مبيعات معروفة التكلفة';
+
+  @override
+  String get rpCostOfGoods => 'تكلفة البضاعة المباعة';
+
+  @override
+  String get rpMarginLine => 'هامش الربح';
+
+  @override
+  String rpProfitCoverage(Object pct) {
+    return 'التكلفة معروفة لـ $pct% من المبيعات. والباقي غير محتسب وليس مجانيًا.';
+  }
+
+  @override
+  String get rpCollectTitle => 'المبالغ المحصّلة';
+
+  @override
+  String get rpCollectSub => 'ما دخل فعلًا، من غير المبيعات الآجلة';
+
+  @override
+  String get rpCollectSales => 'مدفوع للمبيعات بعد المرتجعات';
+
+  @override
+  String get rpCollectRepay => 'تحصيل الديون';
+
+  @override
+  String get rpCollectTotal => 'إجمالي المحصّل';
+
+  @override
+  String get rpCollectCredit => 'مبيعات آجلة';
+
+  @override
+  String get rpCollectWriteOff => 'ديون مشطوبة';
+
+  @override
+  String get rpCollectOwed => 'مستحق لك الآن';
+
+  @override
+  String get rpCollectOwedNote =>
+      'رصيد اليوم، وليس الرصيد في نهاية هذه الفترة.';
+
+  @override
+  String rpCollectRepayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دفعة',
+      few: '$count دفعات',
+      two: 'دفعتان',
+      one: 'دفعة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rpUnsoldNever => 'لم يُبع من قبل';
+
+  @override
+  String rpUnsoldDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يومًا',
+      few: '$days أيام',
+      two: 'يومين',
+      one: 'يوم',
+      zero: 'أقل من يوم',
+    );
+    return 'آخر بيع قبل $_temp0';
+  }
+
+  @override
+  String get rpUnsoldNoTrack => 'المخزون غير متتبَّع';
+
+  @override
+  String get rpUnsoldOut => 'نفد من المخزون';
+
+  @override
+  String rpUnsoldStock(Object qty) {
+    return 'في المخزون: $qty';
+  }
+
+  @override
+  String rpUnsoldValue(Object amount) {
+    return 'بتكلفة $amount';
+  }
+
+  @override
+  String get rpStockTitle => 'مخزون يحتاج انتباهك';
+
+  @override
+  String get rpStockNow => 'الآن، وليس لأيام هذه الفترة';
+
+  @override
+  String rpStockNeeds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتجًا منخفضًا أو نافدًا',
+      few: '$count منتجات منخفضة أو نافدة',
+      two: 'منتجان منخفضان أو نافدان',
+      one: 'منتج واحد منخفض أو نافد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpStockOut(int count) {
+    return '$count نافد';
+  }
+
+  @override
+  String rpStockNegative(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count منتجًا رصيدها بالسالب',
+      few: '$count منتجات رصيدها بالسالب',
+      two: 'منتجان رصيدهما بالسالب',
+      one: 'منتج واحد رصيده بالسالب',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get rpHowPaid => 'طريقة دفع الزبائن';
 
   @override
@@ -8330,4 +8507,50 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get cnDebtPaid =>
       'سدّد العميل مبلغًا على الحساب يغطيه آجل هذا البيع. إلغاؤه سيجعل رصيده غير صحيح، لذلك لا يمكن إلغاؤه.';
+
+  @override
+  String get rpVsLastWeekSoFar => 'مقارنة بالنقطة نفسها من الأسبوع الماضي';
+
+  @override
+  String get rpVsLastMonthSoFar => 'مقارنة بالنقطة نفسها من الشهر الماضي';
+
+  @override
+  String rpCategoryProfit(Object amount, Object pct) {
+    return 'الربح $amount (التكلفة معروفة لـ $pct% من مبيعاتها)';
+  }
+
+  @override
+  String get rpCategoryPolicy =>
+      'تُجمَع المبيعات حسب الفئة الحالية لكل منتج. وإذا نقلتَ منتجًا إلى فئة أخرى فستتبعه مبيعاته القديمة.';
+
+  @override
+  String get rpReturnedTitle => 'الأكثر إرجاعًا';
+
+  @override
+  String get rpReturnedSub => 'المنتجات المرتجعة في هذه الفترة حسب الكمية';
+
+  @override
+  String rpReturnedValue(Object amount) {
+    return 'مسترد $amount';
+  }
+
+  @override
+  String get rpReturnedUnknown => 'منتج لم يعد في الفهرس';
+
+  @override
+  String get rpReturnsListTitle => 'المرتجعات في هذه الفترة';
+
+  @override
+  String get rpReturnsListSub => 'مرتبة حسب يوم تسجيل المرتجع، لا يوم البيع.';
+
+  @override
+  String get rpReturnsListFailed => 'تعذّرت قراءة المرتجعات على هذا الهاتف.';
+
+  @override
+  String rpReturnOfSale(Object no) {
+    return 'مرتجع على البيع $no';
+  }
+
+  @override
+  String get rpReturnOfSaleNoNumber => 'مرتجع';
 }

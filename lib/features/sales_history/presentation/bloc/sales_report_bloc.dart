@@ -1,4 +1,5 @@
 import 'package:amana_pos/core/time/business_clock.dart';
+import 'package:amana_pos/core/time/business_day.dart';
 import 'package:amana_pos/features/sales_history/data/local/report_cache_store.dart';
 import 'package:amana_pos/features/sales_history/data/models/sales_report_dto.dart';
 import 'package:amana_pos/features/sales_history/domain/usecases/sales_history_usecase.dart';
@@ -78,11 +79,18 @@ class SalesReportBloc extends Bloc<SalesReportEvent, SalesReportState> {
     // Both periods at once. The previous one only decorates the screen: any
     // failure there is a null, never an error.
     final previousF = _previous(prevRange);
-    final soFarF = state.preset == ReportPreset.today && state.offset == 0
+    // A period still running is compared with the same elapsed time of the
+    // one before it: today by now, this week and this month so far.
+    final running =
+        state.offset == 0 &&
+        (state.preset == ReportPreset.today ||
+            state.preset == ReportPreset.thisWeek ||
+            state.preset == ReportPreset.thisMonth);
+    final soFarF = running
         ? _previous(
             prevRange,
             within: _clock.now().toUtc().difference(
-              _clock.today().startUtc(_clock.zone),
+              BusinessDay.fromDate(from).startUtc(_clock.zone),
             ),
           )
         : Future<SalesReport?>.value();

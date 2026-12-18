@@ -77,6 +77,7 @@ String salePaymentLabel(AppLocalizations tr, String method) {
     'mobile_wallet' => tr.wallet,
     'split' => tr.spOption,
     'credit' => tr.dtOnAccount,
+    '' || 'unknown' => tr.rpPayNotRecorded,
     _ => method,
   };
 }

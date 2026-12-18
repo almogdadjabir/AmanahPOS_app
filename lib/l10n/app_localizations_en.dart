@@ -6888,6 +6888,176 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get rpPayNotRecorded => 'Method not recorded';
+
+  @override
+  String rpMoreThan(Object amount) {
+    return '$amount more';
+  }
+
+  @override
+  String rpLessThan(Object amount) {
+    return '$amount less';
+  }
+
+  @override
+  String rpNegativeExplain(Object amount) {
+    return 'Returns exceeded sales by $amount during this period.';
+  }
+
+  @override
+  String get rpReceived => 'Received from sales';
+
+  @override
+  String get rpRefundedLine => 'Refunded';
+
+  @override
+  String get rpNetMovement => 'Net';
+
+  @override
+  String get rpPayShareNote =>
+      'Share of what customers paid for sales, before refunds';
+
+  @override
+  String get rpAvgNote => 'Average per sale before returns';
+
+  @override
+  String get rpOnAccountNote =>
+      'On account is credit given, not money collected';
+
+  @override
+  String get rpPayDetailTitle => 'How this figure adds up';
+
+  @override
+  String get rpSeeTheSales => 'See the sales';
+
+  @override
+  String get rpSeeTheReturns => 'See the returns';
+
+  @override
+  String get rpProfitTitle => 'Gross profit';
+
+  @override
+  String get rpProfitSub =>
+      'Sales minus what the goods cost you. Not the shop\'s net profit.';
+
+  @override
+  String get rpProfitSalesLine => 'Sales with a known cost';
+
+  @override
+  String get rpCostOfGoods => 'Cost of goods sold';
+
+  @override
+  String get rpMarginLine => 'Profit margin';
+
+  @override
+  String rpProfitCoverage(Object pct) {
+    return 'Cost is known for $pct% of sales. The rest is not counted, not assumed free.';
+  }
+
+  @override
+  String get rpCollectTitle => 'Money collected';
+
+  @override
+  String get rpCollectSub => 'What actually came in, apart from credit';
+
+  @override
+  String get rpCollectSales => 'Paid for sales, after returns';
+
+  @override
+  String get rpCollectRepay => 'Debt repayments';
+
+  @override
+  String get rpCollectTotal => 'Total collected';
+
+  @override
+  String get rpCollectCredit => 'Sold on credit';
+
+  @override
+  String get rpCollectWriteOff => 'Debt written off';
+
+  @override
+  String get rpCollectOwed => 'Owed to you now';
+
+  @override
+  String get rpCollectOwedNote =>
+      'Today\'s balance, not the balance at the end of this period.';
+
+  @override
+  String rpCollectRepayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count repayments',
+      one: '1 repayment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get rpUnsoldNever => 'Never sold';
+
+  @override
+  String rpUnsoldDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Last sold $_temp0 ago';
+  }
+
+  @override
+  String get rpUnsoldNoTrack => 'Stock not tracked';
+
+  @override
+  String get rpUnsoldOut => 'Out of stock';
+
+  @override
+  String rpUnsoldStock(Object qty) {
+    return 'In stock: $qty';
+  }
+
+  @override
+  String rpUnsoldValue(Object amount) {
+    return 'worth $amount at cost';
+  }
+
+  @override
+  String get rpStockTitle => 'Stock to watch';
+
+  @override
+  String get rpStockNow => 'Right now, not for the days above';
+
+  @override
+  String rpStockNeeds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products are low or out',
+      one: '1 product is low or out',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rpStockOut(int count) {
+    return '$count out of stock';
+  }
+
+  @override
+  String rpStockNegative(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products have a count below zero',
+      one: '1 product has a count below zero',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get rpHowPaid => 'How customers paid';
 
   @override
@@ -8310,4 +8480,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cnDebtPaid =>
       'The customer has already paid money on account that this sale\'s credit covers. Cancelling it would leave their balance wrong, so it cannot be cancelled.';
+
+  @override
+  String get rpVsLastWeekSoFar => 'vs the same point last week';
+
+  @override
+  String get rpVsLastMonthSoFar => 'vs the same point last month';
+
+  @override
+  String rpCategoryProfit(Object amount, Object pct) {
+    return 'Profit $amount (cost known for $pct% of its sales)';
+  }
+
+  @override
+  String get rpCategoryPolicy =>
+      'Sales are grouped by each product\'s current category. If you moved a product, its older sales follow it.';
+
+  @override
+  String get rpReturnedTitle => 'Most returned';
+
+  @override
+  String get rpReturnedSub => 'Products given back in this period, by quantity';
+
+  @override
+  String rpReturnedValue(Object amount) {
+    return '$amount refunded';
+  }
+
+  @override
+  String get rpReturnedUnknown => 'Product no longer in the catalog';
+
+  @override
+  String get rpReturnsListTitle => 'Returns in this period';
+
+  @override
+  String get rpReturnsListSub =>
+      'Listed by the day the return was given, not the day of the sale.';
+
+  @override
+  String get rpReturnsListFailed =>
+      'The returns could not be read on this phone.';
+
+  @override
+  String rpReturnOfSale(Object no) {
+    return 'Return on sale $no';
+  }
+
+  @override
+  String get rpReturnOfSaleNoNumber => 'Return';
 }

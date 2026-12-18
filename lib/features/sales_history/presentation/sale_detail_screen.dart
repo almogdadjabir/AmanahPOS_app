@@ -66,7 +66,12 @@ class SaleDetailScreen extends StatefulWidget {
 class _SaleDetailScreenState extends State<SaleDetailScreen> {
   late SaleHistoryItem _sale = widget.item;
 
-  static const _watched = {'sales', 'sale_items', 'sale_refunds'};
+  static const _watched = {
+    'sales',
+    'sale_items',
+    'sale_payments',
+    'sale_refunds',
+  };
   StreamSubscription<Set<String>>? _sub;
   Timer? _timer;
   int _gen = 0;
@@ -74,6 +79,10 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
   @override
   void initState() {
     super.initState();
+    // A list row is built without its payment parts: read the authoritative
+    // sale before anyone concludes the allocations are missing.
+    if (_needsPayments)
+      WidgetsBinding.instance.addPostFrameCallback((_) => _reload());
     final stream =
         widget.changes ??
         (GetIt.I.isRegistered<DbChangeNotifier>()
@@ -92,6 +101,8 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
     _sub?.cancel();
     super.dispose();
   }
+
+  bool get _needsPayments => _sale.id != null && _sale.payments.isEmpty;
 
   Future<SaleHistoryItem?> _read(String id) async {
     final custom = widget.reload;
@@ -127,6 +138,9 @@ class _SaleDetailScreenState extends State<SaleDetailScreen> {
   }
 
   Future<void> _return() async {
+    // Returns are decided on the stored parts, never on a half-loaded row.
+    if (_needsPayments) await _reload();
+    if (!mounted) return;
     if (!await ensureOwnerApproval(context, what: context.tr.oaWhatReturn) ||
         !mounted) {
       return;
